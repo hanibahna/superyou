@@ -1,5 +1,7 @@
 import { getTaxonomy } from "@/lib/catalog";
 import { liveProducts } from "@/lib/pricing";
+import { getMetaPolicy } from "@/lib/meta-policy";
+import { metaExclusion } from "@/lib/meta-policy-rules";
 import { createHash } from "node:crypto";
 import { shopImg } from "@/lib/img-server";
 import { siteUrl } from "@/lib/seo";
@@ -25,16 +27,16 @@ const gtinOk = (b?: string) => !!b && /^\d{8}$|^\d{12,14}$/.test(b);
 
 export async function GET() {
   const base = siteUrl();
-  const [live, tax] = await Promise.all([liveProducts(), getTaxonomy()]);
+  const [live, tax, policy] = await Promise.all([liveProducts(), getTaxonomy(), getMetaPolicy()]);
   const catName = new Map(tax.categories.map((c) => [c.slug, c.name]));
   const head = ["id", "title", "description", "availability", "condition", "price", "sale_price", "link", "image_link", "brand", "google_product_category", "product_type", "item_group_id", "size", "gtin", "quantity_to_sell_on_facebook", "custom_label_0", "custom_label_1"];
   const rows = [head.join(",")];
   for (const p of live.list) {
     if (!p.image || !p.price) continue;
     const cat = catName.get(p.category) ?? p.category ?? "";
-    // Meta's commerce policies don't allow these in Shops: ingestible supplements, medicines and
-    // medical/health devices, and sexual wellness products. Listing them gets the whole catalog flagged.
-    if (/supplement|vitamin|nutrition|health|medical|pharma/i.test(cat) || /\b(condoms?|lubricant|lube|pregnancy test|ovulation test|durex)\b/i.test(`${p.brand} ${p.name}`)) continue;
+    // Meta's commerce policies don't allow some products in Shops (supplements, medicines and medical
+    // devices, infant formula, adult products…). Rules and exceptions: Admin → Meta catalog exclusions.
+    if (metaExclusion(p, policy)) continue;
     const gpc = GPC.find(([re]) => re.test(cat))?.[1] ?? 469; // 469 = Health & Beauty
     // Photos through SuperYou's own /img/ address, so no supplier server or file name shows.
     const own = shopImg(p.image) ?? p.image;

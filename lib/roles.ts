@@ -21,7 +21,7 @@ export function areaOf(path: string): Area | "any" {
     "": "any", help: "any", upload: "any", lookup: "any", me: "any", security: "any",
     orders: "orders", bookings: "orders", calls: "orders", subscriptions: "orders", influencers: "marketing", video: "orders", carts: "orders", giftcards: "orders", customers: "orders",
     inventory: "inventory",
-    products: "catalog", taxonomy: "catalog", collections: "catalog", visibility: "catalog", import: "catalog", "import-store": "catalog",
+    products: "catalog", taxonomy: "catalog", collections: "catalog", visibility: "catalog", "meta-catalog": "catalog", "meta-policy": "catalog", import: "catalog", "import-store": "catalog",
     catalog: "catalog", "photo-match": "catalog", rehost: "catalog", export: "catalog", template: "catalog",
     growth: "marketing", promotions: "marketing", "black-friday": "marketing", margins: "settings", pricing: "settings", superprice: "marketing", reviews: "marketing", club: "marketing", whatsapp: "marketing", videos: "marketing",
     routine: "marketing", services: "marketing", subscribers: "marketing", marketing: "marketing", sms: "marketing", app: "marketing",
