@@ -20,6 +20,7 @@ const schema = z.object({
   brandFloors: z.record(z.string().max(120), z.number().min(0).max(90)),
   neoRates: z.record(z.string().max(120), z.number().min(0).max(90).nullable()),
   subPct: z.record(z.string().max(120), z.number().min(0).max(50)).default({}),
+  estimated: z.array(z.string().max(120)).max(2000).optional(),
 });
 
 export async function POST(req: NextRequest) {
@@ -28,7 +29,9 @@ export async function POST(req: NextRequest) {
   const parsed = schema.safeParse(await req.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: "Check the percentages (0–90%)." }, { status: 400 });
   const before = await getMargins();
-  const next = { floorPct: parsed.data.floorPct, brandFloors: Object.fromEntries(Object.entries(parsed.data.brandFloors).map(([k, v]) => [k.toLowerCase(), v])), neoRates: parsed.data.neoRates, subPct: Object.fromEntries(Object.entries(parsed.data.subPct).map(([k, v]) => [k.toLowerCase(), v])) };
+  const next = { floorPct: parsed.data.floorPct, brandFloors: Object.fromEntries(Object.entries(parsed.data.brandFloors).map(([k, v]) => [k.toLowerCase(), v])), neoRates: parsed.data.neoRates, subPct: Object.fromEntries(Object.entries(parsed.data.subPct).map(([k, v]) => [k.toLowerCase(), v])),
+    // An estimated rate stays marked as estimated until someone changes it.
+    estimated: (parsed.data.estimated ?? before.estimated ?? []).filter((b) => { const k = Object.keys(parsed.data.neoRates).find((x) => x.toLowerCase() === b); return k !== undefined && before.neoRates[k] === parsed.data.neoRates[k]; }) };
   await saveMargins(next);
   // Brands whose NeoVitale rate changed: recompute their cost (cost = our regular price × (1 − rate)).
   const changed = new Set([...Object.keys(before.neoRates), ...Object.keys(next.neoRates)].filter((k) => before.neoRates[k] !== next.neoRates[k]).map(normBrand));

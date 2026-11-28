@@ -21,7 +21,7 @@ export function MarginsEditor({ margins, rows, subDefault = 0 }: { margins: Marg
 
   const save = async () => {
     setBusy(true); setMsg("");
-    const r = await fetch("/api/admin/margins/", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ floorPct: floor, brandFloors, neoRates: rates, subPct: subs }) });
+    const r = await fetch("/api/admin/margins/", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ floorPct: floor, brandFloors, neoRates: rates, subPct: subs, estimated: margins.estimated ?? [] }) });
     const j = await r.json().catch(() => ({}));
     setBusy(false);
     setMsg(r.ok ? `Saved.${j.costsUpdated ? ` Costs recalculated for ${j.costsUpdated} products.` : ""} Shop prices follow within a minute.` : j.error ?? "Could not save");
@@ -66,7 +66,7 @@ export function MarginsEditor({ margins, rows, subDefault = 0 }: { margins: Marg
                   <td className="pr-2 text-right">{r.inStock}/{r.products}</td>
                   <td className="pr-2">
                     <input type="number" min={0} max={90} step={0.5} value={rate ?? ""} placeholder={rate === null ? "1+1" : "—"} onChange={(e) => setRates({ ...rates, [r.brand]: e.target.value === "" ? null : Math.max(0, Math.min(90, Number(e.target.value))) })} className="w-20 rounded border border-line px-2 py-1 text-right" /> %
-                    <span className="ml-2 text-xs text-muted">{edited ? "edited" : r.rateFrom}</span>
+                    <span className="ml-2 text-xs text-muted">{r.rateFrom === "estimated" && rates[r.brand] === margins.neoRates[r.brand] ? <b className="text-amber-700">estimated, check</b> : edited ? "edited" : r.rateFrom}</span>
                     {edited && <button onClick={() => { const n = { ...rates }; delete n[r.brand]; setRates(n); }} className="ml-2 text-xs text-sale">undo</button>}
                   </td>
                   <td className={`pr-2 text-right ${tone(m, eff)}`}>{m === null || m === undefined ? "unknown" : `${m}%`}</td>
