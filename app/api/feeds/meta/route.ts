@@ -27,7 +27,7 @@ export async function GET() {
   const base = siteUrl();
   const [live, tax] = await Promise.all([liveProducts(), getTaxonomy()]);
   const catName = new Map(tax.categories.map((c) => [c.slug, c.name]));
-  const head = ["id", "title", "description", "availability", "condition", "price", "sale_price", "link", "image_link", "brand", "google_product_category", "product_type", "item_group_id", "size", "gtin", "quantity_to_sell_on_facebook"];
+  const head = ["id", "title", "description", "availability", "condition", "price", "sale_price", "link", "image_link", "brand", "google_product_category", "product_type", "item_group_id", "size", "gtin", "quantity_to_sell_on_facebook", "custom_label_0", "custom_label_1"];
   const rows = [head.join(",")];
   for (const p of live.list) {
     if (!p.image || !p.price) continue;
@@ -50,6 +50,8 @@ export async function GET() {
       usd(was || p.price), was ? usd(p.price) : "",
       `${base}/products/${p.slug}/`, img, p.brand, gpc, cat, grp, p.variant || p.size || "",
       gtinOk(p.barcode) ? p.barcode : "", typeof p.stock === "number" ? Math.max(0, p.stock) : "",
+      // For catalog sets (WhatsApp collections, ads): offers and best sellers.
+      was ? "offer" : "", (p.tags ?? []).includes("favorite") ? "bestseller" : (p.tags ?? []).includes("new") ? "new" : "",
     ].map(cell).join(","));
   }
   return new Response(rows.join("\n"), { headers: { "Content-Type": "text/csv; charset=utf-8", "Cache-Control": "public, s-maxage=3600, stale-while-revalidate=86400" } });
