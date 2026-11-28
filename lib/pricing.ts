@@ -308,6 +308,19 @@ export async function serverQuote(input: QuoteInput): Promise<ServerQuote & { _l
     q.total = +(after + q.delivery + fee).toFixed(2);
     prime = { status: st.status, until: st.until, trialUsed: st.trialUsed, trialOk, choice, fee, free, known: !!input.phone };
   }
+  // Club tiers whose perks promise free delivery (Noir: "free delivery on every order") get it, by phone.
+  if (growth.club.enabled && input.phone && q.delivery > 0) {
+    const gs = await import("@/lib/growth-store");
+    const m = await gs.getMember(input.phone).catch(() => null);
+    if (m) {
+      const { tierFor } = await import("@/lib/growth");
+      const t = tierFor(growth.club.tiers, gs.yearSpend(m)).tier;
+      if (/free delivery/i.test(t.perks)) {
+        q.total = +(q.total - q.delivery).toFixed(2);
+        q.delivery = 0;
+      }
+    }
+  }
   const bySku = new Map(live.list.map((p) => [p.sku.toLowerCase(), p]));
   const inBag = new Set(input.items.map((i) => live.byId.get(i.productId)?.slug).filter(Boolean));
   const gc = input.giftCard ? await giftCardFor(input.giftCard, q.total) : null;
