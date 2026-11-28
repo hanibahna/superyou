@@ -111,7 +111,7 @@ async function keepCover(id: string, src?: string) {
 }
 
 /** Brings new TikTok videos into the Video library, tagged by their captions. */
-export async function syncTikTok(): Promise<{ added: number; total: number; error?: string }> {
+export async function syncTikTok(): Promise<{ added: number; removed?: number; total: number; error?: string }> {
   const a0 = await getTikTok();
   if (!a0) return { added: 0, total: 0, error: "No TikTok account connected" };
   try {
@@ -119,9 +119,24 @@ export async function syncTikTok(): Promise<{ added: number; total: number; erro
     const [vids, lib, tax, idx] = await Promise.all([listVideos(a.accessToken), getVideoLibrary(), getTaxonomy(), getIndex()]);
     const brands = Array.from(new Set(idx.all.map((p) => p.brand)));
     const have = new Set(lib.items.map((i) => i.url.match(/video\/(\d+)/)?.[1]).filter(Boolean));
+    // One entry per TikTok video: drop repeats already in the library (keeping the first, with
+    // any products linked to its copies), and skip videos TikTok returns more than once.
+    const tid = (u: string) => u.match(/tiktok\.com\/.*video\/(\d+)/)?.[1];
+    const first = new Map<string, VideoItem>();
+    const before = lib.items.length;
+    lib.items = lib.items.filter((i) => {
+      const id = tid(i.url);
+      if (!id) return true;
+      const f = first.get(id);
+      if (!f) { first.set(id, i); return true; }
+      f.products = Array.from(new Set([...f.products, ...i.products]));
+      return false;
+    });
+    const removed = before - lib.items.length;
     let added = 0;
     for (const v of vids.slice().reverse()) {
       if (have.has(v.id)) continue;
+      have.add(v.id);
       const url = (v.share_url ?? "").split("?")[0] || `https://www.tiktok.com/@_/video/${v.id}`;
       const title = (v.title || v.video_description || "").replace(/\s+/g, " ").trim().slice(0, 200);
       const item: VideoItem = {
@@ -132,9 +147,9 @@ export async function syncTikTok(): Promise<{ added: number; total: number; erro
       lib.items.unshift(item);
       added++;
     }
-    if (added) await saveVideoLibrary(lib);
+    if (added || removed) await saveVideoLibrary(lib);
     await saveTikTok({ ...(await getTikTok() ?? a), lastSync: new Date().toISOString(), lastError: undefined });
-    return { added, total: vids.length };
+    return { added, removed, total: vids.length };
   } catch (e) {
     const error = (e as Error).message;
     await saveTikTok({ ...a0, lastError: error }).catch(() => null);

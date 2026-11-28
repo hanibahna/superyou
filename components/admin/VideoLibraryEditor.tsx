@@ -84,7 +84,7 @@ export function VideoLibraryEditor({ initial, taxonomy, brands, tiktok, tt }: { 
               <button onClick={() => set({ ...lib, channels: [...lib.channels, { platform: "youtube", id: "", name: "", autoTag: true }] })} className="rounded-lg border border-line px-3 py-1.5 text-sm hover:bg-brand-50">+ Add channel</button>
               {lib.channels.length > 0 && <button onClick={sync} className="rounded-lg bg-ink px-3 py-1.5 text-sm text-white">Sync now</button>}
             </div>
-            <p className="mt-3 text-xs text-muted">TikTok and Instagram don't let shops pull a feed without an approved developer app, so paste their video links above (you can paste 20 at once). The homepage “TikTok profile” section shows your latest TikToks live.</p>
+            <p className="mt-3 text-xs text-muted">Instagram doesn't let shops pull a feed automatically, so paste its links above (you can paste 20 at once); TikTok videos come in through the TikTok account card. The homepage “TikTok profile” section shows your latest TikToks live.</p>
           </Card>
         </div>
       </div>
@@ -154,7 +154,7 @@ function TikTokCard({ tt }: { tt: TikTokStatus }) {
           </div>
           {tt.account.lastError && <p className="text-xs text-sale">Last sync failed: {tt.account.lastError}</p>}
           <div className="flex flex-wrap gap-2">
-            <button onClick={async () => { setMsg("Syncing…"); const r = await post("/api/admin/tiktok/sync/"); setMsg(r.error ? `Failed: ${r.error}` : `${r.added} new video(s) added. Reload to see them.`); }} className="rounded-lg bg-ink px-3 py-1.5 text-sm text-white">Sync now</button>
+            <button onClick={async () => { setMsg("Syncing…"); const r = await post("/api/admin/tiktok/sync/"); setMsg(r.error ? `Failed: ${r.error}` : `${r.added} new video(s) added${r.removed ? `, ${r.removed} duplicate(s) removed` : ""}. Reload to see them.`); }} className="rounded-lg bg-ink px-3 py-1.5 text-sm text-white">Sync now</button>
             <a href="/api/admin/tiktok/connect/" className="rounded-lg border border-line px-3 py-1.5 text-sm">Reconnect</a>
             <button onClick={async () => { if (!window.confirm("Disconnect TikTok? Videos already in the library stay.")) return; await post("/api/admin/tiktok/disconnect/"); location.reload(); }} className="rounded-lg border border-line px-3 py-1.5 text-sm text-sale">Disconnect</button>
           </div>
