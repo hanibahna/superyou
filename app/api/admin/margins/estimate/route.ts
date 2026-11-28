@@ -33,7 +33,10 @@ export async function POST(req: NextRequest) {
   const median = (a: number[]) => { const s = [...a].sort((x, y) => x - y); return s.length ? s[Math.floor(s.length / 2)] : 0; };
   // Rounded down to a whole 5% so an estimate never claims a cheaper cost than similar brands typically get.
   const catRate = new Map([...known].map(([c, a]) => [c, Math.floor(median(a) / 5) * 5]));
-  const fallback = Math.floor(median(all) / 5) * 5;
+  // Categories with fewer than 3 priced brands (supplements, oral care, health…) take the cautious
+  // lower quartile of all rates: a smaller assumed discount means a higher assumed cost.
+  const q1 = (a: number[]) => { const s = [...a].sort((x, y) => x - y); return s.length ? s[Math.floor(s.length / 4)] : 0; };
+  const fallback = Math.floor(q1(all) / 5) * 5;
   const est = missing.map((b) => ({ brand: b, category: mainCat(b), products: byBrand.get(b)!.n, rate: known.get(mainCat(b))?.length && known.get(mainCat(b))!.length >= 3 ? catRate.get(mainCat(b))! : fallback }));
   const summary = { brands: est.length, products: est.reduce((s, e) => s + e.products, 0), byCategory: Object.fromEntries([...new Set(est.map((e) => e.category))].map((c) => [c, { rate: est.find((e) => e.category === c)!.rate, brands: est.filter((e) => e.category === c).length, basedOn: known.get(c)?.length ?? 0 }])), fallback };
   if (!apply) return NextResponse.json({ ...summary, est });
