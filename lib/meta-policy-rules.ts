@@ -71,7 +71,9 @@ export function metaExclusion(p: { id: string; slug: string; brand: string; name
   const text = `${p.brand} ${p.name}`;
   for (const r of POLICY_RULES) {
     if (policy.off.includes(r.key)) continue;
-    const cat = [p.category, p.feedCategory].find((c) => c && r.cats?.includes(c));
+    // The shop category only: feedCategory is where a product came from before it was re-sorted
+    // (a vitamin C cream moved out of Supplements keeps feedCategory "supplements").
+    const cat = r.cats?.includes(p.category) ? p.category : undefined;
     if (cat) return { rule: r.key, match: `category: ${cat}` };
     if (r.unless?.test(text)) continue;
     const m = r.re?.exec(text);
