@@ -21,7 +21,10 @@ export type TikTokAuth = {
   connectedAt: string; lastSync?: string; lastError?: string;
 };
 
-export const tiktokConfigured = () => !!(process.env.TIKTOK_CLIENT_KEY && process.env.TIKTOK_CLIENT_SECRET);
+// Keys pasted into Vercel can carry a stray space or line break; TikTok rejects them, so trim.
+const KEY = () => (process.env.TIKTOK_CLIENT_KEY ?? "").trim();
+const SECRET = () => (process.env.TIKTOK_CLIENT_SECRET ?? "").trim();
+export const tiktokConfigured = () => !!(KEY() && SECRET());
 export const redirectUri = () => `${siteUrl()}/api/admin/tiktok/callback/`;
 
 export async function getTikTok(): Promise<TikTokAuth | null> {
@@ -32,7 +35,7 @@ const saveTikTok = (a: TikTokAuth) => db.cmd(["SET", AUTH, JSON.stringify(a)]);
 export const disconnectTikTok = () => db.cmd(["DEL", AUTH]);
 
 export function authUrl(state: string) {
-  const q = new URLSearchParams({ client_key: process.env.TIKTOK_CLIENT_KEY ?? "", scope: "user.info.basic,user.info.profile,video.list", response_type: "code", redirect_uri: redirectUri(), state });
+  const q = new URLSearchParams({ client_key: KEY(), scope: "user.info.basic,user.info.profile,video.list", response_type: "code", redirect_uri: redirectUri(), state });
   return `https://www.tiktok.com/v2/auth/authorize/?${q}`;
 }
 
@@ -40,7 +43,7 @@ async function token(body: Record<string, string>) {
   const r = await fetch(`${API}/oauth/token/`, {
     method: "POST",
     headers: { "Content-Type": "application/x-www-form-urlencoded" },
-    body: new URLSearchParams({ client_key: process.env.TIKTOK_CLIENT_KEY ?? "", client_secret: process.env.TIKTOK_CLIENT_SECRET ?? "", ...body }),
+    body: new URLSearchParams({ client_key: KEY(), client_secret: SECRET(), ...body }),
     signal: AbortSignal.timeout(15000),
   });
   const j = await r.json().catch(() => ({}));
