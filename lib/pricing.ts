@@ -9,7 +9,7 @@ import type { Every } from "@/lib/every";
 import { getIndex } from "@/lib/catalog";
 import type { ProductLite } from "@/lib/data/catalog";
 import { inScope, isLive, quote, salePrice, storeDiscounts, type Promotions, type QuoteLine, type Settings } from "@/lib/site";
-import { getPromotions, getRoutine, getSettings, getSourcing, getVisibility } from "@/lib/site-store";
+import { getPromotions, getRoutine, getSettings, getSourcing, getVisibility, inHiddenLine } from "@/lib/site-store";
 import { priceMatches } from "@/lib/price-match";
 import { floorPrice, getMargins } from "@/lib/margins";
 import { shipInfo } from "@/lib/sourcing";
@@ -70,7 +70,7 @@ export async function liveProducts() {
   const hiddenBrand = new Set(vis.hiddenBrands.map((x) => x.toLowerCase()));
   const hiddenCat = new Set(vis.hiddenCategories);
   // In-clinic treatments (laser hair removal…) can't be bought online; they stay in the admin only.
-  const shown = (p: ProductLite) => p.brand !== "SuperYou Clinic" && !hiddenBrand.has(p.brand.toLowerCase()) && !hiddenSrc.has((p.source || "manual").toLowerCase()) && !hiddenCat.has(p.category);
+  const shown = (p: ProductLite) => p.brand !== "SuperYou Clinic" && !hiddenBrand.has(p.brand.toLowerCase()) && !hiddenSrc.has((p.source || "manual").toLowerCase()) && !hiddenCat.has(p.category) && !inHiddenLine(p, vis.hiddenLines);
   let list = idx.all.filter((p) => p.status === "active" && shown(p)).map((p) => {
     const r = ratings.get(p.slug);
     const ship = shipInfo(p.source, sourcing);

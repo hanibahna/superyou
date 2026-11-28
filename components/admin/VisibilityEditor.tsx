@@ -37,6 +37,7 @@ export function VisibilityEditor({ initial, sources, brands, categories = [] }: 
             })}
           </div>
         </Card>
+        <LinesCard lines={v.hiddenLines ?? []} brands={brands.map((b) => b.name)} onChange={(hiddenLines) => (saver.touch(), setV({ ...v, hiddenLines }))} />
         <Card title="Catalogs">
           <div className="grid gap-3 md:grid-cols-3">
             {sources.map((s) => {
@@ -136,6 +137,28 @@ function ProductSwitch() {
             ))}
           </ul>
         </>
+      )}
+    </Card>
+  );
+}
+
+// Product lines: a brand plus words in the product name ("La Roche-Posay" + "Effaclar").
+function LinesCard({ lines, brands, onChange }: { lines: string[]; brands: string[]; onChange: (l: string[]) => void }) {
+  const [brand, setBrand] = useState("");
+  const [words, setWords] = useState("");
+  const add = () => { const b = brands.find((x) => x.toLowerCase() === brand.trim().toLowerCase()) ?? brand.trim(); const w = words.trim(); if (b && w) { onChange([...lines.filter((l) => l.toLowerCase() !== `${b}: ${w}`.toLowerCase()), `${b}: ${w}`]); setWords(""); } };
+  return (
+    <Card title={`Product lines (${lines.length} hidden)`} sub="Switch off one range of a brand: pick the brand and type words from the product names (e.g. La Roche-Posay + Effaclar). Every product of that brand whose name has all the words is hidden. Whole brands are switched off in the Brands list below, whole categories above.">
+      <div className="flex flex-wrap items-end gap-2">
+        <label className="text-sm">Brand<input list="vis-brands" value={brand} onChange={(e) => setBrand(e.target.value)} className="mt-1 block w-56 rounded-lg border border-line px-3 py-2" placeholder="La Roche-Posay" /></label>
+        <datalist id="vis-brands">{brands.map((b) => <option key={b} value={b} />)}</datalist>
+        <label className="text-sm">Line words<input value={words} onChange={(e) => setWords(e.target.value)} onKeyDown={(e) => e.key === "Enter" && add()} className="mt-1 block w-56 rounded-lg border border-line px-3 py-2" placeholder="Effaclar" /></label>
+        <button type="button" onClick={add} className="rounded-lg bg-ink px-4 py-2 text-sm text-white">Hide line</button>
+      </div>
+      {lines.length > 0 && (
+        <ul className="mt-3 flex flex-wrap gap-2">
+          {lines.map((l) => <li key={l} className="flex items-center gap-2 rounded-full bg-red-50 px-3 py-1 text-sm text-sale">{l}<button type="button" aria-label={`Show ${l} again`} onClick={() => onChange(lines.filter((x) => x !== l))} className="font-bold">×</button></li>)}
+        </ul>
       )}
     </Card>
   );

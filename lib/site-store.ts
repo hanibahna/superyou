@@ -97,9 +97,34 @@ export async function listBookings(limit = 1000): Promise<Booking[]> {
 }
 
 // Catalog visibility: hide whole sources (imported catalogs) or brands from the shop.
-/** hiddenCategories: whole categories switched off (Fragrance is off until switched back on, 28 Nov 2026). */
-export type Visibility = { hiddenSources: string[]; hiddenBrands: string[]; hiddenCategories: string[] };
-export const getVisibility = () => read<Visibility>("visibility", { hiddenSources: [], hiddenBrands: [], hiddenCategories: ["fragrance"] }, (v) => ({ hiddenSources: v.hiddenSources ?? [], hiddenBrands: v.hiddenBrands ?? [], hiddenCategories: v.hiddenCategories ?? ["fragrance"] }));
+/** hiddenCategories: whole categories switched off (Fragrance is off until switched back on, 28 Nov 2026).
+ *  hiddenLines: product lines switched off, written "Brand: words" (e.g. "La Roche-Posay: Effaclar"). */
+export type Visibility = { hiddenSources: string[]; hiddenBrands: string[]; hiddenCategories: string[]; hiddenLines: string[] };
+const readVisibility = () => read<Visibility>("visibility", { hiddenSources: [], hiddenBrands: ["Sephora"], hiddenCategories: ["fragrance"], hiddenLines: [] }, (v) => ({ hiddenSources: v.hiddenSources ?? [], hiddenBrands: v.hiddenBrands ?? [], hiddenCategories: v.hiddenCategories ?? ["fragrance"], hiddenLines: v.hiddenLines ?? [] }));
+let sephoraChecked = false;
+/** One-off (28 Nov 2026, owner's request): Sephora is switched off once; it can be switched back on in Admin → Catalog visibility. */
+export async function getVisibility(): Promise<Visibility> {
+  const v = await readVisibility();
+  if (sephoraChecked) return v;
+  sephoraChecked = true;
+  const first = await db.cmd<string | null>(["SET", "mig:sephora-off-20261128", "1", "NX"]).catch(() => null);
+  if (first === "OK" && !v.hiddenBrands.some((b) => b.toLowerCase() === "sephora")) {
+    const next = { ...v, hiddenBrands: [...v.hiddenBrands, "Sephora"] };
+    await saveVisibility(next);
+    return next;
+  }
+  return v;
+}
+/** True when a product falls in a hidden product line ("Brand: words", all words in its name). */
+export function inHiddenLine(p: { brand: string; name: string }, lines: string[]): boolean {
+  const b = p.brand.toLowerCase(), n = ` ${p.name.toLowerCase()} `;
+  return lines.some((l) => {
+    const [brand, words = ""] = l.split(":").map((x) => x.trim().toLowerCase());
+    if (!brand || brand !== b) return false;
+    const ws = words.split(/\s+/).filter(Boolean);
+    return ws.length > 0 && ws.every((w) => n.includes(` ${w}`));
+  });
+}
 export const saveVisibility = (v: Visibility) => write("visibility", v);
 
 /** For other server modules that keep their own admin document (e.g. lib/growth-store.ts). */
