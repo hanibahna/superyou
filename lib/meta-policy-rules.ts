@@ -29,8 +29,8 @@ export const POLICY_RULES: PolicyRule[] = [
     key: "medical",
     label: "Medicines & medical devices",
     why: "Medicines, treatments for medical conditions, tests and medical devices. Meta does not allow medical and healthcare products in shops.",
-    unless: W(String.raw`bath thermometer|room thermometer|toothpaste`),
-    re: W(String.raw`medical device|dispositif médical|thermometers?|blood pressure|tensiomètre|glucometers?|glucose|nebuli[sz]ers?|inhalers?|hearing aids?|contact lens(?:es)?|lentilles|pregnancy tests?|ovulation tests?|test de grossesse|syringes?|seringues?|catheters?|plasters?|pansements?|wound|plaies?|compression (?:stockings?|socks)|bas de contention|orthopedic|orthopédique|brace|nasal spray|spray nasal|eye drops|collyre|ear drops|minoxidil|hydroquinone|anti[- ]?lice|anti[- ]?poux|lice|poux|antifungal|anti[- ]?fongique|hemorrhoids?|hémorroïdes|haemorrhoids?|wart|verrues?|cold sores?|herpes|nicotine|cough|toux|sore throat|maux de gorge|decongestant|antiseptic|antiseptique|disinfectant|désinfectant|pharmaceutical|medicated|médicamenteux`),
+    unless: W(String.raw`bath thermometer|room thermometer|hygrometer|toothpaste`),
+    re: W(String.raw`pic solution|digital monitor|stetho[a-z]*|cardio[a-z]* .{0,20}monitor|earloop masks?|surgical masks?|medical masks?|ffp2|kn95|n95|medical device|dispositif médical|thermometers?|blood pressure|tensiomètre|glucometers?|glucose|nebuli[sz]ers?|inhalers?|hearing aids?|contact lens(?:es)?|lentilles|pregnancy tests?|ovulation tests?|test de grossesse|syringes?|seringues?|catheters?|plasters?|pansements?|wound|plaies?|compression (?:stockings?|socks)|bas de contention|orthopedic|orthopédique|brace|nasal spray|spray nasal|eye drops|collyre|ear drops|minoxidil|hydroquinone|anti[- ]?lice|anti[- ]?poux|lice|poux|antifungal|anti[- ]?fongique|hemorrhoids?|hémorroïdes|haemorrhoids?|wart|verrues?|cold sores?|herpes|nicotine|cough|toux|sore throat|maux de gorge|decongestant|antiseptic|antiseptique|disinfectant|désinfectant|pharmaceutical|medicated|médicamenteux`),
   },
   {
     key: "adult",
@@ -47,9 +47,8 @@ export const POLICY_RULES: PolicyRule[] = [
   {
     key: "baby-devices",
     label: "Breast pumps, nebulisers & nasal aspirators",
-    why: "Health devices for mother and baby. Meta often classes them as medical devices and rejects them; switch this off if Meta approves them for you.",
-    borderline: true,
-    re: W(String.raw`breast pumps?|tire[- ]lait|nasal aspirators?|mouche[- ]bébé|nebuli[sz]ers?|teething gel`),
+    why: "Health devices for mother and baby. Meta rejected all of these as medical devices on 28 Nov 2026; switch this off only if Meta approves them for you after a review.",
+    re: W(String.raw`breast pumps?|(?:wearable|electric|manual) (?:electric )?pumps?|tire[- ]lait|nasal aspirators?|mouche[- ]bébé|nebuli[sz]ers?|teething gel`),
   },
   {
     key: "cannabis",
