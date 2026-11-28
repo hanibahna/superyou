@@ -7,7 +7,9 @@ import { newId, parseVideo, type VideoItem, type VideoLibrary } from "@/lib/site
 import { suggestTags } from "@/lib/video-tags";
 import { Card, Chips, Header, ListInput, MediaField, ProductPicker, Text, Toggle, useSaver } from "./fields";
 
-export function VideoLibraryEditor({ initial, taxonomy, brands, tiktok }: { initial: VideoLibrary; taxonomy: Taxonomy; brands: string[]; tiktok: string }) {
+export type TikTokStatus = { configured: boolean; redirect: string; account?: { name: string; avatar?: string; profileUrl?: string; connectedAt: string; lastSync?: string; lastError?: string }; videos: number; message?: string };
+
+export function VideoLibraryEditor({ initial, taxonomy, brands, tiktok, tt }: { initial: VideoLibrary; taxonomy: Taxonomy; brands: string[]; tiktok: string; tt?: TikTokStatus }) {
   const [lib, setLib] = useState<VideoLibrary>(initial);
   const [open, setOpen] = useState<string | null>(null);
   const [links, setLinks] = useState("");
@@ -60,6 +62,7 @@ export function VideoLibraryEditor({ initial, taxonomy, brands, tiktok }: { init
         </Card>
 
         <div className="space-y-5">
+          {tt && <TikTokCard tt={tt} />}
           <Card title="Where videos appear">
             <div className="grid gap-3">
               <Toggle label="Category pages" hint="Videos tagged with that category" checked={lib.show.category} onChange={(category) => set({ ...lib, show: { ...lib.show, category } })} />
@@ -125,5 +128,41 @@ export function VideoLibraryEditor({ initial, taxonomy, brands, tiktok }: { init
         </ul>
       </Card>
     </div>
+  );
+}
+
+const when = (d?: string) => (d ? new Date(d).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "never");
+
+/** TikTok account: connect once, then its videos come into this library (daily, or Sync now). */
+function TikTokCard({ tt }: { tt: TikTokStatus }) {
+  const [msg, setMsg] = useState(tt.message === "connected" ? "Connected ✓ Your videos were added below." : tt.message ? `TikTok: ${decodeURIComponent(tt.message)}` : "");
+  const post = async (path: string) => fetch(path, { method: "POST" }).then((r) => r.json()).catch(() => ({ error: "Network error" }));
+  return (
+    <Card title="TikTok account (automatic)" sub="Connect your TikTok account once. Its videos are pulled into this library every day and tagged from their captions; link products to each video so it plays on those product pages with a Shop button.">
+      {!tt.configured ? (
+        <div className="space-y-2 text-sm">
+          <p className="font-semibold text-sale">Waiting for TikTok's app approval</p>
+          <p className="text-muted">Once TikTok approves the app, add <code>TIKTOK_CLIENT_KEY</code> and <code>TIKTOK_CLIENT_SECRET</code> in Vercel, then come back here and press Connect.</p>
+          <p className="text-xs text-muted">Redirect address to enter in the TikTok app: <code className="break-all">{tt.redirect}</code></p>
+        </div>
+      ) : tt.account ? (
+        <div className="space-y-3 text-sm">
+          <div className="flex items-center gap-3">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            {tt.account.avatar && <img src={tt.account.avatar} alt="" className="h-10 w-10 rounded-full" />}
+            <div><p className="font-semibold">{tt.account.name}</p><p className="text-xs text-muted">{tt.videos} TikTok videos in the library · last sync {when(tt.account.lastSync)}</p></div>
+          </div>
+          {tt.account.lastError && <p className="text-xs text-sale">Last sync failed: {tt.account.lastError}</p>}
+          <div className="flex flex-wrap gap-2">
+            <button onClick={async () => { setMsg("Syncing…"); const r = await post("/api/admin/tiktok/sync/"); setMsg(r.error ? `Failed: ${r.error}` : `${r.added} new video(s) added. Reload to see them.`); }} className="rounded-lg bg-ink px-3 py-1.5 text-sm text-white">Sync now</button>
+            <a href="/api/admin/tiktok/connect/" className="rounded-lg border border-line px-3 py-1.5 text-sm">Reconnect</a>
+            <button onClick={async () => { if (!window.confirm("Disconnect TikTok? Videos already in the library stay.")) return; await post("/api/admin/tiktok/disconnect/"); location.reload(); }} className="rounded-lg border border-line px-3 py-1.5 text-sm text-sale">Disconnect</button>
+          </div>
+        </div>
+      ) : (
+        <a href="/api/admin/tiktok/connect/" className="inline-block rounded-lg bg-ink px-4 py-2 text-sm font-semibold text-white">Connect TikTok</a>
+      )}
+      {msg && <p className="mt-2 text-sm text-muted">{msg}</p>}
+    </Card>
   );
 }
