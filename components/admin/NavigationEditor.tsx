@@ -7,7 +7,7 @@ import { Card, Header, MediaField, move, useSaver } from "./fields";
 
 const blank = (): MenuItem => ({ label: "New link", href: "/shop/", children: [] });
 
-export function NavigationEditor({ initial, taxonomy }: { initial: Settings; taxonomy: Taxonomy }) {
+export function NavigationEditor({ initial, taxonomy, live = [] }: { initial: Settings; taxonomy: Taxonomy; live?: MenuItem[] }) {
   const [s, setS] = useState<Settings>(initial);
   const saver = useSaver("/api/admin/settings/");
   const setMenu = (menu: MenuItem[]) => (saver.touch(), setS({ ...s, menu }));
@@ -36,7 +36,22 @@ export function NavigationEditor({ initial, taxonomy }: { initial: Settings; tax
         onSave={() => saver.save(s)}
         extra={<a href="/" target="_blank" className="text-sm text-brand-600 hover:underline">Preview ↗</a>}
       />
-      <div className="grid gap-5 xl:grid-cols-[1fr_380px]">
+      {live.length > 0 && (
+        <Card title="What customers see now" sub="The live menu after the automatic sections are applied: Baby & Mom, Supplements and Skin Care are filled from the catalog, switched-off categories (Catalog visibility) and empty links are left out, and brand titles are removed. Edit the menu below; these automatic parts are rebuilt on top of it.">
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {live.map((m) => (
+              <div key={m.label + m.href}>
+                <p className="font-semibold">{m.label}</p>
+                <ul className="mt-1 space-y-0.5 text-xs text-muted">
+                  {m.children.slice(0, 14).map((c) => <li key={c.label + c.href}>{c.label}{c.children.length > 0 && <span> · {c.children.length} links</span>}</li>)}
+                  {m.children.length > 14 && <li>+{m.children.length - 14} more</li>}
+                </ul>
+              </div>
+            ))}
+          </div>
+        </Card>
+      )}
+      <div className="mt-5 grid gap-5 xl:grid-cols-[1fr_380px]">
         <Card
           title="Main menu"
           sub={<>Top level = the menu bar. Level 2 = columns in the drop-down (items without sub-links are listed in a “Shop” column). Level 3 = links in each column. Link to <code>/collections/…</code>, <code>/shop/?brand=…</code>, <code>/shop/?category=…</code>, <code>/brands/</code>, <code>/pages/…</code> or any address. Use <code>#</code> for a heading that isn't a link.</>}
