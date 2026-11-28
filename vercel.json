@@ -23,6 +23,10 @@
     {
       "path": "/api/cron/neo-sync/?hop=1",
       "schedule": "0 5 */3 * *"
+    },
+    {
+      "path": "/api/cron/pricing-email/",
+      "schedule": "37 5 * * 1"
     }
   ]
 }
