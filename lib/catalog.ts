@@ -124,6 +124,9 @@ function buildIndex(ver: string, raw: string[]): Index {
   for (const p of parsed) if (TYPOS.test(p.name)) p.name = p.name.replace(TYPOS, (m) => TYPO_FIX[m.toLowerCase()] ?? m);
   canonBrands(parsed);
   // Baby & Mom: baby, kids and pregnancy/nursing products from any feed category are grouped together.
+  // Supplier spelling slips in product names, corrected for display and search.
+  const TYPOS: [RegExp, string][] = [[/\bSuncreen\b/gi, "Sunscreen"], [/\bSunscren\b/gi, "Sunscreen"], [/\bPERMENANT\b/g, "PERMANENT"], [/\bPermenant\b/g, "Permanent"], [/\bMoisturiser?\b(?=\s+Moisturi)/gi, ""], [/\bShampooo\b/gi, "Shampoo"], [/\bCleansser\b/gi, "Cleanser"], [/\bConditionner\b/gi, "Conditioner"], [/\bSuppleents\b/gi, "Supplements"]];
+  for (const p of parsed) for (const [re, to] of TYPOS) if (re.test(p.name)) p.name = p.name.replace(re, to).replace(/\s{2,}/g, " ").trim();
   for (const p of parsed) { const shelf = cosmeticShelf(p); if (shelf) (p.feedCategory = p.category), (p.category = shelf); }
   // Supplements first: a prenatal or kids' vitamin is shelved with the supplements.
   for (const p of parsed) if (p.category !== "supplements" && isSupplement(p)) (p.feedCategory = p.category), (p.category = "supplements");

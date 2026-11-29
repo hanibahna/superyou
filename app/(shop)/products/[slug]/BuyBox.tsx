@@ -52,7 +52,7 @@ export function BuyBox({
   useEffect(() => {
     const el = mainBuy.current;
     if (!el) return;
-    const io = new IntersectionObserver(([e]) => setMainOnScreen(e.isIntersecting), { threshold: 0 });
+    const io = new IntersectionObserver(([e]) => setMainOnScreen(e.isIntersecting || e.boundingClientRect.top > 0), { threshold: 0 });
     io.observe(el);
     return () => io.disconnect();
   }, []);

@@ -59,6 +59,13 @@ export default async function HomePage() {
   const usOn = [...nav.originCats.keys()].some((k) => /^from:(us|usa|united states)/.test(k));
   const slideLive = (sl: { href?: string; eyebrow?: string; title?: string; text?: string }) =>
     (!sl.href || hrefIsLive(sl.href, nav) !== false) && (usOn || !/\bimport|\busa\b|\bus beauty|united states|all-in price/i.test(`${sl.eyebrow ?? ""} ${sl.title ?? ""} ${sl.text ?? ""} ${sl.href ?? ""}`));
+  // A campaign hero whose end date has passed is not shown; the brand banner takes its place at the top.
+  const ended = (s: (typeof landing.sections)[number]) => s.type === "bfhero" && "endsAt" in s && !!s.endsAt && Date.parse(s.endsAt as string) < Date.now();
+  if (landing.sections.some((s) => s.enabled && ended(s))) {
+    const rest = landing.sections.filter((s) => !ended(s));
+    const brand = rest.find((s) => s.type === "hero" && s.enabled);
+    landing.sections = brand ? [brand, ...rest.filter((s) => s !== brand)] : rest;
+  }
   const onSale = landing.sections.filter((s) => s.enabled).map((s) => (s.type === "hero" ? { ...s, slides: s.slides.filter(slideLive) } : s)).filter((s) => !(s.type === "hero" && !s.slides.length)).map((s) => ("items" in s && Array.isArray(s.items) && (s.type === "tiles" || s.type === "circles" || s.type === "offers") ? { ...s, items: pruneLinks(s.items, nav, auto) } : s)).map((s) => ("items" in s && Array.isArray(s.items) && (s.type === "tiles" || s.type === "offers") ? { ...s, items: honestTiles(s.items, cards) } : s)).filter((s) => !((s.type === "tiles" || s.type === "circles" || s.type === "offers") && !s.items.length)).map((s) => shopImgDeep(liveHrefsDeep(s, nav)));
   // The homepage always shows products: if the saved layout has no product row, add Best sellers and New in under the first banner.
   if (!onSale.some((s) => s.type === "products")) {

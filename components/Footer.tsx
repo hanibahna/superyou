@@ -38,13 +38,13 @@ export function Footer({ categories }: { categories: Category[] }) {
   const accepted = [payments.cod.enabled && tx("Cash on delivery"), payments.card.enabled && "Visa · Mastercard", payments.whish.enabled && "Whish"].filter(Boolean).join(" · ");
   return (
     <footer className="site-footer bg-ink text-white/80">
-      <div className={`container-x grid gap-10 py-14 sm:grid-cols-2 ${footerMenu.length > 2 ? "lg:grid-cols-5" : "md:grid-cols-4"}`}>
+      <div className={`container-x grid gap-10 py-14 sm:grid-cols-2 ${footerMenu.length > 2 ? "lg:grid-cols-[1.5fr_1fr_1fr_1fr_1.3fr]" : "md:grid-cols-4"}`}>
         <div>
           <div className="flex items-center gap-3">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src="/brand/superyou-mark.svg" alt="" aria-hidden className="h-10 w-10 rounded-lg ring-1 ring-white/25" />
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/brand/superyou-logo-white.svg" alt={store.name} className="h-6 w-auto" />
+            <img src="/brand/superyou-logo-white.svg" alt={store.name} className="h-5 w-auto max-w-[70%]" />
           </div>
           <p className="mt-3 text-sm">{store.tagline}</p>
           <p className="mt-4 text-sm">{store.address}</p>
