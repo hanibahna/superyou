@@ -234,6 +234,14 @@ export function GrowthEditor({ initial, aiReady, emailReady, only }: { initial: 
               <Toggle label="Double Club points on every app order" checked={g.apps.doublePoints} onChange={(doublePoints) => up("apps", { doublePoints })} />
             </div>
           </Card>
+          <Card title="Team testing (before the stores)" sub="Links for the team only. They show on Admin › Team › Test the app with a QR code, never to shoppers.">
+            <div className="grid gap-4 md:grid-cols-2">
+              <Text label="iPhone: TestFlight link" value={g.apps.testIos ?? ""} onChange={(testIos) => up("apps", { testIos })} placeholder="https://testflight.apple.com/join/…" />
+              <Text label="Android: test link (Play testing or file link)" value={g.apps.testAndroid ?? ""} onChange={(testAndroid) => up("apps", { testAndroid })} placeholder="https://play.google.com/apps/testing/…" />
+              <Text label="Build being tested" value={g.apps.testBuild ?? ""} onChange={(testBuild) => up("apps", { testBuild })} placeholder="1.0 (2)" />
+            </div>
+            <div className="mt-3"><Area label="What to check in this build (one per line)" value={g.apps.testNotes ?? ""} onChange={(testNotes) => up("apps", { testNotes })} /></div>
+          </Card>
           <Card title="Bulk buy" sub="Buy 2 or more of the same product in one order, paid now, and get the same % as Subscribe & save (or your own %). Never below cost + your minimum margin. SuperPrice and subscribed items are excluded.">
             <div className="grid gap-4 md:grid-cols-3">
               <Toggle label="Bulk buy discount" checked={g.bulk.enabled} onChange={(enabled) => up("bulk", { enabled })} />

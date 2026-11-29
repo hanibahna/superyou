@@ -76,6 +76,7 @@ const groups: { title: string; links: { href: string; label: string }[] }[] = [
       { href: "/admin/staff/", label: "Staff accounts" },
       { href: "/admin/security/", label: "My sign-in security" },
       { href: "/admin/activity/", label: "Activity log" },
+      { href: "/admin/team-app/", label: "Test the app" },
       { href: "/admin/help/", label: "Help & guides" },
     ],
   },
