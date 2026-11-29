@@ -24,7 +24,7 @@ export const aiOn = async () => !!(await aiKey());
 const aiKey = async () => process.env.ANTHROPIC_API_KEY || (await (await import("@/lib/extras")).anthropicKey().catch(() => ""));
 
 /** Translate many texts at once. Returns a map english → translated (English when not available yet). */
-export async function translateMany(texts: string[], lang: Lang, opts: { wait?: boolean } = {}): Promise<Map<string, string>> {
+export async function translateMany(texts: string[], lang: Lang, opts: { wait?: boolean; lookupOnly?: boolean } = {}): Promise<Map<string, string>> {
   const out = new Map<string, string>();
   if (lang === "en") return out;
   const uniq = [...new Set(texts.filter((t) => t && /[A-Za-z]{2}/.test(t)))];
@@ -45,7 +45,7 @@ export async function translateMany(texts: string[], lang: Lang, opts: { wait?: 
       else missing.push(t);
     });
   }
-  if (missing.length && (await aiKey())) {
+  if (missing.length && !opts.lookupOnly && (await aiKey())) {
     if (opts.wait) {
       const done = await translateNow(missing, lang);
       for (const [a, b] of done) out.set(a, b);
@@ -93,7 +93,7 @@ export async function translateNow(texts: string[], lang: Lang): Promise<Map<str
         max_tokens: 8000,
         messages: [{
           role: "user",
-          content: `Translate each text of this JSON array from English into ${LANG_NAME[lang as "fr" | "ar"]} for a beauty, pharmacy and supplements online shop in Lebanon. Keep brand names, product names, units (ml, g, SPF), prices, codes, URLs, emojis and line breaks unchanged. Keep the tone short and friendly. Return only a JSON array of the same length, in the same order.\n\n${JSON.stringify(batch)}`,
+          content: `Translate each text of this JSON array from English into ${LANG_NAME[lang as "fr" | "ar"]} for a beauty, pharmacy and supplements online shop in Lebanon. Keep brand names, product names, units (ml, g, SPF), prices, codes, URLs, emojis, line breaks and placeholders such as {0} or {1} unchanged. A text that is already in the target language, or is only a name, is returned as it is. Keep the tone short and friendly. Return only a JSON array of the same length, in the same order.\n\n${JSON.stringify(batch)}`,
         }],
       }),
     }).catch(() => null);

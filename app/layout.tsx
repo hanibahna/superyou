@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import { AutoTranslate } from "@/components/AutoTranslate";
 import { liveNav, shopNav } from "@/lib/live-nav";
 import "./globals.css";
 import { getIndex, getTaxonomy } from "@/lib/catalog";
@@ -62,6 +63,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <SiteProvider value={{ settings: await translateDeep(publicSettings(settings, await liveNav(), await getTaxonomy(), growth.bulk.wholesale), lang, ["label", "title", "text", "tagline", "estimate", "description"]), search: { predictive: search.predictive, popular: search.popular }, routineEnabled: routine.enabled, growth: await translateDeep(await withShopsRead(publicGrowth(growth, !!(await (await import("@/lib/extras")).anthropicKey()))), lang, ["title", "text", "tabLabel", "cartExitText", "label", "hours", "perks", "lines", "returnsSummary"]), lang, ui: lang === "en" ? undefined : await (await import("@/lib/i18n-ui")).uiExtra(lang) }}>
           {children}
         </SiteProvider>
+        {lang !== "en" && <AutoTranslate lang={lang} />}
         <Tracking t={publicTracking(marketing)} />
         <AppBridge />
       </body>
