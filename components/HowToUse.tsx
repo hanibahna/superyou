@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { useT } from "@/lib/site-context";
 import { ShareMenu } from "./ShareMenu";
 import { VideoModal } from "./VideoModal";
+import { VideoPlayer } from "./Video";
 
 type V = { id: string; title: string; channel: string; lang?: string; related?: boolean };
 const native = (c: string) => { try { return new Intl.DisplayNames([c], { type: "language" }).of(c) ?? c; } catch { return c; } };
@@ -89,7 +90,9 @@ type Guide = { steps: string[]; when: string; goodFor: string; cautions: string[
 
 /** "How to use", always open and highlighted on the product page: the stored AI guide for this exact
  * product (or the maker's directions), tips for this kind of product, and videos of this exact product. */
-export function HowToUse({ slug, how, tips, initialGuide }: { slug: string; name: string; brand: string; how: string; tips: string[]; initialGuide?: Guide | null }) {
+type Ours = { id: string; url: string; title: string; thumbnail: string };
+
+export function HowToUse({ slug, how, tips, initialGuide, ours = [] }: { slug: string; name: string; brand: string; how: string; tips: string[]; initialGuide?: Guide | null; ours?: Ours[] }) {
   const t = useT();
   const box = useRef<HTMLElement>(null);
   const [guide, setGuide] = useState<Guide | null | undefined>(initialGuide ?? undefined);
@@ -97,7 +100,8 @@ export function HowToUse({ slug, how, tips, initialGuide }: { slug: string; name
   const [playing, setPlaying] = useState("");
   const [vlang, setVlang] = useState<string>("");
   // One open at a time: videos open by default; opening How to use closes them, and the other way round.
-  const [sec, setSec] = useState<"videos" | "how" | "press" | null>("videos");
+  const [sec, setSec] = useState<"videos" | "how" | "press" | "ours" | null>("videos");
+  const [mine, setMine] = useState<Ours | null>(null);
   const [press, setPress] = useState<Press[] | null>(null);
   const [reading, setReading] = useState<Press | null>(null);
   const open = sec === "how";
@@ -247,6 +251,47 @@ export function HowToUse({ slug, how, tips, initialGuide }: { slug: string; name
         </div>
       </section>
     )}
+    {ours.length > 0 && (
+      <section aria-labelledby="ours-h" className="mt-3 rounded-2xl border-2 border-line bg-white p-3">
+        <button type="button" onClick={() => setSec((c) => (c === "ours" ? null : "ours"))} aria-expanded={sec === "ours"} aria-controls="ours-body" className="flex w-full items-center gap-3 text-start">
+          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[#d13f74] text-white" aria-hidden><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z" /></svg></span>
+          <span className="flex-1">
+            <span id="ours-h" className="block text-lg font-bold">{t("From our TikTok")}</span>
+            <span className="block text-xs text-muted">{ours.length} {ours.length === 1 ? t("pharmacist tip about this product") : t("pharmacist tips about this product")}</span>
+          </span>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden className={`shrink-0 transition-transform ${sec === "ours" ? "rotate-180" : ""}`}><path d="M6 9l6 6 6-6" /></svg>
+        </button>
+        <div id="ours-body" hidden={sec !== "ours"}>
+          <div className="no-scrollbar mt-3 flex gap-2 overflow-x-auto pb-1">
+            {ours.map((v) => (
+              <button key={v.id} onClick={() => setMine(v)} aria-label={`${t("Play")}: ${cleanCaption(v.title)}`} className="group relative aspect-[9/16] w-28 shrink-0 overflow-hidden rounded-xl bg-ink text-start text-white sm:w-32">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                {v.thumbnail && <img src={v.thumbnail} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover opacity-90 transition group-hover:opacity-100" />}
+                <span className="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent" />
+                <span className="absolute left-1/2 top-1/2 grid h-9 w-9 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full bg-white/95 text-ink shadow">▶</span>
+                <span className="absolute inset-x-2 bottom-2 line-clamp-2 text-[11px] font-semibold leading-tight">{cleanCaption(v.title)}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+      </section>
+    )}
+    {mine && (
+      <div className="fixed inset-0 z-[60] grid place-items-center bg-black/80 p-4" onClick={() => setMine(null)}>
+        <div className="relative aspect-[9/16] w-full max-w-sm" onClick={(e) => e.stopPropagation()}>
+          <VideoPlayer url={mine.url} autoplay title={cleanCaption(mine.title)} className="rounded-xl bg-black" />
+          <button onClick={() => setMine(null)} className="absolute -top-10 end-0 text-sm font-semibold text-white">{t("Close")} ✕</button>
+        </div>
+      </div>
+    )}
     </>
   );
+}
+
+/** "#retinol#retinal#tretinoin" → "Retinol · Retinal": captions made only of hashtags read as short labels. */
+function cleanCaption(s: string) {
+  const text = s.replace(/#[\p{L}\d_]+/gu, " ").replace(/\s+/g, " ").trim();
+  if (text.length >= 8) return text;
+  const tags = (s.match(/#[\p{L}\d_]+/gu) ?? []).slice(0, 3).map((x) => x.slice(1)).map((x) => x.charAt(0).toUpperCase() + x.slice(1));
+  return tags.join(" · ") || s;
 }

@@ -96,9 +96,8 @@ export default async function ProductPage({ params, searchParams }: { params: Pr
   for (const c of sec0?.tips ?? []) if (tipsAll.length < 3 && !tipsAll.includes(c)) tipsAll.push(c);
   const sec = { banner: sec0?.banner ?? { title: "", cta: "", href: "", bg: "" }, tips: tipsAll };
   const how = detail.video;
-  const videos = lib.show.product
-    ? lib.items.filter((v) => v.enabled && (v.products.includes(initial.slug) || v.brands.some((b) => b.toLowerCase() === initial.brand.toLowerCase()) && v.categories.includes(initial.category))).slice(0, 10)
-    : [];
+  // Our own videos about this product (linked in the Video library, or whose caption mentions its brand, name or ingredient).
+  const videos = lib.show.product ? (await import("@/lib/video-match")).videosForProduct(lib.items, { slug: initial.slug, brand: initial.brand, name: initial.name, category: initial.category, concerns: initial.concerns }) : [];
 
   // Structured data so Google and AI assistants can read price, availability, reviews, how to use and videos.
   const guide = await (await import("@/lib/product-guide")).getGuide(slug);
@@ -146,7 +145,7 @@ export default async function ProductPage({ params, searchParams }: { params: Pr
           <span>{initial.name}</span>
         </nav>
 
-        <BuyBox underImage={<HowToUse slug={slug} name={initial.name} brand={initial.brand} how={L(detail.howToUse) ?? ""} tips={ptips} initialGuide={await (await import("@/lib/product-guide")).getGuide(slug)} />} subOk={subOk} life={life && life.every ? { days: life.days, every: life.every, basis: life.basis } : null} variants={variants} initialId={initial.id} gallery={gallery} concernNames={Object.fromEntries(concerns.map((c) => [c.slug, L(c.name)]))} freeOver={settings.delivery.freeThreshold > 0 ? money(settings.delivery.freeThreshold) : ""}>
+        <BuyBox underImage={<HowToUse slug={slug} name={initial.name} brand={initial.brand} how={L(detail.howToUse) ?? ""} tips={ptips} initialGuide={await (await import("@/lib/product-guide")).getGuide(slug)} ours={videos.map((v) => ({ id: v.id, url: v.url, title: v.title, thumbnail: v.thumbnail }))} />} subOk={subOk} life={life && life.every ? { days: life.days, every: life.every, basis: life.basis } : null} variants={variants} initialId={initial.id} gallery={gallery} concernNames={Object.fromEntries(concerns.map((c) => [c.slug, L(c.name)]))} freeOver={settings.delivery.freeThreshold > 0 ? money(settings.delivery.freeThreshold) : ""}>
           <div className="mt-8 divide-y divide-line border-y border-line">
             {detail.description && <Section title={tx("Description")} open>{L(detail.description)}</Section>}
             {(detail.howToUse || how) && (
@@ -165,11 +164,6 @@ export default async function ProductPage({ params, searchParams }: { params: Pr
             </Section>
           </div>
         </BuyBox>
-        {/* Shortcuts and tips come after the product, so name, price and Add to bag come first on every screen. */}
-        <div className="mt-8">
-          <QuickHelp className="mb-3" />
-          <TipLine tips={sec.tips} slug={slug} name={fullName(initial.brand, initial.name)} banner={sec.banner} />
-        </div>
       </div>
       {pairs.length > 0 && (
         <section className="container-x py-8">
@@ -178,8 +172,12 @@ export default async function ProductPage({ params, searchParams }: { params: Pr
           <div className="grid grid-cols-2 gap-3 md:grid-cols-4">{toCards(pairs).map((p) => <ProductCard key={p.id} product={p} />)}</div>
         </section>
       )}
-      {videos.length > 0 && <div className="container-x"><VideoStrip videos={videos} title={tx("Watch & learn")} eyebrow={tx("Videos")} /></div>}
       {growth.reviews.enabled && <Reviews slug={slug} product={`${fullName(initial.brand, initial.name)}`} reviews={reviews.map(({ id, rating, title, body, name, skinType, photo, verified, createdAt, reply }) => ({ id, rating, title, body, name, skinType, photo, verified, createdAt, reply }))} />}
+      {/* Shortcuts and tips sit after reviews: buying comes first, help and tools once the shopper has read the page. */}
+      <div className="container-x py-6">
+        <QuickHelp className="mb-3" />
+        <TipLine tips={sec.tips} slug={slug} name={fullName(initial.brand, initial.name)} banner={sec.banner} />
+      </div>
       <ProductCarousel eyebrow="You may also like" title="Related products" products={related} />
       <RecentlyViewed exclude={slug} />
     </>
