@@ -86,6 +86,9 @@ Card payments are handled by our payment provider; SuperYou never sees or stores
 Sharing
 We never sell your information. We share only what's needed with the people who help us serve you: delivery companies, payment providers and messaging services.
 
+Social media
+We show videos from our own TikTok, Instagram and YouTube accounts on our shop, using each platform's official player; when you play one, that platform may collect information under its own policy. We read only our own public videos and profile from TikTok, never anyone else's. We share our product catalog (names, photos, prices) with Meta and TikTok so our products can appear on Facebook, Instagram and WhatsApp, and we may use their tools to measure visits from our ads.
+
 Your choices
 You can ask us to show, correct or delete your information at any time.
 ${contact}`,
