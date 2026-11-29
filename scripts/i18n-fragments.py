@@ -24,7 +24,7 @@ for f in files:
             if not b.startswith('{'): return bool(re.match(r"[A-Za-z0-9$%]", b))
             j=b.find('}'); e=b[1:j]
             return '<' not in e and '&&' not in e and e.strip() not in ('" "',"' '") and not e.strip().startswith('/*') and bool(re.search(r'[A-Za-z]', e))
-        if val_before(a) or val_after(b): frag.add(k)
+        if val_before(a) or val_after(b) or re.search(r'</(b|strong|em)>$', a) or re.match(r'<(b|strong|em)\b', b): frag.add(k)
 # texts chosen inside an expression ({a ? t("X") : t("Y")}) that sits next to a value or more words
 blk=re.compile(r'\{([^{}]*\b(?:t|tx)\(\s*"(?:[^"\\]|\\.)+"\s*\)[^{}]*)\}')
 for f in files:
