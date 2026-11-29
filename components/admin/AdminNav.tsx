@@ -34,12 +34,16 @@ const groups: { title: string; links: { href: string; label: string }[] }[] = [
   {
     title: "Pricing",
     links: [
+      { href: "/admin/pricing/scenarios/", label: "Pricing scenarios" },
       { href: "/admin/pricing/", label: "Pricing overview" },
       { href: "/admin/pricing/status/", label: "Discount status" },
       { href: "/admin/margins/", label: "Margins & costs" },
       { href: "/admin/promotions/", label: "Discounts & codes" },
       { href: "/admin/black-friday/", label: "Black Friday" },
       { href: "/admin/superprice/", label: "SuperPrice" },
+      { href: "/admin/pricing/superprime/", label: "SuperPrime" },
+      { href: "/admin/pricing/subscribe/", label: "Subscribe & bulk buy" },
+      { href: "/admin/pricing/delivery/", label: "Delivery fees" },
     ],
   },
   {

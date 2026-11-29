@@ -5,19 +5,21 @@ import { BADGES, type Growth } from "@/lib/growth";
 import { PriceMatchReport } from "./PriceMatchReport";
 import { Area, Card, Header, ListInput, MediaField, Num, ProductPicker, Select, Text, Toggle, useSaver } from "./fields";
 
-const TABS = ["SuperPrime", "Price match", "Gamification", "Sign-up pop-up", "Samples & cart", "Reviews", "Club", "Pharmacist & trust", "Advent calendar", "Tools", "Look, motion & duplicates"] as const;
+const TABS = ["SuperPrime", "Price match", "Subscribe & bulk", "Gamification", "Sign-up pop-up", "Samples & cart", "Reviews", "Club", "Pharmacist & trust", "Advent calendar", "Tools", "Look, motion & duplicates"] as const;
 
 export function GrowthEditor({ initial, aiReady, emailReady, only }: { initial: Growth; aiReady: boolean; emailReady: boolean; only?: (typeof TABS)[number] }) {
   const [g, setG] = useState(initial);
   // SuperPrice (Price match) now lives under Pricing → SuperPrice; Growth shows the other tabs.
-  const shown = only ? [only] : TABS.filter((t) => t !== "Price match");
+  // Pricing parts (SuperPrice, SuperPrime, Subscribe & save, bulk buy) live under Pricing; Growth shows the rest.
+  const PRICING = ["Price match", "SuperPrime", "Subscribe & bulk"] as const;
+  const shown = only ? [only] : TABS.filter((t) => !(PRICING as readonly string[]).includes(t));
   const [tab, setTab] = useState<(typeof TABS)[number]>(shown[0]);
   const saver = useSaver("/api/admin/growth/");
   const up = <K extends keyof Growth>(k: K, patch: Partial<Growth[K]>) => (saver.touch(), setG((x) => ({ ...x, [k]: { ...(x[k] as object), ...patch } })));
 
   return (
     <div>
-      {only ? <Header title="SuperPrice" sub="Price check against other shops, the guarantee shoppers see, and the comparison report." saver={saver} onSave={() => saver.save(g)} />
+      {only ? <Header title={only === "Price match" ? "SuperPrice" : only === "Subscribe & bulk" ? "Subscribe & save and bulk buy" : only} sub={only === "Price match" ? "Price check against other shops, the guarantee shoppers see, and the comparison report." : only === "SuperPrime" ? "The membership: price, free delivery threshold and free trial." : only === "Subscribe & bulk" ? "Repeat-delivery discount and the discount for 2 or more of the same product." : ""} saver={saver} onSave={() => saver.save(g)} />
         : <Header title="Growth & loyalty" sub="Sign-up offers, free samples, reviews, the loyalty club, pharmacist chat, routine bundles, reminders and more." saver={saver} onSave={() => saver.save(g)} />}
       <div className={`mb-5 flex flex-wrap gap-2 ${only ? "hidden" : ""}`}>
         {shown.map((t) => <button key={t} onClick={() => setTab(t)} className={`rounded-full px-4 py-1.5 text-sm ${tab === t ? "bg-ink text-white" : "bg-white"}`}>{t}</button>)}
@@ -242,6 +244,14 @@ export function GrowthEditor({ initial, aiReady, emailReady, only }: { initial: 
             </div>
             <div className="mt-3"><Area label="What to check in this build (one per line)" value={g.apps.testNotes ?? ""} onChange={(testNotes) => up("apps", { testNotes })} /></div>
           </Card>
+          <Card title="Foundation shade finder" sub="Page /shade-finder/: 5 questions → shade range, undertone letters and matching foundations in stock.">
+            <Toggle label="Shade finder page is on" checked={g.shadeFinder.enabled} onChange={(enabled) => up("shadeFinder", { enabled })} />
+          </Card>
+        </div>
+      )}
+
+      {tab === "Subscribe & bulk" && (
+        <div className="space-y-5">
           <Card title="Bulk buy" sub="Buy 2 or more of the same product in one order, paid now, and get the same % as Subscribe & save (or your own %). Never below cost + your minimum margin. SuperPrice and subscribed items are excluded.">
             <div className="grid gap-4 md:grid-cols-3">
               <Toggle label="Bulk buy discount" checked={g.bulk.enabled} onChange={(enabled) => up("bulk", { enabled })} />
@@ -266,9 +276,6 @@ export function GrowthEditor({ initial, aiReady, emailReady, only }: { initial: 
               <Text label="Only for this collection (empty = every product)" value={g.subscribe.collection} onChange={(collection) => up("subscribe", { collection })} placeholder="collection slug" />
               <Text label="Note under the options" value={g.subscribe.note} onChange={(note) => up("subscribe", { note })} />
             </div>
-          </Card>
-          <Card title="Foundation shade finder" sub="Page /shade-finder/: 5 questions → shade range, undertone letters and matching foundations in stock.">
-            <Toggle label="Shade finder page is on" checked={g.shadeFinder.enabled} onChange={(enabled) => up("shadeFinder", { enabled })} />
           </Card>
         </div>
       )}

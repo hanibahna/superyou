@@ -7,9 +7,9 @@ import { Area, Card, Header, Num, Text, Toggle, useSaver } from "./fields";
 
 const tabs = ["Store", "Announcement bar", "Delivery", "Payments", "Checkout", "SEO", "Trust badges", "Pages"] as const;
 
-export function SettingsEditor({ initial }: { initial: Settings }) {
+export function SettingsEditor({ initial, only }: { initial: Settings; only?: (typeof tabs)[number] }) {
   const [s, setS] = useState<Settings>(initial);
-  const [tab, setTab] = useState<(typeof tabs)[number]>("Store");
+  const [tab, setTab] = useState<(typeof tabs)[number]>(only ?? "Store");
   const saver = useSaver("/api/admin/settings/");
   const up = <K extends keyof Settings>(k: K, v: Partial<Settings[K]>) => {
     saver.touch();
@@ -18,8 +18,8 @@ export function SettingsEditor({ initial }: { initial: Settings }) {
 
   return (
     <div>
-      <Header title="Settings" sub="Store details, delivery, payments and info pages" saver={saver} onSave={() => saver.save(s)} />
-      <div className="mb-5 flex flex-wrap gap-1 text-sm">
+      <Header title={only === "Delivery" ? "Delivery fees" : "Settings"} sub={only === "Delivery" ? "Delivery fee, free delivery threshold, zones and the delivery time shown to shoppers." : "Store details, delivery, payments and info pages"} saver={saver} onSave={() => saver.save(s)} />
+      <div className={`mb-5 flex flex-wrap gap-1 text-sm ${only ? "hidden" : ""}`}>
         {tabs.map((t) => (
           <button key={t} onClick={() => setTab(t)} className={`rounded-full px-4 py-1.5 ${tab === t ? "bg-ink text-white" : "bg-white hover:bg-brand-50"}`}>{t}</button>
         ))}

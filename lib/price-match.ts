@@ -429,7 +429,7 @@ export async function step(t0 = Date.now()): Promise<{ more: boolean; state: Sta
 }
 
 /** Lowest competitor price per product → what the shop sells at. */
-async function apply(sites: PriceMatchSite[], cfg: PriceMatch, siteReports: SiteReport[]) {
+async function apply(sites: PriceMatchSite[], cfg: PriceMatch, siteReports: SiteReport[], checkedAt?: string) {
   const idx = await getIndex();
   const sourcing = await getSourcing();
   const best = new Map<string, { t: number; site: PriceMatchSite; u: string; how: string }>();
@@ -508,11 +508,23 @@ async function apply(sites: PriceMatchSite[], cfg: PriceMatch, siteReports: Site
   supers.sort((a, b) => b.ours - b.superPrice - (a.ours - a.superPrice));
   const n = matchedNow || 1;
   const report: Report = {
-    at: new Date().toISOString(), sites: siteReports, matched: best.size, cheaper, matchedNow, flags: flags.slice(0, 300),
+    at: checkedAt ?? new Date().toISOString(), sites: siteReports, matched: best.size, cheaper, matchedNow, flags: flags.slice(0, 300),
     superPrices: supers.slice(0, 500), avgMargin: { before: Math.round((mBefore / n) * 1000) / 10, after: Math.round((mAfter / n) * 1000) / 10 }, estimated,
   };
   await db.cmd(["SET", REPORT, JSON.stringify(report)]);
   g.__pm = undefined;
+}
+
+/** Work SuperPrice prices out again from the last check's competitor prices, with the current settings
+ *  (used when a pricing scenario changes SuperPrice). Nothing is fetched from other shops, and the
+ *  "last checked" time stays the time of that check. */
+export async function reapply(): Promise<boolean> {
+  const raw = await db.cmd<string | null>(["GET", REPORT]).catch(() => null);
+  if (!raw) return false;
+  const last = JSON.parse(raw) as Report;
+  const cfg = (await getGrowth()).priceMatch;
+  await apply(cfg.sites.filter((x) => x.enabled), cfg, last.sites, last.at);
+  return true;
 }
 
 export async function getReport(): Promise<{ report: Report | null; running: State | null }> {

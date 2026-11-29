@@ -3,14 +3,19 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
-// One row of tabs across every Pricing page, so margins, discounts, Black Friday and SuperPrice sit together.
+// One row of tabs across every Pricing page, so everything that sets a price (scenarios, margins, discounts,
+// Black Friday, SuperPrice, SuperPrime, Subscribe & save, bulk buy, delivery fees) sits together.
 const TABS = [
+  { href: "/admin/pricing/scenarios/", label: "Scenarios" },
   { href: "/admin/pricing/", label: "Overview" },
   { href: "/admin/pricing/status/", label: "Discount status" },
   { href: "/admin/margins/", label: "Margins & costs" },
   { href: "/admin/promotions/", label: "Discounts & codes" },
   { href: "/admin/black-friday/", label: "Black Friday" },
   { href: "/admin/superprice/", label: "SuperPrice" },
+  { href: "/admin/pricing/superprime/", label: "SuperPrime" },
+  { href: "/admin/pricing/subscribe/", label: "Subscribe & bulk" },
+  { href: "/admin/pricing/delivery/", label: "Delivery fees" },
 ];
 
 export function PricingTabs() {
