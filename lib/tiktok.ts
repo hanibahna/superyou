@@ -135,7 +135,11 @@ export async function syncTikTok(): Promise<{ added: number; removed?: number; t
       f.products = Array.from(new Set([...f.products, ...i.products]));
       return false;
     });
-    const removed = before - lib.items.length;
+    let removed = before - lib.items.length;
+    // One-off (29 Nov 2026): TikTok videos about prescription medicines already in the library are switched off once.
+    if ((await db.cmd<string | null>(["SET", "mig:tiktok-rx-off-20261129", "1", "NX"]).catch(() => null)) === "OK") {
+      for (const i of lib.items) if (i.enabled && i.source?.startsWith("tiktok:") && RX.test(i.title)) { i.enabled = false; removed++; }
+    }
     let added = 0;
     for (const v of vids.slice().reverse()) {
       if (have.has(v.id)) continue;
