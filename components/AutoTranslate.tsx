@@ -22,7 +22,7 @@ type Unit = { key: string; nums: string[]; lead: string; trail: string; apply: (
 export function AutoTranslate({ lang }: { lang: "ar" | "fr" }) {
   useEffect(() => {
     if (location.pathname.startsWith("/admin")) return;
-    const store = `sy:tr2:${lang}`;
+    const store = `sy:tr3:${lang}`;
     let cache: Record<string, string> = {};
     try {
       const saved = JSON.parse(localStorage.getItem(store) || "{}") as { at?: number; map?: Record<string, string> };
@@ -42,7 +42,9 @@ export function AutoTranslate({ lang }: { lang: "ar" | "fr" }) {
       if (lang === "ar") return !AR.test(t);
       return EN.test(t) && !FR.test(t);
     };
-    const numbered = (t: string, nums: string[]) => t.replace(/\d+(?:[.,:]\d+)*/g, (m) => (nums.push(m), `{${nums.length - 1}}`));
+    // Numbers become {0}, {1}… so one translation serves every value. Whole numbers up to 10 stay as they are,
+    // because Arabic and French change the noun with them (1 month, 2 months, 3 months).
+    const numbered = (t: string, nums: string[]) => t.replace(/\d+(?:[.,:]\d+)*/g, (m) => (/^\d+$/.test(m) && +m <= 10 ? m : (nums.push(m), `{${nums.length - 1}}`)));
     const fill = (tpl: string, nums: string[]) => tpl.replace(/\{(\d+)\}/g, (_, i) => nums[+i] ?? "");
     const tokens = (s: string) => (s.match(/\{\d+\}|<\d+\/?>|<\/\d+>/g) ?? []).sort().join("");
     let timer: ReturnType<typeof setTimeout> | undefined;
