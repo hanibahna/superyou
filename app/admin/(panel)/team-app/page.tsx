@@ -44,6 +44,11 @@ export default async function TeamAppPage() {
       </div>
 
       <section className="rounded-xl border border-line bg-white p-5">
+        <h2 className="font-semibold">On your computer: iPhone preview</h2>
+        <p className="mt-1 text-sm">See and use the shop inside a life-size iPhone Pro Max frame, without a phone. <Link className="font-semibold underline" href="/admin/team-app/preview/">Open the iPhone preview</Link></p>
+      </section>
+
+      <section className="rounded-xl border border-line bg-white p-5">
         <h2 className="font-semibold">iPhone app (TestFlight)</h2>
         {a.testIos ? (
           <div className="mt-3 flex flex-wrap items-start gap-5">
