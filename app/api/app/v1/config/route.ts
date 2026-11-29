@@ -67,6 +67,8 @@ export async function GET() {
       appOffer: g.apps.firstPct > 0 || g.apps.doublePoints ? { firstPct: g.apps.firstPct, doublePoints: g.apps.doublePoints } : null,
       videoCalls: svc.videoCalls !== false,
       eventsOn: svc.eventsOn !== false,
+      // Clinic treatments are pending: the app hides them unless switched on in Admin › Services.
+      clinic: svc.clinicOn === true,
       subscribe: g.subscribe.enabled ? { monthly: g.subscribe.monthly, quarterly: g.subscribe.quarterly, note: g.subscribe.note, unlockMonthly: g.subscribe.unlockMonthly, unlockQuarterly: g.subscribe.unlockQuarterly } : null,
     },
     // Info pages (About, Delivery, Privacy…) the app lists under Account.

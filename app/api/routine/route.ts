@@ -43,7 +43,7 @@ export async function POST(req: NextRequest) {
   });
   const { CLINIC, publicProcedure, treatmentsFor } = await import("@/lib/clinic");
   const words = cfg.concernOptions.filter((c) => parsed.data.concerns.includes(c.label)).flatMap((c) => [c.label, ...c.keywords]);
-  const treatments = treatmentsFor({ concerns: words, sensitive: parsed.data.sensitive }).map(publicProcedure);
+  const treatments = (await (await import("@/lib/site-store")).getServices()).clinicOn === true ? treatmentsFor({ concerns: words, sensitive: parsed.data.sensitive }).map(publicProcedure) : [];
   const lang = await getLang();
   return NextResponse.json({
     ai: !!plan,

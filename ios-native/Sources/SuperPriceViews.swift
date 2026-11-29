@@ -239,9 +239,12 @@ struct PrimeChoice: View {
             } else {
                 let trialOk = q?.trialOk ?? cfg.promoLive
                 if trialOk && cfg.trialMonths > 0 {
-                    option("trial", "Free for \(cfg.trialMonths) months", cfg.promoLive ? "Free trial, no minimum order" : "Free trial with this order")
+                    option("trial", "Free for \(cfg.trialMonths) \(cfg.trialMonths == 1 ? "month" : "months")", cfg.promoLive ? "Free trial, no minimum order" : "Free trial with this order")
                 }
                 option("join", "Join for \(money(cfg.monthlyPrice)) / month", "Added to this order; renew any time at checkout")
+                if let y = cfg.yearlyPrice, y > 0 {
+                    option("year", "A full year for \(money(y))", y < cfg.monthlyPrice * 12 ? "Save \(money(cfg.monthlyPrice * 12 - y)). Added to this order; never renews by itself" : "Added to this order; never renews by itself")
+                }
                 option("", "No thanks", nil)
                 if !trialOk && cfg.trialMonths > 0 && !(q?.trialUsed ?? false) {
                     Text("Free \(cfg.trialMonths)-month trial with a first order of \(money(cfg.trialMinOrder)) or more.").font(.caption2).foregroundStyle(.secondary)

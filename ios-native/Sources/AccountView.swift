@@ -59,7 +59,7 @@ struct AccountView: View {
                     } else {
                         NavigationLink { ServicesView() } label: { Label(config?.features?.eventsOn == false ? "Book a pharmacist video call" : "Services & events", systemImage: "video") }
                     }
-                    NavigationLink { ClinicView() } label: { Label("Clinic treatments", systemImage: "cross.case") }
+                    if config?.features?.clinic == true { NavigationLink { ClinicView() } label: { Label("Clinic treatments", systemImage: "cross.case") } }
                     if account != nil { NavigationLink { MyScansView(phone: phone, order: order) } label: { Label("My SuperScans", systemImage: "faceid") } }
                     if let r = referral, !r.isEmpty {
                         ShareLink(item: URL(string: "https://www.superyoulb.com/?ref=\(r)")!, message: Text("Shop original beauty and pharmacy at SuperYou with my link:")) { Label("Invite friends (your code \(r))", systemImage: "gift") }

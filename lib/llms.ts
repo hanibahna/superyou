@@ -61,8 +61,11 @@ export async function llmsText(full: boolean) {
     out.push("", `### ${c.name}`);
     for (const p of top) out.push(`- [${fullName(p.brand, p.name)}](${base}/products/${p.slug}/): ${money(p.price)}${p.compareAt && p.compareAt > p.price ? ` (was ${money(p.compareAt)})` : ""}`);
   }
+  // Clinic treatments are pending (Admin › Services): listed only when switched on.
+  if ((await (await import("@/lib/site-store")).getServices()).clinicOn === true) {
   const { PROCEDURES, CLINIC } = await import("@/lib/clinic");
   out.push("", `## Clinic treatments (${CLINIC.partner}, prices indicative)`);
   for (const p of PROCEDURES) out.push(`- ${p.name}: ${p.what} From $${p.priceFrom}. Sessions: ${p.sessions}. Downtime: ${p.downtime}.`);
+  }
   return out.join("\n") + "\n";
 }

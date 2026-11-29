@@ -192,7 +192,7 @@ struct CheckoutView: View {
                 Section {
                     if let q = bag.quote {
                         LineRow("Delivery", q.delivery == 0 ? "Free" : money(q.delivery))
-                        if let p = q.prime, p.fee > 0 { LineRow("\(config?.features?.prime?.name ?? "SuperPrime") (30 days)", money(p.fee)) }
+                        if let p = q.prime, p.fee > 0 { LineRow("\(config?.features?.prime?.name ?? "SuperPrime") (\(p.choice == "year" ? "1 year" : "30 days"))", money(p.fee)) }
                     }
                     LineRow("Total", money(bag.quote?.total ?? bag.subtotal)).font(.headline)
                     let methods = config?.payments ?? []
