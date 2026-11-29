@@ -132,7 +132,7 @@ export function SuperPriceCard({ p, className = "" }: { p: SP; className?: strin
       ) : vs !== undefined ? (
         <p className="sp-in mt-1 text-xs text-muted">
           {shop}: <span className={lowered ? "line-through" : ""}>{money(vs)}</span>
-          {stage >= 2 && <span className="sp-pop ml-2 font-bold text-ink">SuperYou: {money(p.price)}</span>}
+          {stage >= 2 && <span className="sp-pop ml-2 font-bold text-ink">{t("SuperYou:")} {money(p.price)}</span>}
         </p>
       ) : null)}
       {stage >= 2 && <BeatLine p={p} vs={vs} lowered={lowered} />}

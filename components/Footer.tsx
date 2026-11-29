@@ -74,7 +74,7 @@ export function Footer({ categories }: { categories: Category[] }) {
           <p className="mb-3 font-semibold text-white">{tx("Newsletter")}</p>
           <p className="text-sm">{tx("Offers, new arrivals and skincare tips.")}</p>
           <NewsletterForm dark />
-          <p className="mt-5 text-xs text-white/50">We accept: {accepted}</p>
+          <p className="mt-5 text-xs text-white/50">{tx("We accept:")} {accepted}</p>
         </div>
       </div>
       <div className="border-t border-white/10 py-5 text-center text-xs text-white/50">

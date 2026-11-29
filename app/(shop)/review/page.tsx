@@ -13,13 +13,13 @@ export default async function ReviewPage({ searchParams }: { searchParams: Promi
   const tx = await getT();
   const { o = "", t = "" } = await searchParams;
   const order = o ? await getOrder(o) : null;
-  if (!order || order.accessToken !== t) return <div className="container-x py-24 text-center"><p className="text-muted">This review link isn't valid. <Link href="/" className="underline">Go to the shop</Link></p></div>;
+  if (!order || order.accessToken !== t) return <div className="container-x py-24 text-center"><p className="text-muted">{tx("This review link isn't valid.")} <Link href="/" className="underline">{tx("Go to the shop")}</Link></p></div>;
   const idx = await getIndex();
   const items = order.lines.filter((l) => !l.gift).map((l) => idx.byId.get(l.productId)).filter((p): p is NonNullable<typeof p> => !!p);
   const unique = [...new Map(items.map((p) => [p.slug, p])).values()];
   return (
     <div className="container-x max-w-2xl py-12">
-      <h1 className="text-3xl font-semibold">How did you like your order, {order.customer.firstName}?</h1>
+      <h1 className="text-3xl font-semibold">{tx("How did you like your order,")} {order.customer.firstName}?</h1>
       <p className="mt-2 text-muted">{tx("Your reviews help other customers choose — and our pharmacists read every one.")}</p>
       <div className="mt-8 space-y-6">
         {unique.map((p) => (

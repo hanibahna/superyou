@@ -85,7 +85,7 @@ export function SearchBox({ onDone, className = "", autoFocus = false }: { onDon
             <>
               {recent.length > 0 && (
                 <div className="mb-3">
-                  <p className="mb-2 text-xs font-bold uppercase tracking-wider text-muted">Recent searches</p>
+                  <p className="mb-2 text-xs font-bold uppercase tracking-wider text-muted">{tx("Recent searches")}</p>
                   <div className="flex flex-wrap gap-2">
                     {recent.map((p) => <button key={p} onClick={() => go(`/shop/?q=${encodeURIComponent(p)}`)} className="rounded-full bg-[#f2f2f2] px-3 py-1">{p}</button>)}
                   </div>

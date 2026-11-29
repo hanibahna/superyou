@@ -95,7 +95,7 @@ export function ServicesView(p: Props) {
                   <p className="mt-2 text-sm text-muted">{e.description}</p>
                   <div className="mt-4 flex items-center gap-4">
                     <button onClick={() => setRsvp(e)} className="rounded-full bg-black px-5 py-2.5 text-sm font-bold text-white">{e.price ? `Reserve · ${money(e.price)}` : "RSVP — free"}</button>
-                    {e.capacity > 0 && <span className="text-xs text-muted">Limited to {e.capacity} guests</span>}
+                    {e.capacity > 0 && <span className="text-xs text-muted">{tx("Limited to")} {e.capacity} guests</span>}
                   </div>
                 </div>
               </article>
@@ -140,14 +140,14 @@ function Contact({ onSubmit, busy, error, guests, label }: { onSubmit: (d: { nam
     >
       <input name="name" required placeholder={tx("Full name")} className={field} />
       <input name="phone" required placeholder={tx("Mobile (WhatsApp)")} inputMode="tel" className={field} />
-      <input name="email" type="email" placeholder="Email (optional)" className={field} />
+      <input name="email" type="email" placeholder={tx("Email (optional)")} className={field} />
       {guests && (
         <select name="guests" className={field} defaultValue="1">
           {[1, 2, 3, 4].map((n) => <option key={n} value={n}>{n} {n === 1 ? "guest" : "guests"}</option>)}
         </select>
       )}
-      <textarea name="notes" rows={2} placeholder="Anything we should know? (optional)" className={field} />
-      <p className="text-xs text-muted">We'll send your confirmation and a reminder on WhatsApp.</p>
+      <textarea name="notes" rows={2} placeholder={tx("Anything we should know? (optional)")} className={field} />
+      <p className="text-xs text-muted">{tx("We'll send your confirmation and a reminder on WhatsApp.")}</p>
       <label className="flex items-start gap-2 text-sm"><input type="checkbox" name="waOffers" className="mt-0.5" /> {tx("Also send me offers and event invitations on WhatsApp")}</label>
       {error && <p className="text-sm text-sale">{error}</p>}
       <button disabled={busy} className="rounded-full bg-black py-3 font-bold text-white disabled:opacity-60">{busy ? "Sending…" : label}</button>
@@ -163,10 +163,10 @@ function Done({ text, whatsapp, onClose }: { text: string; whatsapp: string; onC
       <p className="mt-2 font-semibold">{text}</p>
       <p className="mt-1 text-sm text-muted">{tx("We'll confirm by phone or WhatsApp.")}</p>
       <div className="mt-5 flex justify-center gap-2">
-        {whatsapp && <a href={`https://wa.me/${whatsapp}`} target="_blank" rel="noreferrer" className="rounded-full bg-[#25D366] px-5 py-2.5 text-sm font-bold text-white">WhatsApp us</a>}
+        {whatsapp && <a href={`https://wa.me/${whatsapp}`} target="_blank" rel="noreferrer" className="rounded-full bg-[#25D366] px-5 py-2.5 text-sm font-bold text-white">{tx("WhatsApp us")}</a>}
         <button onClick={onClose} className="rounded-full border border-line px-5 py-2.5 text-sm font-bold">{tx("Close")}</button>
       </div>
-      <Link href="/shop/" className="mt-4 block text-sm underline">Continue shopping</Link>
+      <Link href="/shop/" className="mt-4 block text-sm underline">{tx("Continue shopping")}</Link>
     </div>
   );
 }
@@ -219,11 +219,11 @@ function BookingDialog({ service, daysAhead, openDays, whatsapp, onClose }: { se
           <Done text={done} whatsapp={whatsapp} onClose={onClose} />
           {callLink && (
             <div className="mt-4 rounded-xl bg-[#faf7f8] p-4 text-sm">
-              <p className="font-semibold">Your video call link</p>
-              <p className="mt-1 text-muted">It opens here on our site at your time, nothing to install. We also sent it on WhatsApp.</p>
+              <p className="font-semibold">{tx("Your video call link")}</p>
+              <p className="mt-1 text-muted">{tx("It opens here on our site at your time, nothing to install. We also sent it on WhatsApp.")}</p>
               <div className="mt-3 flex flex-wrap gap-2">
-                <a href={callLink} className="rounded-full bg-ink px-4 py-2.5 font-semibold text-white">Open my call page</a>
-                <a href={`/api/bookings/ics/?id=${encodeURIComponent(callLink.split("/")[2])}&t=${encodeURIComponent(new URL(callLink, "https://x").searchParams.get("t") ?? "")}`} className="rounded-full border border-line px-4 py-2.5 font-semibold">Add to calendar</a>
+                <a href={callLink} className="rounded-full bg-ink px-4 py-2.5 font-semibold text-white">{tx("Open my call page")}</a>
+                <a href={`/api/bookings/ics/?id=${encodeURIComponent(callLink.split("/")[2])}&t=${encodeURIComponent(new URL(callLink, "https://x").searchParams.get("t") ?? "")}`} className="rounded-full border border-line px-4 py-2.5 font-semibold">{tx("Add to calendar")}</a>
               </div>
             </div>
           )}
@@ -238,7 +238,7 @@ function BookingDialog({ service, daysAhead, openDays, whatsapp, onClose }: { se
               ))}
             </div>
           )}
-          <p className="mt-4 text-sm font-semibold">Choose a day</p>
+          <p className="mt-4 text-sm font-semibold">{tx("Choose a day")}</p>
           <div className="no-scrollbar mt-2 flex gap-2 overflow-x-auto pb-1">
             {days.map((d) => (
               <button key={d} onClick={() => setDate(d)} className={`shrink-0 rounded-lg border px-3 py-2 text-center text-xs ${d === date ? "border-black bg-black text-white" : "border-line"}`}>
@@ -247,9 +247,9 @@ function BookingDialog({ service, daysAhead, openDays, whatsapp, onClose }: { se
               </button>
             ))}
           </div>
-          <p className="mt-4 text-sm font-semibold">Choose a time</p>
+          <p className="mt-4 text-sm font-semibold">{tx("Choose a time")}</p>
           <div className="mt-2 grid grid-cols-4 gap-2">
-            {slots === null ? <p className="col-span-4 text-sm text-muted">{tx("Loading…")}</p> : slots.length === 0 ? <p className="col-span-4 text-sm text-muted">No free times this day. Try another day.</p> : slots.map((t) => (
+            {slots === null ? <p className="col-span-4 text-sm text-muted">{tx("Loading…")}</p> : slots.length === 0 ? <p className="col-span-4 text-sm text-muted">{tx("No free times this day. Try another day.")}</p> : slots.map((t) => (
               <button key={t} onClick={() => setTime(t)} className={`rounded-lg border py-2 text-sm ${t === time ? "border-black bg-black text-white" : "border-line hover:border-black"}`}>{t}</button>
             ))}
           </div>

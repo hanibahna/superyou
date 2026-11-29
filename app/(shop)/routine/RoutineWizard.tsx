@@ -122,8 +122,8 @@ export function RoutineWizard({ title, intro, skinTypes, concerns, goals, labels
     const pm = steps.filter((s) => s.time !== "am");
     return (
       <div className="container-x max-w-5xl py-10">
-        <p className="text-xs font-bold uppercase tracking-[0.2em] text-brand-600">Your routine</p>
-        <h1 className="mt-1 text-3xl font-semibold">Here's what we recommend</h1>
+        <p className="text-xs font-bold uppercase tracking-[0.2em] text-brand-600">{tx("Your routine")}</p>
+        <h1 className="mt-1 text-3xl font-semibold">{tx("Here's what we recommend")}</h1>
         {meta?.ai && meta.summary && (
           <div className="mt-4 rounded-2xl border-2 border-[#d13f74]/30 bg-[#fdf6f8] p-4">
             <p className="text-xs font-bold uppercase tracking-[0.18em] text-[#d13f74]">✦ {tx("Chosen for you by SuperYou AI")}</p>
@@ -175,7 +175,7 @@ export function RoutineWizard({ title, intro, skinTypes, concerns, goals, labels
         <div className="sticky bottom-4 mt-8 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-ink p-5 text-white shadow-xl">
           <p><span className="text-sm opacity-70">{picked.length} products · </span><b className="text-lg">{money(total)}</b></p>
           <div className="flex gap-2">
-            <button onClick={() => (setN(0), setMeta(null))} className="rounded-lg border border-white/30 px-4 py-2.5 text-sm">Start over</button>
+            <button onClick={() => (setN(0), setMeta(null))} className="rounded-lg border border-white/30 px-4 py-2.5 text-sm">{tx("Start over")}</button>
             <button onClick={() => addMany(picked)} disabled={!picked.length} className="rounded-lg bg-brand-500 px-5 py-2.5 font-semibold hover:bg-brand-600">{tx("Add full routine to cart")}</button>
           </div>
         </div>
@@ -204,7 +204,7 @@ export function RoutineWizard({ title, intro, skinTypes, concerns, goals, labels
         </div>
       )}
       <div className="mb-6 flex gap-1.5">{questions.map((_, i) => <span key={i} className={`h-1.5 flex-1 rounded-full ${i <= n ? "bg-brand-500" : "bg-line"}`} />)}</div>
-      <p className="text-sm text-muted">Question {n + 1} of {questions.length}</p>
+      <p className="text-sm text-muted">{tx("Question")} {n + 1} of {questions.length}</p>
       <h2 className="mt-1 text-2xl font-semibold">{cur.q}</h2>
       {"sub" in cur && cur.sub && <p className="text-sm text-muted">{cur.sub}</p>}
       <div className="mt-5">{cur.body}</div>

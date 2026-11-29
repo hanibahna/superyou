@@ -17,7 +17,7 @@ export default async function ClubPage() {
         <p className="text-xs uppercase tracking-[0.4em] text-white/60">{tx("Loyalty")}</p>
         <h1 className="mt-3 text-4xl font-black md:text-6xl">{g.club.name}</h1>
         <p className="mx-auto mt-4 max-w-xl text-white/70">
-          Earn {g.club.pointsPerDollar} point per $1. Every {g.club.rewardPoints} points becomes a ${g.club.rewardValue} voucher, sent to you on WhatsApp.
+          {tx("Earn")} {g.club.pointsPerDollar} point per $1. Every {g.club.rewardPoints} points becomes a ${g.club.rewardValue} voucher, sent to you on WhatsApp.
           {g.club.birthdayPercent > 0 ? ` Plus ${g.club.birthdayPercent}% off on your birthday.` : ""}
         </p>
       </section>

@@ -159,7 +159,7 @@ export default async function ProductPage({ params, searchParams }: { params: Pr
               </Section>
             )}
             {detail.ingredients && <Section title={tx("Ingredients")}>{detail.ingredients}</Section>}
-            <Section title="Delivery & returns">
+            <Section title={tx("Delivery & returns")}>
               {settings.pages.delivery?.body || "See our delivery and returns policy."}
             </Section>
           </div>
@@ -167,8 +167,8 @@ export default async function ProductPage({ params, searchParams }: { params: Pr
       </div>
       {pairs.length > 0 && (
         <section className="container-x py-8">
-          <h2 className="text-xl font-semibold">Pairs well with</h2>
-          <p className="mb-4 text-sm text-muted">Complete the routine{growth.bundles.enabled ? ` — ${growth.bundles.minSteps} different steps in your bag get ${growth.bundles.percent}% off` : ""}.</p>
+          <h2 className="text-xl font-semibold">{tx("Pairs well with")}</h2>
+          <p className="mb-4 text-sm text-muted">{tx("Complete the routine")}{growth.bundles.enabled ? ` — ${growth.bundles.minSteps} different steps in your bag get ${growth.bundles.percent}% off` : ""}.</p>
           <div className="grid grid-cols-2 gap-3 md:grid-cols-4">{toCards(pairs).map((p) => <ProductCard key={p.id} product={p} />)}</div>
         </section>
       )}
@@ -178,7 +178,7 @@ export default async function ProductPage({ params, searchParams }: { params: Pr
         <QuickHelp className="mb-3" />
         <TipLine tips={sec.tips} slug={slug} name={fullName(initial.brand, initial.name)} banner={sec.banner} />
       </div>
-      <ProductCarousel eyebrow="You may also like" title="Related products" products={related} />
+      <ProductCarousel eyebrow="You may also like" title={tx("Related products")} products={related} />
       <RecentlyViewed exclude={slug} />
     </>
   );

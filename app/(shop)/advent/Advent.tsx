@@ -44,7 +44,7 @@ export function Advent({ title, intro, doors, today, year }: { title: string; in
               <h2 className="mt-1 text-2xl font-bold">{shown.title}</h2>
               {shown.text && <p className="mt-2 text-muted">{shown.text}</p>}
               {shown.code && <p className="mt-4 rounded-lg border-2 border-dashed border-ink py-3 font-mono text-xl font-bold tracking-widest">{shown.code}</p>}
-              {shown.href && <Link href={shown.href} className="mt-5 block rounded-full bg-ink py-3 font-semibold text-white">Shop today's deal</Link>}
+              {shown.href && <Link href={shown.href} className="mt-5 block rounded-full bg-ink py-3 font-semibold text-white">{tx("Shop today's deal")}</Link>}
               <button onClick={() => setShown(null)} className="mt-3 text-sm text-muted underline">{tx("Close")}</button>
             </div>
           </div>

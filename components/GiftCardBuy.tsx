@@ -55,7 +55,7 @@ export function GiftCardBuy({ amounts, methods, enabled, validMonths }: { amount
               ))}
               <label className="flex items-center gap-2 rounded-full border border-line px-4 text-sm">
                 {tx("Other")} $
-                <input inputMode="numeric" value={custom} onChange={(e) => setCustom(e.target.value.replace(/\D/g, "").slice(0, 4))} placeholder="10–1000" aria-label="Other amount" className="w-20 py-2.5 outline-none" />
+                <input inputMode="numeric" value={custom} onChange={(e) => setCustom(e.target.value.replace(/\D/g, "").slice(0, 4))} placeholder="10–1000" aria-label={tx("Other amount")} className="w-20 py-2.5 outline-none" />
               </label>
             </div>
             {custom && (value < 10 || value > 1000) && <p className="mt-2 text-xs text-sale">{tx("Choose between $10 and $1,000.")}</p>}
@@ -104,7 +104,7 @@ export function GiftCardBuy({ amounts, methods, enabled, validMonths }: { amount
         </form>
 
         <aside className="lg:sticky lg:top-32 lg:h-fit">
-          <div className="relative aspect-[1.6] overflow-hidden rounded-2xl bg-ink p-7 text-white shadow-xl" aria-label="Gift card preview">
+          <div className="relative aspect-[1.6] overflow-hidden rounded-2xl bg-ink p-7 text-white shadow-xl" aria-label={tx("Gift card preview")}>
             <div className="absolute -right-10 -top-10 h-48 w-48 rounded-full bg-sale/40 blur-3xl" aria-hidden="true" />
             <div className="relative flex h-full flex-col justify-between">
               <div className="flex items-start justify-between">

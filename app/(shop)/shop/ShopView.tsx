@@ -149,11 +149,11 @@ export function ShopView({ result, query, videos = [], category, base = "/shop/"
         </div>
       </FilterGroup>}
       {f.price && priceRange[1] > 0 && (
-        <FilterGroup title="Price ($)">
+        <FilterGroup title={tx("Price ($)")}>
           <form onSubmit={(e) => (e.preventDefault(), applyPrice())} className="flex items-center gap-2">
-            <input value={min} onChange={(e) => setMin(e.target.value.replace(/[^\d.]/g, ""))} placeholder={String(priceRange[0])} inputMode="decimal" aria-label="Minimum price" className="w-full rounded-lg border border-line px-2 py-1.5 outline-none focus:border-brand-500" />
+            <input value={min} onChange={(e) => setMin(e.target.value.replace(/[^\d.]/g, ""))} placeholder={String(priceRange[0])} inputMode="decimal" aria-label={tx("Minimum price")} className="w-full rounded-lg border border-line px-2 py-1.5 outline-none focus:border-brand-500" />
             <span className="text-muted">–</span>
-            <input value={max} onChange={(e) => setMax(e.target.value.replace(/[^\d.]/g, ""))} placeholder={String(priceRange[1])} inputMode="decimal" aria-label="Maximum price" className="w-full rounded-lg border border-line px-2 py-1.5 outline-none focus:border-brand-500" />
+            <input value={max} onChange={(e) => setMax(e.target.value.replace(/[^\d.]/g, ""))} placeholder={String(priceRange[1])} inputMode="decimal" aria-label={tx("Maximum price")} className="w-full rounded-lg border border-line px-2 py-1.5 outline-none focus:border-brand-500" />
             <button className="rounded-lg border border-line px-2.5 py-1.5 hover:bg-brand-50">{tx("Go")}</button>
           </form>
         </FilterGroup>
@@ -162,11 +162,11 @@ export function ShopView({ result, query, videos = [], category, base = "/shop/"
         <Check label={tx("Women")} count={facets.who.women} checked={query.for === "women"} onChange={() => set("for", query.for === "women" ? null : "women")} />
         <Check label={tx("Men")} count={facets.who.men} checked={query.for === "men"} onChange={() => set("for", query.for === "men" ? null : "men")} />
       </FilterGroup>}
-      {facets.origins && facets.origins.international > 0 && <FilterGroup title="Ships from">
+      {facets.origins && facets.origins.international > 0 && <FilterGroup title={tx("Ships from")}>
         <Check label={tx("Lebanon (1–3 days)")} count={facets.origins.local} checked={query.origin === "local"} onChange={() => set("origin", query.origin === "local" ? null : "local")} />
         <Check label={tx("Imported (10–14 days)")} count={facets.origins.international} checked={query.origin === "international"} onChange={() => set("origin", query.origin === "international" ? null : "international")} />
       </FilterGroup>}
-      {(f.availability || f.onSale) && <FilterGroup title="Availability & offers">
+      {(f.availability || f.onSale) && <FilterGroup title={tx("Availability & offers")}>
         {f.availability && <Check label="In stock only" checked={!!query.instock} onChange={() => set("instock", query.instock ? null : "1")} />}
         {f.onSale && <Check label={tx("On sale")} checked={!!query.sale} onChange={() => set("sale", query.sale ? null : "1")} />}
         {f.onSale && <Check label={tx("Black Friday")} checked={!!query.bf} onChange={() => set("bf", query.bf ? null : "1")} />}
@@ -292,9 +292,9 @@ export function ShopView({ result, query, videos = [], category, base = "/shop/"
                 {f.price && priceRange[1] > 0 && (
                   <SheetGroup title={tx("Price") + " ($)"} n={dq.get("min") || dq.get("max") ? 1 : 0}>
                     <form onSubmit={(e) => { e.preventDefault(); setD("min", min || null); setD("max", max || null); }} className="flex w-full items-center gap-2">
-                      <input value={min} onChange={(e) => setMin(e.target.value.replace(/[^\d.]/g, ""))} placeholder={`${tx("Min")} ${priceRange[0]}`} inputMode="decimal" aria-label="Minimum price" className="h-11 min-w-0 flex-1 rounded-xl bg-[#f2f0f1] px-3 text-[15px] outline-none" />
+                      <input value={min} onChange={(e) => setMin(e.target.value.replace(/[^\d.]/g, ""))} placeholder={`${tx("Min")} ${priceRange[0]}`} inputMode="decimal" aria-label={tx("Minimum price")} className="h-11 min-w-0 flex-1 rounded-xl bg-[#f2f0f1] px-3 text-[15px] outline-none" />
                       <span className="text-muted">–</span>
-                      <input value={max} onChange={(e) => setMax(e.target.value.replace(/[^\d.]/g, ""))} placeholder={`${tx("Max")} ${priceRange[1]}`} inputMode="decimal" aria-label="Maximum price" className="h-11 min-w-0 flex-1 rounded-xl bg-[#f2f0f1] px-3 text-[15px] outline-none" />
+                      <input value={max} onChange={(e) => setMax(e.target.value.replace(/[^\d.]/g, ""))} placeholder={`${tx("Max")} ${priceRange[1]}`} inputMode="decimal" aria-label={tx("Maximum price")} className="h-11 min-w-0 flex-1 rounded-xl bg-[#f2f0f1] px-3 text-[15px] outline-none" />
                       <button className="h-11 rounded-xl bg-ink px-4 text-sm font-semibold text-white">{tx("Apply")}</button>
                     </form>
                   </SheetGroup>

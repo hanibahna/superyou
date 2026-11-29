@@ -190,7 +190,7 @@ export function SkinScan({ intro, ready }: { intro: string; ready: boolean }) {
       {/* Desktop has room for the description; phones get it as a pop-up they dismiss once. */}
       <p className="mt-3 hidden max-w-2xl text-muted md:block">{intro}</p>
       {info && <IntroSheet text={intro} onClose={() => setInfo(false)} />}
-      {!ready && <p className="mt-4 rounded-xl bg-amber-50 p-4 text-sm">{tx("The AI scan isn't connected yet.")} <Link href="/routine/" className="font-semibold underline">Take the 1-minute routine quiz</Link> instead.</p>}
+      {!ready && <p className="mt-4 rounded-xl bg-amber-50 p-4 text-sm">{tx("The AI scan isn't connected yet.")} <Link href="/routine/" className="font-semibold underline">{tx("Take the 1-minute routine quiz")}</Link> instead.</p>}
 
       <div className="mt-4 grid gap-8 md:mt-8 md:grid-cols-[320px_1fr]">
         <div>
@@ -201,7 +201,7 @@ export function SkinScan({ intro, ready }: { intro: string; ready: boolean }) {
               <img src={mesh} alt={tx("Your 3D SuperScan")} className="h-full w-full object-cover" />
             ) : preview ? (
               // eslint-disable-next-line @next/next/no-img-element
-              <img src={preview} alt="Your photo" className="h-full w-full object-cover" />
+              <img src={preview} alt={tx("Your photo")} className="h-full w-full object-cover" />
             ) : (
               <ScanPlaceholder caption={tx("Your SuperScan will appear here")} />
             )}
@@ -245,9 +245,9 @@ export function SkinScan({ intro, ready }: { intro: string; ready: boolean }) {
           {res ? (
             <>
               <div className="rounded-2xl border border-line p-5">
-                <p className="text-sm text-muted">Your skin today</p>
+                <p className="text-sm text-muted">{tx("Your skin today")}</p>
                 <p className="mt-1 text-2xl font-bold">{res.analysis.skinType} skin{res.analysis.sensitive ? ", easily irritated" : ""}</p>
-                {res.analysis.concerns.length > 0 && <p className="mt-1 text-sm">Focus: {res.analysis.concerns.join(" · ")}</p>}
+                {res.analysis.concerns.length > 0 && <p className="mt-1 text-sm">{tx("Focus:")} {res.analysis.concerns.join(" · ")}</p>}
                 <ul className="mt-3 list-disc space-y-1 ps-5 text-sm text-muted">{res.analysis.observations.map((o) => <li key={o}>{o}</li>)}</ul>
                 {!!res.analysis.zones?.length && (
                   <div className="mt-4 grid gap-2 sm:grid-cols-2">
@@ -283,7 +283,7 @@ export function SkinScan({ intro, ready }: { intro: string; ready: boolean }) {
                 </div>
               )}
               <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
-                <h2 className="text-xl font-semibold">Your routine</h2>
+                <h2 className="text-xl font-semibold">{tx("Your routine")}</h2>
                 {firstPicks.length > 0 && <button onClick={() => (addMany(firstPicks), setDrawerOpen(true))} className="tap rounded-full bg-ink px-5 text-sm font-semibold text-white">Add the whole routine ({firstPicks.length})</button>}
               </div>
               <div className="mt-4 space-y-6">

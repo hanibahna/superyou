@@ -36,7 +36,7 @@ export function GiftPicker({ compact = false }: { compact?: boolean }) {
           <div key={t.id} className="rounded-xl border border-brand-500/40 bg-brand-50 p-3">
             <p className="flex items-center gap-2 text-sm font-semibold text-brand-700">
               <GiftIcon width={18} height={18} /> {t.name} unlocked!
-              <span className="ml-auto text-xs font-normal text-muted">Choose {t.pick} · {chosen.length}/{t.pick}</span>
+              <span className="ml-auto text-xs font-normal text-muted">{tx("Choose")} {t.pick} · {chosen.length}/{t.pick}</span>
             </p>
             <div className={`mt-2 grid gap-2 ${compact ? "grid-cols-3" : "grid-cols-3 sm:grid-cols-4"}`}>
               {t.options.map((o) => {
@@ -72,7 +72,7 @@ export function CouponBox() {
   return (
     <div>
       <form onSubmit={(e) => (e.preventDefault(), v.trim() && apply(v.trim()))} className="flex gap-2">
-        <input value={v} onChange={(e) => setV(e.target.value.toUpperCase())} placeholder={tx("Discount code or gift card")} aria-label="Discount code or gift card" className="w-full rounded-lg border border-line px-3 py-2 text-sm uppercase outline-none focus:border-brand-500" />
+        <input value={v} onChange={(e) => setV(e.target.value.toUpperCase())} placeholder={tx("Discount code or gift card")} aria-label={tx("Discount code or gift card")} className="w-full rounded-lg border border-line px-3 py-2 text-sm uppercase outline-none focus:border-brand-500" />
         {code ? (
           <button type="button" onClick={() => (setCode(""), setV(""))} className="rounded-lg border border-line px-3 text-sm">{tx("Remove")}</button>
         ) : (
@@ -80,7 +80,7 @@ export function CouponBox() {
         )}
       </form>
       {code && quote?.couponError && <p className="mt-1 text-xs text-sale">{quote.couponError}</p>}
-      {applied && <p className="mt-1 text-xs font-semibold text-brand-700">Code {code} applied</p>}
+      {applied && <p className="mt-1 text-xs font-semibold text-brand-700">{tx("Code")} {code} applied</p>}
       {giftCard && (
         <p className={`mt-1 flex items-center justify-between gap-2 text-xs ${quote?.giftCardError ? "text-sale" : "font-semibold text-brand-700"}`}>
           <span>{quote?.giftCardError ?? (quote?.giftCard ? `Gift card ${giftCard} · ${money(quote.giftCard.balance)} balance` : `Gift card ${giftCard}`)}</span>
@@ -107,8 +107,8 @@ export function Totals({ big = false }: { big?: boolean }) {
       {!!quote?.prime?.fee && <div className="flex justify-between"><dt>SuperPrime ({quote.prime.choice === "year" ? tx("1 year") : tx("30 days")})</dt><dd>{money(quote.prime.fee)}</dd></div>}
       {quote?.giftCard && quote.giftCard.amount > 0 && <div className="flex justify-between text-brand-700"><dt>{tx("Gift card")} ({quote.giftCard.code})</dt><dd>−{money(quote.giftCard.amount)}</dd></div>}
       <div className="flex justify-between border-t border-line pt-2 text-base font-semibold"><dt>{tx("Total")}</dt><dd>{money(total)}</dd></div>
-      {saleSavings > 0 && <p className="text-xs text-brand-700">You're saving {money(saleSavings + (quote?.discountTotal ?? 0))} on this order</p>}
-      {minOrder > 0 && subtotal < minOrder && <p className="text-xs text-sale">Minimum order is {money(minOrder)}</p>}
+      {saleSavings > 0 && <p className="text-xs text-brand-700">{tx("You're saving")} {money(saleSavings + (quote?.discountTotal ?? 0))} on this order</p>}
+      {minOrder > 0 && subtotal < minOrder && <p className="text-xs text-sale">{tx("Minimum order is")} {money(minOrder)}</p>}
     </dl>
   );
 }

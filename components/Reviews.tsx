@@ -45,7 +45,7 @@ export function Reviews({ slug, product, reviews }: { slug: string; product: str
           </div>
           <div>
             <select value={sort} onChange={(e) => setSort(e.target.value as typeof sort)} className="mb-4 rounded-lg border border-line px-3 py-2 text-sm" aria-label={tx("Sort reviews")}>
-              <option value="new">{tx("Newest")}</option><option value="high">Highest rated</option><option value="low">Lowest rated</option><option value="photos">With photos</option>
+              <option value="new">{tx("Newest")}</option><option value="high">{tx("Highest rated")}</option><option value="low">{tx("Lowest rated")}</option><option value="photos">{tx("With photos")}</option>
             </select>
             <ul className="divide-y divide-line">
               {list.slice(0, 30).map((r) => (
@@ -58,9 +58,9 @@ export function Reviews({ slug, product, reviews }: { slug: string; product: str
                   <p className="mt-2 whitespace-pre-line text-sm">{r.body}</p>
                   {r.photo && (
                     // eslint-disable-next-line @next/next/no-img-element
-                    <img src={r.photo} alt="Customer photo" loading="lazy" className="mt-3 h-28 w-28 rounded-lg object-cover" />
+                    <img src={r.photo} alt={tx("Customer photo")} loading="lazy" className="mt-3 h-28 w-28 rounded-lg object-cover" />
                   )}
-                  {r.reply && <p className="mt-3 rounded-lg bg-[#f5f5f5] p-3 text-sm"><b>Pharmacist reply:</b> {r.reply}</p>}
+                  {r.reply && <p className="mt-3 rounded-lg bg-[#f5f5f5] p-3 text-sm"><b>{tx("Pharmacist reply:")}</b> {r.reply}</p>}
                 </li>
               ))}
             </ul>
@@ -102,7 +102,7 @@ export function ReviewForm({ slug, product, orderId, token, onClose, inline = fa
           </button>
         ))}
       </div>
-      <input name="title" placeholder="Headline (optional)" maxLength={100} className="w-full rounded-lg border border-line px-3 py-2 text-sm" />
+      <input name="title" placeholder={tx("Headline (optional)")} maxLength={100} className="w-full rounded-lg border border-line px-3 py-2 text-sm" />
       <textarea name="body" required minLength={3} rows={4} placeholder={tx("What did you like or not like? How did your skin react?")} className="w-full rounded-lg border border-line px-3 py-2 text-sm" />
       <div className="grid grid-cols-2 gap-3">
         <input name="name" required maxLength={60} placeholder={tx("Your first name")} className="rounded-lg border border-line px-3 py-2 text-sm" />
@@ -111,7 +111,7 @@ export function ReviewForm({ slug, product, orderId, token, onClose, inline = fa
         </select>
       </div>
       {err && <p className="text-sm text-sale">{err}</p>}
-      <button disabled={state === "busy"} className="tap w-full rounded-full bg-ink font-semibold text-white disabled:opacity-60">Submit review</button>
+      <button disabled={state === "busy"} className="tap w-full rounded-full bg-ink font-semibold text-white disabled:opacity-60">{tx("Submit review")}</button>
     </form>
   );
   if (inline) return body;
@@ -119,7 +119,7 @@ export function ReviewForm({ slug, product, orderId, token, onClose, inline = fa
     <div className="fixed inset-0 z-[60] flex items-end justify-center md:items-center" role="dialog" aria-modal="true">
       <div className="absolute inset-0 bg-black/50" onClick={onClose} />
       <div className="sheet-up relative w-full max-w-lg rounded-t-2xl bg-white p-6 md:rounded-2xl">
-        <div className="mb-3 flex items-center justify-between"><h3 className="text-lg font-semibold">Write a review</h3><button onClick={onClose} aria-label={tx("Close")}>✕</button></div>
+        <div className="mb-3 flex items-center justify-between"><h3 className="text-lg font-semibold">{tx("Write a review")}</h3><button onClick={onClose} aria-label={tx("Close")}>✕</button></div>
         {body}
       </div>
     </div>

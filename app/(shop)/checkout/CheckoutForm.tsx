@@ -56,8 +56,8 @@ export function CheckoutForm({ methods }: { methods: Method[] }) {
   if (!detailed.length)
     return (
       <div className="container-x py-24 text-center">
-        <h1 className="text-3xl font-semibold">Your bag is empty</h1>
-        <Link href="/shop/" className="mt-6 inline-block rounded-lg bg-brand-500 px-6 py-3 font-semibold text-white">Continue shopping</Link>
+        <h1 className="text-3xl font-semibold">{tx("Your bag is empty")}</h1>
+        <Link href="/shop/" className="mt-6 inline-block rounded-lg bg-brand-500 px-6 py-3 font-semibold text-white">{tx("Continue shopping")}</Link>
       </div>
     );
 
@@ -127,8 +127,8 @@ export function CheckoutForm({ methods }: { methods: Method[] }) {
             <legend className="mb-3 text-lg font-semibold">{tx("1. Contact")}</legend>
             <div className="grid gap-3 sm:grid-cols-2">
               <input name="firstName" required placeholder={tx("First name")} aria-label={tx("First name")} autoComplete="given-name" className={input} />
-              <input name="lastName" required placeholder="Last name" aria-label="Last name" autoComplete="family-name" className={input} />
-              <input name="phone" required type="tel" placeholder="Mobile (e.g. 03 123 456)" aria-label="Mobile (e.g. 03 123 456)" autoComplete="tel" className={input} />
+              <input name="lastName" required placeholder={tx("Last name")} aria-label={tx("Last name")} autoComplete="family-name" className={input} />
+              <input name="phone" required type="tel" placeholder={tx("Mobile (e.g. 03 123 456)")} aria-label={tx("Mobile (e.g. 03 123 456)")} autoComplete="tel" className={input} />
               <input name="email" type="email" placeholder={tx("Email (optional, for receipt)")} aria-label={tx("Email (optional, for receipt)")} autoComplete="email" className={input} />
             </div>
           </fieldset>
@@ -141,9 +141,9 @@ export function CheckoutForm({ methods }: { methods: Method[] }) {
                 <option value="" disabled>{tx("Area")}</option>
                 {settings.delivery.zones.map((z) => <option key={z.name} value={z.name}>{z.name}{z.fee !== undefined ? ` (delivery $${z.fee})` : ""}</option>)}
               </select>
-              <input name="city" required placeholder="Town / neighbourhood" aria-label="Town / neighbourhood" className={input} />
+              <input name="city" required placeholder={tx("Town / neighbourhood")} aria-label={tx("Town / neighbourhood")} className={input} />
               <input name="address" required placeholder={tx("Street, building, floor, landmark")} aria-label={tx("Street, building, floor, landmark")} className={`${input} sm:col-span-2`} />
-              <textarea name="notes" placeholder="Delivery notes (optional)" aria-label="Delivery notes (optional)" rows={2} className={`${input} sm:col-span-2`} />
+              <textarea name="notes" placeholder={tx("Delivery notes (optional)")} aria-label={tx("Delivery notes (optional)")} rows={2} className={`${input} sm:col-span-2`} />
               <div className="space-y-2 text-sm sm:col-span-2">
                 <label className="flex items-start gap-2"><input type="checkbox" name="waUpdates" defaultChecked className="mt-0.5" /> {tx("Send me order updates on WhatsApp")}</label>
                 <label className="flex items-start gap-2"><input type="checkbox" name="waOffers" className="mt-0.5" /> {tx("Send me offers and new arrivals on WhatsApp (reply STOP anytime)")}</label>
@@ -151,7 +151,7 @@ export function CheckoutForm({ methods }: { methods: Method[] }) {
                   <div className="rounded-xl border border-line p-3">
                     <label className="flex items-start gap-2 font-medium">
                       <input type="checkbox" name="joinClub" checked={club} onChange={(e) => setClub(e.target.checked)} className="mt-0.5" />
-                      <span>Join {growth.club.name} and earn {Math.floor((total - delivery) * growth.club.pointsPerDollar)} points on this order <span className="block text-xs font-normal text-muted">Every {growth.club.rewardPoints} points = a ${growth.club.rewardValue} voucher on WhatsApp. Free.</span></span>
+                      <span>{tx("Join")} {growth.club.name} and earn {Math.floor((total - delivery) * growth.club.pointsPerDollar)} points on this order <span className="block text-xs font-normal text-muted">{tx("Every")} {growth.club.rewardPoints} points = a ${growth.club.rewardValue} voucher on WhatsApp. Free.</span></span>
                     </label>
                     {club && (
                       <div className="mt-2 flex items-center gap-2 ps-6 text-xs text-muted">
@@ -185,7 +185,7 @@ export function CheckoutForm({ methods }: { methods: Method[] }) {
                 </label>
               ))}
             </div>
-            {DEMO_MODE && <p className="mt-2 text-xs text-muted">Preview mode: no real payment is taken.</p>}
+            {DEMO_MODE && <p className="mt-2 text-xs text-muted">{tx("Preview mode: no real payment is taken.")}</p>}
           </fieldset>
           <GiftPicker />
           <SuperPrimeBox />

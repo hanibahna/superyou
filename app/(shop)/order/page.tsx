@@ -80,7 +80,7 @@ function OrderView() {
     try { if (sessionStorage.getItem(k) || localStorage.getItem(k)) return; localStorage.setItem(k, "1"); } catch {}
     setTimeout(() => celebrate({ count: 90 }), 300);
   }, [order]);
-  if (missing) return <p className="text-muted">We couldn't find that order.</p>;
+  if (missing) return <p className="text-muted">{tx("We couldn't find that order.")}</p>;
   if (!order) return <p className="text-muted">{tx("Loading your order…")}</p>;
   const s = statusCopy[order.status] ?? statusCopy.awaiting_payment;
   const points = club?.enabled ? Math.floor(order.subtotal * (club.pointsPerDollar || 0)) : 0;
@@ -90,7 +90,7 @@ function OrderView() {
       <div className="text-center">
         <h1 className={`text-3xl font-semibold ${s.tone}`}>{tx(s.title)}</h1>
         <p className="mt-2 text-muted">{tx(s.text)}</p>
-        <p className="mt-4 text-sm">Order number <b>{order.id}</b></p>
+        <p className="mt-4 text-sm">{tx("Order number")} <b>{order.id}</b></p>
       </div>
       {club?.enabled && points > 0 && !["payment_failed", "cancelled", "returned"].includes(order.status) && (
         <div className="mt-6 rounded-2xl bg-brand-50 p-5 text-center">
@@ -132,12 +132,12 @@ function OrderView() {
           </div>
         )}
         {!order.giftCardPurchase && <div className="mt-4 border-t border-line pt-4 text-sm text-muted">
-          Delivering to {order.customer.firstName}, {order.customer.address}, {order.customer.city}, {order.customer.zone} · {order.customer.phone}
+          {tx("Delivering to")} {order.customer.firstName}, {order.customer.address}, {order.customer.city}, {order.customer.zone} · {order.customer.phone}
         </div>}
       </div>
       <div className="mt-6 text-center">
-        <a href={`https://wa.me/${settings.store.whatsapp}?text=${encodeURIComponent(`Hello, I'd like an update on my order ${order.id}`)}`} target="_blank" rel="noreferrer" className="me-3 inline-block rounded-lg bg-[#25D366] px-6 py-3 font-semibold text-white">Track on WhatsApp</a>
-        <Link href="/shop/" className="inline-block rounded-lg bg-brand-500 px-6 py-3 font-semibold text-white">Continue shopping</Link>
+        <a href={`https://wa.me/${settings.store.whatsapp}?text=${encodeURIComponent(`Hello, I'd like an update on my order ${order.id}`)}`} target="_blank" rel="noreferrer" className="me-3 inline-block rounded-lg bg-[#25D366] px-6 py-3 font-semibold text-white">{tx("Track on WhatsApp")}</a>
+        <Link href="/shop/" className="inline-block rounded-lg bg-brand-500 px-6 py-3 font-semibold text-white">{tx("Continue shopping")}</Link>
         <p className="mt-4 text-xs text-muted">{tx("Bookmark this page to follow your order. You can also see all your orders in")} <Link href="/account/" className="underline">{tx("My account")}</Link> with your phone and this order number.</p>
       </div>
     </div>

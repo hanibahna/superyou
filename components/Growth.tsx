@@ -168,7 +168,7 @@ export function MobileTabBar() {
       </nav>
       {search && (
         <div className="fixed inset-0 z-50 bg-white p-4 md:hidden">
-          <div className="mb-3 flex justify-end"><button onClick={() => setSearch(false)} aria-label="Close search" className="tap px-2"><CloseIcon /></button></div>
+          <div className="mb-3 flex justify-end"><button onClick={() => setSearch(false)} aria-label={tx("Close search")} className="tap px-2"><CloseIcon /></button></div>
           <SearchBox autoFocus onDone={() => setSearch(false)} />
         </div>
       )}
@@ -421,8 +421,8 @@ export function SignupPopup() {
                     </button>
                     {err && <p className="text-sm text-sale">{err}</p>}
                   </form>
-                  {wheelOn && <p className="mt-3 text-xs text-muted md:hidden">Every spin wins: {g.wheel.join(" · ")}</p>}
-                  <p className="mt-4 text-[11px] text-muted">By signing up you agree to receive offers by {channel === "whatsapp" ? "WhatsApp" : "text message"}{email.trim() ? " and email" : ""}. Unsubscribe anytime (reply STOP on WhatsApp).</p>
+                  {wheelOn && <p className="mt-3 text-xs text-muted md:hidden">{tx("Every spin wins:")} {g.wheel.join(" · ")}</p>}
+                  <p className="mt-4 text-[11px] text-muted">{tx("By signing up you agree to receive offers by")} {channel === "whatsapp" ? "WhatsApp" : "text message"}{email.trim() ? " and email" : ""}. Unsubscribe anytime (reply STOP on WhatsApp).</p>
                   <button onClick={close} className="mt-2 text-xs text-muted underline">{t("No thanks")}</button>
                 </>
               )}

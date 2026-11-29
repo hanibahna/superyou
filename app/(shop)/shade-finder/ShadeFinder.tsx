@@ -35,15 +35,15 @@ export function ShadeFinder() {
   if (res)
     return (
       <div className="container-x py-10">
-        <h1 className="text-3xl font-bold">Your foundation match</h1>
+        <h1 className="text-3xl font-bold">{tx("Your foundation match")}</h1>
         <div className="mt-4 grid gap-3 md:grid-cols-2">
           <div className="rounded-2xl bg-[#f5f5f5] p-5"><p className="text-sm text-muted">{tx("Shades to look for")}</p><p className="mt-1 font-semibold">{res.advice.range}</p></div>
-          <div className="rounded-2xl bg-[#f5f5f5] p-5"><p className="text-sm text-muted">Undertone letters</p><p className="mt-1 font-semibold">{res.advice.tone}</p></div>
+          <div className="rounded-2xl bg-[#f5f5f5] p-5"><p className="text-sm text-muted">{tx("Undertone letters")}</p><p className="mt-1 font-semibold">{res.advice.tone}</p></div>
         </div>
         <p className="mt-3 text-sm text-muted">{tx("Brands number shades differently: open a product and choose the shade in that range. Not sure? Send us a daylight selfie on WhatsApp and a pharmacist will pick for you.")}</p>
         <PharmacistButton product="choosing my foundation shade" className="mt-4 max-w-md" />
         <div className="mt-8 grid grid-cols-2 gap-3 md:grid-cols-4 lg:grid-cols-6">{res.picks.map((p) => <ProductCard key={p.id} product={p} />)}</div>
-        <button onClick={() => (setRes(null), setI(0), setA({}))} className="mt-6 text-sm underline">Start again</button>
+        <button onClick={() => (setRes(null), setI(0), setA({}))} className="mt-6 text-sm underline">{tx("Start again")}</button>
       </div>
     );
 

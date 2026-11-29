@@ -63,7 +63,7 @@ function Panel({ item, close }: { item: MenuItem; close: () => void }) {
             <div className="mb-6 break-inside-avoid">
               <p className="mb-2.5 text-xs font-bold uppercase tracking-wider">{item.label}</p>
               <ul className="space-y-1.5 text-sm">
-                {isLink(item.href) && <li><Link href={item.href} onClick={close} className="font-semibold hover:underline">Shop all {item.label}</Link></li>}
+                {isLink(item.href) && <li><Link href={item.href} onClick={close} className="font-semibold hover:underline">{tx("Shop all")} {item.label}</Link></li>}
                 {singles.map((c, i) => (
                   <li key={i}>{isLink(c.href) ? <Link href={c.href} onClick={close} className={`hover:underline ${c.highlight ? "font-semibold text-sale" : ""}`}>{c.label}</Link> : <span className="text-muted">{c.label}</span>}</li>
                 ))}

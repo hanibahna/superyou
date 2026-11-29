@@ -50,7 +50,7 @@ export function AccountView() {
           <input required value={creds.order} onChange={(e) => setCreds({ ...creds, order: e.target.value })} placeholder={`${t("Order number")} (e.g. SUP-M3K2Q)`} className="tap w-full rounded-lg border border-line px-4 uppercase outline-none focus:border-ink" />
           {err && <p className="text-sm text-sale">{err}</p>}
           <button disabled={busy} className="tap w-full rounded-full bg-ink font-semibold text-white disabled:opacity-60">{t("Find my account")}</button>
-          <p className="pt-4 text-sm">{tx("New here?")} <Link href="/club/" className="font-semibold underline">Join {g.club.name}</Link> · <Link href="/wishlist/" className="underline">{t("Wishlist")} ({wishlist.length})</Link></p>
+          <p className="pt-4 text-sm">{tx("New here?")} <Link href="/club/" className="font-semibold underline">{tx("Join")} {g.club.name}</Link> · <Link href="/wishlist/" className="underline">{t("Wishlist")} ({wishlist.length})</Link></p>
         </form>
       ) : (
         <div className="mt-6 space-y-8">
@@ -65,12 +65,12 @@ export function AccountView() {
                   <div><p className="text-3xl font-black">{data.member.rewards.length}</p><p className="text-white/60">vouchers earned</p></div>
                 </div>
                 <div className="mt-4 h-1.5 overflow-hidden rounded-full bg-white/20"><div className="h-full bg-white" style={{ width: `${Math.min(100, (data.member.points / g.club.rewardPoints) * 100)}%` }} /></div>
-                {data.member.next && <p className="mt-2 text-xs text-white/70">Spend {money(data.member.toNext)} more this year to reach {data.member.next}.</p>}
-                {data.member.rewards.length > 0 && <p className="mt-3 text-xs">Your codes: <span className="font-mono">{data.member.rewards.join(" · ")}</span></p>}
+                {data.member.next && <p className="mt-2 text-xs text-white/70">{tx("Spend")} {money(data.member.toNext)} more this year to reach {data.member.next}.</p>}
+                {data.member.rewards.length > 0 && <p className="mt-3 text-xs">{tx("Your codes:")} <span className="font-mono">{data.member.rewards.join(" · ")}</span></p>}
               </div>
             ) : (
               <div className="rounded-2xl border border-line p-6">
-                <p className="font-semibold">You're not in {g.club.name} yet.</p>
+                <p className="font-semibold">{tx("You're not in")} {g.club.name} yet.</p>
                 <Link href="/club/" className="mt-3 inline-block rounded-full bg-ink px-5 py-2 text-sm font-semibold text-white">{t("Join the club")}</Link> <Link href="/rewards/" className="ms-3 text-sm font-semibold underline">{t("How rewards work")}</Link>
               </div>
             )
@@ -96,7 +96,7 @@ export function AccountView() {
             </ul>
           </div>
           <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
-            <button onClick={() => { sessionStorage.removeItem("sy:acct"); setData(null); }} className="text-sm text-muted underline">Sign out</button>
+            <button onClick={() => { sessionStorage.removeItem("sy:acct"); setData(null); }} className="text-sm text-muted underline">{tx("Sign out")}</button>
             <button
               onClick={async () => {
                 if (!confirm("Delete your account? This removes your Club points, saved addresses and WhatsApp updates. Your past orders stay on record for accounting.")) return;
