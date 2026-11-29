@@ -79,14 +79,14 @@ export function Header({ taxonomy: { categories: all, concerns } }: { taxonomy: 
             {/* Phones & tablets: our address right under the name */}
             {/* Letters spread to exactly the width of the wordmark, on every screen size */}
             <SiteUrl className="site-id-sm hidden w-full justify-between text-[11px] font-extrabold leading-none md:flex xl:hidden">
-              {"SHOPSUPERYOU.COM".split("").map((ch, i) => <span key={i} aria-hidden className={i < 4 || i > 11 ? "sy-accent" : undefined}>{ch}</span>)}
+              {"SUPERYOULB.COM".split("").map((ch, i) => <span key={i} aria-hidden className={i > 7 ? "sy-accent" : undefined}>{ch}</span>)}
             </SiteUrl>
             {/* Tablets: the promise sits under the address, lined up with the logo (doesn't widen it) */}
           </span>
         </Link>
         {/* Our web address (so people remember it) and our promise, next to the logo. */}
         <div className="site-id -ms-1 hidden w-[250px] shrink-0 flex-col justify-center border-s border-line ps-3 leading-tight xl:flex 2xl:w-[300px]">
-          <SiteUrl className="self-start text-[13px] font-extrabold tracking-[0.08em]"><span className="sy-accent">SHOP</span>SUPERYOU<span className="sy-accent">.COM</span></SiteUrl>
+          <SiteUrl className="self-start text-[13px] font-extrabold tracking-[0.08em]">SUPERYOU<span className="sy-accent">LB.COM</span></SiteUrl>
         </div>
 
         <SearchBox className="hdr-search mx-auto hidden max-w-xl flex-1 lg:block" />
@@ -231,7 +231,7 @@ function Badge({ n }: { n: number }) {
 function SiteUrl({ children, className = "" }: { children: React.ReactNode; className?: string }) {
   const t = useT();
   const [done, setDone] = useState(false);
-  const url = "https://shopsuperyou.com";
+  const url = "https://superyoulb.com";
   const copy = async (e: React.MouseEvent | React.KeyboardEvent) => {
     e.preventDefault();
     e.stopPropagation();
@@ -241,7 +241,7 @@ function SiteUrl({ children, className = "" }: { children: React.ReactNode; clas
   };
   return (
     <span className="relative">
-      <span role="button" tabIndex={0} dir="ltr" title={t("Copy our web address")} aria-label={`shopsuperyou.com, ${t("tap to copy")}`} onClick={copy} onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && copy(e)} className={`cursor-copy underline-offset-2 hover:underline ${className}`}>
+      <span role="button" tabIndex={0} dir="ltr" title={t("Copy our web address")} aria-label={`superyoulb.com, ${t("tap to copy")}`} onClick={copy} onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && copy(e)} className={`cursor-copy underline-offset-2 hover:underline ${className}`}>
         {children}
       </span>
       {done && (

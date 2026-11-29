@@ -4,8 +4,8 @@
 <dict>
 	<key>WKAppBoundDomains</key>
 	<array>
-		<string>shopsuperyou.com</string>
-		<string>www.shopsuperyou.com</string>
+		<string>superyoulb.com</string>
+		<string>www.superyoulb.com</string>
 	</array>
 	<key>UIApplicationSceneManifest</key>
 	<dict>

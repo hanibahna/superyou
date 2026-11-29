@@ -130,7 +130,7 @@ struct TipsCarousel: View {
                         ctl("chevron.right", "#3b82f6") { i = (i + 1) % tips.count }
                     }
                     Text(tips[i]).font(.subheadline).id(i).transition(.opacity).frame(maxWidth: .infinity, alignment: .leading)
-                    ShareMenu(text: "Tip for \(productName): \(tips[i])\nhttps://www.shopsuperyou.com/products/\(slug)/")
+                    ShareMenu(text: "Tip for \(productName): \(tips[i])\nhttps://www.superyoulb.com/products/\(slug)/")
                 }
                 .padding(14).background(LinearGradient(colors: [Color(hex: "#fff7ed"), .white], startPoint: .topLeading, endPoint: .bottomTrailing), in: RoundedRectangle(cornerRadius: 20))
                 .onReceive(timer) { _ in if !paused { withAnimation { i = (i + 1) % tips.count } } }

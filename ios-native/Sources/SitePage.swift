@@ -56,7 +56,7 @@ struct SiteWeb: UIViewRepresentable {
             let host = u.host ?? ""
             // First load and in-page loads stay; only taps on links are routed.
             if a.navigationType != .linkActivated { return decisionHandler(.allow) }
-            if !host.hasSuffix("shopsuperyou.com") {
+            if !host.hasSuffix("superyoulb.com") {
                 UIApplication.shared.open(u); return decisionHandler(.cancel)
             }
             let p = u.path

@@ -2,7 +2,7 @@ import Foundation
 
 /// Talks to the live shop. Every screen reads from here.
 enum API {
-    static let base = URL(string: "https://www.shopsuperyou.com")!
+    static let base = URL(string: "https://www.superyoulb.com")!
 
     static func url(_ path: String) -> URL {
         URL(string: path.hasPrefix("http") ? path : base.absoluteString + path)!

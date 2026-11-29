@@ -9,7 +9,7 @@ export default async function WholesaleAdmin() {
   return (
     <div>
       <h1 className="text-2xl font-semibold">Wholesale enquiries <span className="text-base font-normal text-muted">({list.length})</span></h1>
-      <p className="mt-1 text-sm text-muted">From shopsuperyou.com/wholesale/. Each one is also emailed to the orders inbox.</p>
+      <p className="mt-1 text-sm text-muted">From superyoulb.com/wholesale/. Each one is also emailed to the orders inbox.</p>
       <div className="mt-4 space-y-3">
         {list.map((w) => (
           <div key={w.id} className="rounded-xl bg-white p-4 text-sm shadow-sm">

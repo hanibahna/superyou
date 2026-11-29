@@ -115,7 +115,7 @@ struct MenuDest: View {
             Color.clear.onAppear { onTab(2) }
         } else if h.hasPrefix("/collections/") || h.hasPrefix("/shop") || (h.hasPrefix("/brands/") && h.count > "/brands/".count) {
             ProductListView(title: item.label, query: query(fromHref: h))
-        } else if h.hasPrefix("http"), !h.contains("shopsuperyou.com"), let u = URL(string: h) {
+        } else if h.hasPrefix("http"), !h.contains("superyoulb.com"), let u = URL(string: h) {
             Color.clear.onAppear { UIApplication.shared.open(u) }
         } else {
             SitePage(title: item.label, path: h.hasPrefix("http") ? (URL(string: h)?.path ?? "/") : h)

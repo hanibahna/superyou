@@ -5,7 +5,7 @@ import { db } from "@/lib/db";
 import type { Booking } from "@/lib/services";
 
 // Video calls inside the site (Admin → Calls & appointments). The provider hosts the call; we embed
-// its room in our own page, so customers never leave shopsuperyou.com. Keys stay on the server.
+// its room in our own page, so customers never leave superyoulb.com. Keys stay on the server.
 export type VideoProvider = "" | "daily" | "whereby";
 export type VideoConfig = { provider: VideoProvider; dailyKey: string; wherebyKey: string; openBefore: number };
 const KEY = "video:config";
@@ -67,7 +67,7 @@ export function ics(b: Booking, link: string) {
     `DTSTART:${f(s)}`, `DTEND:${f(s + (b.duration || 30) * 60)}`,
     `SUMMARY:${esc(`SuperYou: ${b.title}`)}`,
     `DESCRIPTION:${esc(b.mode === "video" ? `Join the video call here (opens in your browser, nothing to install): ${link}` : "At the SuperYou store")}`,
-    ...(b.mode === "video" ? [`URL:${link}`, "LOCATION:Video call on shopsuperyou.com"] : []),
+    ...(b.mode === "video" ? [`URL:${link}`, "LOCATION:Video call on superyoulb.com"] : []),
     "BEGIN:VALARM", "TRIGGER:-PT15M", "ACTION:DISPLAY", "DESCRIPTION:Reminder", "END:VALARM",
     "END:VEVENT", "END:VCALENDAR",
   ].join("\r\n");

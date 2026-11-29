@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Wholesale enquiry, same form as shopsuperyou.com/wholesale/.
+/// Wholesale enquiry, same form as superyoulb.com/wholesale/.
 struct WholesaleView: View {
     @State private var business = ""
     @State private var type = ""

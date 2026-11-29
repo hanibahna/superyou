@@ -10,6 +10,13 @@ const LOCK_FREE = /^\/(admin|api\/admin|api\/webhooks|api\/cron|api\/payments|ap
 
 export async function proxy(req: NextRequest) {
   const path = req.nextUrl.pathname;
+  // The shop moved from shopsuperyou.com to superyoulb.com. Old page links land on the same page at the new
+  // address. API calls, feeds and verification files still answer on the old one (released apps, the Meta
+  // catalog feed, TikTok sign-in and payment/WhatsApp webhooks point there), and the released app stays put.
+  const host = (req.headers.get("host") ?? "").toLowerCase().replace(/:\d+$/, "");
+  if (/(^|\.)shopsuperyou\.com$/.test(host) && (req.method === "GET" || req.method === "HEAD") && !/SuperYouApp/.test(req.headers.get("user-agent") ?? "") && !req.nextUrl.searchParams.has("app") && !/^\/(api\/|feeds\/|fb\/|img\/|tiktok\w+\.txt|robots\.txt|\.well-known\/)/.test(path)) {
+    return NextResponse.redirect(`https://www.superyoulb.com${path}${req.nextUrl.search}`, 308);
+  }
   const pw = process.env.SITE_PASSWORD;
   if (pw && !LOCK_FREE.test(path) && req.cookies.get("site_lock")?.value !== lockToken(pw)) {
     if (path.startsWith("/api/")) return NextResponse.json({ error: "This site is private for now." }, { status: 401 });
@@ -20,7 +27,7 @@ export async function proxy(req: NextRequest) {
     return res;
   }
   if (path.startsWith("/admin") || path.startsWith("/api/admin")) return adminGate(req, path);
-  // Instagram bio link (www.shopsuperyou.com): the first homepage visit from Instagram's in-app browser
+  // Instagram bio link (www.superyoulb.com): the first homepage visit from Instagram's in-app browser
   // opens the link page with every feature. The logo and later visits go to the normal homepage.
   if (path === "/" && !req.nextUrl.search && /Instagram/i.test(req.headers.get("user-agent") ?? "") && !req.cookies.get("sy_ig")) {
     const res = NextResponse.redirect(new URL("/ig/?utm_source=instagram&utm_medium=bio", req.url), 307);

@@ -59,7 +59,7 @@ export async function GET(req: Request) {
 
 /** "Check prices now": starts a run in the background (it takes a few minutes). */
 export async function POST(req: Request) {
-  // Call ourselves on the address this request came in on: going through shopsuperyou.com would
+  // Call ourselves on the address this request came in on: going through superyoulb.com would
   // redirect to www and the redirect drops the Authorization header, so the next step was refused.
   const self = new URL(req.url).origin;
   const denied = await adminGuard();

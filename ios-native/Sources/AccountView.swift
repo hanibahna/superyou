@@ -62,7 +62,7 @@ struct AccountView: View {
                     NavigationLink { ClinicView() } label: { Label("Clinic treatments", systemImage: "cross.case") }
                     if account != nil { NavigationLink { MyScansView(phone: phone, order: order) } label: { Label("My SuperScans", systemImage: "faceid") } }
                     if let r = referral, !r.isEmpty {
-                        ShareLink(item: URL(string: "https://www.shopsuperyou.com/?ref=\(r)")!, message: Text("Shop original beauty and pharmacy at SuperYou with my link:")) { Label("Invite friends (your code \(r))", systemImage: "gift") }
+                        ShareLink(item: URL(string: "https://www.superyoulb.com/?ref=\(r)")!, message: Text("Shop original beauty and pharmacy at SuperYou with my link:")) { Label("Invite friends (your code \(r))", systemImage: "gift") }
                     }
                 }
                 Section("Discover") {
@@ -94,7 +94,7 @@ struct AccountView: View {
                 }
                 Section {
                     Link(destination: URL(string: "https://wa.me/\(config?.store.whatsapp ?? "96170777608")")!) { Label("Ask a pharmacist on WhatsApp", systemImage: "message") }
-                    Link(destination: URL(string: "https://www.shopsuperyou.com/pages/privacy-policy/")!) { Label("Privacy policy", systemImage: "lock") }
+                    Link(destination: URL(string: "https://www.superyoulb.com/pages/privacy-policy/")!) { Label("Privacy policy", systemImage: "lock") }
                 } header: { Text("Help") } footer: {
                     // Owner sign-in stays out of customers' way: tap the version line 7 times to show it.
                     Text("SuperYou \(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "")")

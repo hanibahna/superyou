@@ -8,8 +8,8 @@ const config: CapacitorConfig = {
   appName: "SuperYou",
   webDir: "www",
   server: {
-    url: "https://www.shopsuperyou.com/?app=1",
-    allowNavigation: ["shopsuperyou.com", "*.shopsuperyou.com", "wa.me", "api.whatsapp.com"],
+    url: "https://www.superyoulb.com/?app=1",
+    allowNavigation: ["superyoulb.com", "*.superyoulb.com", "wa.me", "api.whatsapp.com"],
     errorPath: "index.html",
   },
   backgroundColor: "#141214",

@@ -61,7 +61,7 @@ export function GiftCardsAdmin({ cards, validMonths }: { cards: Card[]; validMon
             <p className="font-semibold">New code{made.length > 1 ? "s" : ""}:</p>
             <p className="mt-1 select-all font-mono">{made.join("  ")}</p>
             {made.length === 1 && f.phone && normPhone(f.phone) && (
-              <a target="_blank" href={`https://wa.me/${normPhone(f.phone)}?text=${encodeURIComponent(`Hi ${f.recipient.split(" ")[0] || ""}! Here is your SuperYou gift card worth $${Number(f.amount).toFixed(2)}: ${made[0]}. Use it at checkout on shopsuperyou.com`)}`} className="mt-2 inline-block font-semibold text-brand-700 underline">Send it on WhatsApp ↗</a>
+              <a target="_blank" href={`https://wa.me/${normPhone(f.phone)}?text=${encodeURIComponent(`Hi ${f.recipient.split(" ")[0] || ""}! Here is your SuperYou gift card worth $${Number(f.amount).toFixed(2)}: ${made[0]}. Use it at checkout on superyoulb.com`)}`} className="mt-2 inline-block font-semibold text-brand-700 underline">Send it on WhatsApp ↗</a>
             )}
           </div>
         )}

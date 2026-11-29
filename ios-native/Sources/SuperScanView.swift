@@ -228,7 +228,7 @@ private struct ShareCard: View {
                 VStack(spacing: 10) {
                     Text("Made with SuperScan, the 3D AI skin scan").font(.system(size: 40, weight: .bold))
                     Text("Try yours free at").font(.system(size: 36)).opacity(0.85)
-                    Text("shopsuperyou.com/superscan").font(.system(size: 52, weight: .heavy))
+                    Text("superyoulb.com/superscan").font(.system(size: 52, weight: .heavy))
                 }.foregroundStyle(.white).frame(maxWidth: .infinity)
             }.padding(70)
         }

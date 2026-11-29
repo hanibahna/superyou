@@ -1,6 +1,6 @@
 import Foundation
 
-// What the shop's app API returns (https://www.shopsuperyou.com/api/app/v1/…). No supplier data.
+// What the shop's app API returns (https://www.superyoulb.com/api/app/v1/…). No supplier data.
 
 struct Card: Codable, Identifiable, Hashable {
     let id: String
@@ -28,7 +28,7 @@ struct Banner: Codable, Hashable { let eyebrow: String; let title: String; let t
 struct Category: Codable, Hashable { let title: String; let href: String; let image: String; let bg: String }
 struct Row: Codable, Hashable { let title: String; let query: String; let items: [Card] }
 struct Home: Codable { let banners: [Banner]; let categories: [Category]; let rows: [Row]; var sections: [HomeSection]? = nil }
-/// One block of the website's home page, in the same order as on shopsuperyou.com.
+/// One block of the website's home page, in the same order as on superyoulb.com.
 struct HomeSection: Codable, Identifiable {
     struct Item: Codable, Hashable { var eyebrow: String?; var title: String; var text: String?; var cta: String?; var href: String; var image: String?; var bg: String?; var badge: String? }
     let type: String; let id: String

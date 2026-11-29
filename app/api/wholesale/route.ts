@@ -19,6 +19,6 @@ export async function POST(req: NextRequest) {
   const { ORDERS_INBOX } = await import("@/lib/order-internal");
   await (await import("@/lib/email")).sendEmail(ORDERS_INBOX, `Wholesale enquiry: ${w.business}`, text).catch(() => false);
   const team = (await (await import("@/lib/ops-store")).getOps()).fulfil.teamWhatsapp;
-  if (team) await (await import("@/lib/whatsapp")).trigger("opsUpdate", team, { order_id: w.id, update: `new wholesale enquiry from ${w.business}, ${w.contact} ${w.phone}`, link: "https://www.shopsuperyou.com/admin/wholesale/" }).catch(() => false);
+  if (team) await (await import("@/lib/whatsapp")).trigger("opsUpdate", team, { order_id: w.id, update: `new wholesale enquiry from ${w.business}, ${w.contact} ${w.phone}`, link: "https://www.superyoulb.com/admin/wholesale/" }).catch(() => false);
   return NextResponse.json({ ok: true, id: w.id });
 }

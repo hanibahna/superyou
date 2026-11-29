@@ -142,7 +142,7 @@ export type Booking = {
 export function bookingVars(b: Booking): Record<string, string> {
   return {
     first_name: b.name.split(" ")[0], name: b.name, service: b.title, time: b.time,
-    call_link: b.mode === "video" && b.access ? `${process.env.NEXT_PUBLIC_SITE_URL || "https://www.shopsuperyou.com"}/call/${b.id}/?t=${b.access}` : "",
+    call_link: b.mode === "video" && b.access ? `${process.env.NEXT_PUBLIC_SITE_URL || "https://www.superyoulb.com"}/call/${b.id}/?t=${b.access}` : "",
     date: new Date(`${b.date}T12:00:00`).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" }),
   };
 }

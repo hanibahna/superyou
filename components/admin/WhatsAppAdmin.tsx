@@ -406,7 +406,7 @@ function Campaigns({ initialCampaigns, initialSegments, templates }: Props & { t
   return (
     <div>
       <Header title="Campaigns" sub="Send an approved marketing template to a list. Personalise with {{first_name}}." saver={saver} onSave={() => saver.save(c)} extra={
-        <button onClick={() => { const n: Campaign = { id: newId(), name: "Black Friday 2026", segmentId: "", template: "black_friday_2026", language: "en", params: ["{{first_name}}", "https://shopsuperyou.com/collections/value-deals/"], headerImage: "", status: "draft", createdAt: new Date().toISOString(), stats: { targeted: 0, sent: 0, failed: 0, delivered: 0, read: 0, replied: 0 }, cursor: 0 }; saver.touch(); setC([n, ...c]); setOpen(n.id); }} className="rounded-lg bg-ink px-3 py-2 text-sm text-white">+ New campaign</button>
+        <button onClick={() => { const n: Campaign = { id: newId(), name: "Black Friday 2026", segmentId: "", template: "black_friday_2026", language: "en", params: ["{{first_name}}", "https://superyoulb.com/collections/value-deals/"], headerImage: "", status: "draft", createdAt: new Date().toISOString(), stats: { targeted: 0, sent: 0, failed: 0, delivered: 0, read: 0, replied: 0 }, cursor: 0 }; saver.touch(); setC([n, ...c]); setOpen(n.id); }} className="rounded-lg bg-ink px-3 py-2 text-sm text-white">+ New campaign</button>
       } />
       <div className="space-y-2">
         {c.length === 0 && <p className="text-sm text-muted">No campaigns yet.</p>}

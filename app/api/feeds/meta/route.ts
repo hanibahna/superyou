@@ -7,7 +7,7 @@ import { shopImg } from "@/lib/img-server";
 import { siteUrl } from "@/lib/seo";
 
 // Product feed for Meta Commerce Manager (Instagram Shop and Facebook Shop), as CSV.
-// Paste https://www.shopsuperyou.com/api/feeds/meta/ into Commerce Manager › Catalog › Data sources › Scheduled feed.
+// Paste https://www.superyoulb.com/api/feeds/meta/ into Commerce Manager › Catalog › Data sources › Scheduled feed.
 // Selling prices only: no cost, supplier or source ever goes in it.
 export const revalidate = 3600;
 export const maxDuration = 120;

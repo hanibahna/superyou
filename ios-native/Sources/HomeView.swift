@@ -59,7 +59,7 @@ struct HomeView: View {
         } else if href.hasPrefix("/skin-scan") || href.hasPrefix("/superscan") {
             router.tab = 2
         } else if href.hasPrefix("/routine") || href.hasPrefix("/services") || href.hasPrefix("/clinic") || href.hasPrefix("/club") || href.hasPrefix("http") {
-            if let u = URL(string: href.hasPrefix("http") ? href : "https://www.shopsuperyou.com\(href)") { UIApplication.shared.open(u) }
+            if let u = URL(string: href.hasPrefix("http") ? href : "https://www.superyoulb.com\(href)") { UIApplication.shared.open(u) }
         } else { link = Link(title: title, query: query(fromHref: href)) }
     }
     @State private var openProduct: ProductLink?

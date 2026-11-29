@@ -1,6 +1,6 @@
 # SuperYou iOS and Android apps
 
-The apps open the live shop (https://www.shopsuperyou.com), so products, prices, offers and pages update in
+The apps open the live shop (https://www.superyoulb.com), so products, prices, offers and pages update in
 the apps the moment they change in the control panel. On top of the site they add: an app icon and splash
 screen, push notifications (Admin → Marketing → Mobile app & push), the phone's share sheet, a status bar in
 the SuperYou colours, and an offline screen with a WhatsApp link.
@@ -45,7 +45,7 @@ Every push to `main` that touches `mobile/` also builds a test Android APK on Gi
 
 - Name: SuperYou · Subtitle: Original beauty & pharmacy
 - Category: Shopping (secondary: Health & Fitness)
-- Privacy policy and support pages on shopsuperyou.com
+- Privacy policy and support pages on superyoulb.com
 - Screenshots: 6.7" and 5.5" iPhone, Android phone (take them from the app on a phone or simulator)
 - Apple asks apps that let people create an account to also let them delete it in the app: done
   (Account → Delete my account).
@@ -55,5 +55,5 @@ Every push to `main` that touches `mobile/` also builds a test Android APK on Gi
 ## iOS notes (Xcode 27 / iOS 27)
 - The iOS project uses Swift packages (no CocoaPods). Open `ios/App/App.xcodeproj`.
 - iOS 27 requires the scene life cycle: `SceneDelegate` lives in `AppDelegate.swift`, configured in `Info.plist`.
-- `WKAppBoundDomains` in `Info.plist` lists shopsuperyou.com (needed because `limitsNavigationsToAppBoundDomains` is on).
+- `WKAppBoundDomains` in `Info.plist` lists superyoulb.com (needed because `limitsNavigationsToAppBoundDomains` is on).
 - Push (Firebase) is removed from `CapApp-SPM/Package.swift` until `GoogleService-Info.plist` is added; `npx cap sync ios` puts it back, so only sync once Firebase is set up.

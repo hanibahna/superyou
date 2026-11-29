@@ -102,7 +102,7 @@ struct OwnerView: View {
                 ForEach(s.orders) { o in NavigationLink { OwnerOrderView(order: o, owner: owner) } label: { orderRow(o) } }
             }
             SwiftUI.Section {
-                Link("Open the full admin (website)", destination: URL(string: "https://www.shopsuperyou.com/admin/")!)
+                Link("Open the full admin (website)", destination: URL(string: "https://www.superyoulb.com/admin/")!)
                 Button("Sign out", role: .destructive) { owner.signOut() }
             } footer: { Text("Signed in as \(s.me.name)") }
         }

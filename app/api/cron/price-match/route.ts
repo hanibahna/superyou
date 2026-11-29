@@ -6,7 +6,7 @@ import { NextResponse, after, type NextRequest } from "next/server";
 export const maxDuration = 300;
 
 export async function GET(req: NextRequest) {
-  // Call ourselves on the address this request came in on: going through shopsuperyou.com would
+  // Call ourselves on the address this request came in on: going through superyoulb.com would
   // redirect to www and the redirect drops the Authorization header, so the next step was refused.
   const self = new URL(req.url).origin;
   const secret = process.env.CRON_SECRET;

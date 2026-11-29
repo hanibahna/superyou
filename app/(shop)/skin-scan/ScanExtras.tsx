@@ -52,7 +52,7 @@ export function SendRoutine({ analysis, steps }: { analysis: Analysis; steps: St
 export function ShareScan({ analysis, steps }: { analysis: Analysis; steps: Step[] }) {
   const t = useT();
   const [busy, setBusy] = useState(false);
-  const url = "https://www.shopsuperyou.com/superscan/?utm_source=scan_share";
+  const url = "https://www.superyoulb.com/superscan/?utm_source=scan_share";
   const draw = async (): Promise<Blob> => {
     await document.fonts?.ready;
     const W = 1080, H = 1920, c = document.createElement("canvas");
@@ -81,7 +81,7 @@ export function ShareScan({ analysis, steps }: { analysis: Analysis; steps: Step
     }
     text(t("Made with SuperScan, the 3D AI skin scan"), W / 2, 1640, 40, 700, "#fff", "center");
     text(t("Try yours free at"), W / 2, 1710, 36, 500, "rgba(255,255,255,.85)", "center");
-    text("shopsuperyou.com/superscan", W / 2, 1780, 52, 800, "#fff", "center");
+    text("superyoulb.com/superscan", W / 2, 1780, 52, 800, "#fff", "center");
     return await new Promise((res) => c.toBlob((b) => res(b!), "image/png"));
   };
   const share = async () => {

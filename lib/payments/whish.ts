@@ -7,7 +7,7 @@ import type { Order } from "@/lib/orders";
 import type { PaymentProvider } from "./types";
 
 const host = () => (process.env.WHISH_ENV === "sandbox" ? "https://partner.api.sbx.whish.money/itel-service/api" : "https://api.whish.money/itel-service/api");
-const headers = () => ({ channel: process.env.WHISH_CHANNEL!, secret: process.env.WHISH_SECRET!, websiteUrl: process.env.WHISH_WEBSITE_URL ?? "https://www.shopsuperyou.com", "Content-Type": "application/json", Accept: "application/json" });
+const headers = () => ({ channel: process.env.WHISH_CHANNEL!, secret: process.env.WHISH_SECRET!, websiteUrl: process.env.WHISH_WEBSITE_URL ?? "https://www.superyoulb.com", "Content-Type": "application/json", Accept: "application/json" });
 
 async function call(path: string, body: Record<string, unknown>) {
   const r = await fetch(host() + path, { method: "POST", headers: headers(), body: JSON.stringify(body), signal: AbortSignal.timeout(30_000) });

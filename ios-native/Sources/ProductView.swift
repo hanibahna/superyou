@@ -163,7 +163,7 @@ struct ProductView: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             if let p = product {
-                ShareLink(item: URL(string: "https://www.shopsuperyou.com/products/\(p.slug)/")!) { Image(systemName: "square.and.arrow.up") }
+                ShareLink(item: URL(string: "https://www.superyoulb.com/products/\(p.slug)/")!) { Image(systemName: "square.and.arrow.up") }
             }
         }
         .task { if product == nil { await load() } }

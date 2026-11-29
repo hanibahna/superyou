@@ -16,5 +16,5 @@ export default async function Page() {
     const pending = valid.filter((x) => x.status !== "delivered").reduce((a, x) => a + x.commission, 0);
     return { ...i, clicks: s.clicks, orders: valid.length, revenue: +valid.reduce((a, x) => a + x.net, 0).toFixed(2), earned: +earned.toFixed(2), pending: +pending.toFixed(2), owed: +Math.max(0, earned - i.paid).toFixed(2), recent: sales.slice(0, 10).map((x) => ({ orderId: x.orderId, at: x.at, net: x.net, commission: x.commission, status: x.status, done: DONE.has(x.status) })) };
   }));
-  return <InfluencersAdmin rows={rows} referral={growth.club.referral} clubOn={growth.club.enabled} site={process.env.NEXT_PUBLIC_SITE_URL || "https://www.shopsuperyou.com"} />;
+  return <InfluencersAdmin rows={rows} referral={growth.club.referral} clubOn={growth.club.enabled} site={process.env.NEXT_PUBLIC_SITE_URL || "https://www.superyoulb.com"} />;
 }

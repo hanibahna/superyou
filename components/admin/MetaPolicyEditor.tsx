@@ -69,7 +69,7 @@ export function MetaPolicyEditor({ initial, rules, rows, covered, sent }: { init
           </div>
         </Card>
 
-        <Card title="Keep a product out by hand" sub="Paste a product link or its web address name (e.g. https://www.shopsuperyou.com/products/… ). Use this for anything Meta rejects that the rules don't catch.">
+        <Card title="Keep a product out by hand" sub="Paste a product link or its web address name (e.g. https://www.superyoulb.com/products/… ). Use this for anything Meta rejects that the rules don't catch.">
           <div className="flex flex-wrap gap-2">
             <input value={add} onChange={(e) => setAdd(e.target.value)} placeholder="Product link" className="w-full max-w-lg rounded-lg border border-line px-3 py-2 text-sm" />
             <button type="button" onClick={() => { const s = slugOf(add); if (s) { edit({ ...v, allow: v.allow.filter((x) => x !== s), block: [...v.block.filter((x) => x !== s), s] }); setAdd(""); } }} className="rounded-lg bg-ink px-4 py-2 text-sm text-white">Keep out of Meta</button>

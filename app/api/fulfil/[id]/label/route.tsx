@@ -23,7 +23,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
       <div style={{ width: "100%", height: "100%", display: "flex", flexDirection: "column", background: "white", color: "#111", padding: 40, fontFamily: "sans-serif" }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", borderBottom: "6px solid #111", paddingBottom: 16 }}>
           <div style={{ fontSize: 52, fontWeight: 900, letterSpacing: 10 }}>SUPERYOU</div>
-          <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", fontSize: 22 }}><span>shopsuperyou.com</span><span>+961 70 777 608</span></div>
+          <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", fontSize: 22 }}><span>superyoulb.com</span><span>+961 70 777 608</span></div>
         </div>
         <div style={{ display: "flex", justifyContent: "center", marginTop: 24 }}>
           {/* eslint-disable-next-line @next/next/no-img-element */}

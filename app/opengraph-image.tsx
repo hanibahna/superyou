@@ -20,7 +20,7 @@ export default async function Image() {
           <div style={{ fontSize: 72, fontWeight: 700, lineHeight: 1.05, maxWidth: 900 }}>Reveal the super in you.</div>
           <div style={{ fontSize: 32, marginTop: 24, color: "#e9c3d1" }}>Originals only · Advice included · Paid on delivery</div>
         </div>
-        <div style={{ fontSize: 26, color: "#a9a2a6" }}>shopsuperyou.com · Lebanon</div>
+        <div style={{ fontSize: 26, color: "#a9a2a6" }}>superyoulb.com · Lebanon</div>
       </div>
     ),
     size,
