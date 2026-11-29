@@ -95,7 +95,7 @@ struct RemoteImage: View {
     }
 }
 
-/// "● Lebanon · 1–3 days" or "✈ USA · 10–14 days".
+/// "● Lebanon · 2–5 days" or "✈ USA · 10–14 days".
 struct ShipBadge: View {
     let origin: String?; let shipFrom: String?; let daysMin: Int?; let daysMax: Int?
     var body: some View {

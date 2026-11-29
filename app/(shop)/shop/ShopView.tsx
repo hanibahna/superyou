@@ -163,7 +163,7 @@ export function ShopView({ result, query, videos = [], category, base = "/shop/"
         <Check label={tx("Men")} count={facets.who.men} checked={query.for === "men"} onChange={() => set("for", query.for === "men" ? null : "men")} />
       </FilterGroup>}
       {facets.origins && facets.origins.international > 0 && <FilterGroup title={tx("Ships from")}>
-        <Check label={tx("Lebanon (1–3 days)")} count={facets.origins.local} checked={query.origin === "local"} onChange={() => set("origin", query.origin === "local" ? null : "local")} />
+        <Check label={tx("Lebanon (2–5 days)")} count={facets.origins.local} checked={query.origin === "local"} onChange={() => set("origin", query.origin === "local" ? null : "local")} />
         <Check label={tx("Imported (10–14 days)")} count={facets.origins.international} checked={query.origin === "international"} onChange={() => set("origin", query.origin === "international" ? null : "international")} />
       </FilterGroup>}
       {(f.availability || f.onSale) && <FilterGroup title={tx("Availability & offers")}>

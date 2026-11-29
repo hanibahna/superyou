@@ -20,7 +20,7 @@ export default async function InstagramLinks() {
   const [g, ops, s, nav, tax] = await Promise.all([getGrowth(), getOps(), getSettings(), liveNav(), getTaxonomy()]);
   const wa = s.store.whatsapp ? `https://wa.me/${s.store.whatsapp}?text=${encodeURIComponent("Hello SuperYou, I found you on Instagram")}` : "";
   const features: { title: string; text: string; href: string; on: boolean }[] = [
-    { title: "Shop all products", text: "100% original, delivered in 1–3 days, pay when it arrives", href: "/shop/", on: true },
+    { title: "Shop all products", text: "100% original, delivered in 2–5 days, pay when it arrives", href: "/shop/", on: true },
     { title: "Today's deals", text: "Everything on offer right now", href: "/shop/?sale=1", on: true },
     { title: "SuperScan: free 3D skin scan", text: "Your skin type and a routine in a minute; photos never stored", href: "/skin-scan/", on: g.skinScan.enabled },
     { title: "Build my routine", text: "Answer a few questions, get your steps and products", href: "/routine/", on: true },

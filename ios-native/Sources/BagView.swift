@@ -34,7 +34,7 @@ struct BagView: View {
                                     if l.every == nil, let b = config?.features?.bulk, bag.quote?.lines.first(where: { $0.productId == l.productId })?.matchWas == nil {
                                         BulkNote(cfg: b, line: bag.quote?.lines.first(where: { $0.productId == l.productId })?.bulk, qty: l.qty)
                                     }
-                                    Text(l.origin == "international" ? "✈ Imported · 10–14 days" : "● Lebanon · 1–3 days").font(.caption2).foregroundStyle(l.origin == "international" ? Color.indigoShip : Color.greenShip)
+                                    Text(l.origin == "international" ? "✈ Imported · 10–14 days" : "● Lebanon · 2–5 days").font(.caption2).foregroundStyle(l.origin == "international" ? Color.indigoShip : Color.greenShip)
                                 }
                                 Spacer()
                                 VStack(alignment: .trailing) {
@@ -44,7 +44,7 @@ struct BagView: View {
                             }
                         }
                         if bag.mixed {
-                            Text("Your order arrives in two parts: items from Lebanon in 1–3 working days, imported items in 10–14. Shipping, customs duty and VAT are already in the price.").font(.footnote).foregroundStyle(.secondary)
+                            Text("Your order arrives in two parts: items from Lebanon in 2–5 working days, imported items in 10–14. Shipping, customs duty and VAT are already in the price.").font(.footnote).foregroundStyle(.secondary)
                         }
                         Section {
                             if let c = config, !c.delivery.zones.isEmpty {

@@ -105,7 +105,7 @@ Rules:
       const max = typeof u.input?.max_price === "number" ? u.input.max_price : Infinity;
       const pool = all.filter((c) => c.inStock && (!cat || c.category === cat) && c.price <= max);
       const hits = searchProducts(pool, q, tax, settings).slice(0, 10);
-      const rows = hits.map((c) => ({ slug: c.slug, name: c.name, brand: c.brand, price: c.price, onSale: !!c.compareAt, ships: c.origin === "international" ? "imported (10–14 days)" : "from Lebanon (1–3 days)", rating: c.rating ?? null }));
+      const rows = hits.map((c) => ({ slug: c.slug, name: c.name, brand: c.brand, price: c.price, onSale: !!c.compareAt, ships: c.origin === "international" ? "imported (10–14 days)" : "from Lebanon (2–5 days)", rating: c.rating ?? null }));
       return { type: "tool_result" as const, tool_use_id: u.id!, content: JSON.stringify(rows.length ? rows : { none: "No products matched. Try simpler or different keywords." }) };
     });
     msgs.push({ role: "user", content: results });
