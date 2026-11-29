@@ -8,7 +8,7 @@ import { PrimeLogo } from "@/components/PrimeLogo";
 // One page that explains every reward in plain words: Club points, SuperPrime and (while it runs)
 // Black Friday stamps. Numbers come live from Admin → Growth, so the page never promises more than the shop gives.
 export async function generateMetadata() {
-  return { title: "Your rewards – SuperYou", description: "How SuperYou rewards work: Club points and vouchers, SuperPrime free delivery, and seasonal stamps." };
+  return { title: "Your rewards", description: "How SuperYou rewards work: Club points and vouchers, SuperPrime free delivery, and seasonal stamps." };
 }
 
 export default async function RewardsPage() {

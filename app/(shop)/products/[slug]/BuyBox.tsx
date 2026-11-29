@@ -190,7 +190,7 @@ export function BuyBox({
         {/* Reassurance where the decision is made. */}
         <ul className="mt-3 grid grid-cols-1 gap-x-4 gap-y-1.5 text-[13px] text-muted sm:grid-cols-2">
           <li>✓ {t("Sealed, genuine product")}</li>
-          <li>✓ {t("Pay cash on delivery, by card or Whish")}</li>
+          <li>✓ {t("Pay on delivery")}</li>
           {freeOver && <li>✓ {t("Free delivery over")} {freeOver}</li>}
           <li>✓ {t("Unopened returns within 7 days")}</li>
           <li>✓ {t("Free pharmacist advice on WhatsApp")}</li>

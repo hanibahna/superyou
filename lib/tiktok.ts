@@ -80,6 +80,9 @@ async function access(a: TikTokAuth) {
   return next;
 }
 
+// Videos about prescription medicines come in switched off (the shop makes no medical claims); switch one on in the Video library if wanted.
+export const RX = /doxycycline|isotretinoin|accutane|roaccutane|tretinoin|adapalene|trifarotene|differin|aklief|antibiotic|minoxidil|finasteride|spironolactone|blood ?test|prescription/i;
+
 type TtVideo = { id: string; title?: string; video_description?: string; cover_image_url?: string; share_url?: string; create_time?: number };
 
 async function listVideos(at: string, pages = 3): Promise<TtVideo[]> {
@@ -141,7 +144,7 @@ export async function syncTikTok(): Promise<{ added: number; removed?: number; t
       const title = (v.title || v.video_description || "").replace(/\s+/g, " ").trim().slice(0, 200);
       const item: VideoItem = {
         id: newId(), url, title, thumbnail: await keepCover(v.id, v.cover_image_url),
-        ...suggestTags(title, tax, brands), products: [], enabled: true, source: `tiktok:${a.openId}`,
+        ...suggestTags(title, tax, brands), products: [], enabled: !RX.test(title), source: `tiktok:${a.openId}`,
         addedAt: v.create_time ? new Date(v.create_time * 1000).toISOString() : new Date().toISOString(),
       };
       lib.items.unshift(item);

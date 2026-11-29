@@ -33,6 +33,8 @@ export async function generateMetadata({ params }: { params: Promise<{ page: str
 
 export default async function InfoPage({ params, searchParams }: { params: Promise<{ page: string }>; searchParams: Promise<SP> }) {
   const slug = (await params).page;
+  // One rewards page: the old short page sends people to the full one.
+  if (slug === "rewards") (await import("next/navigation")).redirect("/rewards/");
   const s = await getSettings();
   const sub = (await (await import("@/lib/growth-store")).getGrowth()).subscribe;
   const builtIn = policyText(slug, s, sub);

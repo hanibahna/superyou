@@ -23,7 +23,7 @@ export async function generateMetadata({ searchParams }: { searchParams: Promise
   const brand = qb.length === 1 ? qb[0] : "";
   const concern = qc.length === 1 ? tax.concerns.find((c) => c.slug === qc[0]) : undefined;
   const filters = qc.length + qb.length + (q.category ? 1 : 0);
-  const name = [brand, concern?.name, cat?.name].filter(Boolean).join(" ") || "All products";
+  const name = [brand, concern?.name, cat?.name].filter(Boolean).join(" ") || (q.sale ? "Offers" : "All products");
   const path = brand && filters === 1 ? `/shop/?brand=${encodeURIComponent(brand)}` : cat && filters === 1 ? `/shop/?category=${cat.slug}` : concern && filters === 1 ? `/shop/?concern=${concern.slug}` : "/shop/";
   return {
     title: q.q ? `Search: ${q.q}` : `${name} in Lebanon`,
@@ -39,6 +39,10 @@ export default async function ShopPage({ searchParams }: { searchParams: Promise
     const to = redirectFor(query.q, await getSearchSettings());
     if (to) redirect(to);
   }
+  // Brands and categories switched off in Catalog visibility have no page.
+  const vis = await (await import("@/lib/site-store")).getVisibility();
+  const off = (a: string[], v?: string) => !!v && a.some((x) => x.toLowerCase() === v.toLowerCase());
+  if (off(vis.hiddenCategories, query.category) || (query.brand?.length === 1 && off(vis.hiddenBrands, query.brand[0]))) (await import("next/navigation")).notFound();
   const lang = await getLang();
   const [raw, videos, tax] = await Promise.all([queryShop(query), videosFor(query), getTaxonomy().then((t) => translateDeep(t, lang, ["name", "description"]))]);
   const result = { ...raw, facets: await translateDeep(raw.facets, lang, ["name"]), taxonomy: tax };

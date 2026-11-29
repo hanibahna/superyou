@@ -696,3 +696,8 @@ button.sp-roll.is-sp, [data-preset] button.sp-roll.is-sp { background-color: #9b
 /* The floating tab bar is for phones only (its own style must not override "hidden" on larger screens). */
 @media (max-width: 767px) { .glass-bar { display: flex; } }
 @media (min-width: 768px) { .glass-bar { display: none !important; } }
+
+/* iPhones zoom the page when a field's text is under 16px; keep fields at 16px on phones. */
+@media (max-width: 767px) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), select, textarea { font-size: 16px !important; }
+}

@@ -116,7 +116,7 @@ export async function queryShop(q: ShopQuery): Promise<ShopResult> {
   else if (q.q) {
     // Keep search relevance order (cards come out in result order); optionally sink sold-out items.
     if (oosLast) cards.sort((a, b) => Number(b.inStock) - Number(a.inStock));
-  } else cards.sort((a, b) => Number(b.inStock) - Number(a.inStock) || Number(b.tags.includes("favorite")) - Number(a.tags.includes("favorite")) || a.name.localeCompare(b.name));
+  } else cards.sort((a, b) => Number(b.inStock) - Number(a.inStock) || Number(b.tags.includes("favorite")) - Number(a.tags.includes("favorite")) || (b.shops?.length ?? 0) - (a.shops?.length ?? 0) || a.name.localeCompare(b.name));
   // Men's section: products made for men first, then unisex care (stable sort keeps the order above).
   if (q.for === "men" && !q.q && (!q.sort || q.sort === "featured")) cards.sort((a, b) => Number(genderOf(b) === "men") - Number(genderOf(a) === "men"));
 

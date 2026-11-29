@@ -170,12 +170,13 @@ function HeroMarquee({ products, tiles, seconds }: { products?: HeroProduct[]; t
               </Link>
               {t.badge && <span dir="ltr" className="absolute start-2 top-2 rounded bg-sale px-2 py-1 text-xs font-bold text-white">{t.badge}</span>}
               <div className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-1 bg-gradient-to-t from-black/75 to-transparent px-3 pb-2 pt-8 text-white">
-                <div className="min-w-0 text-xs leading-tight">
-                  <p className="truncate font-semibold">{t.title}</p>
+                <div className="min-w-0 flex-1 text-xs leading-tight">
+                  {t.product && <p className="truncate text-[10px] text-white/80">{t.product.brand}</p>}
+                  <p className="line-clamp-2 font-semibold">{t.product ? t.product.name : t.title}</p>
                   {t.price && <p><b>{t.price}</b>{t.was && <span className="ms-1 text-white/60 line-through">{t.was}</span>}</p>}
                 </div>
                 {t.product && t.product.inStock && (t.product.variantCount ?? 1) <= 1 && (
-                  <button onClick={() => add(t.product!)} tabIndex={i >= row.length ? -1 : 0} aria-label={`Add ${t.product.name} to bag`} className="shrink-0 rounded-full bg-white px-2.5 py-1 text-[11px] font-bold text-black opacity-90 hover:opacity-100">+ Add</button>
+                  <button onClick={() => add(t.product!)} tabIndex={i >= row.length ? -1 : 0} aria-label={`Add ${t.product.name} to bag`} className="absolute end-2 top-2 rounded-full bg-ink px-2.5 py-1 text-[11px] font-bold text-white shadow hover:opacity-90">+ Add</button>
                 )}
               </div>
             </div>

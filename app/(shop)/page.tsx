@@ -113,7 +113,7 @@ export default async function HomePage() {
     if (k && seenTitles.has(k) && "eyebrow" in x && x.eyebrow) (x as { title: string }).title = `${x.title}: ${x.eyebrow.charAt(0).toUpperCase()}${x.eyebrow.slice(1).toLowerCase()}`;
     seenTitles.add(k);
   }
-  const jumpCats = ["skincare", "makeup", "fragrance", "hair", "suncare", "body", "supplements", "baby", "men"];
+  const jumpCats = ["skincare", "makeup", "hair", "suncare", "body", "supplements", "baby"];
   const bfCount = cards.filter((c) => c.bf && c.inStock).length;
   const bf = await bfPublic(Date.now(), (await (await import("next/headers")).cookies()).get("bfcat")?.value ?? "");
   const jumps = [
