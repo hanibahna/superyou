@@ -53,7 +53,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       <head>
         <style id="shop-theme" dangerouslySetInnerHTML={{ __html: paletteCss(palette) + layoutCss(layout) + frame }} />
         {layoutFontsHref(layout) && <><link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" /><link rel="stylesheet" href={layoutFontsHref(layout)!} /></>}
-        {lang === "ar" && <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Kufi+Arabic:wght@400;600;800&display=swap" />}
+        {lang === "ar" && <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" />}
         <meta name="theme-color" content={palette["brand-600"]} />
         {marketing.tracking.gsc && <meta name="google-site-verification" content={marketing.tracking.gsc} />}
         {marketing.tracking.metaDomain && <meta name="facebook-domain-verification" content={marketing.tracking.metaDomain} />}

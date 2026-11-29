@@ -153,7 +153,12 @@ h1, h2, h3, .font-heading { font-family: var(--font-heading); }
 }
 
 /* ── Arabic (right-to-left) ── */
-[dir="rtl"] body { font-family: "Noto Kufi Arabic", "Segoe UI", Tahoma, sans-serif; }
+/* One Arabic typeface everywhere: body, headings, buttons, forms and every theme preset (they all read these two variables). */
+[dir="rtl"]:root:root { --font-ar: "Tajawal", "Segoe UI", Tahoma, sans-serif; --font-sans: var(--font-ar); --font-heading: var(--font-ar); --font-serif: var(--font-ar); }
+[dir="rtl"] body, [dir="rtl"] :is(h1, h2, h3, button, input, select, textarea, .font-heading, .font-serif) { font-family: var(--font-ar); }
+/* Arabic letters join; spacing them apart or forcing capitals breaks the words. */
+[dir="rtl"] body * { letter-spacing: 0 !important; }
+[dir="rtl"] body { line-height: 1.7; }
 [dir="rtl"] .ltr-keep { direction: ltr; unicode-bidi: isolate; }
 [dir="rtl"] .rtl-flip { transform: scaleX(-1); }
 
