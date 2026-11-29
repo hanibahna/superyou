@@ -1,27 +1,16 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { useGrowth, useLang, useT } from "@/lib/site-context";
+import { useState } from "react";
+import { useT } from "@/lib/site-context";
 import { StarIcon } from "./Icons";
 import { Stars } from "./Stars";
 
-export type PublicReview = { sample?: boolean; id: string; rating: number; title: string; body: string; name: string; skinType?: string; photo?: string; verified: boolean; createdAt: string; reply?: string };
+export type PublicReview = { id: string; rating: number; title: string; body: string; name: string; skinType?: string; photo?: string; verified: boolean; createdAt: string; reply?: string };
 
 /** Reviews on the product page: summary, distribution, list and a short form. */
-export function Reviews({ slug, product, reviews: real }: { slug: string; product: string; reviews: PublicReview[] }) {
+export function Reviews({ slug, product, reviews }: { slug: string; product: string; reviews: PublicReview[] }) {
   const tx = useT();
   const t = useT();
-  // Testing (Admin › Growth › Reviews): signed-in staff also see sample reviews, each labelled. Shoppers never get them.
-  const samplesOn = !!(useGrowth().reviews as { samples?: boolean } | undefined)?.samples;
-  const lang = useLang();
-  const [samples, setSamples] = useState<PublicReview[]>([]);
-  useEffect(() => {
-    if (!samplesOn) return;
-    let off = false;
-    fetch(`/api/admin/sample-reviews/?slug=${encodeURIComponent(slug)}&lang=${lang}`).then((r) => (r.ok ? r.json() : null)).then((j) => { if (!off && j?.reviews) setSamples(j.reviews); }).catch(() => {});
-    return () => { off = true; };
-  }, [samplesOn, slug, lang]);
-  const reviews = samples.length ? [...real, ...samples] : real;
   const [form, setForm] = useState(false);
   const [sort, setSort] = useState<"new" | "high" | "low" | "photos">("new");
   const avg = reviews.length ? reviews.reduce((s, r) => s + r.rating, 0) / reviews.length : 0;
@@ -34,7 +23,6 @@ export function Reviews({ slug, product, reviews: real }: { slug: string; produc
     <section id="reviews" className="container-x scroll-mt-24 border-t border-line py-10">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <h2 className="text-2xl font-semibold">{t("Reviews")}</h2>
-        {samples.length > 0 && <p data-notr className="w-full rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-900">Sample reviews are on for testing. Only signed-in staff see them; shoppers do not. Switch off in Admin › Growth › Reviews.</p>}
         <button onClick={() => setForm(true)} className="tap rounded-full border border-ink px-5 text-sm font-semibold">{t("Write a review")}</button>
       </div>
       {reviews.length === 0 ? (
@@ -62,7 +50,7 @@ export function Reviews({ slug, product, reviews: real }: { slug: string; produc
             <ul className="divide-y divide-line">
               {list.slice(0, 30).map((r) => (
                 <li key={r.id} className="py-5">
-                  <div className="flex flex-wrap items-center gap-2"><Stars value={r.rating} size={14} />{r.title && <b className="text-sm">{r.title}</b>}{r.sample && <span data-notr className="rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-amber-900">Sample</span>}</div>
+                  <div className="flex flex-wrap items-center gap-2"><Stars value={r.rating} size={14} />{r.title && <b className="text-sm">{r.title}</b>}</div>
                   <p className="mt-1 text-xs text-muted">
                     {r.name}{r.skinType ? ` · ${r.skinType} skin` : ""} · {r.createdAt.slice(0, 10)}
                     {r.verified && <span className="ms-2 font-semibold text-green-700">✓ {t("Verified buyer")}</span>}

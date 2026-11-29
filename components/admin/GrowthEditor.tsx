@@ -117,7 +117,6 @@ export function GrowthEditor({ initial, aiReady, emailReady, only }: { initial: 
             <Toggle label="Reviews on product pages" checked={g.reviews.enabled} onChange={(enabled) => up("reviews", { enabled })} />
             <Toggle label="Stars on product cards" checked={g.reviews.showOnCards} onChange={(showOnCards) => up("reviews", { showOnCards })} />
             <Toggle label="Publish without checking" hint="Off = you approve each review first (recommended)." checked={g.reviews.autoApprove} onChange={(autoApprove) => up("reviews", { autoApprove })} />
-            <Toggle label="Testing: show sample reviews to signed-in staff" hint="Every product page shows 3 to 5 labelled sample reviews (English, Arabic, French; 4 and 5 stars) to staff who are signed in to the admin. Shoppers never see them, nothing is saved, and star ratings are not affected. Switch off when you finish testing." checked={!!g.reviews.samples} onChange={(samples) => up("reviews", { samples })} />
             <Toggle label="Ask for a review on WhatsApp a day after delivery" hint="Uses the “Review request” automation. Reviews from that link are marked Verified buyer." checked={g.reviews.askAfterDelivery} onChange={(askAfterDelivery) => up("reviews", { askAfterDelivery })} />
           </div>
         </Card>

@@ -30,8 +30,7 @@ export type Growth = {
   samples: { enabled: boolean; title: string; pick: number; minSubtotal: number; skus: string[] };
   freeDeliveryBar: boolean;
   dedupe: { enabled: boolean; prefer: "cheapest" | "neovitale.com" | "skinsociety.me" };
-  /** samples: staff-only sample reviews on every product page, for testing the layout (never shown to shoppers). */
-  reviews: { enabled: boolean; autoApprove: boolean; askAfterDelivery: boolean; showOnCards: boolean; samples?: boolean };
+  reviews: { enabled: boolean; autoApprove: boolean; askAfterDelivery: boolean; showOnCards: boolean };
   club: {
     enabled: boolean;
     name: string;
@@ -319,7 +318,7 @@ export const growthSchema = z.object({
   samples: z.object({ enabled: z.boolean(), title: z.string().max(80), pick: z.number().int().min(1).max(6), minSubtotal: z.number().min(0).max(10000), skus: z.array(z.string().max(100)).max(40) }),
   freeDeliveryBar: z.boolean(),
   dedupe: z.object({ enabled: z.boolean(), prefer: z.enum(["cheapest", "neovitale.com", "skinsociety.me"]) }),
-  reviews: z.object({ enabled: z.boolean(), autoApprove: z.boolean(), askAfterDelivery: z.boolean(), showOnCards: z.boolean(), samples: z.boolean().optional() }),
+  reviews: z.object({ enabled: z.boolean(), autoApprove: z.boolean(), askAfterDelivery: z.boolean(), showOnCards: z.boolean() }),
   club: z.object({
     enabled: z.boolean(), name: z.string().max(60), pointsPerDollar: z.number().min(0).max(100), rewardPoints: z.number().int().min(1).max(1000000),
     rewardValue: z.number().min(0).max(10000), birthdayPercent: z.number().min(0).max(90),
@@ -409,7 +408,7 @@ export function publicGrowth(g: Growth, aiKey?: boolean) {
     superPriceBeat: g.priceMatch.beatPct,
     superPriceShops: g.priceMatch.enabled ? [...new Set(g.priceMatch.sites.filter((s) => s.enabled && s.showName && !SUPPLIER_DOMAINS.includes(s.domain.toLowerCase().replace(/^www\./, ""))).map((s) => s.label))] : [],
     prime: { ...g.prime, promoLive: primePromoLive(g.prime) },
-    reviews: { enabled: g.reviews.enabled, showOnCards: g.reviews.showOnCards, samples: !!g.reviews.samples },
+    reviews: { enabled: g.reviews.enabled, showOnCards: g.reviews.showOnCards },
     club: { enabled: g.club.enabled, name: g.club.name, pointsPerDollar: g.club.pointsPerDollar, rewardPoints: g.club.rewardPoints, rewardValue: g.club.rewardValue, tiers: g.club.tiers, bonus: g.club.bonus, referral: g.club.referral, expiryMonths: g.club.expiryMonths, memberPrice: g.club.memberPrice, birthdayPercent: g.club.birthdayPercent },
     pharmacist: g.pharmacist,
     bundles: g.bundles,
