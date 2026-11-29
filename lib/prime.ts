@@ -6,7 +6,7 @@ import { normPhone } from "@/lib/wa";
 
 export type PrimeRecord = { phone: string; since: string; trialUntil?: string; paidUntil?: string; orders?: string[] };
 export type PrimeStatus = "none" | "trial" | "active" | "lapsed";
-export type PrimeChoice = "trial" | "join";
+export type PrimeChoice = "trial" | "join" | "year";
 
 const KEY = (phone: string) => `prime:${normPhone(phone)}`;
 const DAY = 86400_000;
@@ -27,7 +27,7 @@ export function primeState(r: PrimeRecord | null, now = Date.now()): { status: P
   return { status: "lapsed", until: end ? new Date(end).toISOString() : undefined, trialUsed: !!r.trialUntil };
 }
 
-/** After an order: start the trial or add 30 paid days (from the end of any current period). */
+/** After an order: start the trial, or add 30 paid days (a year: 365) from the end of any current period. */
 export async function activatePrime(phone: string, choice: PrimeChoice, trialMonths: number, orderId: string) {
   const r: PrimeRecord = (await getPrime(phone)) ?? { phone: normPhone(phone), since: new Date().toISOString() };
   const now = Date.now();
@@ -37,7 +37,7 @@ export async function activatePrime(phone: string, choice: PrimeChoice, trialMon
     const d = new Date(now);
     d.setMonth(d.getMonth() + trialMonths);
     r.trialUntil = d.toISOString();
-  } else r.paidUntil = new Date(end + 30 * DAY).toISOString();
+  } else r.paidUntil = new Date(end + (choice === "year" ? 365 : 30) * DAY).toISOString();
   r.orders = [...(r.orders ?? []), orderId].slice(-50);
   await db.cmd(["SET", KEY(phone), JSON.stringify(r)]);
   await db.cmd(["SADD", "prime:members", normPhone(phone)]);

@@ -123,7 +123,7 @@ export async function appOrdered(phone: string) {
   return !!(await db.cmd<number>(["SISMEMBER", "app:ordered", normPhone(phone)]).catch(() => 0));
 }
 
-export type QuoteInput = { items: { productId: string; qty: number; every?: Every }[]; code?: string; zone?: string; giftCard?: string; subscriptionId?: string; noSuperPrice?: boolean; phone?: string; prime?: "trial" | "join"; channel?: "app" };
+export type QuoteInput = { items: { productId: string; qty: number; every?: Every }[]; code?: string; zone?: string; giftCard?: string; subscriptionId?: string; noSuperPrice?: boolean; phone?: string; prime?: "trial" | "join" | "year"; channel?: "app" };
 
 export async function serverQuote(input: QuoteInput): Promise<ServerQuote & { _lines: (QuoteLine & { available: boolean })[]; _promos: Promotions; _settings: Settings }> {
   const [live, basePromos, settings, idx, growth, routine, margins] = await Promise.all([liveProducts(), getPromotions(), getSettings(), getIndex(), getGrowth(), getRoutine(), getMargins()]);
@@ -301,8 +301,9 @@ export async function serverQuote(input: QuoteInput): Promise<ServerQuote & { _l
     const member = st.status === "trial" || st.status === "active";
     const { primePromoLive } = await import("@/lib/growth");
     const trialOk = !st.trialUsed && pr.trialMonths > 0 && (primePromoLive(pr) || after >= pr.trialMinOrder);
-    const choice = member ? undefined : input.prime === "trial" ? (trialOk ? "trial" : undefined) : input.prime;
-    const fee = choice === "join" ? pr.monthlyPrice : 0;
+    const yearly = pr.yearlyPrice ?? 0;
+    const choice = member ? undefined : input.prime === "trial" ? (trialOk ? "trial" : undefined) : input.prime === "year" ? (yearly > 0 ? "year" : undefined) : input.prime;
+    const fee = choice === "join" ? pr.monthlyPrice : choice === "year" ? yearly : 0;
     const free = (member || !!choice) && after >= pr.freeMin;
     if (free) q.delivery = 0;
     q.total = +(after + q.delivery + fee).toFixed(2);

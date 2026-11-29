@@ -272,6 +272,7 @@ export function GrowthEditor({ initial, aiReady, emailReady, only }: { initial: 
             <div className="grid gap-4 md:grid-cols-3">
               <Text label="Name" value={g.prime.name} onChange={(name) => up("prime", { name })} />
               <Num label="Price per month ($)" step={0.01} value={g.prime.monthlyPrice} onChange={(monthlyPrice) => up("prime", { monthlyPrice })} />
+              <Num label="Price per year ($)" hint="Paid once with an order, covers 365 days. 0 = no yearly plan." step={0.01} value={g.prime.yearlyPrice ?? 0} onChange={(yearlyPrice) => up("prime", { yearlyPrice })} />
               <Num label="Free trial (months)" hint="0 = no trial" value={g.prime.trialMonths} onChange={(trialMonths) => up("prime", { trialMonths })} />
               <Num label="Trial needs a first order of at least ($)" value={g.prime.trialMinOrder} onChange={(trialMinOrder) => up("prime", { trialMinOrder })} />
               <Num label="Free delivery for members from ($)" hint="Stops $2 orders costing a $4 delivery. 0 = every order." value={g.prime.freeMin} onChange={(freeMin) => up("prime", { freeMin })} />

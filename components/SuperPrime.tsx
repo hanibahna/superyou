@@ -46,20 +46,26 @@ export function SuperPrimeBox() {
         <span className="text-xs text-muted">{money(pr.monthlyPrice)}/{t("month")}</span>
       </div>
       <p className="mt-2 font-semibold">{t("Free delivery on every order")}{pr.freeMin > 0 ? ` ${t("from")} ${money(pr.freeMin)}` : ""}{pr.unlimitedSuperPrice ? `, ${t("SuperPrice with no daily limit")}` : ""}.</p>
-      {trialAvail && q?.trialOk && pr.promoLive && <p className="mt-2 inline-block rounded-full bg-[#c0587a] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-white">{t("Limited time: 3 months free, no minimum")}</p>}
+      {trialAvail && q?.trialOk && pr.promoLive && <p className="mt-2 inline-block rounded-full bg-[#c0587a] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-white">{t("Limited time: free trial, no minimum")}</p>}
       {trialAvail && q?.trialOk && (
         <label className="mt-3 flex cursor-pointer items-start gap-2 rounded-lg bg-[#fff5f8] p-3">
           <input type="checkbox" checked={primeChoice === "trial"} onChange={(e) => setPrimeChoice(e.target.checked ? "trial" : "")} className="mt-0.5" />
-          <span><b>{t("Start")} {pr.trialMonths} {t("months free")}</b> {t("with this order. Nothing to pay later unless you choose to renew.")}</span>
+          <span><b>{t("Start")} {pr.trialMonths} {pr.trialMonths === 1 ? t("month free") : t("months free")}</b> {t("with this order. Nothing to pay later unless you choose to renew.")}</span>
         </label>
       )}
       {trialAvail && !q?.trialOk && !pr.promoLive && needed > 0 && (
-        <p className="mt-2 rounded-lg bg-[#fff5f8] p-2 text-xs">{t("Add")} <b>{money(needed)}</b> {t("more to get")} <b>{pr.trialMonths} {t("months free")}</b> {t("(first order of")} {money(pr.trialMinOrder)}+).</p>
+        <p className="mt-2 rounded-lg bg-[#fff5f8] p-2 text-xs">{t("Add")} <b>{money(needed)}</b> {t("more to get")} <b>{pr.trialMonths} {pr.trialMonths === 1 ? t("month free") : t("months free")}</b> {t("(first order of")} {money(pr.trialMinOrder)}+).</p>
       )}
       <label className="mt-2 flex cursor-pointer items-start gap-2 p-1">
         <input type="checkbox" checked={primeChoice === "join"} onChange={(e) => setPrimeChoice(e.target.checked ? "join" : "")} className="mt-0.5" />
         <span>{q?.status === "lapsed" ? t("Renew for") : t("Join for")} <b>{money(pr.monthlyPrice)}</b> {t("and get free delivery on this order and every order for 30 days. Paid with this order; it never renews by itself.")}</span>
       </label>
+      {(pr.yearlyPrice ?? 0) > 0 && (
+        <label className="mt-1 flex cursor-pointer items-start gap-2 p-1">
+          <input type="checkbox" checked={primeChoice === "year"} onChange={(e) => setPrimeChoice(e.target.checked ? "year" : "")} className="mt-0.5" />
+          <span>{t("Or a full year for")} <b>{money(pr.yearlyPrice)}</b>{pr.yearlyPrice < pr.monthlyPrice * 12 ? <> ({t("save")} {money(pr.monthlyPrice * 12 - pr.yearlyPrice)})</> : null}. {t("Paid with this order; it never renews by itself.")}</span>
+        </label>
+      )}
       {!q?.known && <p className="mt-1 text-[11px] text-muted">{t("Already a member? Enter your mobile number above.")}</p>}
     </div>
   );
@@ -78,8 +84,8 @@ export function SuperPrimeTeaser({ className = "" }: { className?: string }) {
       <SuperPrimeBadge tone="light" className="shrink-0" />
       <span>
         {t("Free delivery on every order.")}{" "}
-        {free ? <b className="text-[#e8b4c4]">{pr.trialMonths} {t("months free")}</b> : <b>{money(pr.monthlyPrice)}/{t("month")}</b>}
-        {!free && pr.trialMonths > 0 && <> {t("or")} {pr.trialMonths} {t("months free from")} {money(pr.trialMinOrder)}</>}. {t("Tick it at checkout.")}
+        {free ? <b className="text-[#e8b4c4]">{pr.trialMonths} {pr.trialMonths === 1 ? t("month free") : t("months free")}</b> : <b>{money(pr.monthlyPrice)}/{t("month")}</b>}
+        {!free && pr.trialMonths > 0 && <> {t("or")} {pr.trialMonths} {pr.trialMonths === 1 ? t("month free from") : t("months free from")} {money(pr.trialMinOrder)}</>}. {t("Tick it at checkout.")}
       </span>
     </div>
   );

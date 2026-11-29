@@ -33,11 +33,11 @@ export default async function RewardsPage() {
     p.enabled && {
       key: "prime",
       title: p.name,
-      line: `$${p.monthlyPrice.toFixed(2)}/${tx("month")}, ${tx("never renews by itself")}`,
+      line: `$${p.monthlyPrice.toFixed(2)}/${tx("month")}${(p.yearlyPrice ?? 0) > 0 ? ` ${tx("or")} $${p.yearlyPrice.toFixed(2)}/${tx("year")}` : ""}, ${tx("never renews by itself")}`,
       points: [
         `${tx("Free delivery on every order")}${p.freeMin > 0 ? ` ${tx("from")} $${p.freeMin}` : ""}`,
         p.unlimitedSuperPrice ? tx("SuperPrice with no daily limit") : "",
-        p.trialMonths > 0 ? (primePromoLive(p) ? `${p.trialMonths} ${tx("months free right now, no minimum")}` : `${p.trialMonths} ${tx("months free with an order over")} $${p.trialMinOrder}`) : "",
+        p.trialMonths > 0 ? (primePromoLive(p) ? `${p.trialMonths} ${p.trialMonths === 1 ? tx("month free right now, no minimum") : tx("months free right now, no minimum")}` : `${p.trialMonths} ${p.trialMonths === 1 ? tx("month free with an order over") : tx("months free with an order over")} $${p.trialMinOrder}`) : "",
       ].filter(Boolean),
       cta: tx("Add it at checkout"), href: "/cart/",
     },

@@ -9,7 +9,7 @@ const schema = z.object({
   zone: z.string().max(60).optional(),
   giftCard: z.string().max(30).optional(),
   phone: z.string().max(20).optional(),
-  prime: z.enum(["trial", "join"]).optional(),
+  prime: z.enum(["trial", "join", "year"]).optional(),
   channel: z.literal("app").optional(),
 });
 

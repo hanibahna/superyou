@@ -36,7 +36,7 @@ export const checkoutSchema = z.object({
   waOffers: z.boolean().optional(), // marketing opt-in
   gifts: z.array(z.object({ tierId: z.string().max(40), productIds: z.array(z.string().max(60)).max(10) })).max(20).optional(),
   joinClub: z.boolean().optional(), // SuperYou Club loyalty
-  prime: z.enum(["trial", "join"]).optional(), // SuperPrime: start the free trial, or pay a month
+  prime: z.enum(["trial", "join", "year"]).optional(), // SuperPrime: start the free trial, or pay a month
   birthday: z.string().regex(/^\d{2}-\d{2}$/).optional().or(z.literal("")),
   giftCard: z.string().max(30).optional(),
   // Where the shopper came from (campaign tags); a bad value is dropped, never blocks the order.
@@ -201,7 +201,7 @@ export async function priceOrder(input: CheckoutInput) {
     }
   }
   // SuperPrime month bought with this order: shown as its own line.
-  if (q.prime?.fee) lines.push({ productId: "superprime", name: `${growth.prime.name} membership (30 days)`, brand: "SuperYou", unitPrice: q.prime.fee, qty: 1, lineTotal: q.prime.fee });
+  if (q.prime?.fee) lines.push({ productId: "superprime", name: `${growth.prime.name} membership (${q.prime.choice === "year" ? "1 year" : "30 days"})`, brand: "SuperYou", unitPrice: q.prime.fee, qty: 1, lineTotal: q.prime.fee });
   let giftCard: Order["giftCard"];
   if (input.giftCard) {
     const { giftCardFor } = await import("@/lib/pricing");

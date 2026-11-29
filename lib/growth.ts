@@ -122,10 +122,10 @@ export const DEFAULT_TIPS = [
 // SuperPrime: a monthly membership. Free delivery on every order (from freeMin), no daily limit on
 // SuperPrice orders. Free for trialMonths with a first order of at least trialMinOrder. Paid with an
 // order (cash on delivery works): each payment covers 30 days, renewed at checkout, never charged by itself.
-export type Prime = { enabled: boolean; name: string; monthlyPrice: number; trialMonths: number; trialMinOrder: number; freeMin: number; unlimitedSuperPrice: boolean;
+export type Prime = { enabled: boolean; name: string; monthlyPrice: number; /** A year paid at once; 0 = not offered. */ yearlyPrice: number; trialMonths: number; trialMinOrder: number; freeMin: number; unlimitedSuperPrice: boolean;
   /** Campaign: the free trial for everyone, with no minimum order, until endsAt ("" = until switched off). */
   promo: { enabled: boolean; endsAt: string } };
-export const defaultPrime: Prime = { enabled: true, name: "SuperPrime", monthlyPrice: 3.99, trialMonths: 3, trialMinOrder: 100, freeMin: 10, unlimitedSuperPrice: true, promo: { enabled: false, endsAt: "" } };
+export const defaultPrime: Prime = { enabled: true, name: "SuperPrime", monthlyPrice: 4.99, yearlyPrice: 39.99, trialMonths: 1, trialMinOrder: 100, freeMin: 30, unlimitedSuperPrice: true, promo: { enabled: false, endsAt: "" } };
 /** Is the free-trial campaign running now (no minimum order)? */
 export const primePromoLive = (p: Prime, now = Date.now()) => !!p.promo?.enabled && (!p.promo.endsAt || Date.parse(p.promo.endsAt) > now);
 
@@ -352,7 +352,7 @@ export const growthSchema = z.object({
     race: z.object({ enabled: z.boolean(), steps: z.array(z.object({ friends: z.number().int().min(1).max(1000), points: z.number().int().min(0).max(100000) })).max(6) }),
   }).transform((g) => g as Game).default(defaultGame),
   prime: z.object({
-    enabled: z.boolean(), name: z.string().trim().min(1).max(30), monthlyPrice: z.number().min(0).max(100), trialMonths: z.number().int().min(0).max(12),
+    enabled: z.boolean(), name: z.string().trim().min(1).max(30), monthlyPrice: z.number().min(0).max(100), yearlyPrice: z.number().min(0).max(1000).default(0), trialMonths: z.number().int().min(0).max(12),
     trialMinOrder: z.number().min(0).max(10000), freeMin: z.number().min(0).max(1000), unlimitedSuperPrice: z.boolean(),
     promo: z.object({ enabled: z.boolean(), endsAt: z.string().max(40) }).default({ enabled: false, endsAt: "" }),
   }).default(defaultPrime),

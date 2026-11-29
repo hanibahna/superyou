@@ -47,7 +47,7 @@ export type ServerQuote = {
   giftCardError?: string;
   minOrder: number;
   /** SuperPrime for this phone and cart: membership, the choice made at checkout, the fee added. */
-  prime?: { status: "none" | "trial" | "active" | "lapsed"; until?: string; trialUsed: boolean; trialOk: boolean; choice?: "trial" | "join"; fee: number; free: boolean; known: boolean };
+  prime?: { status: "none" | "trial" | "active" | "lapsed"; until?: string; trialUsed: boolean; trialOk: boolean; choice?: "trial" | "join" | "year"; fee: number; free: boolean; known: boolean };
   gifts: { id: string; name: string; unlocked: boolean; remaining: number; pick: number; showProgress: boolean; options: ProductSnap[] }[];
   routine?: { have: number; need: number; percent: number; steps: string[]; all: string[] } | null;
   doublePointsAt?: number;
@@ -62,8 +62,8 @@ type ShopState = {
   /** SuperPrime at checkout: the phone typed (to recognise members) and the shopper's choice. */
   primePhone: string;
   setPrimePhone: (v: string) => void;
-  primeChoice: "" | "trial" | "join";
-  setPrimeChoice: (v: "" | "trial" | "join") => void;
+  primeChoice: "" | "trial" | "join" | "year";
+  setPrimeChoice: (v: "" | "trial" | "join" | "year") => void;
   setEvery: (productId: string, every?: Every, start?: string, forMonths?: number) => void;
   setQty: (productId: string, qty: number) => void;
   remove: (productId: string) => void;
@@ -131,7 +131,7 @@ export function ShopProvider({ children }: { children: ReactNode }) {
   const [quote, setQuote] = useState<ServerQuote | null>(null);
   const [lastAdded, setLastAdded] = useState<{ id: string; at: number } | null>(null);
   const [primePhone, setPrimePhone] = useState("");
-  const [primeChoice, setPrimeChoice] = useState<"" | "trial" | "join">("");
+  const [primeChoice, setPrimeChoice] = useState<"" | "trial" | "join" | "year">("");
   const settings = useSettings();
 
   useEffect(() => {
