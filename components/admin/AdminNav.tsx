@@ -62,6 +62,7 @@ const groups: { title: string; links: { href: string; label: string }[] }[] = [
     title: "Online store",
     links: [
       { href: "/admin/homepage/", label: "Homepage" },
+      { href: "/admin/main-panel/", label: "Main panel (top of home)" },
       { href: "/admin/navigation/", label: "Navigation" },
       { href: "/admin/appearance/", label: "Themes & colours" },
       { href: "/admin/search/", label: "Search & filters" },
