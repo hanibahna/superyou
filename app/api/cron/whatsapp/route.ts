@@ -23,6 +23,8 @@ export async function GET(req: NextRequest) {
   const videos = 0;
   const guides = await (await import("@/lib/product-guide")).prefillGuides(4).catch(() => 0);
   const scanFollowUps = await (await import("@/lib/scans")).runScanFollowUps().catch(() => 0);
+  // New and changed pages to Bing / Copilot / ChatGPT search (IndexNow), once the shop is public.
+  const indexNow = await (await import("@/lib/indexnow")).pingChanged().catch(() => 0);
   const whishSettled = await (await import("@/lib/payments/whish")).sweepWhish().catch(() => 0);
   // Safety net: a price check that stopped half-way overnight is finished now.
   const priceCheck = await (async () => {
@@ -45,5 +47,5 @@ export async function GET(req: NextRequest) {
   } catch (e) {
     console.error("[cron tracking]", e);
   }
-  return NextResponse.json({ ok: true, backInStock, reminders: due.length, followUps, birthdays, tiktok, carts, tracked, subscriptions, videos, guides, scanFollowUps, whishSettled, lifespans, priceCheck });
+  return NextResponse.json({ ok: true, backInStock, reminders: due.length, followUps, birthdays, tiktok, carts, tracked, subscriptions, videos, guides, scanFollowUps, indexNow, whishSettled, lifespans, priceCheck });
 }

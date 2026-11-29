@@ -70,7 +70,8 @@ export type Marketing = {
     tiktokToken: string; // Events API access token (secret)
     snapPixel: string;
     gsc: string; // Google Search Console verification code
-    metaDomain: string; // Meta domain verification code
+    metaDomain: string; // Meta domain verification code(s), one per domain, separated by spaces
+    bing: string; // Bing Webmaster Tools verification code (msvalidate.01)
   };
   campaigns: Campaign[];
 };
@@ -79,7 +80,7 @@ export const SECRET_KEYS = ["metaToken", "tiktokToken"] as const;
 export const MASK = "••••••••";
 
 export const defaultMarketing: Marketing = {
-  tracking: { ga4: "", googleAds: "", googleAdsPurchaseLabel: "", merchantCenter: "", metaPixel: "", metaToken: "", metaTestCode: "", tiktokPixel: "", tiktokToken: "", snapPixel: "", gsc: "", metaDomain: "" },
+  tracking: { ga4: "", googleAds: "", googleAdsPurchaseLabel: "", merchantCenter: "", metaPixel: "", metaToken: "", metaTestCode: "", tiktokPixel: "", tiktokToken: "", snapPixel: "", gsc: "", metaDomain: "", bing: "" },
   campaigns: [],
 };
 
@@ -120,7 +121,8 @@ export const marketingSchema = z.object({
     tiktokToken: str(400),
     snapPixel: id(/^[a-f0-9-]{20,40}$/i),
     gsc: str(120),
-    metaDomain: str(120),
+    metaDomain: str(300),
+    bing: str(120),
   }),
   campaigns: z.array(z.object({
     id: str(40), name: str(120).min(1), channel: z.enum(Object.keys(CHANNELS) as [Channel, ...Channel[]]),

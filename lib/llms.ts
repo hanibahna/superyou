@@ -29,7 +29,7 @@ export async function llmsText(full: boolean) {
   out.push(`- Prices in US dollars. Delivery ${money(d.fee)}${d.freeThreshold ? `, free over ${money(d.freeThreshold)}` : ""}. Pay ${pay}.`);
   out.push(`- Unopened products can be returned within 7 days of delivery; wrong or damaged items are replaced or refunded.`);
   out.push(`- Free advice from a pharmacist on WhatsApp (${s.store.phone}) and free video consultations.`);
-  out.push(`- Site in English, French (${base}/fr/) and Arabic (${base}/ar/).`, "");
+  out.push(`- Site in English, French (${base}/fr/) and Arabic (${base}/ar/). Formerly at shopsuperyou.com, which now forwards here.`, "");
   out.push("## Tools");
   out.push(`- [SuperScan, free 3D AI skin scan](${base}/skin-scan/): skin type, a zone-by-zone reading and a routine from products in stock.`);
   out.push(`- [Routine finder](${base}/routine/): describe your skin or answer 5 questions; AI picks a morning and evening routine from stock.`);

@@ -2,7 +2,9 @@ import { notFound } from "next/navigation";
 import { getGrowth } from "@/lib/growth-store";
 import { WholesaleForm } from "./WholesaleForm";
 
-export const metadata = { title: "Wholesale", description: "Pharmacies, salons, clinics, gyms and resellers in Lebanon: buy original beauty, parapharmacy and supplements at wholesale prices from SuperYou." };
+export async function generateMetadata() {
+  return { title: "Wholesale", description: "Pharmacies, salons, clinics, gyms and resellers in Lebanon: buy original beauty, parapharmacy and supplements at wholesale prices from SuperYou.", ...(await (await import("@/lib/seo")).canonical("/wholesale/")) };
+}
 
 export default async function Wholesale() {
   if (!(await getGrowth()).bulk.wholesale) notFound();

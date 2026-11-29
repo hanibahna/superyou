@@ -100,10 +100,13 @@ export default async function HomePage() {
   const org = {
     "@context": "https://schema.org",
     "@graph": [
-      { "@type": "OnlineStore", "@id": `${base}/#store`, name: settings.store.name, url: `${base}/`, logo: `${base}/brand/superyou-logo.svg`, telephone: settings.store.phone, address: { "@type": "PostalAddress", addressLocality: settings.store.address, addressCountry: "LB" },
+      { "@type": "OnlineStore", "@id": `${base}/#store`, name: settings.store.name, alternateName: ["SuperYou Lebanon", "سوبر يو"], url: `${base}/`, logo: `${base}/brand/superyou-logo.svg`, image: `${base}/opengraph-image`, description: settings.store.tagline, telephone: settings.store.phone, email: settings.store.email, address: { "@type": "PostalAddress", addressLocality: settings.store.address, addressCountry: "LB" },
+        // Where we sell and how people reach us: answers "where can I buy … in Lebanon" for search and AI assistants.
+        areaServed: { "@type": "Country", name: "Lebanon", identifier: "LB" }, currenciesAccepted: "USD", paymentAccepted: "Cash on delivery", knowsLanguage: ["en", "ar", "fr"],
+        contactPoint: [{ "@type": "ContactPoint", contactType: "customer service", telephone: settings.store.phone, availableLanguage: ["English", "Arabic", "French"], areaServed: "LB", ...(settings.store.whatsapp ? { url: `https://wa.me/${settings.store.whatsapp}` } : {}) }],
         sameAs: Object.values(settings.social ?? {}).filter((v): v is string => typeof v === "string" && v.startsWith("http")),
         hasMerchantReturnPolicy: { "@type": "MerchantReturnPolicy", applicableCountry: "LB", returnPolicyCategory: "https://schema.org/MerchantReturnFiniteReturnWindow", merchantReturnDays: 7 } },
-      { "@type": "WebSite", url: `${base}/`, name: settings.store.name, potentialAction: { "@type": "SearchAction", target: `${base}/shop/?q={search_term_string}`, "query-input": "required name=search_term_string" } },
+      { "@type": "WebSite", "@id": `${base}/#website`, url: `${base}/`, name: settings.store.name, inLanguage: ["en", "fr", "ar"], publisher: { "@id": `${base}/#store` }, potentialAction: { "@type": "SearchAction", target: `${base}/shop/?q={search_term_string}`, "query-input": "required name=search_term_string" } },
     ],
   };
   const t = await getT();

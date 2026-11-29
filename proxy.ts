@@ -10,11 +10,12 @@ const LOCK_FREE = /^\/(admin|api\/admin|api\/webhooks|api\/cron|api\/payments|ap
 
 export async function proxy(req: NextRequest) {
   const path = req.nextUrl.pathname;
-  // The shop moved from shopsuperyou.com to superyoulb.com. Old page links land on the same page at the new
-  // address. API calls, feeds and verification files still answer on the old one (released apps, the Meta
-  // catalog feed, TikTok sign-in and payment/WhatsApp webhooks point there), and the released app stays put.
+  // The shop moved from shopsuperyou.com to superyoulb.com: every page, feed, sitemap and file on the old
+  // address forwards (308, same path) to the new one. A few things still answer on the old address:
+  // calls that send data (payment, WhatsApp and other webhooks that may not follow a redirect), the daily jobs and the
+  // old domain's own verification files, so the old domain stays verified with Meta, TikTok and Google.
   const host = (req.headers.get("host") ?? "").toLowerCase().replace(/:\d+$/, "");
-  if (/(^|\.)shopsuperyou\.com$/.test(host) && (req.method === "GET" || req.method === "HEAD") && !/SuperYouApp/.test(req.headers.get("user-agent") ?? "") && !req.nextUrl.searchParams.has("app") && !/^\/(api\/|feeds\/|fb\/|img\/|tiktok\w+\.txt|robots\.txt|\.well-known\/)/.test(path)) {
+  if (/(^|\.)shopsuperyou\.com$/.test(host) && (req.method === "GET" || req.method === "HEAD" || !path.startsWith("/api/")) && !/^\/(api\/cron\/|tiktok\w+\.txt|\.well-known\/)/.test(path)) {
     return NextResponse.redirect(`https://www.superyoulb.com${path}${req.nextUrl.search}`, 308);
   }
   const pw = process.env.SITE_PASSWORD;

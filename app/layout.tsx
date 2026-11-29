@@ -16,6 +16,7 @@ import { Tracking } from "@/components/Tracking";
 import { AppBridge } from "@/components/AppBridge";
 import { buildPalette, paletteCss } from "@/lib/theme";
 import { getTheme } from "@/lib/theme-store";
+import { siteUrl } from "@/lib/site-url";
 
 // Edge to edge on every iPhone and iPad (no white bars beside the notch in landscape);
 // the layout pads itself with the safe areas instead.
@@ -24,11 +25,16 @@ export const viewport: Viewport = { width: "device-width", initialScale: 1, view
 export async function generateMetadata(): Promise<Metadata> {
   await getIndex();
   const s = await getSettings();
+  const lang = await getLang();
+  const loc = { en: "en_LB", fr: "fr_LB", ar: "ar_LB" } as const;
   return {
+    metadataBase: new URL(siteUrl()),
+    applicationName: s.store.name,
     title: { default: s.seo.title || `${s.store.name} – Original beauty & parapharmacy in Lebanon`, template: `%s – ${s.store.name}` },
     description: s.seo.description || `${s.store.tagline.replace(/[.\s]+$/, "")}. Every product original, every question answered by a pharmacist, every order at your door, paid when it arrives.`,
     // Shared links (WhatsApp, Instagram, Facebook) show the SuperYou card unless a page sets its own picture.
-    openGraph: { type: "website", siteName: s.store.name, locale: "en_LB" },
+    openGraph: { type: "website", siteName: s.store.name, locale: loc[lang], alternateLocale: (Object.keys(loc) as (keyof typeof loc)[]).filter((l) => l !== lang).map((l) => loc[l]) },
+    formatDetection: { telephone: false },
     twitter: { card: "summary_large_image" },
   };
 }
@@ -57,7 +63,11 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         {lang === "ar" && <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" />}
         <meta name="theme-color" content={palette["brand-600"]} />
         {marketing.tracking.gsc && <meta name="google-site-verification" content={marketing.tracking.gsc} />}
-        {marketing.tracking.metaDomain && <meta name="facebook-domain-verification" content={marketing.tracking.metaDomain} />}
+        {/* One Meta code per verified domain (old and new address), separated by spaces or commas. */}
+        {marketing.tracking.metaDomain.split(/[\s,]+/).filter(Boolean).map((c) => <meta key={c} name="facebook-domain-verification" content={c} />)}
+        {marketing.tracking.bing && <meta name="msvalidate.01" content={marketing.tracking.bing} />}
+        <meta name="geo.region" content="LB" />
+        <meta name="geo.placename" content="Lebanon" />
       </head>
       <body>
         <SiteProvider value={{ settings: await translateDeep(publicSettings(settings, await liveNav(), await getTaxonomy(), growth.bulk.wholesale), lang, ["label", "title", "text", "tagline", "estimate", "description"]), search: { predictive: search.predictive, popular: search.popular }, routineEnabled: routine.enabled, growth: await translateDeep(await withShopsRead(publicGrowth(growth, !!(await (await import("@/lib/extras")).anthropicKey()))), lang, ["title", "text", "tabLabel", "cartExitText", "label", "hours", "perks", "lines", "returnsSummary"]), lang, ui: lang === "en" ? undefined : await (await import("@/lib/i18n-ui")).uiExtra(lang) }}>
