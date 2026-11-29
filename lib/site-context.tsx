@@ -13,6 +13,7 @@ export type PublicSite = {
   routineEnabled: boolean;
   growth: PublicGrowth & { videoCalls?: boolean; eventsOn?: boolean };
   lang: Lang;
+  ui?: Record<string, string>; // saved translations for interface text not in the dictionary
 };
 
 const Ctx = createContext<PublicSite>({ settings: defaultSettings, search: { predictive: defaultSearchSettings.predictive, popular: defaultSearchSettings.popular }, routineEnabled: true, growth: publicGrowth(defaultGrowth), lang: "en" });
@@ -33,7 +34,7 @@ export const useSettings = () => useContext(Ctx).settings;
 export const useGrowth = () => useContext(Ctx).growth;
 /** Translate UI text for the visitor's language: const t = useT(); t("Add to cart") */
 export function useT() {
-  const lang = useContext(Ctx).lang;
-  return (s: string) => tr(lang, s);
+  const { lang, ui } = useContext(Ctx);
+  return (s: string) => { const d = tr(lang, s); return d === s && ui ? ui[s] ?? ui[s.trim()] ?? s : d; };
 }
 export const useLang = () => useContext(Ctx).lang;

@@ -177,14 +177,14 @@ export function ShopView({ result, query, videos = [], category, base = "/shop/"
   return (
     <div className="container-x py-5 md:py-8">
       <nav className="mb-2 text-xs text-muted">
-        <Link href="/" className="hover:underline">Home</Link> / <span>{fullTitle}</span>
+        <Link href="/" className="hover:underline">{tx("Home")}</Link> / <span>{fullTitle}</span>
       </nav>
       {/* Phones: the section banner waits until after the first 6 products, so products show on the first screen. */}
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="flex flex-wrap items-center gap-3 text-2xl font-semibold md:text-3xl">{fullTitle}<ShareMenu align="start" size={34} text={`🛍️ ${fullTitle} · SuperYou (${total.toLocaleString("en-US")} products)\n${typeof window !== "undefined" ? window.location.href.split("#")[0] : ""}`} /></h1>
           {(intro || (category?.description && !query.q)) && <p className="mt-1 max-w-2xl whitespace-pre-line text-sm text-muted">{intro || category?.description}</p>}
-          <p className="mt-1 text-sm text-muted">{total.toLocaleString("en-US")} products{pending ? " · updating…" : ""}</p>
+          <p className="mt-1 text-sm text-muted">{total.toLocaleString("en-US")} {tx("products")}{pending ? ` · ${tx("updating…")}` : ""}</p>
         </div>
         <div className="filter-bar sticky top-14 z-20 md:top-[72px] flex items-center gap-2 bg-white/90 py-2 backdrop-blur-xl lg:static lg:bg-transparent lg:p-0">
           <button onClick={() => setFiltersOpen(true)} className="tap flex flex-1 items-center justify-center gap-2 rounded-full border border-line px-4 text-sm font-semibold lg:hidden">
@@ -209,7 +209,7 @@ export function ShopView({ result, query, videos = [], category, base = "/shop/"
           {query.sale && <Chip label={tx("On sale")} onClear={() => set("sale", null)} />}
           {query.bf && <Chip label={tx("Black Friday")} onClear={() => set("bf", null)} />}
           {(query.min !== undefined || query.max !== undefined) && <Chip label={`$${query.min ?? 0}–${query.max ?? "∞"}`} onClear={() => { const n = new URLSearchParams(sp.toString()); n.delete(tx("min")); n.delete("max"); go(n); }} />}
-          <button onClick={() => router.push(query.q ? `${base}?q=${encodeURIComponent(query.q)}` : base)} className="text-xs font-semibold text-brand-600 hover:underline">Clear all</button>
+          <button onClick={() => router.push(query.q ? `${base}?q=${encodeURIComponent(query.q)}` : base)} className="text-xs font-semibold text-brand-600 hover:underline">{tx("Clear all")}</button>
         </div>
       )}
 
@@ -217,14 +217,14 @@ export function ShopView({ result, query, videos = [], category, base = "/shop/"
         // eslint-disable-next-line @next/next/no-img-element
         <img src={banner} alt="" className="mb-4 mt-4 max-h-72 w-full rounded-xl object-cover" />
       )}
-      {videos.length > 0 && page === 1 && <VideoStrip videos={videos} title="Watch: tips & tutorials" />}
+      {videos.length > 0 && page === 1 && <VideoStrip videos={videos} title={tx("Watch: tips & tutorials")} />}
 
       <div className="mt-6 grid gap-8 lg:grid-cols-[240px_1fr]">
         <aside className="shop-filters hidden lg:block">{Filters}</aside>
         <div className={pending ? "opacity-60 transition" : ""}>
           {items.length === 0 ? (
             <div className="rounded-xl border border-dashed border-line p-12 text-center">
-              <p className="font-semibold">No products match.</p>
+              <p className="font-semibold">{tx("No products match.")}</p>
               <p className="mt-1 text-sm text-muted">{tx("Try another spelling, remove a filter, or browse our best sellers.")}</p>
               {search.popular.length > 0 && (
                 <div className="mt-4 flex flex-wrap justify-center gap-2 text-sm">

@@ -12,5 +12,6 @@ export async function getLang(): Promise<Lang> {
 
 export async function getT() {
   const lang = await getLang();
-  return (s: string) => tr(lang, s);
+  const ui = lang === "en" ? {} : await (await import("@/lib/i18n-ui")).uiExtra(lang);
+  return (s: string) => { const d = tr(lang, s); return d === s ? ui[s] ?? ui[s.trim()] ?? s : d; };
 }
