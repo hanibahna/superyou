@@ -53,11 +53,16 @@ export function withSourcingDefaults(v: Partial<Sourcing> | null | undefined): S
   };
 }
 
+export const LOCAL_PROMISE = { daysMin: 1, daysMax: 3 };
+
 export type ShipInfo = { origin: Origin; country: string; daysMin: number; daysMax: number };
 
 export function shipInfo(source: string | undefined, s: Sourcing): ShipInfo {
   const r = s.sources.find((x) => x.source.toLowerCase() === (source || "").toLowerCase());
-  return r ? { origin: r.origin, country: r.country, daysMin: r.daysMin, daysMax: r.daysMax } : { origin: "local", country: "Lebanon", ...s.local };
+  // One delivery promise for everything shipped from Lebanon (owner's decision, 29 Nov 2026): 1–3 working days,
+  // whichever supplier it comes from. Imported items keep their own window.
+  if (!r || r.origin === "local") return { origin: "local", country: r?.country ?? "Lebanon", ...LOCAL_PROMISE };
+  return { origin: r.origin, country: r.country, daysMin: r.daysMin, daysMax: r.daysMax };
 }
 
 /** Landed cost and shop price for one item bought abroad at `cost` dollars. */
