@@ -275,7 +275,7 @@ button:active, a.tap:active, .buy:active { transform: scale(.97); }
   [data-preset="pop"] .bf-trust > span { white-space: nowrap; padding: 5px 11px; font-size: 12px; }
 }
 @media (min-width: 1024px) { [data-preset="pop"] .bf-hero:not(.has-video) { border-bottom-left-radius: 0; border-bottom-right-radius: 0; } }
-[data-preset="pop"] .bf-title { text-transform: none; font-family: var(--font-heading); font-weight: 700; font-size: clamp(3.2rem, 9vw, 8.5rem); line-height: .88; letter-spacing: -0.045em; }
+[data-preset="pop"] .bf-title { text-transform: none; font-family: var(--font-heading); font-weight: 700; font-size: clamp(3.2rem, 5.4vw, 5.25rem); line-height: .95; letter-spacing: -0.04em; }
 [data-preset="pop"] .bf-hero:not(.has-video) .bf-eyebrow { background: var(--color-ink); color: #fff; border: 0; border-radius: 9999px; letter-spacing: .08em; padding: 8px 14px; }
 [data-preset="pop"] .bf-hero:not(.has-video) .bf-text { color: var(--color-ink); opacity: .85; font-size: 1.2rem; }
 [data-preset="pop"] .bf-hero:not(.has-video) .bf-count { background: rgb(255 255 255 / .6); color: var(--color-ink); border-radius: 14px; }
@@ -328,7 +328,7 @@ button:active, a.tap:active, .buy:active { transform: scale(.97); }
 [data-preset="atelier"] .pcard .buy:hover { background: var(--color-ink) !important; color: #fff !important; }
 @media (hover: hover) { [data-preset="atelier"] .pcard:hover { box-shadow: none; } }
 [data-preset="atelier"] .bf-hero:not(.has-video) { background: #fffaf8 !important; color: var(--color-ink) !important; }
-[data-preset="atelier"] .bf-title { text-transform: none; font-weight: 400; font-size: clamp(3.4rem, 8.5vw, 8rem); line-height: .92; letter-spacing: -0.02em; }
+[data-preset="atelier"] .bf-title { text-transform: none; font-weight: 400; font-size: clamp(3.2rem, 5.4vw, 5.25rem); line-height: .98; letter-spacing: -0.02em; }
 [data-preset="atelier"] .bf-hero:not(.has-video) .bf-eyebrow { border: 0; padding: 0; color: var(--color-brand-700); letter-spacing: .28em; }
 [data-preset="atelier"] .bf-hero:not(.has-video) .bf-text { color: #6b5a62; }
 [data-preset="atelier"] .bf-hero:not(.has-video) .bf-count { background: #f4ecef; color: var(--color-ink); border-radius: 14px; font-family: var(--font-heading); font-weight: 400; }
@@ -706,3 +706,6 @@ button.sp-roll.is-sp, [data-preset] button.sp-roll.is-sp { background-color: #9b
 @media (max-width: 767px) {
   input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), select, textarea { font-size: 16px !important; }
 }
+
+/* Home hero (campaigns, featured promotions, announcements): on desktop it leaves room for the next row above the fold. */
+@media (min-width: 1024px) { .bf-hero .container-x { padding-top: 1.75rem; padding-bottom: 1.75rem; } .bf-hero .bf-text { margin-top: .75rem; } }
