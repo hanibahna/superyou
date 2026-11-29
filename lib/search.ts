@@ -39,7 +39,9 @@ function indexOf(p: ProductLite, tax: Taxonomy, fields: SearchSettings["fields"]
     ["concerns", p.concerns.map((c) => tax.concerns.find((k) => k.slug === c)?.name ?? c).join(" ")],
   ];
   const on = raw.filter(([f]) => fields[f]);
-  const v: Indexed = { fields: on.map(([f, t]) => [f, split(t)]), text: ` ${on.map(([, t]) => split(t).join(" ")).join(" ")} ` };
+  // A brand written as one word still matches: "larocheposay" finds La Roche-Posay.
+  const words = (f: Field, t: string) => { const w = split(t); return f === "brand" && w.length > 1 ? [...w, w.join("")] : w; };
+  const v: Indexed = { fields: on.map(([f, t]) => [f, words(f, t)]), text: ` ${on.map(([, t]) => split(t).join(" ")).join(" ")} ` };
   cache.set(p, { key, v });
   return v;
 }
