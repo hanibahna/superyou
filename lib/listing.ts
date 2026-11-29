@@ -67,7 +67,7 @@ export type ShopResult = {
     concerns: { slug: string; name: string; count: number }[];
     brands: { name: string; count: number }[];
     origins: { local: number; international: number };
-    who: { women: number; men: number };
+    who?: { women: number; men: number };
   };
   taxonomy: Taxonomy;
   search: Pick<SearchSettings, "filters" | "popular">;
@@ -143,7 +143,8 @@ export async function queryShop(q: ShopQuery): Promise<ShopResult> {
       concerns: taxonomy.concerns.map((c) => ({ slug: c.slug, name: c.name, count: conCounts.get(c.slug)?.size ?? 0 })).filter((c) => c.count > 0 || q.concern?.includes(c.slug)),
       brands: [...brandCounts.entries()].map(([name, s]) => ({ name, count: s.size })).sort((a, b) => b.count - a.count || a.name.localeCompare(b.name)),
       origins,
-      who,
+      // Women / Men were removed from the shop (28 Nov 2026): the "For" filter only shows while one is already chosen.
+      who: q.for ? who : undefined,
     },
     taxonomy,
     search: { filters: ss.filters, popular: ss.popular },
