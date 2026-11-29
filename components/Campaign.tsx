@@ -150,33 +150,38 @@ function HeroVideo({ src, poster, overlay }: { src: string; poster?: string; ove
 /** Two rows of products gliding to the left without stopping; pauses on hover or touch. */
 function HeroMarquee({ products, tiles, seconds }: { products?: HeroProduct[]; tiles?: Tile[]; seconds: number }) {
   const { add } = useShop();
+  const saleWord = useT()("Sale");
   const items: { key: string; href: string; image?: string; badge: string; title: string; price?: string; was?: string; product?: HeroProduct }[] = products
     ? products.filter((x) => x.image).map((x) => {
         const pct = x.compareAt && x.compareAt > x.price ? Math.round((1 - x.price / x.compareAt) * 100) : 0;
-        return { key: x.id, href: `/products/${x.slug}/`, image: x.image, badge: pct ? `-${pct}%` : "", title: x.brand, price: `$${x.price.toFixed(2)}`, was: pct ? `$${x.compareAt!.toFixed(2)}` : undefined, product: x };
+        return { key: x.id, href: `/products/${x.slug}/`, image: x.image, badge: pct ? saleWord : "", title: x.brand, price: `$${x.price.toFixed(2)}`, was: pct ? `$${x.compareAt!.toFixed(2)}` : undefined, product: x };
       })
     : (tiles ?? []).map((t, i) => ({ key: String(i), href: t.href || "/shop/", image: t.image, badge: t.badge, title: t.title }));
   if (!items.length) return null;
   const half = Math.ceil(items.length / 2);
-  const rows = items.length >= 6 ? [items.slice(0, half), items.slice(half)] : [items];
+  // Computers: two rows. Phones: one row with every product (the second row has no room there).
+  const split = items.length >= 6;
+  const rows: { list: typeof items; cls: string; start: number }[] = split
+    ? [{ list: items, cls: "md:hidden", start: 0 }, { list: items.slice(0, half), cls: "max-md:hidden", start: 0 }, { list: items.slice(half), cls: "mt-3 max-md:hidden", start: 0.5 }]
+    : [{ list: items, cls: "", start: 0 }];
   return (
     <div className="hero-marquee relative -mx-4 overflow-hidden md:mx-0" style={{ maskImage: "linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent)", WebkitMaskImage: "linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent)" }}>
-      {rows.map((row, r) => (
-        <SwipeRow key={r} seconds={Math.max(12, row.length * seconds)} start={r ? 0.5 : 0} className={r ? "mt-3" : ""}>
+      {rows.map(({ list: row, cls, start }, r) => (
+        <SwipeRow key={r} seconds={Math.max(12, row.length * seconds)} start={start} className={cls}>
           {[...row, ...row].map((t, i) => (
             <div key={`${t.key}-${i}`} aria-hidden={i >= row.length} className="group relative aspect-square w-40 shrink-0 overflow-hidden rounded-lg bg-white text-ink sm:w-48 lg:w-52">
               <Link href={t.href} tabIndex={i >= row.length ? -1 : 0} aria-label={[t.product ? `${t.product.brand} ${t.product.name}` : t.title, t.price].filter(Boolean).join(", ")} className="block h-full w-full">
-                <Img eager={r === 0 && i < 3} src={t.image ?? ""} w={420} className="h-full w-full object-contain p-4 pb-12 transition duration-500 group-hover:scale-105" />
+                <Img eager={r <= 1 && i < 3} src={t.image ?? ""} w={420} className="h-full w-full object-contain p-4 pb-12 transition duration-500 group-hover:scale-105" />
               </Link>
-              {t.badge && <span dir="ltr" className="absolute start-2 top-2 rounded bg-sale px-2 py-1 text-xs font-bold text-white">{t.badge}</span>}
-              <div className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-1 bg-gradient-to-t from-black/75 to-transparent px-3 pb-2 pt-8 text-white">
+              {t.badge && <span className="pointer-events-none absolute start-2 top-2 rounded bg-sale px-2 py-1 text-xs font-bold uppercase tracking-wide text-white">{t.badge}</span>}
+              <div className="pointer-events-none absolute inset-x-0 bottom-0 flex items-end justify-between gap-1 bg-gradient-to-t from-black/75 to-transparent px-3 pb-2 pt-8 text-white">
                 <div className="min-w-0 flex-1 text-xs leading-tight">
                   {t.product && <p className="hidden truncate text-[10px] text-white/80 sm:block">{t.product.brand}</p>}
                   <p className="line-clamp-1 font-semibold sm:line-clamp-2">{t.product ? t.product.name : t.title}</p>
                   {t.price && <p><b>{t.price}</b>{t.was && <span className="ms-1 text-white/60 line-through">{t.was}</span>}</p>}
                 </div>
                 {t.product && t.product.inStock && (t.product.variantCount ?? 1) <= 1 && (
-                  <button onClick={() => add(t.product!)} tabIndex={i >= row.length ? -1 : 0} aria-label={`Add ${t.product.name} to bag`} className="absolute end-2 top-2 hidden rounded-full bg-ink sm:block px-2.5 py-1 text-[11px] font-bold text-white shadow hover:opacity-90">+ Add</button>
+                  <button onClick={() => add(t.product!)} tabIndex={i >= row.length ? -1 : 0} aria-label={`Add ${t.product.name} to bag`} className="pointer-events-auto absolute end-2 top-2 hidden rounded-full bg-ink sm:block px-2.5 py-1 text-[11px] font-bold text-white shadow hover:opacity-90">+ Add</button>
                 )}
               </div>
             </div>

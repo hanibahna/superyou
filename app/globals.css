@@ -712,3 +712,6 @@ button.sp-roll.is-sp, [data-preset] button.sp-roll.is-sp { background-color: #9b
 
 /* Home hero (campaigns, featured promotions, announcements): on desktop it leaves room for the next row above the fold. */
 @media (min-width: 1024px) { .bf-hero .container-x { padding-top: 1.75rem; padding-bottom: 1.75rem; } .bf-hero .bf-text { margin-top: .75rem; } }
+
+/* Hero headline: lines of even length ("Reveal the / super in you"), never one word left alone. */
+.bf-title { text-wrap: balance; }
