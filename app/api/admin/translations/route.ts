@@ -4,7 +4,7 @@ import { adminGuard } from "@/lib/admin-auth";
 import { getAllProducts, getProductsDetailed, getTaxonomy } from "@/lib/catalog";
 import { getGrowth } from "@/lib/growth-store";
 import { getCollections, getLanding, getRoutine, getServices, getSettings } from "@/lib/site-store";
-import { aiReady, countTranslations, listTranslations, saveTranslation, translateMany } from "@/lib/translate";
+import { aiOn, countTranslations, listTranslations, saveTranslation, translateMany } from "@/lib/translate";
 
 export const maxDuration = 300;
 const langSchema = z.enum(["fr", "ar"]);
@@ -14,7 +14,7 @@ export async function GET(req: NextRequest) {
   if (denied) return denied;
   const lang = langSchema.parse(req.nextUrl.searchParams.get("lang") ?? "fr");
   const [list, fr, ar] = await Promise.all([listTranslations(lang, req.nextUrl.searchParams.get("cursor") ?? "0", 300), countTranslations("fr"), countTranslations("ar")]);
-  return NextResponse.json({ ...list, counts: { fr, ar }, aiReady: aiReady() });
+  return NextResponse.json({ ...list, counts: { fr, ar }, aiReady: await aiOn() });
 }
 
 export async function PATCH(req: NextRequest) {
@@ -36,7 +36,7 @@ const pick = (v: unknown, fields: Set<string>, out: string[], k?: string) => {
 export async function POST(req: NextRequest) {
   const denied = await adminGuard();
   if (denied) return denied;
-  if (!aiReady()) return NextResponse.json({ error: "Add ANTHROPIC_API_KEY in Vercel first." }, { status: 400 });
+  if (!(await aiOn())) return NextResponse.json({ error: "Add ANTHROPIC_API_KEY in Vercel first." }, { status: 400 });
   const p = z.object({ lang: langSchema, part: z.enum(["store", "products"]), offset: z.number().int().min(0).default(0) }).safeParse(await req.json().catch(() => null));
   if (!p.success) return NextResponse.json({ error: "Bad request" }, { status: 400 });
   const { lang, part, offset } = p.data;

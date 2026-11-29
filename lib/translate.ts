@@ -19,6 +19,9 @@ const mem = (g.__tr ??= new Map());
 const pending = (g.__trPending ??= new Set());
 
 export const aiReady = () => !!process.env.ANTHROPIC_API_KEY;
+// The key may be saved in Admin › Sections & AI instead of the server settings: use whichever is there.
+export const aiOn = async () => !!(await aiKey());
+const aiKey = async () => process.env.ANTHROPIC_API_KEY || (await (await import("@/lib/extras")).anthropicKey().catch(() => ""));
 
 /** Translate many texts at once. Returns a map english → translated (English when not available yet). */
 export async function translateMany(texts: string[], lang: Lang, opts: { wait?: boolean } = {}): Promise<Map<string, string>> {
@@ -42,7 +45,7 @@ export async function translateMany(texts: string[], lang: Lang, opts: { wait?: 
       else missing.push(t);
     });
   }
-  if (missing.length && aiReady()) {
+  if (missing.length && (await aiKey())) {
     if (opts.wait) {
       const done = await translateNow(missing, lang);
       for (const [a, b] of done) out.set(a, b);
@@ -71,7 +74,8 @@ const LANG_NAME: Record<Exclude<Lang, "en">, string> = { fr: "French (as used in
 /** Calls the AI in batches and stores the results. */
 export async function translateNow(texts: string[], lang: Lang): Promise<Map<string, string>> {
   const out = new Map<string, string>();
-  if (lang === "en" || !aiReady()) return out;
+  const apiKey = await aiKey();
+  if (lang === "en" || !apiKey) return out;
   const batches: string[][] = [];
   let cur: string[] = [], size = 0;
   for (const t of texts) {
@@ -83,7 +87,7 @@ export async function translateNow(texts: string[], lang: Lang): Promise<Map<str
   for (const batch of batches) {
     const res = await fetch("https://api.anthropic.com/v1/messages", {
       method: "POST",
-      headers: { "x-api-key": process.env.ANTHROPIC_API_KEY!, "anthropic-version": "2023-06-01", "content-type": "application/json" },
+      headers: { "x-api-key": apiKey, "anthropic-version": "2023-06-01", "content-type": "application/json" },
       body: JSON.stringify({
         model: process.env.ANTHROPIC_TRANSLATE_MODEL || "claude-haiku-5-5",
         max_tokens: 8000,
