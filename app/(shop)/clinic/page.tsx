@@ -6,6 +6,8 @@ export async function generateMetadata() {
 }
 
 export default async function ClinicPage() {
+  // Pending: the page is off until switched on in Admin › Services & events.
+  if (!(await (await import("@/lib/site-store")).getServices()).clinicOn) (await import("next/navigation")).notFound();
   const base = (await import("@/lib/seo")).siteUrl();
   const ld = { "@context": "https://schema.org", "@type": "OfferCatalog", name: `Clinic treatments with ${CLINIC.partner}`, url: `${base}/clinic/`, itemListElement: PROCEDURES.map((p) => ({ "@type": "Offer", itemOffered: { "@type": "Service", name: p.name, description: p.what, category: p.category, provider: { "@type": "MedicalClinic", name: CLINIC.partner, address: { "@type": "PostalAddress", addressLocality: "Beirut", addressCountry: "LB" } } }, priceSpecification: { "@type": "PriceSpecification", minPrice: p.priceFrom, priceCurrency: "USD" }, url: `${base}/clinic/?book=${p.id}` })) };
   return <>

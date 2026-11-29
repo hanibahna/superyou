@@ -24,6 +24,7 @@ export function ServicesEditor({ initial }: { initial: ServicesConfig }) {
             <Toggle label="Services & events page is live" checked={c.enabled} onChange={(enabled) => up({ enabled })} />
           <Toggle label="Video calls with a pharmacist (buttons, booking option, links across the site)" checked={c.videoCalls ?? true} onChange={(videoCalls) => up({ videoCalls })} />
           <Toggle label="Events (listed on the services page)" checked={c.eventsOn ?? true} onChange={(eventsOn) => up({ eventsOn })} />
+          <Toggle label="Clinic treatments (pending)" hint="Shows the “Clinic treatments with our dermatologist” page and its link. Keep off until the partner clinic is confirmed." checked={c.clinicOn ?? false} onChange={(clinicOn) => up({ clinicOn })} />
             <Text label="Location" value={c.location} onChange={(location) => up({ location })} />
             <Area label="Introduction" rows={2} value={c.intro} onChange={(intro) => up({ intro })} />
             <Num label="Start times every (min)" value={c.step} onChange={(step) => up({ step })} />

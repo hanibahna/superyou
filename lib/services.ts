@@ -34,6 +34,7 @@ export type ServicesConfig = {
   enabled: boolean;
   videoCalls: boolean; // pharmacist video calls offered anywhere on the site
   eventsOn: boolean; // events listed on the services page
+  clinicOn?: boolean; // clinic treatments page and its link (pending: off until the partner clinic is confirmed)
   intro: string;
   location: string;
   hours: { day: number; open: string; close: string }[]; // day 0 = Sunday
@@ -53,7 +54,7 @@ export const defaultServices: ServicesConfig = {
   eventsOn: true,
   intro: "Free consultations and expert services with our pharmacists and beauty advisors. Book online in a minute.",
   location: "SuperYou beauty bar",
-  hours: [1, 2, 3, 4, 5, 6].map((day) => ({ day, open: "10:00", close: "19:00" })),
+  hours: [1, 2, 3, 4, 5, 6].map((day) => ({ day, open: "09:00", close: "19:00" })),
   step: 30,
   staff: 2,
   leadHours: 3,
@@ -80,6 +81,7 @@ export const servicesSchema = z.object({
   enabled: z.boolean(),
   videoCalls: z.boolean().default(true),
   eventsOn: z.boolean().default(true),
+  clinicOn: z.boolean().default(false),
   intro: z.string().max(500),
   location: z.string().max(200),
   hours: z.array(z.object({ day: z.number().int().min(0).max(6), open: time, close: time })).max(14),

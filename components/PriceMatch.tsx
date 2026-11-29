@@ -221,7 +221,7 @@ function NoCheaper() {
         </svg>
         <div className="min-w-0">
           <p className="text-[15px] font-bold leading-tight text-ink">
-            {done ? <span className="sp-pop">🏆 {t("Lowest listed price in Lebanon")}</span> : <>{t("Checking")} {Math.min(n, list.length)}/{list.length}…</>}
+            {done ? <span className="sp-pop">🏆 {t("We match the price, or go cheaper")}</span> : <>{t("Checking")} {Math.min(n, list.length)}/{list.length}…</>}
           </p>
           <p className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[11px] text-muted">
             <span className="inline-flex items-center gap-1 rounded-full bg-[#d92d20] px-1.5 py-px text-[10px] font-black uppercase tracking-wider text-white">
@@ -249,7 +249,7 @@ function NoCheaper() {
       </ul>
       {done && (
         <p className="sp-pop mt-2 rounded-lg bg-[#046c4e] px-2.5 py-1.5 text-[12px] font-semibold text-white">
-          ✓ {t("Lowest listed price, guaranteed.")}
+          ✓ {t("Price matched, or cheaper.")}
         <span className="mt-0.5 block text-[11px] font-normal text-white/90">{t("We compare the shelf prices these shops list, checked daily (their promo codes and delivery fees aren't included). If one lists it for less, we go")} {g.superPriceBeat ?? 3}% {t("below their price.")}</span></p>
       )}
     </div>

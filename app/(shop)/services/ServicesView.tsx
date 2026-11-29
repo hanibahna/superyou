@@ -13,7 +13,7 @@ const dayNames = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const fmtDate = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" });
 const ymd = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 
-type Props = { tab: "services" | "events"; intro: string; location: string; hours: { day: number; open: string; close: string }[]; daysAhead: number; services: Service[]; events: EventItem[]; whatsapp: string };
+type Props = { tab: "services" | "events"; intro: string; location: string; hours: { day: number; open: string; close: string }[]; daysAhead: number; services: Service[]; events: EventItem[]; whatsapp: string; clinicOn?: boolean };
 
 export function ServicesView(p: Props) {
   const tx = useT();
@@ -38,13 +38,13 @@ export function ServicesView(p: Props) {
           <p className="text-xs font-bold uppercase tracking-[0.3em] text-white/70">{tx("In store")}</p>
           <h1 className="mt-2 text-4xl font-black uppercase tracking-tight md:text-6xl">Services &amp; Events</h1>
           <p className="mt-3 max-w-xl text-white/80">{p.intro}</p>
-          <Link href="/clinic/" className="mt-5 inline-flex min-h-[44px] items-center gap-2 rounded-full bg-white px-5 text-sm font-semibold text-black">{tx("Clinic treatments with our dermatologist")} →</Link>
+          {p.clinicOn && <Link href="/clinic/" className="mt-5 inline-flex min-h-[44px] items-center gap-2 rounded-full bg-white px-5 text-sm font-semibold text-black">{tx("Clinic treatments with our dermatologist")} →</Link>}
           <p className="mt-4 text-sm text-white/60">📍 {p.location}{open.length === 1 && ` · ${p.hours.map((h) => dayNames[h.day]).join(", ")} ${open[0]}`}</p>
         </div>
       </section>
       <div className="container-x">
         <div className="sticky top-[7.6rem] z-10 -mx-4 flex gap-6 border-b border-line bg-white px-4 text-sm font-bold">
-          {(["services", "events"] as const).map((t) => (
+          {(["services", "events"] as const).filter((t) => t === "services" || p.events.length > 0).map((t) => (
             <button key={t} onClick={() => setTab(t)} className={`border-b-2 py-4 ${tab === t ? "border-black" : "border-transparent text-muted"}`}>
               {t === "services" ? `Beauty services (${p.services.length})` : `Events (${p.events.length})`}
             </button>

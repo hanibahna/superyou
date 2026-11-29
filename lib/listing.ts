@@ -139,7 +139,7 @@ export async function queryShop(q: ShopQuery): Promise<ShopResult> {
     page,
     pages,
     facets: {
-      categories: taxonomy.categories.map((c) => ({ ...c, count: catCounts.get(c.slug)?.size ?? 0 })).filter((c) => c.count > 0 || c.slug === q.category),
+      categories: taxonomy.categories.map((c) => ({ ...c, count: catCounts.get(c.slug)?.size ?? 0 })).filter((c) => (c.count > 0 && !["men", "women"].includes(c.slug)) || c.slug === q.category),
       concerns: taxonomy.concerns.map((c) => ({ slug: c.slug, name: c.name, count: conCounts.get(c.slug)?.size ?? 0 })).filter((c) => c.count > 0 || q.concern?.includes(c.slug)),
       brands: [...brandCounts.entries()].map(([name, s]) => ({ name, count: s.size })).sort((a, b) => b.count - a.count || a.name.localeCompare(b.name)),
       origins,

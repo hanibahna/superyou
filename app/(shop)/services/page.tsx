@@ -24,6 +24,7 @@ export default async function ServicesPage({ searchParams }: { searchParams: Pro
       services={cfg.services.filter((s) => s.enabled && !(cfg.videoCalls === false && s.video === "only")).map((s) => (cfg.videoCalls === false ? { ...s, video: "no" as const } : s))}
       events={events}
       whatsapp={settings.store.whatsapp}
+      clinicOn={cfg.clinicOn ?? false}
     />
   );
 }
