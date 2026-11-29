@@ -159,6 +159,9 @@ h1, h2, h3, .font-heading { font-family: var(--font-heading); }
 /* Arabic letters join; spacing them apart or forcing capitals breaks the words. */
 [dir="rtl"] body * { letter-spacing: 0 !important; }
 [dir="rtl"] body { line-height: 1.7; }
+/* Arabic weights: the heavy cuts turn blocky at large sizes, so labels stop at bold and big titles use the medium cut. */
+[dir="rtl"] :is(.font-black, .font-extrabold) { font-weight: 700 !important; }
+[dir="rtl"] :is(h1, h2, .bf-title, .pdp-title) { font-weight: 500 !important; line-height: 1.25 !important; }
 [dir="rtl"] .ltr-keep { direction: ltr; unicode-bidi: isolate; }
 [dir="rtl"] .rtl-flip { transform: scaleX(-1); }
 
