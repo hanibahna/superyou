@@ -64,7 +64,7 @@ export function AutoTranslate({ lang }: { lang: "ar" | "fr" }) {
     // emphasised words. Returns null when the element is not that simple (then its pieces go one by one).
     const sentence = (el: Element): Unit | null => {
       const slots: Slot[] = [{ nodes: [] }];
-      const inl: { el: Element; node: Text | null }[] = [];
+      const inl: { el: Element; nodes: Text[] | null }[] = [];
       for (const c of Array.from(el.childNodes)) {
         if (c.nodeType === 3) slots[slots.length - 1].nodes.push(c as Text);
         else if (c.nodeType === 8) continue;
@@ -72,8 +72,8 @@ export function AutoTranslate({ lang }: { lang: "ar" | "fr" }) {
           const e = c as Element;
           const kids = Array.from(e.childNodes).filter((k) => k.nodeType !== 8);
           const opaque = e.matches(SKIP) || e.getAttribute("dir") === "ltr";
-          if (!opaque && !(kids.length === 1 && kids[0].nodeType === 3)) return null;
-          inl.push({ el: e, node: opaque ? null : (kids[0] as Text) });
+          if (!opaque && !(kids.length >= 1 && kids.every((k) => k.nodeType === 3))) return null;
+          inl.push({ el: e, nodes: opaque ? null : (kids as Text[]) });
           slots.push({ nodes: [] });
         } else return null;
       }
@@ -84,7 +84,7 @@ export function AutoTranslate({ lang }: { lang: "ar" | "fr" }) {
       slots.forEach((s, i) => {
         raw += numbered(s.nodes.map(src).join(""), nums);
         const x = inl[i];
-        if (x) raw += x.node ? `<${i + 1}>${numbered(src(x.node), nums)}</${i + 1}>` : `<${i + 1}/>`;
+        if (x) raw += x.nodes ? `<${i + 1}>${numbered(x.nodes.map(src).join(""), nums)}</${i + 1}>` : `<${i + 1}/>`;
       });
       const key = raw.replace(/\s+/g, " ").trim();
       const plain = fill(key.replace(/<\/?\d+\/?>/g, " "), nums).replace(/\s+/g, " ").trim();
@@ -105,7 +105,7 @@ export function AutoTranslate({ lang }: { lang: "ar" | "fr" }) {
           if (k !== inl.length) return false;
           for (let i = 0; i < slots.length; i++) if ((outSlots[i] ?? "").trim() && !slots[i].nodes.length) return false;
           slots.forEach((s, i) => s.nodes.forEach((n, j) => write(n, j === 0 ? fill(outSlots[i] ?? "", nums) : "")));
-          inl.forEach((x, i) => { if (x.node && inner[i] != null) write(x.node, fill(inner[i]!, nums)); });
+          inl.forEach((x, i) => { if (x.nodes && inner[i] != null) x.nodes.forEach((n, j) => write(n, j === 0 ? fill(inner[i]!, nums) : "")); });
           return true;
         },
       };
@@ -121,7 +121,7 @@ export function AutoTranslate({ lang }: { lang: "ar" | "fr" }) {
         const p = t.parentElement;
         if (!p || !(t.nodeValue ?? "").trim() || p.closest(SKIP)) continue;
         // The sentence is the parent, or the grandparent when this text sits inside an emphasised word.
-        const host = INLINE.has(p.tagName) && p.parentElement && Array.from(p.childNodes).filter((k) => k.nodeType !== 8).length === 1 ? p.parentElement : p;
+        const host = INLINE.has(p.tagName) && p.parentElement && Array.from(p.childNodes).every((k) => k.nodeType !== 1) ? p.parentElement : p;
         if (seen.has(host)) continue;
         const s = sentence(host) ?? (host !== p ? sentence(p) : null);
         if (s) { seen.add(host); seen.add(p); units.push(s); continue; }

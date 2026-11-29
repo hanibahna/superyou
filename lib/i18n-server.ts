@@ -13,5 +13,7 @@ export async function getLang(): Promise<Lang> {
 export async function getT() {
   const lang = await getLang();
   const ui = lang === "en" ? {} : await (await import("@/lib/i18n-ui")).uiExtra(lang);
-  return (s: string) => { const d = tr(lang, s); return d === s ? ui[s] ?? ui[s.trim()] ?? s : d; };
+  const frag = new Set<string>((await import("@/lib/i18n-fragments.json")).default as string[]);
+  // Pieces of sentences stay in English here; the whole sentence is translated as one on the page (AutoTranslate).
+  return (s: string) => { if (lang !== "en" && frag.has(s)) return s; const d = tr(lang, s); return d === s ? ui[s] ?? ui[s.trim()] ?? s : d; };
 }
