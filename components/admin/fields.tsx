@@ -41,7 +41,7 @@ export function Num({ label, hint, value, onChange, step = 1, min = 0, className
   useEffect(() => setRaw((r) => (Number(r) === value ? r : String(value))), [value]);
   return (
     <Field label={label} hint={hint} className={className}>
-      <input type="number" step={step} min={min} value={raw} onChange={(e) => { setRaw(e.target.value); const n = Number(e.target.value); if (e.target.value !== "" && !Number.isNaN(n)) onChange(n); }} className={inputCls} />
+      <input type="number" inputMode="decimal" step={step} min={min} value={raw} onChange={(e) => { setRaw(e.target.value); const n = Number(e.target.value); if (e.target.value !== "" && !Number.isNaN(n)) onChange(n); }} className={inputCls} />
     </Field>
   );
 }

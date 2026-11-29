@@ -32,6 +32,7 @@ export function PromotionsEditor({ initial, taxonomy, brands, room = {} }: { ini
         <Card title="Master switch" sub={<>Off: every automatic sale, Black Friday price, min-spend discount and promo code below stops at once (nothing is deleted). Personal codes (welcome, Club rewards, birthdays, influencers) keep working. See what each rule does in <a className="underline" href="/admin/pricing/status/">Discount status</a>.</>}>
           <Toggle label={p.paused ? "All discounts & codes are OFF" : "All discounts & codes are ON"} checked={!p.paused} onChange={(on) => set({ ...p, paused: !on })} />
         </Card>
+        <GlobalCard p={p} upD={upD} onAdd={() => { const d = { ...newDiscount(), name: "Store-wide discount" }; set({ ...p, discounts: [d, ...p.discounts] }); }} onOpen={(id) => { setOpen(id); document.getElementById(`disc-${id}`)?.scrollIntoView({ behavior: "smooth", block: "start" }); }} taxonomy={taxonomy} />
         <Card
           title="Discounts"
           sub={<>No code = <b>automatic</b>: the sale price shows everywhere (cards, product pages, cart). With a code = <b>coupon</b> the customer types at checkout. A minimum spend makes it a cart discount.</>}
@@ -42,7 +43,7 @@ export function PromotionsEditor({ initial, taxonomy, brands, room = {} }: { ini
             {p.discounts.map((d) => {
               const [st, cls] = status(d);
               return (
-                <li key={d.id} className="rounded-lg border border-line">
+                <li key={d.id} id={`disc-${d.id}`} className="rounded-lg border border-line">
                   <div className="flex flex-wrap items-center gap-3 px-3 py-2">
                     <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${cls}`}>{st}</span>
                     <button onClick={() => setOpen(open === d.id ? null : d.id)} className="flex-1 text-left text-sm">
@@ -177,4 +178,29 @@ function RoomHint({ d, room }: { d: Promotions["discounts"][number]; room: Recor
   return over === 0
     ? <span className="basis-full text-xs text-emerald-700">Fits the margin room{brands.length === 1 ? ` (up to ${low}%)` : ""}.</span>
     : <span className="basis-full text-xs text-amber-800">{brands.length === 1 ? `Margin room is ${low}%: customers get ${low}%, not ${d.value}%.` : `${over} of ${known.length} brands have less room than ${d.value}% (lowest ${low}%): those are capped at their room.`}</span>;
+}
+
+/** The automatic discount on everything (no code, no minimum spend): quick on/off and percent. */
+function GlobalCard({ p, upD, onAdd, onOpen, taxonomy }: { p: Promotions; upD: (id: string, patch: Partial<Discount>) => void; onAdd: () => void; onOpen: (id: string) => void; taxonomy: Taxonomy }) {
+  const globals = p.discounts.filter((d) => d.scope.kind === "all" && !d.code && !d.minSubtotal);
+  const g = globals.find((d) => d.enabled) ?? globals[0];
+  return (
+    <Card title="Store-wide discount" sub="The automatic discount on everything in the shop (no code needed). Change the % or switch it off here; brand exceptions and dates are in the full rule below. Remember to press Save changes.">
+      {!g ? (
+        <button onClick={onAdd} className="rounded-lg bg-ink px-3 py-1.5 text-sm text-white">+ Add a store-wide discount</button>
+      ) : (
+        <div className="space-y-3">
+          <div className="flex flex-wrap items-end gap-4">
+            <Toggle label={g.enabled ? `ON: ${g.value}% off everything` : "OFF"} checked={g.enabled} onChange={(enabled) => upD(g.id, { enabled })} />
+            <div className="w-32"><Num label="Percent off" value={g.value} onChange={(value) => upD(g.id, { value: Math.max(0, Math.min(90, value)), type: "percent" })} /></div>
+          </div>
+          <p className="text-xs text-muted">
+            {g.exclude?.values.length ? <>Except {g.exclude.values.length} {g.exclude.kind === "brand" ? "brand(s)" : "item(s)"}: {g.exclude.values.slice(0, 8).map((v) => scopeText({ kind: g.exclude!.kind, values: [v] } as Discount["scope"], taxonomy)).join(", ")}. </> : "No exceptions. "}
+            Brands with less margin room are capped automatically. <button type="button" onClick={() => onOpen(g.id)} className="underline">Edit exceptions & dates</button>
+          </p>
+          {globals.length > 1 && <p className="text-xs text-sale">{globals.length} store-wide rules exist ({globals.filter((d) => d.enabled).length} on). Only the best one applies per product; delete the extra ones below if not needed.</p>}
+        </div>
+      )}
+    </Card>
+  );
 }
