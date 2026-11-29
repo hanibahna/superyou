@@ -93,7 +93,7 @@ export async function translateNow(texts: string[], lang: Lang): Promise<Map<str
         max_tokens: 8000,
         messages: [{
           role: "user",
-          content: `Translate each text of this JSON array from English into ${LANG_NAME[lang as "fr" | "ar"]} for a beauty, pharmacy and supplements online shop in Lebanon. Keep brand names, product names, units (ml, g, SPF), prices, codes, URLs, emojis, line breaks and placeholders such as {0} or {1} unchanged. A text that is already in the target language, or is only a name, is returned as it is. Keep the tone short and friendly. Return only a JSON array of the same length, in the same order.\n\n${JSON.stringify(batch)}`,
+          content: `You are localising SuperYou, an online beauty, parapharmacy and supplements shop in Lebanon, into ${LANG_NAME[lang as "fr" | "ar"]}. Each item of the JSON array below is a piece of the shop's interface or content, written in English.\n\nTranslate the meaning, not the words. Write each text the way a native copywriter for a local beauty retailer would phrase it, using the natural word order, grammar and idiom of the target language (agreement, plurals, articles). Never translate word by word and never keep the English sentence structure when the target language orders things differently. Buttons, menu items and labels use the conventional term shoppers already know from local shops (for example Add to bag, Checkout, Best sellers, In stock). Keep it as short as the original where space matters. ${lang === "ar" ? "Arabic: Modern Standard Arabic that sounds natural to Lebanese shoppers, warm and direct, with Western digits (0-9); do not transliterate English words when a common Arabic term exists." : "French: as written by Lebanese retailers, polite 'vous' form, natural retail wording."}\n\nKeep unchanged: brand names, product names, units (ml, g, SPF), prices, codes, URLs, emojis, line breaks, and placeholders such as {0} or {1} (put each placeholder where it belongs in the translated sentence). Tags such as <1>…</1> mark emphasised words and <2/> marks a fixed item: keep every tag, in the same order, around the words that correspond in the translation. If a text is only a fragment of a sentence, give the fragment that reads naturally in that position. A text that is already in the target language, or is only a name, is returned as it is.\n\nReturn only a JSON array of the same length, in the same order.\n\n${JSON.stringify(batch)}`,
         }],
       }),
     }).catch(() => null);
@@ -154,7 +154,17 @@ export async function listTranslations(lang: Lang, cursor = "0", count = 200) {
 export async function saveTranslation(lang: Lang, source: string, text: string) {
   const id = hash(source);
   mem.set(`${lang}|${source}`, text);
-  await db.pipeline([["HSET", key(lang), id, text], ["HSET", "tr:src", id, source]]);
+  await db.pipeline([["HSET", key(lang), id, text], ["HSET", "tr:src", id, source], ["HSET", `tr:fix:${lang}`, id, "1"]]);
 }
 
 export const countTranslations = async (lang: Lang) => db.cmd<number>(["HLEN", key(lang)]).catch(() => 0);
+
+/** Re-translate saved texts with the current instructions, a slice at a time. Hand corrections (Admin › Translations) are kept. */
+export async function redoTranslations(lang: Lang, cursor = "0", count = 120): Promise<{ next: string; redone: number; kept: number }> {
+  const { next, items } = await listTranslations(lang, cursor, count);
+  if (!items.length) return { next, redone: 0, kept: 0 };
+  const fixed = (await db.pipeline(items.map((it) => ["HGET", `tr:fix:${lang}`, it.id]))) as (string | null)[];
+  const todo = items.filter((it, i) => !fixed[i] && it.source).map((it) => it.source);
+  const done = todo.length ? await translateNow(todo, lang) : new Map();
+  return { next, redone: done.size, kept: items.length - todo.length };
+}

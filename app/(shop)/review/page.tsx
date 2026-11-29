@@ -19,7 +19,7 @@ export default async function ReviewPage({ searchParams }: { searchParams: Promi
   const unique = [...new Map(items.map((p) => [p.slug, p])).values()];
   return (
     <div className="container-x max-w-2xl py-12">
-      <h1 className="text-3xl font-semibold">{tx("How did you like your order,")} {order.customer.firstName}?</h1>
+      <h1 className="text-3xl font-semibold">How did you like your order, {order.customer.firstName}?</h1>
       <p className="mt-2 text-muted">{tx("Your reviews help other customers choose — and our pharmacists read every one.")}</p>
       <div className="mt-8 space-y-6">
         {unique.map((p) => (

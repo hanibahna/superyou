@@ -95,7 +95,7 @@ export function ServicesView(p: Props) {
                   <p className="mt-2 text-sm text-muted">{e.description}</p>
                   <div className="mt-4 flex items-center gap-4">
                     <button onClick={() => setRsvp(e)} className="rounded-full bg-black px-5 py-2.5 text-sm font-bold text-white">{e.price ? `Reserve · ${money(e.price)}` : "RSVP — free"}</button>
-                    {e.capacity > 0 && <span className="text-xs text-muted">{tx("Limited to")} {e.capacity} guests</span>}
+                    {e.capacity > 0 && <span className="text-xs text-muted">Limited to {e.capacity} guests</span>}
                   </div>
                 </div>
               </article>

@@ -3,88 +3,166 @@
 // Arabic and French pages: a safety net for text that is still in English after the page is built
 // (words typed in the admin, product descriptions, new features). It finds that text on screen, asks the
 // server for the saved translation and swaps it in. Brand and product names, prices and codes are left alone.
+//
+// Whole sentences are translated together, so the target language can use its own word order: a sentence
+// that the page builds from several pieces ("Earn", a number, "points on this order", a bold word) is sent
+// as one text, with numbers as {0} and emphasised words as <1>…</1>.
 import { useEffect } from "react";
 
 const SKIP = "script,style,noscript,svg,code,pre,textarea,[data-notr],.notranslate,.pname,.pbrand,.pdp-title,.font-mono,[contenteditable],.sy-accent,.ltr-keep";
-const EN = /\b(the|and|your|you|with|for|from|our|add|shop|free|all|new|off|order|orders|how|what|more|view|see|get|this|that|are|is|of|in|on|by|to|not|only|every|when|days?|use|skin|hair|products?|delivery|price|save|best|now)\b/i;
+const INLINE = new Set(["B", "STRONG", "EM", "I", "U", "SPAN", "SMALL", "MARK", "A"]);
+const EN = /\b(the|and|your|you|with|for|from|our|add|shop|free|all|new|off|order|orders|how|what|more|view|see|get|this|that|are|is|of|in|on|by|to|not|only|every|when|days?|use|skin|hair|products?|delivery|price|save|best|now|join|earn|points)\b/i;
 const FR = /[éèêàçùôîœ]|\b(le|la|les|des|et|pour|avec|votre|vos|nos|du|une|un|sur|dans|est|pas|plus|au|aux|en)\b/i;
 const AR = /[؀-ۿ]/;
+const DAY = 86_400_000;
+
+type Slot = { nodes: Text[] }; // the text nodes between two inline elements
+type Unit = { key: string; nums: string[]; lead: string; trail: string; apply: (translated: string) => boolean };
 
 export function AutoTranslate({ lang }: { lang: "ar" | "fr" }) {
   useEffect(() => {
     if (location.pathname.startsWith("/admin")) return;
-    const store = `sy:tr:${lang}`;
+    const store = `sy:tr2:${lang}`;
     let cache: Record<string, string> = {};
-    try { cache = JSON.parse(localStorage.getItem(store) || "{}"); } catch {}
-    const done = new WeakMap<Node, string>(); // node → the text we put there
-    const asked = new Map<string, number>(); // template → times asked
+    try {
+      const saved = JSON.parse(localStorage.getItem(store) || "{}") as { at?: number; map?: Record<string, string> };
+      if (saved.map && Date.now() - (saved.at ?? 0) < DAY) cache = saved.map; // refreshed daily so corrections arrive
+    } catch {}
+    let cacheAt = Date.now();
+    const orig = new WeakMap<Text, string>(); // the English a node held
+    const put = new WeakMap<Text, string>(); // what we wrote into it
+    const asked = new Map<string, number>();
+    const src = (n: Text) => { const v = n.nodeValue ?? ""; if (put.get(n) === v && orig.has(n)) return orig.get(n)!; orig.set(n, v); put.delete(n); return v; };
+    const write = (n: Text, v: string) => { if (n.nodeValue !== v) n.nodeValue = v; put.set(n, v); };
     const wanted = (t: string) => {
       if (t.length < 2 || t.length > 1400 || !/[A-Za-z]{3}/.test(t)) return false;
       if (/^[\w.+-]+@[\w.-]+$|^https?:|^[@#]\S+$/.test(t)) return false;
-      const words = t.split(/\s+/); if (words.filter((x) => x.startsWith("#")).length * 2 > words.length) return false; // hashtag captions
+      const words = t.split(/\s+/);
+      if (words.filter((x) => x.startsWith("#")).length * 2 > words.length) return false; // hashtag captions
       if (lang === "ar") return !AR.test(t);
       return EN.test(t) && !FR.test(t);
     };
-    // Numbers become placeholders so "Brand (491)" and "Brand (12)" share one translation.
-    const split = (t: string) => { const nums: string[] = []; return { tpl: t.replace(/\d+(?:[.,:]\d+)*/g, (m) => (nums.push(m), `{${nums.length - 1}}`)), nums }; };
+    const numbered = (t: string, nums: string[]) => t.replace(/\d+(?:[.,:]\d+)*/g, (m) => (nums.push(m), `{${nums.length - 1}}`));
     const fill = (tpl: string, nums: string[]) => tpl.replace(/\{(\d+)\}/g, (_, i) => nums[+i] ?? "");
-    type Job = { set: (v: string) => void; lead: string; trail: string; nums: string[]; tpl: string };
+    const tokens = (s: string) => (s.match(/\{\d+\}|<\d+\/?>|<\/\d+>/g) ?? []).sort().join("");
     let timer: ReturnType<typeof setTimeout> | undefined;
     let busy = false;
 
-    const collect = (): Job[] => {
-      const jobs: Job[] = [];
-      const push = (raw: string, set: (v: string) => void) => {
-        const core = raw.replace(/\s+/g, " ").trim();
-        if (!wanted(core)) return;
-        const { tpl, nums } = split(core);
-        if (!/[A-Za-z]{3}/.test(tpl)) return;
-        jobs.push({ set, lead: /^\s/.test(raw) ? " " : "", trail: /\s$/.test(raw) ? " " : "", nums, tpl });
+    // One text node on its own.
+    const single = (n: Text): Unit | null => {
+      const raw = src(n);
+      const core = raw.replace(/\s+/g, " ").trim();
+      if (!wanted(core)) return null;
+      const nums: string[] = [];
+      const key = numbered(core, nums);
+      if (!/[A-Za-z]{3}/.test(key)) return null;
+      const lead = /^\s/.test(raw) ? " " : "", trail = /\s$/.test(raw) ? " " : "";
+      return { key, nums, lead, trail, apply: (tr) => (write(n, lead + fill(tr, nums) + trail), true) };
+    };
+
+    // A sentence made of several pieces inside one element: text, numbers the page inserts, and simple
+    // emphasised words. Returns null when the element is not that simple (then its pieces go one by one).
+    const sentence = (el: Element): Unit | null => {
+      const slots: Slot[] = [{ nodes: [] }];
+      const inl: { el: Element; node: Text | null }[] = [];
+      for (const c of Array.from(el.childNodes)) {
+        if (c.nodeType === 3) slots[slots.length - 1].nodes.push(c as Text);
+        else if (c.nodeType === 8) continue;
+        else if (c.nodeType === 1 && INLINE.has((c as Element).tagName)) {
+          const e = c as Element;
+          const kids = Array.from(e.childNodes).filter((k) => k.nodeType !== 8);
+          const opaque = e.matches(SKIP) || e.getAttribute("dir") === "ltr";
+          if (!opaque && !(kids.length === 1 && kids[0].nodeType === 3)) return null;
+          inl.push({ el: e, node: opaque ? null : (kids[0] as Text) });
+          slots.push({ nodes: [] });
+        } else return null;
+      }
+      const texts = slots.reduce((a, s) => a + s.nodes.filter((n) => (n.nodeValue ?? "").trim()).length, 0);
+      if (texts + inl.length < 2) return null;
+      const nums: string[] = [];
+      let raw = "";
+      slots.forEach((s, i) => {
+        raw += numbered(s.nodes.map(src).join(""), nums);
+        const x = inl[i];
+        if (x) raw += x.node ? `<${i + 1}>${numbered(src(x.node), nums)}</${i + 1}>` : `<${i + 1}/>`;
+      });
+      const key = raw.replace(/\s+/g, " ").trim();
+      const plain = fill(key.replace(/<\/?\d+\/?>/g, " "), nums).replace(/\s+/g, " ").trim();
+      if (!wanted(plain)) return null;
+      return {
+        key, nums, lead: "", trail: "",
+        apply: (tr) => {
+          // The emphasised parts must come back in the same order as on the page; otherwise leave the English.
+          const parts = tr.split(/(<\d+>[\s\S]*?<\/\d+>|<\d+\/>)/);
+          const outSlots: string[] = [];
+          const inner: (string | null)[] = [];
+          let k = 0;
+          for (const part of parts) {
+            const m = /^<(\d+)>([\s\S]*)<\/\1>$/.exec(part) ?? /^<(\d+)\/>$/.exec(part);
+            if (m) { if (+m[1] !== k + 1) return false; inner.push(m[2] ?? null); k++; }
+            else outSlots[k] = (outSlots[k] ?? "") + part;
+          }
+          if (k !== inl.length) return false;
+          for (let i = 0; i < slots.length; i++) if ((outSlots[i] ?? "").trim() && !slots[i].nodes.length) return false;
+          slots.forEach((s, i) => s.nodes.forEach((n, j) => write(n, j === 0 ? fill(outSlots[i] ?? "", nums) : "")));
+          inl.forEach((x, i) => { if (x.node && inner[i] != null) write(x.node, fill(inner[i]!, nums)); });
+          return true;
+        },
       };
+    };
+
+    const collect = (): Unit[] => {
+      const units: Unit[] = [];
+      const seen = new Set<Element>();
       const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
       let n: Node | null;
       while ((n = w.nextNode())) {
-        const el = n.parentElement;
-        const raw = n.nodeValue ?? "";
-        if (!el || done.get(n) === raw || el.closest(SKIP)) continue;
-        const node = n;
-        push(raw, (v) => { node.nodeValue = v; done.set(node, v); });
+        const t = n as Text;
+        const p = t.parentElement;
+        if (!p || !(t.nodeValue ?? "").trim() || p.closest(SKIP)) continue;
+        // The sentence is the parent, or the grandparent when this text sits inside an emphasised word.
+        const host = INLINE.has(p.tagName) && p.parentElement && Array.from(p.childNodes).filter((k) => k.nodeType !== 8).length === 1 ? p.parentElement : p;
+        if (seen.has(host)) continue;
+        const s = sentence(host) ?? (host !== p ? sentence(p) : null);
+        if (s) { seen.add(host); seen.add(p); units.push(s); continue; }
+        const one = single(t);
+        if (one) units.push(one);
       }
       document.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>("input[placeholder],textarea[placeholder]").forEach((el) => {
-        if (el.dataset.trp === el.placeholder || el.closest("[data-notr]")) return;
-        push(el.placeholder, (v) => { el.placeholder = v.trim(); el.dataset.trp = el.placeholder; });
+        if (el.closest("[data-notr]")) return;
+        const raw = el.dataset.tro && el.dataset.trp === el.placeholder ? el.dataset.tro : el.placeholder;
+        if (!wanted(raw.trim())) return;
+        const nums: string[] = [];
+        units.push({ key: numbered(raw.trim(), nums), nums, lead: "", trail: "", apply: (tr) => { el.dataset.tro = raw; el.placeholder = fill(tr, nums); el.dataset.trp = el.placeholder; return true; } });
       });
-      return jobs;
+      return units;
     };
 
+    const paint = (units: Unit[]) => { for (const u of units) { const hit = cache[u.key]; if (hit && hit !== u.key) u.apply(hit); } };
     const run = async () => {
       if (busy) return;
       busy = true;
       try {
-        const jobs = collect();
-        const need = new Set<string>();
-        for (const j of jobs) {
-          const hit = cache[j.tpl];
-          if (hit) { if (hit !== j.tpl) j.set(j.lead + fill(hit, j.nums) + j.trail); }
-          else if ((asked.get(j.tpl) ?? 0) < 3) need.add(j.tpl);
-        }
-        const list = [...need].slice(0, 80);
+        const units = collect();
+        paint(units);
+        const need = [...new Set(units.filter((u) => !cache[u.key] && (asked.get(u.key) ?? 0) < 3).map((u) => u.key))];
+        const list = need.slice(0, 80);
         if (list.length) {
           list.forEach((t) => asked.set(t, (asked.get(t) ?? 0) + 1));
           const r = await fetch("/api/i18n/", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ lang, texts: list }) }).catch(() => null);
           const data = r?.ok ? ((await r.json().catch(() => null)) as { map?: Record<string, string>; pending?: number } | null) : null;
-          const map = data?.map ?? {};
           let got = 0;
-          for (const [k, v] of Object.entries(map)) {
-            // A translation that lost a number placeholder is not used.
-            if ((k.match(/\{\d+\}/g) ?? []).every((ph) => v.includes(ph))) { cache[k] = v; got++; }
-          }
+          for (const [k, v] of Object.entries(data?.map ?? {})) if (tokens(k) === tokens(v)) { cache[k] = v; got++; } // numbers and emphasis must all survive
           if (got) {
-            try { const keys = Object.keys(cache); if (keys.length > 5000) for (const k of keys.slice(0, 1000)) delete cache[k]; localStorage.setItem(store, JSON.stringify(cache)); } catch {}
-            for (const j of collect()) { const hit = cache[j.tpl]; if (hit && hit !== j.tpl) j.set(j.lead + fill(hit, j.nums) + j.trail); }
+            try {
+              const keys = Object.keys(cache);
+              if (keys.length > 5000) for (const k of keys.slice(0, 1000)) delete cache[k];
+              localStorage.setItem(store, JSON.stringify({ at: cacheAt, map: cache }));
+            } catch {}
+            paint(collect());
           }
           // Texts being translated right now: look again shortly. More than 80 on screen: next batch.
-          if ((data?.pending ?? 0) > 0 || need.size > list.length) schedule(need.size > list.length ? 600 : 7000);
+          if ((data?.pending ?? 0) > 0 || need.length > list.length) schedule(need.length > list.length ? 600 : 7000);
         }
       } finally { busy = false; }
     };
@@ -92,7 +170,7 @@ export function AutoTranslate({ lang }: { lang: "ar" | "fr" }) {
     schedule(300);
     const mo = new MutationObserver(() => schedule(600));
     mo.observe(document.body, { childList: true, subtree: true, characterData: true });
-    return () => { mo.disconnect(); clearTimeout(timer); };
+    return () => { mo.disconnect(); clearTimeout(timer); cacheAt = 0; };
   }, [lang]);
   return null;
 }

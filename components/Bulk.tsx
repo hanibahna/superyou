@@ -26,7 +26,7 @@ export function BulkOffer({ price, qty, onQty }: { price: number; qty: number; o
             <button key={n} type="button" onClick={() => onQty(n)} aria-pressed={on} className={`rounded-xl border-2 px-2 py-2 text-center transition ${on ? "border-[#9b2c50] bg-white shadow-sm" : "border-transparent bg-white/70 hover:border-[#f3c4d2]"}`}>
               <span className="block text-xs font-semibold text-muted">{n} {n === 1 ? t("item") : t("items")}</span>
               <span className="block text-base font-bold">{money(full - off)}</span>
-              {off > 0 ? <span className="mt-0.5 inline-block rounded-full bg-[#046c4e] px-1.5 text-[10px] font-bold text-white">{t("Save")} {money(off)}</span> : <span className="block text-[10px] text-muted">&nbsp;</span>}
+              {off > 0 ? <span className="mt-0.5 inline-block rounded-full bg-[#046c4e] px-1.5 text-[10px] font-bold text-white">Save {money(off)}</span> : <span className="block text-[10px] text-muted">&nbsp;</span>}
             </button>
           );
         })}

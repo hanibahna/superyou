@@ -204,7 +204,7 @@ export function RoutineWizard({ title, intro, skinTypes, concerns, goals, labels
         </div>
       )}
       <div className="mb-6 flex gap-1.5">{questions.map((_, i) => <span key={i} className={`h-1.5 flex-1 rounded-full ${i <= n ? "bg-brand-500" : "bg-line"}`} />)}</div>
-      <p className="text-sm text-muted">{tx("Question")} {n + 1} of {questions.length}</p>
+      <p className="text-sm text-muted">Question {n + 1} of {questions.length}</p>
       <h2 className="mt-1 text-2xl font-semibold">{cur.q}</h2>
       {"sub" in cur && cur.sub && <p className="text-sm text-muted">{cur.sub}</p>}
       <div className="mt-5">{cur.body}</div>

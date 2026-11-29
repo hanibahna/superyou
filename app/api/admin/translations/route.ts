@@ -4,7 +4,7 @@ import { adminGuard } from "@/lib/admin-auth";
 import { getAllProducts, getProductsDetailed, getTaxonomy } from "@/lib/catalog";
 import { getGrowth } from "@/lib/growth-store";
 import { getCollections, getLanding, getRoutine, getServices, getSettings } from "@/lib/site-store";
-import { aiOn, countTranslations, listTranslations, saveTranslation, translateMany } from "@/lib/translate";
+import { aiOn, countTranslations, listTranslations, redoTranslations, saveTranslation, translateMany } from "@/lib/translate";
 
 export const maxDuration = 300;
 const langSchema = z.enum(["fr", "ar"]);
@@ -13,6 +13,10 @@ export async function GET(req: NextRequest) {
   const denied = await adminGuard();
   if (denied) return denied;
   const lang = langSchema.parse(req.nextUrl.searchParams.get("lang") ?? "fr");
+  if (req.nextUrl.searchParams.get("redo")) {
+    const { db } = await import("@/lib/db");
+    return NextResponse.json({ redo: JSON.parse((await db.cmd<string | null>(["GET", `tr:redo:${lang}`])) ?? "null"), total: await countTranslations(lang) });
+  }
   const [list, fr, ar] = await Promise.all([listTranslations(lang, req.nextUrl.searchParams.get("cursor") ?? "0", 300), countTranslations("fr"), countTranslations("ar")]);
   return NextResponse.json({ ...list, counts: { fr, ar }, aiReady: await aiOn() });
 }
@@ -37,7 +41,24 @@ export async function POST(req: NextRequest) {
   const denied = await adminGuard();
   if (denied) return denied;
   if (!(await aiOn())) return NextResponse.json({ error: "Add ANTHROPIC_API_KEY in Vercel first." }, { status: 400 });
-  const p = z.object({ lang: langSchema, part: z.enum(["store", "products"]), offset: z.number().int().min(0).default(0) }).safeParse(await req.json().catch(() => null));
+  // {redo:true}: re-translate everything saved, with the current instructions. Runs for up to 4 minutes per call and
+  // remembers where it stopped (GET ?redo=1 shows progress); call again until done.
+  const raw = await req.json().catch(() => null);
+  const redo = z.object({ lang: langSchema, redo: z.literal(true), restart: z.boolean().optional() }).safeParse(raw);
+  if (redo.success) {
+    const { db } = await import("@/lib/db");
+    const k = `tr:redo:${redo.data.lang}`;
+    let st = redo.data.restart ? null : (JSON.parse((await db.cmd<string | null>(["GET", k])) ?? "null") as { cursor: string; redone: number; kept: number; done: boolean } | null);
+    if (!st || st.done) st = { cursor: "0", redone: 0, kept: 0, done: false };
+    const until = Date.now() + 235_000;
+    do {
+      const r = await redoTranslations(redo.data.lang, st.cursor, 120);
+      st = { cursor: r.next, redone: st.redone + r.redone, kept: st.kept + r.kept, done: r.next === "0" };
+      await db.cmd(["SET", k, JSON.stringify(st)]);
+    } while (!st.done && Date.now() < until);
+    return NextResponse.json({ ok: true, ...st });
+  }
+  const p = z.object({ lang: langSchema, part: z.enum(["store", "products"]), offset: z.number().int().min(0).default(0) }).safeParse(raw);
   if (!p.success) return NextResponse.json({ error: "Bad request" }, { status: 400 });
   const { lang, part, offset } = p.data;
   if (part === "store") {

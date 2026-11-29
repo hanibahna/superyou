@@ -168,7 +168,7 @@ export default async function ProductPage({ params, searchParams }: { params: Pr
       {pairs.length > 0 && (
         <section className="container-x py-8">
           <h2 className="text-xl font-semibold">{tx("Pairs well with")}</h2>
-          <p className="mb-4 text-sm text-muted">{tx("Complete the routine")}{growth.bundles.enabled ? ` — ${growth.bundles.minSteps} different steps in your bag get ${growth.bundles.percent}% off` : ""}.</p>
+          <p className="mb-4 text-sm text-muted">Complete the routine{growth.bundles.enabled ? ` — ${growth.bundles.minSteps} different steps in your bag get ${growth.bundles.percent}% off` : ""}.</p>
           <div className="grid grid-cols-2 gap-3 md:grid-cols-4">{toCards(pairs).map((p) => <ProductCard key={p.id} product={p} />)}</div>
         </section>
       )}

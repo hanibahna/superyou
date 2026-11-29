@@ -42,7 +42,7 @@ export function FinderView({ finder: f, others }: { finder: Finder; others: { id
       {!done && (
         <div className="mx-auto mt-8 max-w-2xl rounded-3xl bg-[#f6f1f3] p-6 md:p-10">
           <div className="mb-5 flex gap-1.5" aria-hidden>{f.questions.map((_, i) => <span key={i} className={`h-1.5 flex-1 rounded-full ${i <= step ? "bg-ink" : "bg-white"}`} />)}</div>
-          <p className="text-sm text-muted">{tx("Question")} {step + 1} / {f.questions.length}</p>
+          <p className="text-sm text-muted">Question {step + 1} / {f.questions.length}</p>
           <h2 className="mt-1 text-2xl font-bold">{tx(f.questions[step].q)}</h2>
           <div className="mt-5 grid gap-3 sm:grid-cols-2">
             {f.questions[step].options.map((o, i) => (

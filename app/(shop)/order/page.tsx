@@ -90,7 +90,7 @@ function OrderView() {
       <div className="text-center">
         <h1 className={`text-3xl font-semibold ${s.tone}`}>{tx(s.title)}</h1>
         <p className="mt-2 text-muted">{tx(s.text)}</p>
-        <p className="mt-4 text-sm">{tx("Order number")} <b>{order.id}</b></p>
+        <p className="mt-4 text-sm">Order number <b>{order.id}</b></p>
       </div>
       {club?.enabled && points > 0 && !["payment_failed", "cancelled", "returned"].includes(order.status) && (
         <div className="mt-6 rounded-2xl bg-brand-50 p-5 text-center">
@@ -99,7 +99,7 @@ function OrderView() {
           <div className="mx-auto mt-3 h-2 max-w-xs overflow-hidden rounded-full bg-white">
             <div className="h-full rounded-full bg-gradient-to-r from-brand-500 to-sale" style={{ width: `${Math.min(100, (points / Math.max(1, club.rewardPoints)) * 100)}%` }} />
           </div>
-          <p className="mt-2 text-xs text-muted">{tx("Every")} {club.rewardPoints} {tx("points becomes a")} {money(club.rewardValue)} {tx("voucher. Club members get them when the order is delivered.")}</p>
+          <p className="mt-2 text-xs text-muted">Every {club.rewardPoints} points becomes a {money(club.rewardValue)} voucher. Club members get them when the order is delivered.</p>
           <Link href="/club/" className="mt-3 inline-block text-sm font-semibold underline">{tx("Join free or see my points")}</Link>
         </div>
       )}
@@ -132,7 +132,7 @@ function OrderView() {
           </div>
         )}
         {!order.giftCardPurchase && <div className="mt-4 border-t border-line pt-4 text-sm text-muted">
-          {tx("Delivering to")} {order.customer.firstName}, {order.customer.address}, {order.customer.city}, {order.customer.zone} · {order.customer.phone}
+          Delivering to {order.customer.firstName}, {order.customer.address}, {order.customer.city}, {order.customer.zone} · {order.customer.phone}
         </div>}
       </div>
       <div className="mt-6 text-center">

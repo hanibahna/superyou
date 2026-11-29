@@ -24,7 +24,7 @@ async function names(): Promise<Set<string>> {
   g.__trNames = { at: Date.now(), set };
   return set;
 }
-const isName = (set: Set<string>, t: string) => set.has(t.replace(/\{\d+\}/g, "#").replace(/\s+/g, " ").trim().toLowerCase());
+const isName = (set: Set<string>, t: string) => !/<\d/.test(t) && set.has(t.replace(/\{\d+\}/g, "#").replace(/\s+/g, " ").trim().toLowerCase());
 
 export async function POST(req: NextRequest) {
   const stop = await limited(req, "i18n", 240);

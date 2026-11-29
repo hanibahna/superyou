@@ -17,7 +17,7 @@ export default async function ClubPage() {
         <p className="text-xs uppercase tracking-[0.4em] text-white/60">{tx("Loyalty")}</p>
         <h1 className="mt-3 text-4xl font-black md:text-6xl">{g.club.name}</h1>
         <p className="mx-auto mt-4 max-w-xl text-white/70">
-          {tx("Earn")} {g.club.pointsPerDollar} point per $1. Every {g.club.rewardPoints} points becomes a ${g.club.rewardValue} voucher, sent to you on WhatsApp.
+          Earn {g.club.pointsPerDollar} point per $1. Every {g.club.rewardPoints} points becomes a ${g.club.rewardValue} voucher, sent to you on WhatsApp.
           {g.club.birthdayPercent > 0 ? ` Plus ${g.club.birthdayPercent}% off on your birthday.` : ""}
         </p>
       </section>
@@ -46,7 +46,7 @@ export default async function ClubPage() {
           ))}
         </div>
         <p className="mt-4 text-sm text-muted">
-          {tx("Every")} {g.club.rewardPoints} {tx("points becomes a")} ${g.club.rewardValue} {tx("voucher, sent on WhatsApp.")}
+          Every {g.club.rewardPoints} points becomes a ${g.club.rewardValue} voucher, sent on WhatsApp.
           {g.club.referral.enabled ? ` ${tx("Friends you invite get")} $${g.club.referral.friendAmount} ${tx("off their first order.")}` : ""}
           {g.club.memberPrice.enabled ? ` ${tx("Members also get")} ${g.club.memberPrice.percent}% ${tx("off selected products at checkout.")}` : ""}
           {g.club.expiryMonths ? ` ${tx("Points expire after")} ${g.club.expiryMonths} ${tx("months without an order.")}` : ""}

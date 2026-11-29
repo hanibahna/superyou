@@ -151,7 +151,7 @@ export function CheckoutForm({ methods }: { methods: Method[] }) {
                   <div className="rounded-xl border border-line p-3">
                     <label className="flex items-start gap-2 font-medium">
                       <input type="checkbox" name="joinClub" checked={club} onChange={(e) => setClub(e.target.checked)} className="mt-0.5" />
-                      <span>{tx("Join")} {growth.club.name} and earn {Math.floor((total - delivery) * growth.club.pointsPerDollar)} points on this order <span className="block text-xs font-normal text-muted">{tx("Every")} {growth.club.rewardPoints} points = a ${growth.club.rewardValue} voucher on WhatsApp. Free.</span></span>
+                      <span>Join {growth.club.name} and earn {Math.floor((total - delivery) * growth.club.pointsPerDollar)} points on this order <span className="block text-xs font-normal text-muted">Every {growth.club.rewardPoints} points = a ${growth.club.rewardValue} voucher on WhatsApp. Free.</span></span>
                     </label>
                     {club && (
                       <div className="mt-2 flex items-center gap-2 ps-6 text-xs text-muted">
