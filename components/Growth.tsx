@@ -84,7 +84,7 @@ export function LangSwitch({ className = "" }: { className?: string }) {
   const cur = LANGS.find((l) => l.code === lang) ?? LANGS[0];
   return (
     <div ref={ref} className={`relative ${className}`}>
-      <button onClick={() => setOpen(!open)} aria-haspopup="listbox" aria-expanded={open} aria-label="Language / Langue / اللغة" data-notr className="lang-pill flex items-center gap-1 rounded-full border border-brand-200 bg-brand-50 px-2.5 py-1 text-xs font-bold text-ink transition hover:border-brand-500">
+      <button onClick={() => setOpen(!open)} aria-haspopup="listbox" aria-expanded={open} aria-label="Language / Langue / اللغة" data-notr className="lang-pill flex items-center gap-1 rounded-full border border-brand-100 bg-brand-50 px-2.5 py-1 text-xs font-bold text-ink transition hover:border-brand-500">
         <span aria-hidden>🌐</span> {cur.short}
         <svg aria-hidden width="9" height="9" viewBox="0 0 10 10" className={`opacity-60 transition ${open ? "rotate-180" : ""}`}><path d="M1.5 3.5 5 7l3.5-3.5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" /></svg>
       </button>
