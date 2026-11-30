@@ -158,7 +158,7 @@ async function lastQuote(sid: string) {
 }
 const greeting = (m: ChatMeta, quote: string) => {
   const first = (m.name || "").trim().split(" ")[0];
-  return `Hi${first ? ` ${first}` : ""}, it's SuperYou about your message on our website${quote ? `:\n\n${quote}` : "."}`;
+  return `Hi${first ? ` ${first}` : ""}, it's superyoulb.com about your message${quote ? `:\n\n${quote}` : "."}`;
 };
 
 /** A wa.me link that opens a chat with the shopper on the team's own WhatsApp, text typed in. */
