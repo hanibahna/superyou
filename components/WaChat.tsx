@@ -190,7 +190,7 @@ function LiveChat({ cfg, open, onClose, setUnread }: { cfg: PublicChat; open: bo
                 <input value={name} onChange={(e) => setName(e.target.value)} placeholder={t("Your name")} aria-label={t("Your name")} required autoComplete="name" maxLength={60} className="rounded-full border border-line px-3 py-2 text-sm" />
                 <input value={phone} onChange={(e) => setPhone(e.target.value)} placeholder={t("WhatsApp number")} aria-label={t("WhatsApp number")} required type="tel" autoComplete="tel" inputMode="tel" maxLength={20} className="rounded-full border border-line px-3 py-2 text-sm" />
               </div>
-              <p className="mt-1.5 text-[11px] text-muted">{t("If you leave the page, we'll reply on WhatsApp so you can carry on there.")}</p>
+              <p className="mt-1.5 text-[11px] text-muted">{t("If you leave the page, our team will continue with you on WhatsApp.")}</p>
             </div>
           )}
           <form onSubmit={(e) => { e.preventDefault(); send(text); }} className="flex items-end gap-2">

@@ -77,6 +77,8 @@ export type ChatMeta = {
   forwardError?: string;
   /** The shopper last wrote from WhatsApp, so replies go there. */
   waActive?: boolean;
+  /** The shopper left the page and the team was handed a link to carry on from its own WhatsApp. */
+  handoff?: boolean;
 };
 
 /** Website chat: a WhatsApp number is required, so a reply can reach the shopper after they leave. */

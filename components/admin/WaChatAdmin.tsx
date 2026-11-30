@@ -94,7 +94,7 @@ export function WaChatAdmin() {
               <Text label="Back-up template (optional)" hint={<>WhatsApp only lets us write to a team number that messaged the shop number in the last 24 hours. Send it any message once a day, or create a Utility template like <i>New website chat {"{{1}}"} from {"{{2}}"}: {"{{3}}"}</i> and put its name here.</>} value={c.template} onChange={(template) => up({ template: template.trim().toLowerCase() })} placeholder="website_chat" />
               <Select label="Language" value={c.templateLang} onChange={(templateLang) => up({ templateLang })} options={[["en", "en"], ["en_US", "en_US"], ["ar", "ar"], ["fr", "fr"]]} />
             </div>
-            <Text label="Reply template (shopper left the page)" hint={<>Shoppers must give their WhatsApp number. When they have left the page, your reply goes to their WhatsApp with this approved Utility template: <i>Hi {"{{1}}"}, the SuperYou team replied to your chat on our website: {"{{2}}"} Reply to this message to continue the chat here on WhatsApp.</i> Their WhatsApp answers come back into the same chat.</>} value={c.replyTemplate} onChange={(replyTemplate) => up({ replyTemplate: replyTemplate.trim().toLowerCase() })} placeholder="website_chat_reply" />
+            <p className="text-xs text-muted sm:col-span-2">Shoppers must give their WhatsApp number. If they have left the page when you reply, the team numbers get a link that opens a chat with them on your own WhatsApp, with your reply already typed: one tap to send.</p>
           </div>
         )}
       </Card>
@@ -113,8 +113,8 @@ export function WaChatAdmin() {
                   </span>
                   {m.lastFrom === "you" && <span className="rounded-full bg-green-100 px-2 py-0.5 text-[11px] font-bold text-green-800">Waiting</span>}
                   {m.notify === "failed" && <span title={m.notifyError} className="rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-bold text-amber-900">Not on WhatsApp</span>}
-                  {m.waActive && <span className="rounded-full bg-[#DCF8C6] px-2 py-0.5 text-[11px] font-bold text-[#075E54]">On their WhatsApp</span>}
-                  {m.forward === "failed" && <span title={m.forwardError} className="rounded-full bg-red-100 px-2 py-0.5 text-[11px] font-bold text-red-800">Reply not delivered</span>}
+                  {(m.waActive || m.handoff) && <span className="rounded-full bg-[#DCF8C6] px-2 py-0.5 text-[11px] font-bold text-[#075E54]">Left the site: continue on WhatsApp</span>}
+                  {m.forward === "failed" && <span title={m.forwardError} className="rounded-full bg-red-100 px-2 py-0.5 text-[11px] font-bold text-red-800">Team not reached</span>}
                   <span className="text-xs text-muted">{new Date(m.lastAt).toLocaleString([], { dateStyle: "short", timeStyle: "short" })}</span>
                 </button>
                 {open === m.sid && <Thread meta={m} onSent={reload} />}
@@ -148,8 +148,9 @@ function Thread({ meta, onSent }: { meta: ChatMeta; onSent: () => void }) {
   return (
     <div className="mb-3 rounded-xl bg-[#ECE5DD] p-3">
       {meta.notify === "failed" && <p className="mb-2 rounded-lg bg-amber-50 p-2 text-xs text-amber-900">Not delivered to the team&apos;s WhatsApp: {meta.notifyError}. Answer here instead.</p>}
-      {meta.forward === "failed" && <p className="mb-2 rounded-lg bg-red-50 p-2 text-xs text-red-800">Your last reply didn&apos;t reach the shopper&apos;s WhatsApp: {meta.forwardError}</p>}
-      {meta.page && <p className="mb-2 text-[11px] text-black/50">Started on {meta.page}. Replies go to the site while the shopper is on it, and to their WhatsApp once they leave.</p>}
+      {meta.forward === "failed" && <p className="mb-2 rounded-lg bg-red-50 p-2 text-xs text-red-800">{meta.forwardError}</p>}
+      {meta.phone && <a href={`https://wa.me/${meta.phone}`} target="_blank" rel="noreferrer" className="mb-2 inline-block rounded-full bg-[#25D366] px-3 py-1 text-xs font-bold text-white">Chat with +{meta.phone} on WhatsApp</a>}
+      {meta.page && <p className="mb-2 text-[11px] text-black/50">Started on {meta.page}. Replies show on the site while the shopper is on it; once they leave, the team gets a link to carry on from its own WhatsApp.</p>}
       <div className="max-h-80 space-y-1.5 overflow-y-auto">
         {msgs.map((m, i) => (
           <div key={i} className={`flex ${m.from === "team" ? "justify-end" : "justify-start"}`}>

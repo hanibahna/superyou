@@ -88,7 +88,8 @@ async function notifyTeam(m: ChatMeta, text: string, viaWa = false) {
     return putMeta(m);
   }
   const who = [m.name || "Visitor", m.phone && `+${m.phone}`].filter(Boolean).join(" · ");
-  const body = `💬 Website chat #${m.code} · ${who}${viaWa ? " (replied on WhatsApp)" : ""}\n\n${text}\n\n↩️ Swipe right on this message to reply, or start your message with #${m.code}`;
+  const direct = m.phone && m.count <= 1 ? `\n\n📱 Or chat with them directly from your WhatsApp: ${shopperLink(m)}` : "";
+  const body = `💬 Website chat #${m.code} · ${who}${viaWa ? " (replied on WhatsApp)" : ""}\n\n${text}\n\n↩️ Swipe right on this message to reply, or start your message with #${m.code}${direct}`;
   let ok = false;
   let lastErr = "";
   for (const to of cfg.team) {
@@ -139,30 +140,26 @@ async function teamReplyTo(sid: string, text: string) {
   if (!m) return false;
   const now = new Date().toISOString();
   const body = text.trim().slice(0, 2000);
-  // Shopper has left the page (or is already talking on WhatsApp): carry the reply to their WhatsApp too.
-  const away = !!m.phone && (!!m.waActive || !(await onPage(sid)));
-  const sent = away ? await forwardToShopper(m, body) : false;
-  await push(sid, { from: "team", text: body, at: now, ...(sent ? { via: "whatsapp" as const } : {}) });
+  await push(sid, { from: "team", text: body, at: now });
   Object.assign(m, { lastAt: now, lastFrom: "team", lastText: body.slice(0, 160), count: m.count + 1 });
+  // Shopper has left the page: the team carries on from its own WhatsApp (one tap, reply already typed).
+  if (m.phone && !(await onPage(sid))) await handoffToTeam(m, body);
   await putMeta(m);
   return true;
 }
 
-/** Send a team reply to the shopper's WhatsApp: free text if they wrote to us in the last 24 h, else the template. */
-async function forwardToShopper(m: ChatMeta, text: string): Promise<boolean> {
-  const c = await getContact(m.phone).catch(() => null);
-  const open = !!c?.lastInboundAt && Date.now() - Date.parse(c.lastInboundAt) < 23.5 * 3600e3;
-  if (open) {
-    const r = await sendText(m.phone, `SuperYou team:\n\n${text}`, "chat");
-    if (r.id) {
-      await db.cmd(["SET", `chat:wamid:${r.id}`, JSON.stringify({ sid: m.sid, to: m.phone, text, visitor: true }), "EX", 7 * DAY]);
-      Object.assign(m, { forward: "sent", forwardError: undefined });
-      return true;
-    }
-  }
-  const ok = await replyViaTemplate(m, text);
-  Object.assign(m, ok ? { forward: "sent", forwardError: undefined } : { forward: "failed", forwardError: m.forwardError || "Couldn't send the reply to the shopper's WhatsApp" });
-  return ok;
+/** A wa.me link that opens a chat with the shopper on the team's own WhatsApp, text typed in. */
+export const shopperLink = (m: ChatMeta, text?: string) => `https://wa.me/${m.phone}${text ? `?text=${encodeURIComponent(text)}` : ""}`;
+
+/** The shopper left: tell the team numbers, with a tap-to-send link from their own WhatsApp. */
+async function handoffToTeam(m: ChatMeta, reply: string) {
+  const cfg = await getChatConfig();
+  const first = (m.name || "").trim().split(" ")[0];
+  const typed = `Hi${first ? ` ${first}` : ""}, it's SuperYou about your message on our website:\n\n${reply}`;
+  const msg = `↪️ Website chat #${m.code} · ${m.name || "Visitor"} (+${m.phone}) has left the website, so continue on your WhatsApp.\n\nTap to send your reply to them:\n${shopperLink(m, typed)}`;
+  let ok = false;
+  for (const to of cfg.team) if ((await sendText(to, msg, "chat")).id) ok = true;
+  Object.assign(m, ok ? { handoff: true, forward: "sent", forwardError: undefined } : { handoff: true, forward: "failed", forwardError: "Couldn't reach the team's WhatsApp. Use the WhatsApp link in Admin → WhatsApp → Website chat." });
 }
 
 async function replyViaTemplate(m: ChatMeta, text: string): Promise<boolean> {
