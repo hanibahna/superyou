@@ -80,6 +80,12 @@ How we use it
 • To run SuperYou Club, gift cards and customer service.
 • To send offers only if you agreed to receive them. You can stop them at any time by replying STOP or asking us.
 
+WhatsApp and chat
+• When you message us on WhatsApp, we keep your WhatsApp number, your WhatsApp profile name and your messages so we can answer you.
+• Send START to our WhatsApp number to receive offers, and STOP at any time to stop them. Order updates are separate and continue unless you ask us to stop them.
+• If you use the chat on our website, your messages and the name you give are kept with the chat and passed to our team on WhatsApp so they can reply.
+• WhatsApp is run by Meta, which handles your messages under its own privacy policy.
+
 Payments
 Card payments are handled by our payment provider; SuperYou never sees or stores your full card number.
 
