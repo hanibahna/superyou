@@ -346,7 +346,7 @@ export async function createTemplate(t: { name: string; category: string; langua
   if (p === "wati") throw new Error("With WATI, create templates in your WATI dashboard (Broadcast → Template messages). Copy the text from here.");
   if (p === "none") throw new Error("Connect a WhatsApp provider first.");
   const components: unknown[] = [];
-  if (t.header === "IMAGE") components.push({ type: "HEADER", format: "IMAGE", example: { header_handle: ["https://cdn.shopify.com/s/files/1/0295/0545/4173/files/3614273863360.jpg"] } });
+  if (t.header === "IMAGE") components.push({ type: "HEADER", format: "IMAGE", example: { header_handle: [p === "meta" ? await sampleImageHandle() : "https://superyoulb.com/admin-manual/image1.png"] } });
   components.push({ type: "BODY", text: t.body, ...(t.example.length ? { example: { body_text: [t.example] } } : {}) });
   if (t.buttons?.length) components.push({ type: "BUTTONS", buttons: t.buttons.map((text) => ({ type: "QUICK_REPLY", text })) });
   const payload = { name: t.name, category: t.category, language: t.language, allow_category_change: true, components };
@@ -356,6 +356,23 @@ export async function createTemplate(t: { name: string; category: string; langua
   const d = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error(d?.error?.error_user_msg || d?.error?.message || d?.meta?.developer_message || `Error ${r.status}`);
   return d;
+}
+
+/** Meta wants an uploaded sample for image headers: upload a small picture with the Resumable Upload API
+ *  (app id from META_APP_ID, else the SuperYou app) and return its handle. */
+async function sampleImageHandle(): Promise<string> {
+  const app = process.env.META_APP_ID || "1165563526123411";
+  const img = await fetch("https://www.superyoulb.com/admin-manual/image1.png");
+  if (!img.ok) throw new Error("Couldn't load the sample picture for the template");
+  const bytes = Buffer.from(await img.arrayBuffer());
+  const auth = { Authorization: `OAuth ${process.env.WHATSAPP_TOKEN}` };
+  const s = await fetch(`${META}/${app}/uploads?file_name=sample.png&file_length=${bytes.length}&file_type=image/png`, { method: "POST", headers: auth });
+  const sd = await s.json().catch(() => ({}));
+  if (!s.ok || !sd.id) throw new Error(sd?.error?.message || "Meta upload session failed");
+  const u = await fetch(`${META}/${sd.id}`, { method: "POST", headers: { ...auth, file_offset: "0", "Content-Type": "application/octet-stream" }, body: bytes });
+  const ud = await u.json().catch(() => ({}));
+  if (!u.ok || !ud.h) throw new Error(ud?.error?.message || "Meta upload failed");
+  return ud.h as string;
 }
 
 /** 360dialog: point the number's webhook at this shop. */
