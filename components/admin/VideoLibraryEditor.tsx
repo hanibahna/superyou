@@ -51,7 +51,7 @@ export function VideoLibraryEditor({ initial, taxonomy, brands, tiktok, tt }: { 
 
       <div className="grid gap-5 lg:grid-cols-[1.3fr_1fr]">
         <Card title="Add videos" sub="Paste one or many links (one per line). Title and thumbnail are read automatically for TikTok, YouTube and Vimeo; categories, brands and concerns are suggested from the title.">
-          <textarea value={links} onChange={(e) => setLinks(e.target.value)} rows={4} placeholder={"https://www.tiktok.com/@pharmatipss/video/7312345678901234567\nhttps://www.instagram.com/reel/C1abcDEF/\nhttps://youtu.be/abc123"} className="w-full rounded-lg border border-line px-3 py-2 text-sm" />
+          <textarea value={links} onChange={(e) => setLinks(e.target.value)} rows={4} placeholder={"https://www.tiktok.com/@superyoulb/video/7312345678901234567\nhttps://www.instagram.com/reel/C1abcDEF/\nhttps://youtu.be/abc123"} className="w-full rounded-lg border border-line px-3 py-2 text-sm" />
           <div className="mt-2 flex flex-wrap items-center gap-3">
             <button onClick={() => addLinks(links)} className="rounded-lg bg-ink px-4 py-2 text-sm font-semibold text-white">Add to library</button>
             {busy && <span className="text-sm text-muted">{busy}</span>}

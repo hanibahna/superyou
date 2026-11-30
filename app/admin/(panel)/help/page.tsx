@@ -67,7 +67,7 @@ const guides: { title: string; steps: React.ReactNode[] }[] = [
   {
     title: "Show social videos on the right category, brand and product pages",
     steps: [
-      <>Open <Link href="/admin/videos/">Video library</Link> and paste video links (one per line — you can paste 20 at once from @pharmatipss).</>,
+      <>Open <Link href="/admin/videos/">Video library</Link> and paste video links (one per line — you can paste 20 at once from @superyoulb).</>,
       <>Titles, thumbnails and tags (category, brand, concern) are filled in automatically. Click a video to check or change its tags, and link the exact products it features.</>,
       <>Save. Videos now show on matching category pages, brand pages and product pages. Choose where in <b>Where videos appear</b>.</>,
       <>For YouTube, add your channel id under <b>YouTube channels</b> and press <b>Sync now</b> — new uploads are imported and tagged automatically.</>,

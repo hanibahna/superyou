@@ -40,7 +40,7 @@ export function SettingsEditor({ initial, only }: { initial: Settings; only?: (t
           </Card>
           <Card title="Social media" sub="Leave empty to hide. Shown in the header bar and footer.">
             <div className="grid gap-4">
-              <Text label="TikTok" placeholder="https://www.tiktok.com/@pharmatipss" value={s.social.tiktok} onChange={(tiktok) => up("social", { tiktok })} />
+              <Text label="TikTok" placeholder="https://www.tiktok.com/@superyoulb" value={s.social.tiktok} onChange={(tiktok) => up("social", { tiktok })} />
               <Text label="Instagram" placeholder="https://instagram.com/yourshop" value={s.social.instagram} onChange={(instagram) => up("social", { instagram })} />
               <Text label="Facebook" placeholder="https://facebook.com/yourshop" value={s.social.facebook} onChange={(facebook) => up("social", { facebook })} />
               <Text label="YouTube" placeholder="https://youtube.com/@yourshop" value={s.social.youtube} onChange={(youtube) => up("social", { youtube })} />

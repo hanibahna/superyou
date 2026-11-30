@@ -329,7 +329,7 @@ function SectionForm({ s, set, taxonomy, brands }: { s: Section; set: (p: Partia
             <Select label="Show" value={s.source} onChange={(source) => set({ source })} options={[["library", "Videos from my video library (recommended)"], ["tiktok-profile", "TikTok profile widget (public accounts only)"]]} />
             {s.source === "library" && <Select label="Show as" value={s.display ?? "players"} onChange={(display) => set({ display })} options={[["players", "Players on the page (videos play in place)"], ["cards", "Thumbnails that open a player"], ["shoppable", "Shoppable: players with the products in each video and an Add to bag button"]]} />}
             {s.source === "tiktok-profile" ? (
-              <Text label="TikTok username" hint="TikTok shows the feed only for public accounts." value={s.handle} onChange={(handle) => set({ handle: handle.replace(/^@/, "") })} placeholder="pharmatipss" />
+              <Text label="TikTok username" hint="TikTok shows the feed only for public accounts." value={s.handle} onChange={(handle) => set({ handle: handle.replace(/^@/, "") })} placeholder="superyoulb" />
             ) : (
               <Num label="How many videos" value={s.limit} onChange={(limit) => set({ limit })} />
             )}
