@@ -6,7 +6,7 @@ import "server-only";
 
 import { db } from "@/lib/db";
 import { normPhone } from "@/lib/wa";
-import { getContact, provider, sendTemplate, sendText } from "@/lib/whatsapp";
+import { getContact, provider, sendTemplate, sendText, upsertContact } from "@/lib/whatsapp";
 import { defaultChatConfig, type ChatConfig, type ChatMeta, type ChatMsg } from "@/lib/wa-chat-config";
 
 const DAY = 86400;
@@ -54,7 +54,7 @@ async function newCode(sid: string): Promise<string> {
 }
 
 /** A shopper's message from the website. */
-export async function visitorMessage(sid: string, input: { name: string; phone: string; text: string; page: string }) {
+export async function visitorMessage(sid: string, input: { name: string; phone: string; consent?: boolean; text: string; page: string }) {
   const now = new Date().toISOString();
   const text = input.text.trim().slice(0, 1500);
   let m = await getMeta(sid);
@@ -67,6 +67,8 @@ export async function visitorMessage(sid: string, input: { name: string; phone: 
     m.phone = phone;
     // The shopper's WhatsApp replies land back in this chat.
     await db.cmd(["SET", `chat:phone:${phone}`, sid, "EX", 7 * DAY]);
+    // WhatsApp contacts list (Admin → WhatsApp → Contacts): name and number; offers only with the ticked consent.
+    await upsertContact({ phone, name: input.name.trim().slice(0, 60) || undefined, source: "website chat", updates: true, ...(input.consent ? { offers: true } : {}) }).catch((e) => console.error("[chat contact]", e));
   }
   if (input.page) m.page = input.page.slice(0, 200);
   Object.assign(m, { lastAt: now, lastFrom: "you", lastText: text.slice(0, 160), count: m.count + 1, waActive: false });

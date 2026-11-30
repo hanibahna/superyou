@@ -11,7 +11,7 @@ import { useT } from "@/lib/site-context";
 import { chatPhoneOk, type ChatMsg, type PublicChat } from "@/lib/wa-chat-config";
 
 const KEY = "sy-wachat";
-type Saved = { sid: string; name: string; phone: string; seen: number };
+type Saved = { sid: string; name: string; phone: string; seen: number; consent?: boolean };
 
 const WaIcon = ({ size = 26 }: { size?: number }) => (
   <svg width={size} height={size} viewBox="0 0 32 32" fill="currentColor" aria-hidden>
@@ -121,13 +121,14 @@ function LiveChat({ cfg, open, onClose, setUnread }: { cfg: PublicChat; open: bo
   const [phone, setPhone] = useState("");
   const [sending, setSending] = useState(false);
   const [editing, setEditing] = useState(false);
+  const [consent, setConsent] = useState(false);
   const [err, setErr] = useState("");
   const end = useRef<HTMLDivElement>(null);
   const count = useRef(0);
 
   useEffect(() => {
     const s = load();
-    if (s) { setMe(s); setName(s.name); setPhone(s.phone); }
+    if (s) { setMe(s); setName(s.name); setPhone(s.phone); setConsent(!!s.consent); }
   }, []);
 
   const poll = useCallback(async () => {
@@ -180,12 +181,12 @@ function LiveChat({ cfg, open, onClose, setUnread }: { cfg: PublicChat; open: bo
     if (!name.trim() || !chatPhoneOk(phone)) { setErr(t("Please add your name and WhatsApp number first.")); return; }
     setErr("");
     const s: Saved = me ?? { sid: newSid(), name: "", phone: "", seen: 0 };
-    const next = { ...s, name: name.trim(), phone: phone.trim() };
+    const next = { ...s, name: name.trim(), phone: phone.trim(), consent };
     setMe(next);
     store(next);
     setEditing(false);
     setSending(true);
-    const r = await fetch("/api/chat/", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ sid: next.sid, name: next.name, phone: next.phone, text: body, page: location.pathname }) }).catch(() => null);
+    const r = await fetch("/api/chat/", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ sid: next.sid, name: next.name, phone: next.phone, consent, text: body, page: location.pathname }) }).catch(() => null);
     const d = r ? await r.json().catch(() => ({})) : {};
     setSending(false);
     if (!r?.ok) { setErr(d.error || t("Couldn't send. Please try again or open WhatsApp.")); return; }
@@ -214,6 +215,10 @@ function LiveChat({ cfg, open, onClose, setUnread }: { cfg: PublicChat; open: bo
                 <input value={phone} onChange={(e) => setPhone(e.target.value)} placeholder={t("WhatsApp number")} aria-label={t("WhatsApp number")} required type="tel" autoComplete="tel" inputMode="tel" maxLength={20} className="rounded-full border border-line px-3 py-2 text-sm" />
               </div>
               <p className="mt-1.5 text-[11px] text-muted">{t("If you leave the page, our team will continue with you on WhatsApp.")}</p>
+              <label className="mt-1.5 flex items-start gap-2 text-[11px] leading-snug text-ink">
+                <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} className="mt-0.5 h-3.5 w-3.5 shrink-0 accent-[#25D366]" />
+                <span>{t("Yes, SuperYou may contact me on WhatsApp for follow-ups, order status, offers and promotions. I can reply STOP at any time.")}</span>
+              </label>
             </div>
           )}
           <form onSubmit={(e) => { e.preventDefault(); send(text); }} className="flex items-end gap-2">

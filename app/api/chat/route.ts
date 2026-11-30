@@ -18,7 +18,7 @@ export async function GET(req: NextRequest) {
 export async function POST(req: NextRequest) {
   const tooMany = await limited(req, "chat", 60);
   if (tooMany) return tooMany;
-  const b = (await req.json().catch(() => null)) as { sid?: unknown; name?: unknown; phone?: unknown; text?: unknown; page?: unknown } | null;
+  const b = (await req.json().catch(() => null)) as { sid?: unknown; name?: unknown; phone?: unknown; consent?: unknown; text?: unknown; page?: unknown } | null;
   if (!b || !validSid(b.sid)) return NextResponse.json({ error: "Please reload the page and try again." }, { status: 400 });
   const text = String(b.text ?? "").trim();
   if (!text) return NextResponse.json({ error: "Type a message first." }, { status: 400 });
@@ -26,6 +26,6 @@ export async function POST(req: NextRequest) {
   if (!chatPhoneOk(String(b.phone ?? ""))) return NextResponse.json({ error: "Please add your WhatsApp number, so we can reply there if you leave the page." }, { status: 400 });
   const cfg = await getChatConfig();
   if (cfg.mode !== "live" || !liveReady()) return NextResponse.json({ error: "Chat is closed right now. Please message us on WhatsApp." }, { status: 503 });
-  await visitorMessage(b.sid, { name: String(b.name ?? ""), phone: String(b.phone ?? ""), text, page: String(b.page ?? "") });
+  await visitorMessage(b.sid, { name: String(b.name ?? ""), phone: String(b.phone ?? ""), consent: b.consent === true, text, page: String(b.page ?? "") });
   return NextResponse.json({ ok: true });
 }
