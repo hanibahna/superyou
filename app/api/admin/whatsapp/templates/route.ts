@@ -12,7 +12,7 @@ export async function GET() {
 export async function POST(req: NextRequest) {
   const denied = await adminGuard();
   if (denied) return denied;
-  const p = z.object({ name: z.string().regex(/^[a-z0-9_]{1,512}$/), category: z.enum(["UTILITY", "MARKETING"]), language: z.string().max(10), body: z.string().min(1).max(1024), example: z.array(z.string()), header: z.literal("IMAGE").optional() }).safeParse(await req.json().catch(() => null));
+  const p = z.object({ name: z.string().regex(/^[a-z0-9_]{1,512}$/), category: z.enum(["UTILITY", "MARKETING"]), language: z.string().max(10), body: z.string().min(1).max(1024), example: z.array(z.string()), header: z.literal("IMAGE").optional(), buttons: z.array(z.string().min(1).max(25)).max(3).optional() }).safeParse(await req.json().catch(() => null));
   if (!p.success) return NextResponse.json({ error: "Template names: lowercase letters, numbers and _ only" }, { status: 400 });
   try {
     await createTemplate(p.data);
