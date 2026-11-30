@@ -97,8 +97,10 @@ async function notifyTeam(m: ChatMeta, text: string) {
 
 async function viaTemplate(cfg: ChatConfig, to: string, m: ChatMeta, text: string): Promise<boolean> {
   if (!cfg.template) return false;
-  const r = await sendTemplate({ to, template: cfg.template, language: cfg.templateLang, params: [`#${m.code}`, m.name || "Visitor", text.slice(0, 500)], kind: "chat" });
-  if (r.status === "failed") return false;
+  // Template values can't hold line breaks, tabs or long runs of spaces.
+  const flat = (s: string) => s.replace(/\s+/g, " ").trim();
+  const r = await sendTemplate({ to, template: cfg.template, language: cfg.templateLang, params: [`#${m.code}`, flat(m.name || "Visitor").slice(0, 60), flat(text).slice(0, 500)], kind: "chat", force: true });
+  if (r.status !== "sent") return false;
   await db.cmd(["SET", `chat:wamid:${r.id}`, JSON.stringify({ sid: m.sid, to, text, template: true }), "EX", 7 * DAY]);
   return true;
 }

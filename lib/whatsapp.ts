@@ -115,7 +115,7 @@ async function updateLog(id: string, patch: Partial<LogEntry>) {
 
 // ── Sending ─────────────────────────────────────────────
 
-export type SendInput = { to: string; name?: string; template: string; language: string; params: string[]; headerImage?: string; kind: string; buttons?: string[] /* quick-reply payloads, in button order */ };
+export type SendInput = { to: string; name?: string; template: string; language: string; params: string[]; headerImage?: string; kind: string; buttons?: string[] /* quick-reply payloads, in button order */; force?: boolean /* send even in test mode (team messages, e.g. website chat) */ };
 
 /** Send one template message (or log it in test mode). Never throws. */
 export async function sendTemplate(m: SendInput): Promise<LogEntry> {
@@ -127,7 +127,7 @@ export async function sendTemplate(m: SendInput): Promise<LogEntry> {
   if (!to) return { ...base, id: `x-${Date.now()}`, status: "failed", error: "Invalid phone number" };
   if (!m.template) return { ...base, id: `x-${Date.now()}`, status: "failed", error: "No template chosen" };
 
-  if (!cfg.live || p === "none") {
+  if ((!cfg.live && !m.force) || p === "none") {
     const e: LogEntry = { ...base, id: `test-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`, status: "test" };
     await log(e);
     return e;
