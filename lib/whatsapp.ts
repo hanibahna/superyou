@@ -235,7 +235,7 @@ export async function sendCampaignBatch(id: string, size = 40) {
 // ── Webhooks (delivery receipts, replies, STOP) ─────────
 
 const STOP = /^\s*(stop|unsubscribe|cancel|stop all|إلغاء|الغاء|توقف|arrêt|arreter)\s*$/i;
-const START = /^\s*(start|subscribe|unstop)\s*$/i;
+const START = /^\s*(start|subscribe|unstop|offers|اشتراك|اشترك|عروض|ابدأ)\s*$/i;
 
 export async function handleInbound(from: string, text: string, name?: string) {
   const phone = normPhone(from);
