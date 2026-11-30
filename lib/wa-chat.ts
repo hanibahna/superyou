@@ -148,6 +148,19 @@ async function teamReplyTo(sid: string, text: string) {
   return true;
 }
 
+/** The shopper's last message, as a WhatsApp quote ("> " on each line) for the text typed in the link. */
+async function lastQuote(sid: string) {
+  const msgs = await getMessages(sid).catch(() => [] as ChatMsg[]);
+  const last = [...msgs].reverse().find((x) => x.from === "you")?.text.trim() ?? "";
+  if (!last) return "";
+  const cut = last.length > 300 ? `${last.slice(0, 300)}…` : last;
+  return cut.split("\n").map((l) => `> ${l}`).join("\n");
+}
+const greeting = (m: ChatMeta, quote: string) => {
+  const first = (m.name || "").trim().split(" ")[0];
+  return `Hi${first ? ` ${first}` : ""}, it's SuperYou about your message on our website${quote ? `:\n\n${quote}` : "."}`;
+};
+
 /** A wa.me link that opens a chat with the shopper on the team's own WhatsApp, text typed in. */
 export const shopperLink = (m: ChatMeta, text?: string) => `https://wa.me/${m.phone}${text ? `?text=${encodeURIComponent(text)}` : ""}`;
 
@@ -158,8 +171,7 @@ export async function shopperLeft(sid: string) {
   const m = await getMeta(sid);
   if (!m?.phone || !m.count || m.lastFrom !== "you" || m.leftFor === m.lastAt) return false;
   const cfg = await getChatConfig();
-  const first = (m.name || "").trim().split(" ")[0];
-  const typed = `Hi${first ? ` ${first}` : ""}, it's SuperYou about your message on our website.`;
+  const typed = `${greeting(m, await lastQuote(sid))}\n\n`;
   const msg = `🚪 Website chat #${m.code} · ${m.name || "Visitor"} (+${m.phone}) left the website before getting an answer.\n\nTheir last message: ${m.lastText}\n\nContinue on your WhatsApp:\n${shopperLink(m, typed)}`;
   let ok = false;
   for (const to of cfg.team) if ((await sendText(to, msg, "chat")).id) ok = true;
@@ -171,8 +183,7 @@ export async function shopperLeft(sid: string) {
 /** The shopper left: tell the team numbers, with a tap-to-send link from their own WhatsApp. */
 async function handoffToTeam(m: ChatMeta, reply: string) {
   const cfg = await getChatConfig();
-  const first = (m.name || "").trim().split(" ")[0];
-  const typed = `Hi${first ? ` ${first}` : ""}, it's SuperYou about your message on our website:\n\n${reply}`;
+  const typed = `${greeting(m, await lastQuote(m.sid))}\n\n${reply}`;
   const msg = `↪️ Website chat #${m.code} · ${m.name || "Visitor"} (+${m.phone}) has left the website, so continue on your WhatsApp.\n\nTap to send your reply to them:\n${shopperLink(m, typed)}`;
   let ok = false;
   for (const to of cfg.team) if ((await sendText(to, msg, "chat")).id) ok = true;
