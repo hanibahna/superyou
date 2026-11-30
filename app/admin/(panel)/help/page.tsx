@@ -140,7 +140,7 @@ export default function HelpPage() {
   return (
     <div>
       <h1 className="text-2xl font-semibold">Help & guides</h1>
-      <p className="mb-6 text-sm text-muted">Short how-tos for the most common jobs.</p>
+      <p className="mb-6 text-sm text-muted">Short how-tos for the most common jobs. For every page, with diagrams and search, open the <Link href="/admin/manual/" className="text-brand-600 underline">Manual</Link>.</p>
       <div className="grid gap-4 lg:grid-cols-2">
         {guides.map((g) => (
           <section key={g.title} className="rounded-xl bg-white p-5 shadow-sm [&_a]:text-brand-600 [&_a]:underline">

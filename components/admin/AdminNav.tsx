@@ -83,6 +83,7 @@ const groups: { title: string; links: { href: string; label: string }[] }[] = [
       { href: "/admin/activity/", label: "Activity log" },
       { href: "/admin/team-app/", label: "Test the app" },
       { href: "/admin/team-app/preview/", label: "iPhone preview" },
+      { href: "/admin/manual/", label: "Manual" },
       { href: "/admin/help/", label: "Help & guides" },
     ],
   },
