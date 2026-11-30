@@ -35,7 +35,7 @@ const saveTikTok = (a: TikTokAuth) => db.cmd(["SET", AUTH, JSON.stringify(a)]);
 export const disconnectTikTok = () => db.cmd(["DEL", AUTH]);
 
 export function authUrl(state: string) {
-  const q = new URLSearchParams({ client_key: KEY(), scope: "user.info.basic,user.info.profile,video.list", response_type: "code", redirect_uri: redirectUri(), state });
+  const q = new URLSearchParams({ client_key: KEY(), scope: "user.info.basic,video.list", response_type: "code", redirect_uri: redirectUri(), state });
   return `https://www.tiktok.com/v2/auth/authorize/?${q}`;
 }
 
@@ -60,15 +60,15 @@ const fromToken = (t: Awaited<ReturnType<typeof token>>) => ({
 export async function connectTikTok(code: string) {
   const t = fromToken(await token({ code, grant_type: "authorization_code", redirect_uri: redirectUri() }));
   const u = await profile(t.accessToken).catch(() => null);
-  const a: TikTokAuth = { ...t, name: u?.display_name || "TikTok account", avatar: u?.avatar_url, profileUrl: u?.profile_deep_link, connectedAt: new Date().toISOString() };
+  const a: TikTokAuth = { ...t, name: u?.display_name || "TikTok account", avatar: u?.avatar_url, connectedAt: new Date().toISOString() };
   await saveTikTok(a);
   return a;
 }
 
 async function profile(access: string) {
-  const r = await fetch(`${API}/user/info/?fields=open_id,display_name,avatar_url,profile_deep_link`, { headers: { Authorization: `Bearer ${access}` }, signal: AbortSignal.timeout(15000) });
+  const r = await fetch(`${API}/user/info/?fields=open_id,display_name,avatar_url`, { headers: { Authorization: `Bearer ${access}` }, signal: AbortSignal.timeout(15000) });
   const j = await r.json();
-  return j?.data?.user as { display_name?: string; avatar_url?: string; profile_deep_link?: string } | undefined;
+  return j?.data?.user as { display_name?: string; avatar_url?: string } | undefined;
 }
 
 /** A valid access token, refreshed when it has run out (access lasts a day, refresh a year). */
