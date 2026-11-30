@@ -13,6 +13,9 @@ import { getSettings } from "@/lib/site-store";
 import { translateDeep } from "@/lib/translate";
 import { ShopProvider } from "@/lib/store";
 import { ScrollCue } from "@/components/ScrollCue";
+import { WaChat } from "@/components/WaChat";
+import { publicChat } from "@/lib/wa-chat-config";
+import { getChatConfig, liveReady } from "@/lib/wa-chat";
 import { BfStrip } from "@/components/BlackFriday";
 import { headers } from "next/headers";
 import { bfPublic } from "@/lib/bf-public";
@@ -28,6 +31,9 @@ export default async function ShopLayout({ children }: { children: React.ReactNo
   const menus = await translateDeep(shopNav(await getSettings(), nav, tax, (await (await import("@/lib/growth-store")).getGrowth()).bulk.wholesale), lang, ["label", "title", "text"]);
   const taxonomy = shopImgDeep(await translateDeep({ ...tax, categories: tax.categories.filter((c) => nav.categories.has(c.slug)), concerns: tax.concerns.filter((c) => nav.concerns.has(c.slug)) }, lang, ["name"]));
   const ai = (await getExtras()).advisor;
+  // Website WhatsApp chat: plain button, pop-up card or live chat (Admin → WhatsApp → Website chat).
+  const chatCfg = await getChatConfig().catch(() => null);
+  const chat = chatCfg && chatCfg.mode !== "button" ? await translateDeep(publicChat(chatCfg, liveReady()), lang, ["title", "greeting", "hours", "label", "text"]) : null;
   const aiCfg = ai.enabled && (await anthropicKey()) ? await translateDeep({ name: ai.name, greeting: ai.greeting, suggestions: ai.suggestions }, lang, ["greeting", "suggestions"]) : null;
   // Inside the iPhone app (its web pages say "SuperYouApp"): no site header, footer, tab bar or pop-ups; the app has its own.
   const bfNow = await bfPublic().catch(() => null);
@@ -51,7 +57,7 @@ export default async function ShopLayout({ children }: { children: React.ReactNo
       <TrustStrip />
       <Footer categories={taxonomy.categories} />
       <CartDrawer />
-      <FloatingWidgets />
+      {chat ? <WaChat cfg={chat} stacked={!!aiCfg} /> : <FloatingWidgets />}
       {aiCfg && <Advisor cfg={aiCfg} />}
       <SignupPopup />
       <RefCapture />

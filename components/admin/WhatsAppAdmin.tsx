@@ -6,13 +6,14 @@ import {
   type AutomationKey, type Campaign, type Contact, type LogEntry, type Segment, type WaConfig,
 } from "@/lib/wa";
 import { newId } from "@/lib/site";
+import { WaChatAdmin } from "./WaChatAdmin";
 import { Card, Chips, Header, ListInput, MediaField, Num, Select, Text, Toggle, useSaver } from "./fields";
 
 type Env = { provider: string; meta: boolean; metaWaba: boolean; d360: boolean; wati: boolean; verifyToken: boolean; appSecret: boolean; webhookKey: string; cron: boolean };
 type Tpl = { name: string; language: string; status: string; category: string; body: string; params: number; header?: string };
 type Props = { initialConfig: WaConfig; env: Env; initialSegments: Segment[]; initialCampaigns: Campaign[]; log: LogEntry[]; brands: string[]; categories: { value: string; label: string }[]; services: string[] };
 
-const tabs = ["Setup", "Automatic messages", "Templates", "Contacts", "Lists", "Campaigns", "Message log"] as const;
+const tabs = ["Setup", "Website chat", "Automatic messages", "Templates", "Contacts", "Lists", "Campaigns", "Message log"] as const;
 type Tab = (typeof tabs)[number];
 
 function useTemplates() {
@@ -41,6 +42,7 @@ export function WhatsAppAdmin(p: Props) {
         {tabs.map((t) => <button key={t} onClick={() => setTab(t)} className={`rounded-full px-4 py-1.5 ${tab === t ? "bg-ink text-white" : "bg-white hover:bg-brand-50"}`}>{t}</button>)}
       </div>
       {tab === "Setup" && <Setup {...p} templates={templates.tpl} />}
+      {tab === "Website chat" && <WaChatAdmin />}
       {tab === "Automatic messages" && <Automations {...p} templates={templates.tpl} />}
       {tab === "Templates" && <Templates env={p.env} tpl={templates.tpl} reload={templates.reload} />}
       {tab === "Contacts" && <Contacts />}

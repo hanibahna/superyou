@@ -168,6 +168,30 @@ export async function sendTemplate(m: SendInput): Promise<LogEntry> {
   }
 }
 
+/** Send a free-text message (only delivered when the person wrote to us in the last 24 h).
+ *  Meta reports a closed window later, as a "failed" status on the webhook. Never throws. */
+export async function sendText(to: string, text: string, kind = "chat"): Promise<{ id?: string; error?: string }> {
+  const num = normPhone(to);
+  const p = provider();
+  if (!num) return { error: "Invalid phone number" };
+  if (p !== "meta" && p !== "360dialog") return { error: "WhatsApp isn't connected" };
+  const body = { messaging_product: "whatsapp", recipient_type: "individual", to: num, type: "text", text: { body: text.slice(0, 4000), preview_url: false } };
+  try {
+    const r = p === "360dialog"
+      ? await fetch(`${D360}/messages`, { method: "POST", headers: { "D360-API-KEY": process.env.D360_API_KEY!, "Content-Type": "application/json" }, body: JSON.stringify(body) })
+      : await fetch(`${META}/${process.env.WHATSAPP_PHONE_NUMBER_ID}/messages`, { method: "POST", headers: { Authorization: `Bearer ${process.env.WHATSAPP_TOKEN}`, "Content-Type": "application/json" }, body: JSON.stringify(body) });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(d?.error?.error_data?.details || d?.error?.message || `Error ${r.status}`);
+    const id: string = d?.messages?.[0]?.id ?? `wa-${Date.now().toString(36)}`;
+    await log({ id, to: num, name: "", template: "", text: text.slice(0, 500), kind, status: "sent", at: new Date().toISOString() });
+    return { id };
+  } catch (e) {
+    const error = (e as Error).message.slice(0, 300);
+    await log({ id: `err-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`, to: num, name: "", template: "", text: text.slice(0, 500), kind, status: "failed", error, at: new Date().toISOString() });
+    return { error };
+  }
+}
+
 /** Fire an automation (order / booking events). Respects the contact's choices. */
 /** Sends an automation; true when the WhatsApp message went out (lets SMS step in when it didn't). */
 export async function trigger(key: AutomationKey, phone: string, vars: Record<string, string>, extra: { headerImage?: string; buttons?: string[] } = {}): Promise<boolean> {
@@ -268,6 +292,7 @@ export async function handleStatus(messageId: string, status: string, error?: st
   const map: Record<string, LogEntry["status"]> = { sent: "sent", delivered: "delivered", read: "read", failed: "failed" };
   const s = map[status.toLowerCase()];
   if (!s) return;
+  if (s === "failed") await (await import("@/lib/wa-chat")).chatSendFailed(messageId, error).catch((x) => console.error("[chat status]", x));
   const e = await updateLog(messageId, { status: s, ...(error ? { error } : {}) });
   if (e && e.kind.startsWith("campaign:") && (s === "delivered" || s === "read")) {
     const cs = await getCampaigns();
