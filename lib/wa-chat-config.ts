@@ -79,6 +79,8 @@ export type ChatMeta = {
   waActive?: boolean;
   /** The shopper left the page and the team was handed a link to carry on from its own WhatsApp. */
   handoff?: boolean;
+  /** lastAt of the shopper message the team was already told about when the shopper left. */
+  leftFor?: string;
 };
 
 /** Website chat: a WhatsApp number is required, so a reply can reach the shopper after they leave. */

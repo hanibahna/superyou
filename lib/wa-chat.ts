@@ -151,6 +151,23 @@ async function teamReplyTo(sid: string, text: string) {
 /** A wa.me link that opens a chat with the shopper on the team's own WhatsApp, text typed in. */
 export const shopperLink = (m: ChatMeta, text?: string) => `https://wa.me/${m.phone}${text ? `?text=${encodeURIComponent(text)}` : ""}`;
 
+/** Called a minute after the chat page was closed or hidden: if the shopper hasn't come back and their
+ *  last message is unanswered, tell the team to carry on from its own WhatsApp. Once per message. */
+export async function shopperLeft(sid: string) {
+  if (await onPage(sid)) return false;
+  const m = await getMeta(sid);
+  if (!m?.phone || !m.count || m.lastFrom !== "you" || m.leftFor === m.lastAt) return false;
+  const cfg = await getChatConfig();
+  const first = (m.name || "").trim().split(" ")[0];
+  const typed = `Hi${first ? ` ${first}` : ""}, it's SuperYou about your message on our website.`;
+  const msg = `🚪 Website chat #${m.code} · ${m.name || "Visitor"} (+${m.phone}) left the website before getting an answer.\n\nTheir last message: ${m.lastText}\n\nContinue on your WhatsApp:\n${shopperLink(m, typed)}`;
+  let ok = false;
+  for (const to of cfg.team) if ((await sendText(to, msg, "chat")).id) ok = true;
+  Object.assign(m, { leftFor: m.lastAt, handoff: true, ...(ok ? { forward: "sent", forwardError: undefined } : { forward: "failed", forwardError: "Couldn't tell the team's WhatsApp that the shopper left" }) });
+  await putMeta(m);
+  return ok;
+}
+
 /** The shopper left: tell the team numbers, with a tap-to-send link from their own WhatsApp. */
 async function handoffToTeam(m: ChatMeta, reply: string) {
   const cfg = await getChatConfig();
