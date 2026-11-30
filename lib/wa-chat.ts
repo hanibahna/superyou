@@ -151,10 +151,10 @@ async function teamReplyTo(sid: string, text: string) {
 /** A wa.me link that opens a chat with the shopper on the team's own WhatsApp, text typed in. */
 export const shopperLink = (m: ChatMeta, text?: string) => `https://wa.me/${m.phone}${text ? `?text=${encodeURIComponent(text)}` : ""}`;
 
-/** Called a minute after the chat page was closed or hidden: if the shopper hasn't come back and their
- *  last message is unanswered, tell the team to carry on from its own WhatsApp. Once per message. */
+/** The shopper closed the chat box or left the page/browser: if their last message is unanswered, tell the
+ *  team to carry on from its own WhatsApp. Once per message. */
 export async function shopperLeft(sid: string) {
-  if (await onPage(sid)) return false;
+  await db.cmd(["DEL", `chat:seen:${sid}`]).catch(() => null); // gone: a reply now goes the WhatsApp way too
   const m = await getMeta(sid);
   if (!m?.phone || !m.count || m.lastFrom !== "you" || m.leftFor === m.lastAt) return false;
   const cfg = await getChatConfig();

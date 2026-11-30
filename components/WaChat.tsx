@@ -146,15 +146,13 @@ function LiveChat({ cfg, open, onClose, setUnread }: { cfg: PublicChat; open: bo
     return () => clearInterval(id);
   }, [me?.sid, open, poll]);
 
-  // Closing or leaving the page: a quiet signal; the team is told a minute later if the shopper is still gone.
+  // Closing the chat box, leaving the page or the browser: the team is told at once (server: once per unanswered message).
+  const bye = useCallback(() => {
+    if (!me?.sid) return;
+    try { navigator.sendBeacon(`/api/chat/leave/?sid=${me.sid}`); } catch {}
+  }, [me?.sid]);
   useEffect(() => {
     if (!me?.sid) return;
-    let sentAt = 0;
-    const bye = () => {
-      if (Date.now() - sentAt < 30_000) return;
-      sentAt = Date.now();
-      try { navigator.sendBeacon(`/api/chat/leave/?sid=${me.sid}`); } catch {}
-    };
     const vis = () => {
       if (document.visibilityState === "hidden") bye();
       else fetch(`/api/chat/?sid=${me.sid}&after=100000`, { cache: "no-store" }).catch(() => null); // back: mark present at once
@@ -162,7 +160,7 @@ function LiveChat({ cfg, open, onClose, setUnread }: { cfg: PublicChat; open: bo
     window.addEventListener("pagehide", bye);
     document.addEventListener("visibilitychange", vis);
     return () => { window.removeEventListener("pagehide", bye); document.removeEventListener("visibilitychange", vis); };
-  }, [me?.sid]);
+  }, [me?.sid, bye]);
 
   useEffect(() => {
     if (!me) return;
@@ -199,7 +197,7 @@ function LiveChat({ cfg, open, onClose, setUnread }: { cfg: PublicChat; open: bo
   return (
     <Panel
       cfg={cfg}
-      onClose={onClose}
+      onClose={() => { bye(); onClose(); }}
       footer={
         <div className="border-t border-black/5 bg-white p-3">
           {!(me?.name && me?.phone) && (
