@@ -120,6 +120,7 @@ function LiveChat({ cfg, open, onClose, setUnread }: { cfg: PublicChat; open: bo
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
   const [sending, setSending] = useState(false);
+  const [editing, setEditing] = useState(false);
   const [err, setErr] = useState("");
   const end = useRef<HTMLDivElement>(null);
   const count = useRef(0);
@@ -182,6 +183,7 @@ function LiveChat({ cfg, open, onClose, setUnread }: { cfg: PublicChat; open: bo
     const next = { ...s, name: name.trim(), phone: phone.trim() };
     setMe(next);
     store(next);
+    setEditing(false);
     setSending(true);
     const r = await fetch("/api/chat/", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ sid: next.sid, name: next.name, phone: next.phone, text: body, page: location.pathname }) }).catch(() => null);
     const d = r ? await r.json().catch(() => ({})) : {};
@@ -200,7 +202,12 @@ function LiveChat({ cfg, open, onClose, setUnread }: { cfg: PublicChat; open: bo
       onClose={() => { bye(); onClose(); }}
       footer={
         <div className="border-t border-black/5 bg-white p-3">
-          {!(me?.name && me?.phone) && (
+          {me?.name && me?.phone && !editing && (
+            <p className="mb-2 text-[11px] text-muted">
+              {t("Chatting as")} <b>{me.name}</b> · {me.phone} · <button type="button" onClick={() => setEditing(true)} className="underline">{t("Change")}</button>
+            </p>
+          )}
+          {(!(me?.name && me?.phone) || editing) && (
             <div className="mb-2">
               <div className="grid grid-cols-2 gap-2">
                 <input value={name} onChange={(e) => setName(e.target.value)} placeholder={t("Your name")} aria-label={t("Your name")} required autoComplete="name" maxLength={60} className="rounded-full border border-line px-3 py-2 text-sm" />
