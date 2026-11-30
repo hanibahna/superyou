@@ -47,7 +47,7 @@ export const defaultSettings: Settings = {
     address: "Beirut, Lebanon",
     openingHours: "Mon–Sat 9:00–19:00",
   },
-  social: { instagram: "", facebook: "", tiktok: "https://www.tiktok.com/@pharmatipss", youtube: "" },
+  social: { instagram: "", facebook: "", tiktok: "https://www.tiktok.com/@superyoulb", youtube: "" },
   announcement: { enabled: true, text: "Free delivery on orders over $100 · Free sample with every order over $100", link: "", showContacts: true },
   delivery: {
     fee: 4,
@@ -220,7 +220,7 @@ export function newSection(type: SectionType): Section {
     case "tiles": return { id, type, enabled: true, eyebrow: "", title: "", items: [emptyTile(), emptyTile(), emptyTile(), emptyTile()] };
     case "circles": return { id, type, enabled: true, title: "Shop by category", items: [emptyTile(), emptyTile(), emptyTile(), emptyTile(), emptyTile(), emptyTile()] };
     case "offers": return { id, type, enabled: true, eyebrow: "", title: "Beauty offers", items: [emptyTile(), emptyTile(), emptyTile()] };
-    case "social": return { id, type, enabled: true, eyebrow: "Pharmacist tips", title: "Watch & shop", source: "library", handle: "pharmatipss", filter: { categories: [], brands: [] }, limit: 12 };
+    case "social": return { id, type, enabled: true, eyebrow: "Pharmacist tips", title: "Watch & shop", source: "library", handle: "superyoulb", filter: { categories: [], brands: [] }, limit: 12 };
   }
 }
 
@@ -249,7 +249,7 @@ export const defaultLanding: Landing = {
     p("More to love", "Sets, bundles & gifts", "bundle"),
     p("Half price deals", "Your favorites at special prices", "half"),
     { id: "brands", type: "brands", enabled: true, title: "Shop by brand", brands: [], limit: 24 },
-    { id: "social", type: "social", enabled: true, eyebrow: "Pharmacist tips", title: "Watch on TikTok @pharmatipss", source: "tiktok-profile", handle: "pharmatipss", filter: { categories: [], brands: [] }, limit: 12 },
+    { id: "social", type: "social", enabled: true, eyebrow: "Pharmacist tips", title: "Watch on TikTok @superyoulb", source: "tiktok-profile", handle: "superyoulb", filter: { categories: [], brands: [] }, limit: 12 },
     { id: "newsletter", type: "newsletter", enabled: false, title: "Join our newsletter", text: "Offers, new arrivals and skincare tips. No spam." },
   ],
 };
