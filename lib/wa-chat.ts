@@ -6,12 +6,14 @@ import "server-only";
 
 import { db } from "@/lib/db";
 import { normPhone } from "@/lib/wa";
-import { provider, sendTemplate, sendText } from "@/lib/whatsapp";
+import { getContact, provider, sendTemplate, sendText } from "@/lib/whatsapp";
 import { defaultChatConfig, type ChatConfig, type ChatMeta, type ChatMsg } from "@/lib/wa-chat-config";
 
 const DAY = 86400;
 const KEEP = 30 * DAY; // chats are kept for 30 days
 const CODE_CHARS = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+const AWAY_AFTER = 60; // seconds without a poll from the page = the shopper has left
+const STOPSTART = /^\s*(stop|unsubscribe|cancel|stop all|start|subscribe|unstop|offers|إلغاء|الغاء|توقف|اشتراك|اشترك|عروض|ابدأ|arrêt|arreter)\s*$/i;
 
 export async function getChatConfig(): Promise<ChatConfig> {
   const raw = await db.cmd<string | null>(["GET", "chat:config"]).catch(() => null);
@@ -61,24 +63,32 @@ export async function visitorMessage(sid: string, input: { name: string; phone: 
   }
   if (input.name.trim()) m.name = input.name.trim().slice(0, 60);
   const phone = normPhone(input.phone);
-  if (phone) m.phone = phone;
+  if (phone) {
+    m.phone = phone;
+    // The shopper's WhatsApp replies land back in this chat.
+    await db.cmd(["SET", `chat:phone:${phone}`, sid, "EX", 7 * DAY]);
+  }
   if (input.page) m.page = input.page.slice(0, 200);
-  Object.assign(m, { lastAt: now, lastFrom: "you", lastText: text.slice(0, 160), count: m.count + 1 });
+  Object.assign(m, { lastAt: now, lastFrom: "you", lastText: text.slice(0, 160), count: m.count + 1, waActive: false });
   await push(sid, { from: "you", text, at: now });
   await putMeta(m);
   await notifyTeam(m, text);
   return m;
 }
 
+/** The page polls while open; no poll for a minute means the shopper has left. */
+export const markSeen = (sid: string) => db.cmd(["SET", `chat:seen:${sid}`, "1", "EX", AWAY_AFTER]).catch(() => null);
+const onPage = async (sid: string) => !!(await db.cmd<string | null>(["GET", `chat:seen:${sid}`]).catch(() => null));
+
 /** Tell every team number about the new message. Falls back to the approved template when free text is refused. */
-async function notifyTeam(m: ChatMeta, text: string) {
+async function notifyTeam(m: ChatMeta, text: string, viaWa = false) {
   const cfg = await getChatConfig();
   if (!cfg.team.length) {
     Object.assign(m, { notify: "none", notifyError: "No team number set in Admin → WhatsApp → Website chat" });
     return putMeta(m);
   }
   const who = [m.name || "Visitor", m.phone && `+${m.phone}`].filter(Boolean).join(" · ");
-  const body = `💬 Website chat #${m.code} · ${who}\n\n${text}\n\n↩️ Swipe right on this message to reply, or start your message with #${m.code}`;
+  const body = `💬 Website chat #${m.code} · ${who}${viaWa ? " (replied on WhatsApp)" : ""}\n\n${text}\n\n↩️ Swipe right on this message to reply, or start your message with #${m.code}`;
   let ok = false;
   let lastErr = "";
   for (const to of cfg.team) {
@@ -109,9 +119,15 @@ async function viaTemplate(cfg: ChatConfig, to: string, m: ChatMeta, text: strin
 export async function chatSendFailed(messageId: string, error?: string) {
   const raw = await db.cmd<string | null>(["GET", `chat:wamid:${messageId}`]);
   if (!raw) return;
-  const { sid, to, text, template } = JSON.parse(raw) as { sid: string; to: string; text: string; template?: boolean };
+  const { sid, to, text, template, visitor } = JSON.parse(raw) as { sid: string; to: string; text: string; template?: boolean; visitor?: boolean };
   const m = await getMeta(sid);
   if (!m) return;
+  if (visitor) {
+    // Free text to the shopper was refused (no WhatsApp message from them in 24 h): use the approved template.
+    const ok = !template && (await replyViaTemplate(m, text));
+    if (!ok) Object.assign(m, { forward: "failed", forwardError: error || "WhatsApp didn't deliver the reply to the shopper" });
+    return putMeta(m);
+  }
   const cfg = await getChatConfig();
   const ok = !template && (await viaTemplate(cfg, to, m, text));
   if (!ok) Object.assign(m, { notify: "failed", notifyError: error || "WhatsApp didn't deliver it to the team (no message from that team number in the last 24 hours)" });
@@ -122,9 +138,58 @@ async function teamReplyTo(sid: string, text: string) {
   const m = await getMeta(sid);
   if (!m) return false;
   const now = new Date().toISOString();
-  await push(sid, { from: "team", text: text.trim().slice(0, 2000), at: now });
-  Object.assign(m, { lastAt: now, lastFrom: "team", lastText: text.trim().slice(0, 160), count: m.count + 1 });
+  const body = text.trim().slice(0, 2000);
+  // Shopper has left the page (or is already talking on WhatsApp): carry the reply to their WhatsApp too.
+  const away = !!m.phone && (!!m.waActive || !(await onPage(sid)));
+  const sent = away ? await forwardToShopper(m, body) : false;
+  await push(sid, { from: "team", text: body, at: now, ...(sent ? { via: "whatsapp" as const } : {}) });
+  Object.assign(m, { lastAt: now, lastFrom: "team", lastText: body.slice(0, 160), count: m.count + 1 });
   await putMeta(m);
+  return true;
+}
+
+/** Send a team reply to the shopper's WhatsApp: free text if they wrote to us in the last 24 h, else the template. */
+async function forwardToShopper(m: ChatMeta, text: string): Promise<boolean> {
+  const c = await getContact(m.phone).catch(() => null);
+  const open = !!c?.lastInboundAt && Date.now() - Date.parse(c.lastInboundAt) < 23.5 * 3600e3;
+  if (open) {
+    const r = await sendText(m.phone, `SuperYou team:\n\n${text}`, "chat");
+    if (r.id) {
+      await db.cmd(["SET", `chat:wamid:${r.id}`, JSON.stringify({ sid: m.sid, to: m.phone, text, visitor: true }), "EX", 7 * DAY]);
+      Object.assign(m, { forward: "sent", forwardError: undefined });
+      return true;
+    }
+  }
+  const ok = await replyViaTemplate(m, text);
+  Object.assign(m, ok ? { forward: "sent", forwardError: undefined } : { forward: "failed", forwardError: m.forwardError || "Couldn't send the reply to the shopper's WhatsApp" });
+  return ok;
+}
+
+async function replyViaTemplate(m: ChatMeta, text: string): Promise<boolean> {
+  const cfg = await getChatConfig();
+  if (!cfg.replyTemplate) { m.forwardError = "No reply template set in Admin → WhatsApp → Website chat"; return false; }
+  const flat = (s: string) => s.replace(/\s+/g, " ").trim();
+  const first = flat(m.name || "there").split(" ")[0].slice(0, 40);
+  const r = await sendTemplate({ to: m.phone, template: cfg.replyTemplate, language: cfg.templateLang, params: [first, flat(text).slice(0, 900)], kind: "chat", force: true });
+  if (r.status !== "sent") { m.forwardError = r.error || "Template not sent"; return false; }
+  await db.cmd(["SET", `chat:wamid:${r.id}`, JSON.stringify({ sid: m.sid, to: m.phone, text, template: true, visitor: true }), "EX", 7 * DAY]);
+  return true;
+}
+
+/** A WhatsApp message from a shopper who started a website chat: it joins that chat. Never swallows START/STOP. */
+export async function shopperInbound(from: string, text: string): Promise<boolean> {
+  const phone = normPhone(from);
+  if (!phone || !text.trim() || STOPSTART.test(text)) return false;
+  const sid = await db.cmd<string | null>(["GET", `chat:phone:${phone}`]).catch(() => null);
+  if (!sid) return false;
+  const m = await getMeta(sid);
+  if (!m) return false;
+  const now = new Date().toISOString();
+  const body = text.trim().slice(0, 1500);
+  await push(sid, { from: "you", text: body, at: now, via: "whatsapp" });
+  Object.assign(m, { lastAt: now, lastFrom: "you", lastText: body.slice(0, 160), count: m.count + 1, waActive: true });
+  await putMeta(m);
+  await notifyTeam(m, body, true);
   return true;
 }
 

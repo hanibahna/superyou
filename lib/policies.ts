@@ -83,7 +83,7 @@ How we use it
 WhatsApp and chat
 • When you message us on WhatsApp, we keep your WhatsApp number, your WhatsApp profile name and your messages so we can answer you.
 • Send START to our WhatsApp number to receive offers, and STOP at any time to stop them. Order updates are separate and continue unless you ask us to stop them.
-• If you use the chat on our website, your messages and the name you give are kept with the chat and passed to our team on WhatsApp so they can reply.
+• If you use the chat on our website, your messages, your name and your WhatsApp number are kept with the chat and passed to our team on WhatsApp so they can reply. If you leave the page before we answer, we send the reply to that WhatsApp number, and your WhatsApp answers join the same chat.
 • WhatsApp is run by Meta, which handles your messages under its own privacy policy.
 
 Payments

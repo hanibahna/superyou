@@ -94,6 +94,7 @@ export function WaChatAdmin() {
               <Text label="Back-up template (optional)" hint={<>WhatsApp only lets us write to a team number that messaged the shop number in the last 24 hours. Send it any message once a day, or create a Utility template like <i>New website chat {"{{1}}"} from {"{{2}}"}: {"{{3}}"}</i> and put its name here.</>} value={c.template} onChange={(template) => up({ template: template.trim().toLowerCase() })} placeholder="website_chat" />
               <Select label="Language" value={c.templateLang} onChange={(templateLang) => up({ templateLang })} options={[["en", "en"], ["en_US", "en_US"], ["ar", "ar"], ["fr", "fr"]]} />
             </div>
+            <Text label="Reply template (shopper left the page)" hint={<>Shoppers must give their WhatsApp number. When they have left the page, your reply goes to their WhatsApp with this approved Utility template: <i>Hi {"{{1}}"}, the SuperYou team replied to your chat on our website: {"{{2}}"} Reply to this message to continue the chat here on WhatsApp.</i> Their WhatsApp answers come back into the same chat.</>} value={c.replyTemplate} onChange={(replyTemplate) => up({ replyTemplate: replyTemplate.trim().toLowerCase() })} placeholder="website_chat_reply" />
           </div>
         )}
       </Card>
@@ -112,6 +113,8 @@ export function WaChatAdmin() {
                   </span>
                   {m.lastFrom === "you" && <span className="rounded-full bg-green-100 px-2 py-0.5 text-[11px] font-bold text-green-800">Waiting</span>}
                   {m.notify === "failed" && <span title={m.notifyError} className="rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-bold text-amber-900">Not on WhatsApp</span>}
+                  {m.waActive && <span className="rounded-full bg-[#DCF8C6] px-2 py-0.5 text-[11px] font-bold text-[#075E54]">On their WhatsApp</span>}
+                  {m.forward === "failed" && <span title={m.forwardError} className="rounded-full bg-red-100 px-2 py-0.5 text-[11px] font-bold text-red-800">Reply not delivered</span>}
                   <span className="text-xs text-muted">{new Date(m.lastAt).toLocaleString([], { dateStyle: "short", timeStyle: "short" })}</span>
                 </button>
                 {open === m.sid && <Thread meta={m} onSent={reload} />}
@@ -145,12 +148,14 @@ function Thread({ meta, onSent }: { meta: ChatMeta; onSent: () => void }) {
   return (
     <div className="mb-3 rounded-xl bg-[#ECE5DD] p-3">
       {meta.notify === "failed" && <p className="mb-2 rounded-lg bg-amber-50 p-2 text-xs text-amber-900">Not delivered to the team&apos;s WhatsApp: {meta.notifyError}. Answer here instead.</p>}
-      {meta.page && <p className="mb-2 text-[11px] text-black/50">Started on {meta.page}</p>}
+      {meta.forward === "failed" && <p className="mb-2 rounded-lg bg-red-50 p-2 text-xs text-red-800">Your last reply didn&apos;t reach the shopper&apos;s WhatsApp: {meta.forwardError}</p>}
+      {meta.page && <p className="mb-2 text-[11px] text-black/50">Started on {meta.page}. Replies go to the site while the shopper is on it, and to their WhatsApp once they leave.</p>}
       <div className="max-h-80 space-y-1.5 overflow-y-auto">
         {msgs.map((m, i) => (
           <div key={i} className={`flex ${m.from === "team" ? "justify-end" : "justify-start"}`}>
             <div className={`max-w-[80%] whitespace-pre-wrap rounded-2xl px-3 py-1.5 text-sm shadow-sm ${m.from === "team" ? "bg-[#DCF8C6]" : "bg-white"}`}>
               {m.text}
+              {m.via === "whatsapp" && <span className="ms-2 text-[10px] font-semibold text-[#075E54]">WhatsApp</span>}
               <span className="ms-2 text-[10px] text-black/40">{new Date(m.at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</span>
             </div>
           </div>

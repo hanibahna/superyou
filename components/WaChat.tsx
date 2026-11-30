@@ -8,7 +8,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useT } from "@/lib/site-context";
-import type { ChatMsg, PublicChat } from "@/lib/wa-chat-config";
+import { chatPhoneOk, type ChatMsg, type PublicChat } from "@/lib/wa-chat-config";
 
 const KEY = "sy-wachat";
 type Saved = { sid: string; name: string; phone: string; seen: number };
@@ -160,7 +160,7 @@ function LiveChat({ cfg, open, onClose, setUnread }: { cfg: PublicChat; open: bo
   const send = async (raw: string) => {
     const body = raw.trim();
     if (!body || sending) return;
-    if (!name.trim()) { setErr(t("Please add your name first.")); return; }
+    if (!name.trim() || !chatPhoneOk(phone)) { setErr(t("Please add your name and WhatsApp number first.")); return; }
     setErr("");
     const s: Saved = me ?? { sid: newSid(), name: "", phone: "", seen: 0 };
     const next = { ...s, name: name.trim(), phone: phone.trim() };
@@ -184,10 +184,13 @@ function LiveChat({ cfg, open, onClose, setUnread }: { cfg: PublicChat; open: bo
       onClose={onClose}
       footer={
         <div className="border-t border-black/5 bg-white p-3">
-          {!me?.name && (
-            <div className="mb-2 grid grid-cols-2 gap-2">
-              <input value={name} onChange={(e) => setName(e.target.value)} placeholder={t("Your name")} autoComplete="name" maxLength={60} className="rounded-full border border-line px-3 py-2 text-sm" />
-              <input value={phone} onChange={(e) => setPhone(e.target.value)} placeholder={t("WhatsApp (optional)")} autoComplete="tel" inputMode="tel" maxLength={20} className="rounded-full border border-line px-3 py-2 text-sm" />
+          {!(me?.name && me?.phone) && (
+            <div className="mb-2">
+              <div className="grid grid-cols-2 gap-2">
+                <input value={name} onChange={(e) => setName(e.target.value)} placeholder={t("Your name")} aria-label={t("Your name")} required autoComplete="name" maxLength={60} className="rounded-full border border-line px-3 py-2 text-sm" />
+                <input value={phone} onChange={(e) => setPhone(e.target.value)} placeholder={t("WhatsApp number")} aria-label={t("WhatsApp number")} required type="tel" autoComplete="tel" inputMode="tel" maxLength={20} className="rounded-full border border-line px-3 py-2 text-sm" />
+              </div>
+              <p className="mt-1.5 text-[11px] text-muted">{t("If you leave the page, we'll reply on WhatsApp so you can carry on there.")}</p>
             </div>
           )}
           <form onSubmit={(e) => { e.preventDefault(); send(text); }} className="flex items-end gap-2">
@@ -207,14 +210,14 @@ function LiveChat({ cfg, open, onClose, setUnread }: { cfg: PublicChat; open: bo
       {!started && cfg.choices.length > 0 && (
         <div className="mb-3 flex flex-wrap justify-end gap-2">
           {cfg.choices.filter((c) => c.text.toUpperCase() !== "START").map((c) => (
-            <button key={c.label} onClick={() => (name.trim() ? send(c.text) : (setText(c.text), setErr(t("Please add your name first."))))} className="rounded-full border border-[#25D366] bg-white px-3.5 py-1.5 text-sm font-semibold text-[#075E54] shadow-sm hover:bg-[#25D366] hover:text-white">
+            <button key={c.label} onClick={() => (name.trim() && chatPhoneOk(phone) ? send(c.text) : (setText(c.text), setErr(t("Please add your name and WhatsApp number first."))))} className="rounded-full border border-[#25D366] bg-white px-3.5 py-1.5 text-sm font-semibold text-[#075E54] shadow-sm hover:bg-[#25D366] hover:text-white">
               {c.label}
             </button>
           ))}
         </div>
       )}
       {msgs.map((m, i) => <Bubble key={i} mine={m.from === "you"} at={m.at}>{m.text}</Bubble>)}
-      {started && msgs[msgs.length - 1].from === "you" && <p className="mt-1 text-center text-[11px] text-black/50">{t("Sent to our team. We'll reply here, keep this window open or come back later.")}</p>}
+      {started && msgs[msgs.length - 1].from === "you" && <p className="mt-1 text-center text-[11px] text-black/50">{t("Sent to our team. We'll reply here, or on WhatsApp if you leave the page.")}</p>}
       <div ref={end} />
     </Panel>
   );

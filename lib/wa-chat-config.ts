@@ -18,6 +18,7 @@ export type ChatConfig = {
   team: string[]; // live chat: team WhatsApp numbers that receive website messages (server only)
   template: string; // live chat: approved template used when a team number hasn't written in 24 h (server only)
   templateLang: string;
+  replyTemplate: string; // live chat: approved template that carries a team reply to the shopper's WhatsApp after they leave the page
 };
 
 export const defaultChatConfig: ChatConfig = {
@@ -34,6 +35,7 @@ export const defaultChatConfig: ChatConfig = {
   team: [],
   template: "",
   templateLang: "en",
+  replyTemplate: "website_chat_reply",
 };
 
 export const chatConfigSchema = z.object({
@@ -46,6 +48,7 @@ export const chatConfigSchema = z.object({
   team: z.array(z.string().regex(/^\d{8,15}$/, "Team numbers: digits only, with country code")).max(5),
   template: z.string().trim().max(512).regex(/^[a-z0-9_]*$/, "Template name: lowercase letters, numbers and _"),
   templateLang: z.string().trim().min(2).max(10),
+  replyTemplate: z.string().trim().max(512).regex(/^[a-z0-9_]*$/, "Template name: lowercase letters, numbers and _").default("website_chat_reply"),
 });
 
 /** What the browser gets (no team numbers, no template). */
@@ -55,7 +58,7 @@ export const publicChat = (c: ChatConfig, liveReady: boolean): PublicChat => ({
   number: c.number, title: c.title, greeting: c.greeting, hours: c.hours, choices: c.choices,
 });
 
-export type ChatMsg = { from: "you" | "team"; text: string; at: string };
+export type ChatMsg = { from: "you" | "team"; text: string; at: string; via?: "whatsapp" /* sent or received on WhatsApp, not on the site */ };
 export type ChatMeta = {
   sid: string;
   code: string; // short code the team can type, e.g. K7Q2
@@ -69,4 +72,15 @@ export type ChatMeta = {
   count: number;
   notify: "sent" | "failed" | "none";
   notifyError?: string;
+  /** Team replies carried to the shopper's own WhatsApp after they left the page. */
+  forward?: "sent" | "failed";
+  forwardError?: string;
+  /** The shopper last wrote from WhatsApp, so replies go there. */
+  waActive?: boolean;
+};
+
+/** Website chat: a WhatsApp number is required, so a reply can reach the shopper after they leave. */
+export const chatPhoneOk = (raw: string) => {
+  const d = (raw || "").replace(/[^\d]/g, "");
+  return d.length >= 7 && d.length <= 15;
 };

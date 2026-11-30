@@ -40,6 +40,11 @@ export async function POST(req: NextRequest) {
         for (const m of (v.messages as { from: string; type: string; text?: { body: string }; button?: { text: string; payload?: string }; interactive?: { button_reply?: { title: string } }; image?: { id: string; caption?: string }; context?: { id?: string } }[]) ?? []) {
           // A team member answering a website chat (swipe-reply or #CODE).
           if (m.text?.body && (await (await import("@/lib/wa-chat")).teamInbound(m.from, m.text.body, m.context?.id).catch((e) => (console.error("[chat reply]", e), false)))) continue;
+          // A shopper answering on WhatsApp after leaving a website chat: it joins that chat (contact still updated below).
+          if (m.text?.body && (await (await import("@/lib/wa-chat")).shopperInbound(m.from, m.text.body).catch((e) => (console.error("[chat shopper]", e), false)))) {
+            await handleInbound(m.from, m.text.body, names.get(m.from));
+            continue;
+          }
           // Supplier / courier tapping "Ready for pickup" / "Picked up" (or writing "READY PO-…").
           if ((m.button?.payload || m.text?.body) && (await (await import("@/lib/fulfil")).fulfilReply(m.from, m.button?.payload ?? "", m.text?.body ?? m.button?.text ?? "").catch((e) => (console.error("[fulfil reply]", e), false)))) continue;
           // A photo from our courier = proof of delivery (order number in the caption).
