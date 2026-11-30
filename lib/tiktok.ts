@@ -35,7 +35,7 @@ const saveTikTok = (a: TikTokAuth) => db.cmd(["SET", AUTH, JSON.stringify(a)]);
 export const disconnectTikTok = () => db.cmd(["DEL", AUTH]);
 
 export function authUrl(state: string) {
-  const q = new URLSearchParams({ client_key: KEY(), scope: "user.info.basic,video.list", response_type: "code", redirect_uri: redirectUri(), state });
+  const q = new URLSearchParams({ client_key: KEY(), scope: "user.info.basic,video.list", response_type: "code", redirect_uri: redirectUri(), state, disable_auto_auth: "1" });
   return `https://www.tiktok.com/v2/auth/authorize/?${q}`;
 }
 

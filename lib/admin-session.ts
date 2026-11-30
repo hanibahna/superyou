@@ -96,5 +96,9 @@ export async function audit(who: string, action: string, detail = "") {
   ]);
 }
 
+/** The private-preview password, or "" when the shop is open. SITE_LOCK_OFF=1 opens the shop but keeps
+ *  SITE_PASSWORD saved, so deleting SITE_LOCK_OFF in Vercel locks it again with the same password. */
+export const sitePassword = () => (process.env.SITE_LOCK_OFF === "1" ? "" : process.env.SITE_PASSWORD ?? "");
+
 /** Cookie value that unlocks the private preview (SITE_PASSWORD). */
 export const lockToken = (pw: string) => sign(`site-lock:${pw}`).slice(0, 32);

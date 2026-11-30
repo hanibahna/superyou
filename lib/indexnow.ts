@@ -9,7 +9,7 @@ export const INDEXNOW_KEY = process.env.INDEXNOW_KEY || "c9612af9ce9896e18ca4918
 
 /** Sends the pages that changed since the last ping (all pages on the first run). Skipped while the shop is private. */
 export async function pingChanged(): Promise<number> {
-  if (process.env.SITE_PASSWORD) return 0; // locked shop: search engines would only see the password page
+  if ((await import("@/lib/admin-session")).sitePassword()) return 0; // locked shop: search engines would only see the password page
   const base = siteUrl();
   const last = (await readDoc<{ at: string }>("indexnow:last", { at: "" }).catch(() => ({ at: "" }))).at;
   const { list } = await liveProducts();

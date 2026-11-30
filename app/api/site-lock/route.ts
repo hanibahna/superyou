@@ -1,6 +1,6 @@
 import { limited } from "@/lib/ratelimit";
 import { NextResponse, type NextRequest } from "next/server";
-import { lockToken, safeEqual } from "@/lib/admin-session";
+import { lockToken, safeEqual, sitePassword } from "@/lib/admin-session";
 
 const tries = new Map<string, { n: number; until: number }>();
 
@@ -8,7 +8,7 @@ const tries = new Map<string, { n: number; until: number }>();
 export async function POST(req: NextRequest) {
   const tooMany = await limited(req, "lock", 30);
   if (tooMany) return tooMany;
-  const pw = process.env.SITE_PASSWORD;
+  const pw = sitePassword();
   const f = await req.formData();
   const next = String(f.get("next") ?? "/");
   const safeNext = next.startsWith("/") && !next.startsWith("//") ? next : "/";

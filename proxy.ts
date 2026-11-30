@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { ADMIN_COOKIE, audit, lockToken, userFromCookie } from "@/lib/admin-session";
+import { ADMIN_COOKIE, audit, lockToken, sitePassword, userFromCookie } from "@/lib/admin-session";
 import { areaOf, can } from "@/lib/roles";
 
 const OPEN = /^\/(api\/)?admin\/(login|logout)(\/|$)/;
@@ -18,7 +18,7 @@ export async function proxy(req: NextRequest) {
   if (/(^|\.)shopsuperyou\.com$/.test(host) && (req.method === "GET" || req.method === "HEAD" || !path.startsWith("/api/")) && !/^\/(api\/cron\/|tiktok\w+\.txt|\.well-known\/)/.test(path)) {
     return NextResponse.redirect(`https://www.superyoulb.com${path}${req.nextUrl.search}`, 308);
   }
-  const pw = process.env.SITE_PASSWORD;
+  const pw = sitePassword();
   if (pw && !LOCK_FREE.test(path) && req.cookies.get("site_lock")?.value !== lockToken(pw)) {
     if (path.startsWith("/api/")) return NextResponse.json({ error: "This site is private for now." }, { status: 401 });
     const to = new URL("/site-lock/", req.url);
