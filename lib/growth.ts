@@ -43,6 +43,8 @@ export type Growth = {
     referral: { enabled: boolean; friendAmount: number; friendMinSubtotal: number; referrerPoints: number; referrerAmount: number }; // referrerAmount: $ code for the member when the friend's first order is delivered
     expiryMonths: number; // points expire after this long without an order (0 = never)
     memberPrice: { enabled: boolean; percent: number; collection: string }; // members-only % off a collection (empty = whole shop)
+    /** Early access: members at or above tier `minTier` (0 = everyone, 1 = second tier…) get scheduled sales `hours` before they start, at checkout. */
+    early: { enabled: boolean; hours: number; minTier: number };
   };
   pharmacist: { enabled: boolean; label: string; whatsapp: string; hours: string };
   bundles: { enabled: boolean; minSteps: number; percent: number };
@@ -54,7 +56,7 @@ export type Growth = {
   /** test*: team testing before the stores (TestFlight link, Android test link, build label, what to check). Admin only, never sent to shoppers. */
   apps: { ios: string; android: string; note: string; firstPct: number; doublePoints: boolean; testIos?: string; testAndroid?: string; testBuild?: string; testNotes?: string }; // firstPct: % off the first app order (auto); doublePoints: Club points ×2 on app orders // App Store / Google Play links; empty = not shown
   bulk: { enabled: boolean; pct: number; maxUnits: number; wholesale: boolean }; // wholesale: the public /wholesale/ page, form and menu link
-  subscribe: { enabled: boolean; monthly: number; quarterly: number; collection: string; note: string; unlockMonthly: number; unlockQuarterly: number; maxRebate: number; cooldownDays: number; promo?: { enabled: boolean; endsAt: string; firstPct?: number; freeDelivery?: boolean } }; // Subscribe & save: earned after N delivered orders
+  subscribe: { enabled: boolean; preselect?: boolean /* refillable products open with "Deliver every…" chosen (one tap to switch to one-time) */; monthly: number; quarterly: number; collection: string; note: string; unlockMonthly: number; unlockQuarterly: number; maxRebate: number; cooldownDays: number; promo?: { enabled: boolean; endsAt: string; firstPct?: number; freeDelivery?: boolean } }; // Subscribe & save: earned after N delivered orders
   shadeFinder: { enabled: boolean };
   images: { frame: "white" | "grey"; padding: number }; // uniform product photos
   motion: boolean; // site animations
@@ -74,6 +76,8 @@ export type Game = {
   checkin: { enabled: boolean; days: number; points: number; tips: string[] }; // app daily tip: a full streak earns points
   quest: { enabled: boolean; reviews: number; points: number }; // review N products you bought
   race: { enabled: boolean; steps: { friends: number; points: number }[] }; // referral milestones
+  /** Welcome week: orders placed within `days` of a member's first order earn double points; WhatsApp nudge on `nudgeDay`. */
+  welcome: { enabled: boolean; days: number; nudgeDay: number };
 };
 export type BadgeId = "firstOrder" | "scan" | "routine" | "review" | "photoReview" | "referral" | "subscriber" | "gold";
 export const BADGES: { id: BadgeId; name: string; text: string; icon: string }[] = [
@@ -224,6 +228,7 @@ export const defaultGame: Game = {
   checkin: { enabled: true, days: 7, points: 20, tips: DEFAULT_TIPS },
   quest: { enabled: true, reviews: 3, points: 75 },
   race: { enabled: true, steps: [{ friends: 3, points: 150 }, { friends: 5, points: 300 }, { friends: 10, points: 750 }] },
+  welcome: { enabled: true, days: 7, nudgeDay: 5 },
 };
 
 export const defaultGrowth: Growth = {
@@ -271,6 +276,7 @@ export const defaultGrowth: Growth = {
     referral: { enabled: true, friendAmount: 5, friendMinSubtotal: 25, referrerPoints: 0, referrerAmount: 5 },
     expiryMonths: 12,
     memberPrice: { enabled: false, percent: 5, collection: "" },
+    early: { enabled: true, hours: 24, minTier: 1 },
   },
   pharmacist: { enabled: true, label: "Ask a pharmacist", whatsapp: "", hours: "Mon–Sat, 9:00–20:00" },
   bundles: { enabled: true, minSteps: 3, percent: 10 },
@@ -293,7 +299,7 @@ export const defaultGrowth: Growth = {
   },
   apps: { ios: "", android: "", note: "", firstPct: 10, doublePoints: true },
   bulk: { enabled: true, pct: 0, maxUnits: 3, wholesale: false },
-  subscribe: { enabled: true, monthly: 10, quarterly: 10, collection: "", note: "Skip, change or cancel any time. Pay on delivery, nothing charged in advance.", unlockMonthly: 3, unlockQuarterly: 2, maxRebate: 15, cooldownDays: 90, promo: { enabled: true, endsAt: "", firstPct: 5, freeDelivery: true } },
+  subscribe: { enabled: true, preselect: true, monthly: 10, quarterly: 10, collection: "", note: "Skip, change or cancel any time. Pay on delivery, nothing charged in advance.", unlockMonthly: 3, unlockQuarterly: 2, maxRebate: 15, cooldownDays: 90, promo: { enabled: true, endsAt: "", firstPct: 5, freeDelivery: true } },
   skinScan: { enabled: true, intro: "SuperScan is our free 3D AI skin scan, like setting up Face ID: look at the screen, slowly turn your head in a circle, and the AI reads your skin from five angles: front, both sides, chin up and chin down. You get your skin type, a zone-by-zone reading and a routine from products in stock. Photos are analysed once and never stored." },
   shadeFinder: { enabled: true },
   images: { frame: "grey", padding: 8 },
@@ -326,6 +332,7 @@ export const growthSchema = z.object({
     referral: z.object({ enabled: z.boolean(), friendAmount: z.number().min(0).max(1000), friendMinSubtotal: z.number().min(0).max(10000), referrerPoints: z.number().int().min(0).max(100000), referrerAmount: z.number().min(0).max(1000).default(5) }),
     expiryMonths: z.number().int().min(0).max(60),
     memberPrice: z.object({ enabled: z.boolean(), percent: z.number().min(0).max(90), collection: z.string().max(200) }),
+    early: z.object({ enabled: z.boolean(), hours: z.number().int().min(1).max(168), minTier: z.number().int().min(0).max(5) }).default({ enabled: true, hours: 24, minTier: 1 }),
     tiers: z.array(z.object({ name: z.string().min(1).max(30), minSpend: z.number().min(0), multiplier: z.number().min(0).max(10), perks: z.string().max(200) })).min(1).max(6),
   }),
   pharmacist: z.object({ enabled: z.boolean(), label: z.string().max(40), whatsapp: z.string().max(30), hours: z.string().max(80) }),
@@ -336,7 +343,7 @@ export const growthSchema = z.object({
     doors: z.array(z.object({ day: z.number().int().min(1).max(31), title: z.string().max(80), text: z.string().max(300), code: z.string().max(40), href: z.string().max(300), image: z.string().max(500) })).max(31),
   }),
   skinScan: z.object({ enabled: z.boolean(), intro: z.string().max(400), mesh: z.boolean().optional() }),
-  subscribe: z.object({ enabled: z.boolean(), monthly: z.number().min(0).max(50), quarterly: z.number().min(0).max(50), collection: z.string().max(200), note: z.string().max(200), unlockMonthly: z.number().int().min(1).max(12).default(3), unlockQuarterly: z.number().int().min(1).max(12).default(2), maxRebate: z.number().min(0).max(500).default(15), cooldownDays: z.number().int().min(0).max(365).default(90), promo: z.object({ enabled: z.boolean(), endsAt: z.string().max(10), firstPct: z.number().min(0).max(50).default(5), freeDelivery: z.boolean().default(true) }).default({ enabled: false, endsAt: "", firstPct: 5, freeDelivery: true }) }).default({ enabled: true, monthly: 10, quarterly: 10, collection: "", note: "", unlockMonthly: 3, unlockQuarterly: 2, maxRebate: 15, cooldownDays: 90, promo: { enabled: true, endsAt: "", firstPct: 5, freeDelivery: true } }),
+  subscribe: z.object({ enabled: z.boolean(), preselect: z.boolean().default(true), monthly: z.number().min(0).max(50), quarterly: z.number().min(0).max(50), collection: z.string().max(200), note: z.string().max(200), unlockMonthly: z.number().int().min(1).max(12).default(3), unlockQuarterly: z.number().int().min(1).max(12).default(2), maxRebate: z.number().min(0).max(500).default(15), cooldownDays: z.number().int().min(0).max(365).default(90), promo: z.object({ enabled: z.boolean(), endsAt: z.string().max(10), firstPct: z.number().min(0).max(50).default(5), freeDelivery: z.boolean().default(true) }).default({ enabled: false, endsAt: "", firstPct: 5, freeDelivery: true }) }).default({ enabled: true, preselect: true, monthly: 10, quarterly: 10, collection: "", note: "", unlockMonthly: 3, unlockQuarterly: 2, maxRebate: 15, cooldownDays: 90, promo: { enabled: true, endsAt: "", firstPct: 5, freeDelivery: true } }),
   apps: z.object({ ios: z.string().max(300).default(""), android: z.string().max(300).default(""), note: z.string().max(160).default(""), firstPct: z.number().min(0).max(50).default(10), doublePoints: z.boolean().default(true), testIos: z.string().max(300).default(""), testAndroid: z.string().max(300).default(""), testBuild: z.string().max(60).default(""), testNotes: z.string().max(1500).default("") }).default({ ios: "", android: "", note: "", firstPct: 10, doublePoints: true, testIos: "", testAndroid: "", testBuild: "", testNotes: "" }),
   bulk: z.object({ enabled: z.boolean(), pct: z.number().min(0).max(50), maxUnits: z.number().int().min(2).max(10), wholesale: z.boolean().default(false) }).default({ enabled: true, pct: 0, maxUnits: 3, wholesale: false }),
   shadeFinder: z.object({ enabled: z.boolean() }),
@@ -351,6 +358,7 @@ export const growthSchema = z.object({
     checkin: z.object({ enabled: z.boolean(), days: z.number().int().min(2).max(60), points: z.number().int().min(0).max(1000), tips: z.array(z.string().max(300)).max(400).transform((a) => a.map((x) => x.trim()).filter(Boolean)).optional().default(DEFAULT_TIPS) }),
     quest: z.object({ enabled: z.boolean(), reviews: z.number().int().min(1).max(20), points: z.number().int().min(0).max(10000) }),
     race: z.object({ enabled: z.boolean(), steps: z.array(z.object({ friends: z.number().int().min(1).max(1000), points: z.number().int().min(0).max(100000) })).max(6) }),
+    welcome: z.object({ enabled: z.boolean(), days: z.number().int().min(1).max(30), nudgeDay: z.number().int().min(0).max(30) }).default({ enabled: true, days: 7, nudgeDay: 5 }),
   }).transform((g) => g as Game).default(defaultGame),
   prime: z.object({
     enabled: z.boolean(), name: z.string().trim().min(1).max(30), monthlyPrice: z.number().min(0).max(100), yearlyPrice: z.number().min(0).max(1000).default(0), trialMonths: z.number().int().min(0).max(12),
@@ -371,14 +379,14 @@ export function withGrowthDefaults(v: Partial<Growth> | null | undefined): Growt
   return {
     ...d, ...v,
     popup: { ...d.popup, ...v.popup }, samples: { ...d.samples, ...v.samples }, dedupe: { ...d.dedupe, ...v.dedupe },
-    reviews: { ...d.reviews, ...v.reviews }, club: { ...d.club, ...v.club, bonus: { ...d.club.bonus, ...v.club?.bonus }, referral: { ...d.club.referral, ...v.club?.referral }, memberPrice: { ...d.club.memberPrice, ...v.club?.memberPrice } }, pharmacist: { ...d.pharmacist, ...v.pharmacist },
+    reviews: { ...d.reviews, ...v.reviews }, club: { ...d.club, ...v.club, bonus: { ...d.club.bonus, ...v.club?.bonus }, referral: { ...d.club.referral, ...v.club?.referral }, memberPrice: { ...d.club.memberPrice, ...v.club?.memberPrice }, early: { ...d.club.early, ...v.club?.early } }, pharmacist: { ...d.pharmacist, ...v.pharmacist },
     bundles: { ...d.bundles, ...v.bundles }, reorder: { ...d.reorder, ...v.reorder }, advent: { ...d.advent, ...v.advent },
     bulk: { ...d.bulk, ...v.bulk },
     apps: { ...d.apps, ...v.apps },
     skinScan: { ...d.skinScan, ...v.skinScan }, subscribe: { ...d.subscribe, ...v.subscribe, promo: { ...d.subscribe.promo!, ...v.subscribe?.promo } }, shadeFinder: { ...d.shadeFinder, ...v.shadeFinder }, images: { ...d.images, ...v.images }, trust: { ...d.trust, ...v.trust },
     prime: { ...defaultPrime, ...v.prime, promo: { ...defaultPrime.promo, ...v.prime?.promo } },
     priceMatch: withDirectory({ ...defaultPriceMatch, ...v.priceMatch, sites: v.priceMatch?.sites ?? defaultPriceMatch.sites }),
-    game: { ...defaultGame, ...v.game, badges: { ...defaultGame.badges, ...v.game?.badges, points: { ...defaultGame.badges.points, ...v.game?.badges?.points } }, ladder: { ...defaultGame.ladder, ...v.game?.ladder }, streak: { ...defaultGame.streak, ...v.game?.streak }, checkin: { ...defaultGame.checkin, ...v.game?.checkin }, quest: { ...defaultGame.quest, ...v.game?.quest }, race: { ...defaultGame.race, ...v.game?.race } },
+    game: { ...defaultGame, ...v.game, badges: { ...defaultGame.badges, ...v.game?.badges, points: { ...defaultGame.badges.points, ...v.game?.badges?.points } }, ladder: { ...defaultGame.ladder, ...v.game?.ladder }, streak: { ...defaultGame.streak, ...v.game?.streak }, checkin: { ...defaultGame.checkin, ...v.game?.checkin }, quest: { ...defaultGame.quest, ...v.game?.quest }, race: { ...defaultGame.race, ...v.game?.race }, welcome: { ...defaultGame.welcome, ...v.game?.welcome } },
   };
 }
 
@@ -409,7 +417,7 @@ export function publicGrowth(g: Growth, aiKey?: boolean) {
     superPriceShops: g.priceMatch.enabled ? [...new Set(g.priceMatch.sites.filter((s) => s.enabled && s.showName && !SUPPLIER_DOMAINS.includes(s.domain.toLowerCase().replace(/^www\./, ""))).map((s) => s.label))] : [],
     prime: { ...g.prime, promoLive: primePromoLive(g.prime) },
     reviews: { enabled: g.reviews.enabled, showOnCards: g.reviews.showOnCards },
-    club: { enabled: g.club.enabled, name: g.club.name, pointsPerDollar: g.club.pointsPerDollar, rewardPoints: g.club.rewardPoints, rewardValue: g.club.rewardValue, tiers: g.club.tiers, bonus: g.club.bonus, referral: g.club.referral, expiryMonths: g.club.expiryMonths, memberPrice: g.club.memberPrice, birthdayPercent: g.club.birthdayPercent },
+    club: { enabled: g.club.enabled, name: g.club.name, pointsPerDollar: g.club.pointsPerDollar, rewardPoints: g.club.rewardPoints, rewardValue: g.club.rewardValue, tiers: g.club.tiers, bonus: g.club.bonus, referral: g.club.referral, expiryMonths: g.club.expiryMonths, memberPrice: g.club.memberPrice, birthdayPercent: g.club.birthdayPercent, early: g.club.early },
     pharmacist: g.pharmacist,
     bundles: g.bundles,
     advent: { enabled: g.advent.enabled },

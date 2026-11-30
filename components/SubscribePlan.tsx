@@ -11,6 +11,9 @@ const weeks = (d: number) => (d < 45 ? `${Math.round(d / 7)} weeks` : `${Math.ro
 
 /** Subscribe & save on the product page: one-time, or "Deliver every 1 / 2 / 3 / 4 / 6 months" with the
  *  product's most common frequency marked, the same discount whichever is picked, and the saving a year. */
+/** The plan most people pick for this product: from how long it lasts, else every 3 months. */
+export const commonEvery = (life?: Life | null): Every => (life ? (OFFERED.includes(life.every) ? life.every : OFFERED.reduce((a, b) => (Math.abs(b - life.every) < Math.abs(a - life.every) ? b : a))) : 3);
+
 export function SubscribeChoice({ price, value, onChange, life, start, onStart, forMonths, onFor, brandPct }: { price: number; value: 0 | Every; onChange: (v: 0 | Every) => void; life?: Life; start?: string; onStart?: (d: string) => void; forMonths?: number; onFor?: (n: number) => void; brandPct?: number }) {
   const t = useT();
   const sub = useGrowth().subscribe;
@@ -20,7 +23,7 @@ export function SubscribeChoice({ price, value, onChange, life, start, onStart, 
   const fast = !!(sub as { promoLive?: boolean }).promoLive;
   const promo = fast ? sub.promo : undefined;
   const needOf = (e: number) => (e === 1 ? sub.unlockMonthly ?? 3 : sub.unlockQuarterly ?? 2);
-  const common: Every = life ? (OFFERED.includes(life.every) ? life.every : OFFERED.reduce((a, b) => (Math.abs(b - life.every) < Math.abs(a - life.every) ? b : a))) : 3;
+  const common = commonEvery(life);
   const chosen = (value || common) as Every;
   const opts = [...new Set([...OFFERED, ...(value && !OFFERED.includes(value) ? [value] : [])])].sort((a, b) => a - b) as Every[];
   const yearly = +((price * pct) / 100 * (12 / chosen)).toFixed(2);

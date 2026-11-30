@@ -162,6 +162,17 @@ export function GrowthEditor({ initial, aiReady, emailReady, only }: { initial: 
               <Text label="Only this collection (empty = everything)" value={g.club.memberPrice.collection} onChange={(collection) => up("club", { memberPrice: { ...g.club.memberPrice, collection: collection.replace(/^\/?collections\//, "").replace(/\/$/, "") } })} placeholder="e.g. value-deals" />
             </div>
           </Card>
+          <Card title="Early access to sales" sub="Members at or above the chosen tier get every scheduled sale (Discounts & codes or Black Friday, no code needed) this many hours before it starts. The sale price shows in their order summary when they check out with their Club phone number.">
+            <div className="grid gap-4 md:grid-cols-3">
+              <Toggle label="Early access on" checked={g.club.early?.enabled ?? false} onChange={(enabled) => up("club", { early: { ...g.club.early, enabled } })} />
+              <Num label="Hours before the sale starts" value={g.club.early?.hours ?? 24} onChange={(hours) => up("club", { early: { ...g.club.early, hours: Math.max(1, Math.round(hours)) } })} />
+              <label className="block text-sm"><span className="mb-1 block font-medium">From tier</span>
+                <select value={g.club.early?.minTier ?? 1} onChange={(e) => up("club", { early: { ...g.club.early, minTier: Number(e.target.value) } })} className="w-full rounded-lg border border-line px-3 py-2">
+                  {[...g.club.tiers].sort((x, y) => x.minSpend - y.minSpend).map((t, i) => <option key={t.name} value={i}>{t.name}{i === 0 ? " (every member)" : " and above"}</option>)}
+                </select>
+              </label>
+            </div>
+          </Card>
           <Card title="Tiers" sub="By spend over the last 12 months. The multiplier boosts points.">
             {g.club.tiers.map((t, i) => (
               <div key={i} className="mb-3 grid gap-2 md:grid-cols-[140px_120px_100px_1fr_30px] md:items-end">
@@ -262,6 +273,7 @@ export function GrowthEditor({ initial, aiReady, emailReady, only }: { initial: 
           </Card>
           <Card title="Subscribe & save" sub="Customers choose delivery every 1, 2, 3, 4 or 6 months on the product page (the product's most common frequency is marked) and get the same discount whichever they pick. Orders are placed automatically (cash on delivery) and they can skip, change or cancel from their link. Manage them in Admin → Subscriptions.">
             <Toggle label="Offer subscriptions" checked={g.subscribe.enabled} onChange={(enabled) => up("subscribe", { enabled })} />
+            <Toggle label="Products that run out open with Subscribe chosen (one tap for one-time)" checked={g.subscribe.preselect !== false} onChange={(preselect) => up("subscribe", { preselect })} />
             <div className="mt-3 grid gap-3 md:grid-cols-2">
               <Num label="Discount % (any frequency)" value={Math.max(g.subscribe.monthly, g.subscribe.quarterly)} onChange={(v) => up("subscribe", { monthly: v, quarterly: v })} />
               <div />
@@ -349,6 +361,13 @@ export function GrowthEditor({ initial, aiReady, emailReady, only }: { initial: 
           <Card title="Reward ladder in the bag" sub="One bar with milestones: free delivery, gift and sample tiers (from Promotions and Samples), and double Club points.">
             <Toggle label="Double points step on" checked={g.game.ladder.enabled} onChange={(enabled) => up("game", { ladder: { ...g.game.ladder, enabled } })} />
             <Num label="Orders of at least ($) earn double Club points (0 = off)" value={g.game.ladder.doublePointsAt} onChange={(doublePointsAt) => up("game", { ladder: { ...g.game.ladder, doublePointsAt } })} />
+          </Card>
+          <Card title="Double points week" sub="Every order a Club member places in the first days after their first order earns double points (never more than ×2 with the other doubles). A WhatsApp nudge goes out before it ends (template: double_points_week, in WhatsApp → Automations).">
+            <div className="grid gap-4 md:grid-cols-3">
+              <Toggle label="Double points week on" checked={g.game.welcome?.enabled ?? false} onChange={(enabled) => up("game", { welcome: { ...g.game.welcome, enabled } })} />
+              <Num label="Days after the first order" value={g.game.welcome?.days ?? 7} onChange={(days) => up("game", { welcome: { ...g.game.welcome, days: Math.max(1, Math.round(days)) } })} />
+              <Num label="WhatsApp nudge on day (0 = none)" value={g.game.welcome?.nudgeDay ?? 5} onChange={(nudgeDay) => up("game", { welcome: { ...g.game.welcome, nudgeDay: Math.max(0, Math.round(nudgeDay)) } })} />
+            </div>
           </Card>
           <Card title="Badges" sub="Earned once each and shown in the customer's account. Points are paid the first time the account is opened after earning it.">
             <Toggle label="Badges on" checked={g.game.badges.enabled} onChange={(enabled) => up("game", { badges: { ...g.game.badges, enabled } })} />

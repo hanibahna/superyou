@@ -209,6 +209,7 @@ export type Member = {
   referredBy?: string; // referral code used on their first order
   bonuses?: string[]; // one-off bonuses already given ("join", "first-order", "review:<id>"…)
   lastActivity?: string;
+  firstOrderAt?: string; // when the first order was placed (double points week)
 };
 
 const hist = (m: Member, points: number, reason: string) => {
@@ -316,7 +317,7 @@ export async function allMembers(): Promise<Member[]> {
 }
 
 /** Points for a delivered order; turns full point blocks into voucher codes sent on WhatsApp. */
-export async function awardPoints(order: { id: string; total: number; delivery: number; channel?: "app"; customer: { phone: string; firstName: string; lastName: string; email?: string } }) {
+export async function awardPoints(order: { id: string; createdAt?: string; total: number; delivery: number; channel?: "app"; customer: { phone: string; firstName: string; lastName: string; email?: string } }) {
   const g = await getGrowth();
   if (!g.club.enabled) return;
   const m = await getMember(order.customer.phone);
@@ -327,12 +328,22 @@ export async function awardPoints(order: { id: string; total: number; delivery: 
   const double = g.game?.enabled && g.game.ladder.enabled && g.game.ladder.doublePointsAt > 0 && spend >= g.game.ladder.doublePointsAt;
   // App orders earn double points (Admin › Growth › Mobile apps); never more than ×2 with the ladder.
   const appDouble = order.channel === "app" && g.apps.doublePoints;
-  const pts = Math.floor(spend * g.club.pointsPerDollar * tier.multiplier * (double || appDouble ? 2 : 1));
   const first = m.purchases.length === 0;
+  const placed = order.createdAt ?? new Date().toISOString();
+  // Double points week: orders placed within N days of the member's first order (never more than ×2 overall).
+  const wk = g.game?.enabled && g.game.welcome?.enabled ? g.game.welcome : null;
+  const welcomeDouble = !!wk && !first && !!m.firstOrderAt && Date.parse(placed) - Date.parse(m.firstOrderAt) <= wk.days * 864e5;
+  const pts = Math.floor(spend * g.club.pointsPerDollar * tier.multiplier * (double || appDouble || welcomeDouble ? 2 : 1));
+  if (first) m.firstOrderAt = placed;
   m.purchases = [...m.purchases.filter((p) => Date.parse(p.at) > Date.now() - 400 * 864e5), { at: new Date().toISOString(), amount: spend, orderId: order.id }];
   m.points += pts;
   m.lifetimePoints += pts;
-  hist(m, pts, `Order ${order.id} ($${spend.toFixed(2)}${tier.multiplier !== 1 ? ` × ${tier.multiplier} ${tier.name}` : ""})`);
+  hist(m, pts, `Order ${order.id} ($${spend.toFixed(2)}${tier.multiplier !== 1 ? ` × ${tier.multiplier} ${tier.name}` : ""}${welcomeDouble ? " × 2 double points week" : ""})`);
+  // First order: remind them on WhatsApp a couple of days before the double points week ends.
+  if (first && wk && wk.nudgeDay > 0 && wk.nudgeDay < wk.days) {
+    const at = Date.parse(placed) + wk.nudgeDay * 864e5;
+    if (at > Date.now()) await db.cmd(["ZADD", "remind", at, JSON.stringify({ kind: "welcome", phone: m.phone, firstName: order.customer.firstName, orderId: order.id, daysLeft: wk.days - wk.nudgeDay } satisfies Reminder)]);
+  }
   if (first && g.club.bonus.firstOrder > 0 && !m.bonuses?.includes("first-order")) {
     m.points += g.club.bonus.firstOrder;
     m.lifetimePoints += g.club.bonus.firstOrder;
@@ -376,7 +387,7 @@ export async function awardReview(r: { id: string; photo?: string; orderId?: str
 
 // ── Reminders: review requests and restock reminders (sent by the daily cron) ──
 
-type Reminder = { kind: "review" | "reorder"; phone: string; firstName: string; orderId: string; token?: string; slug?: string; product?: string };
+type Reminder = { kind: "review" | "reorder" | "welcome"; phone: string; firstName: string; orderId: string; token?: string; slug?: string; product?: string; daysLeft?: number };
 
 export async function scheduleAfterDelivery(order: { id: string; accessToken: string; customer: { phone: string; firstName: string }; lines: { productId: string; name: string; gift?: boolean; qty?: number; every?: number }[] }) {
   const g = await getGrowth();
@@ -409,6 +420,7 @@ export async function sendDueReminders(limit = 200) {
   for (const raw of due) {
     const r = JSON.parse(raw) as Reminder;
     if (r.kind === "review") await wa.trigger("reviewRequest", r.phone, { first_name: r.firstName, order_id: r.orderId, link: `${site()}/review/?o=${r.orderId}&t=${r.token}` });
+    else if (r.kind === "welcome") await wa.trigger("welcomeWeek", r.phone, { first_name: r.firstName, days_left: String(r.daysLeft ?? 2), link: `${site()}/shop/` });
     else await wa.trigger("reorderReminder", r.phone, { first_name: r.firstName, product: r.product ?? "your favourites", link: `${site()}/products/${r.slug}/?reorder=1` });
   }
   await db.cmd(["ZREM", "remind", ...due]);

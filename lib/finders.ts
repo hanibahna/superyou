@@ -1,12 +1,22 @@
 // Section apps: short finder quizzes. Each answer adds search words; the products that match the
 // most answers in the section's category win. Client-safe (no server imports).
 
-export type FinderOption = { label: string; q: string };
+export type FinderOption = { label: string; q: string; max?: number /* budget: only products up to this price */ };
 export type Finder = { id: string; title: string; intro: string; category: string; base: string; questions: { q: string; options: FinderOption[] }[]; note?: string };
 
-const o = (label: string, q: string): FinderOption => ({ label, q });
+const o = (label: string, q: string, max?: number): FinderOption => ({ label, q, ...(max ? { max } : {}) });
 
 export const finders: Finder[] = [
+  {
+    // category "" = the whole shop.
+    id: "gift", title: "Gift finder", category: "", base: "", intro: "Christmas, Valentine's, Mother's Day or a birthday: three questions to the right gift.",
+    questions: [
+      { q: "Who is it for?", options: [o("Mum", "gift set women"), o("Her", "women gift set"), o("Him", "men gift set"), o("A friend", "gift set"), o("A new baby", "baby gift set")] },
+      { q: "What do they love?", options: [o("Skincare", "skincare set cream serum"), o("Fragrance", "perfume eau de parfum"), o("Make-up", "makeup palette lipstick mascara"), o("Hair care", "hair"), o("Relaxing body care", "body lotion shower oil")] },
+      { q: "Your budget", options: [o("Under $25", "", 25), o("$25 to $50", "", 50), o("$50 to $100", "", 100), o("No limit", "")] },
+    ],
+    note: "Not sure? A SuperYou gift card lets them choose.",
+  },
   {
     id: "sun", title: "Sun finder", category: "suncare", base: "sunscreen", intro: "Four questions to find the sunscreen you'll actually want to wear.",
     questions: [

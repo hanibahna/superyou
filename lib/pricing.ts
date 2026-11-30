@@ -190,6 +190,36 @@ export async function serverQuote(input: QuoteInput): Promise<ServerQuote & { _l
       q.total = +(q.subtotal - q.discountTotal + q.delivery).toFixed(2);
     }
   }
+  // Club early access: members at or above the set tier get scheduled sales (no code, no minimum) a set
+  // number of hours before they start, at checkout. Never stacked on a lower price, never below the floor.
+  if (growth.club.enabled && growth.club.early?.enabled && input.phone && !input.subscriptionId) {
+    const now = Date.now();
+    const ahead = growth.club.early.hours * 3600e3;
+    const soon = storeDiscounts(basePromos)
+      .filter((d) => d.enabled && !d.code && d.minSubtotal === 0 && !!d.startsAt && Date.parse(d.startsAt) > now && Date.parse(d.startsAt) - now <= ahead && (!d.endsAt || Date.parse(d.endsAt) > now))
+      .map((d) => ({ ...d, startsAt: "" }));
+    const tierOk = soon.length ? await earlyTier(input.phone, growth) : null;
+    if (tierOk) {
+      let amount = 0;
+      const names = new Set<string>();
+      for (const l of ok) {
+        const base = idx.byId.get(l.productId);
+        if (!base) continue;
+        const s = salePrice({ ...base, price: l.basePrice }, soon);
+        if (!s.rule) continue;
+        const early = Math.max(s.price, l.floor ?? 0);
+        if (early < l.price - 0.005) (amount += (l.price - early) * l.qty, names.add(s.rule.name));
+      }
+      amount = +Math.min(amount, q.subtotal - q.discountTotal).toFixed(2);
+      if (amount > 0) {
+        q.discounts.push({ name: `${tierOk} early access${names.size === 1 ? `: ${[...names][0]}` : ""}`, amount });
+        q.discountTotal = +(q.discountTotal + amount).toFixed(2);
+        const { deliveryFor } = await import("@/lib/site");
+        q.delivery = deliveryFor(settings, q.subtotal - q.discountTotal, input.zone);
+        q.total = +(q.subtotal - q.discountTotal + q.delivery).toFixed(2);
+      }
+    }
+  }
   // Routine bundle: items covering N different routine steps get an extra % off.
   let routineSteps: string[] = [];
   if (growth.bundles.enabled) {
@@ -375,4 +405,16 @@ export async function giftCardFor(code: string, total: number): Promise<{ code: 
   const problem = giftCardProblem(gc);
   if (problem || !gc) return { error: problem ?? "Gift card not found" };
   return { code: gc.code, amount: +Math.min(gc.balance, total).toFixed(2), balance: gc.balance };
+}
+
+
+/** The member's tier name when it qualifies for early access (Admin → SuperYou Club), else null. */
+async function earlyTier(phone: string, growth: Growth): Promise<string | null> {
+  const { getMember, yearSpend } = await import("@/lib/growth-store");
+  const m = await getMember(phone).catch(() => null);
+  if (!m) return null;
+  const { tierFor } = await import("@/lib/growth");
+  const sorted = [...growth.club.tiers].sort((a, b) => a.minSpend - b.minSpend);
+  const { tier } = tierFor(sorted, yearSpend(m));
+  return sorted.indexOf(tier) >= growth.club.early.minTier ? tier.name : null;
 }

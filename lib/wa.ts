@@ -37,7 +37,7 @@ export type Contact = {
 
 // ── Automations ─────────────────────────────────────────
 
-export type AutomationKey = "orderPlaced" | "orderConfirmed" | "orderShipped" | "orderDelivered" | "bookingReceived" | "bookingConfirmed" | "bookingReminder" | "welcomeOptIn" | "welcomeCode" | "reviewRequest" | "reorderReminder" | "clubReward" | "birthday" | "cartReminder" | "giftCardSent" | "subscriptionStarted" | "subscriptionReminder" | "subscriptionUnlocked" | "skinScanResult" | "skinScanFollowUp" | "backInStock" | "supplierOrder" | "pickupRequest" | "opsUpdate" | "courierDetails";
+export type AutomationKey = "orderPlaced" | "orderConfirmed" | "orderShipped" | "orderDelivered" | "bookingReceived" | "bookingConfirmed" | "bookingReminder" | "welcomeOptIn" | "welcomeCode" | "reviewRequest" | "reorderReminder" | "clubReward" | "birthday" | "cartReminder" | "giftCardSent" | "subscriptionStarted" | "subscriptionReminder" | "subscriptionUnlocked" | "skinScanResult" | "skinScanFollowUp" | "backInStock" | "supplierOrder" | "pickupRequest" | "opsUpdate" | "courierDetails" | "welcomeWeek" | "priceDrop";
 
 export type Automation = {
   enabled: boolean;
@@ -71,6 +71,8 @@ export const automationInfo: Record<AutomationKey, { label: string; when: string
   subscriptionUnlocked: { label: "Subscription discount unlocked", when: "When a subscriber completes the deliveries that unlock their discount", tokens: ["first_name", "deliveries", "percent", "rebate", "next_date", "link"], category: "UTILITY" },
   skinScanResult: { label: "SuperScan results", when: "When a customer asks to get their AI skin scan routine on WhatsApp", tokens: ["first_name", "skin_type", "routine", "link"], category: "UTILITY" },
   skinScanFollowUp: { label: "Rescan your skin (6 weeks)", when: "6 weeks after a skin scan, inviting the customer to rescan and compare", tokens: ["first_name", "link"], category: "MARKETING" },
+  welcomeWeek: { label: "Double points week ending", when: "A few days after a Club member's first order, before their double points week ends", tokens: ["first_name", "days_left", "link"], category: "MARKETING" },
+  priceDrop: { label: "Price drop alert", when: "When a product a shopper asked us to watch gets cheaper", tokens: ["first_name", "product", "price", "link"], category: "UTILITY" },
   cartReminder: { label: "Forgot something? (abandoned cart)", when: "A few hours after someone leaves checkout without ordering (only if they ticked WhatsApp offers)", tokens: ["first_name", "items", "total", "link"], category: "MARKETING" },
 };
 
@@ -105,6 +107,8 @@ export const defaultWaConfig: WaConfig = {
     clubReward: auto("club_reward", ["{{first_name}}", "{{value}}", "{{code}}"]),
     birthday: auto("birthday_gift", ["{{first_name}}", "{{percent}}", "{{code}}"]),
     cartReminder: auto("cart_reminder", ["{{first_name}}", "{{link}}"]),
+    welcomeWeek: auto("double_points_week", ["{{first_name}}", "{{days_left}}", "{{link}}"]),
+    priceDrop: auto("price_drop_alert", ["{{first_name}}", "{{product}}", "{{price}}", "{{link}}"]),
     giftCardSent: auto("gift_card_received", ["{{first_name}}", "{{from}}", "{{amount}}", "{{code}}"]),
     skinScanResult: auto("skin_scan_result", ["{{first_name}}", "{{skin_type}}", "{{link}}"]),
     skinScanFollowUp: auto("skin_scan_follow_up", ["{{first_name}}", "{{link}}"]),
@@ -142,6 +146,8 @@ export const templatePresets: { name: string; category: "UTILITY" | "MARKETING";
   { name: "pickup_request", category: "UTILITY", buttons: ["Picked up"], body: "SuperYou pickup: order {{1}} is ready at {{2}}. Deliver to {{3}}, collect {{4}}. Scan the label or open {{5}} to confirm pickup and delivery.", example: ["SUP-M3K2Q", "NeoVitale, Beirut", "Rana, Jounieh", "$42.50 cash", "https://shopsuperyou.com/f/SUP-M3K2Q?t=abc&r=c"] },
   { name: "courier_details", category: "UTILITY", body: "SuperYou parcel {{1}}. Deliver to {{2}}, {{3}}. Phone: {{4}}. Collect: {{5}}. Confirm pickup and delivery (with photo): {{6}}", example: ["PO-M3K2Q", "Rana Khoury", "Building 12, Main street, Jounieh", "+961 70 123 456", "$42.50 cash", "https://shopsuperyou.com/f/SUP-M3K2Q?t=abc&r=c"] },
   { name: "ops_update", category: "UTILITY", body: "SuperYou order {{1}}: {{2}}. Details: {{3}}", example: ["SUP-M3K2Q", "picked up by the courier", "https://shopsuperyou.com/admin/orders/SUP-M3K2Q/"] },
+  { name: "double_points_week", category: "MARKETING", body: "Hi {{1}}, thanks for your first SuperYou order! For {{2}} more days, every order earns double Club points. Shop here: {{3}}\n\nReply STOP to unsubscribe.", example: ["Rana", "2", "https://superyoulb.com/shop/"] },
+  { name: "price_drop_alert", category: "UTILITY", body: "Hi {{1}}, the price of {{2}} you asked us to watch has dropped to {{3}} at SuperYou. Order it here: {{4}}", example: ["Rana", "La Roche-Posay Effaclar Duo+", "$18.90", "https://superyoulb.com/products/effaclar-duo/"] },
   { name: "back_in_stock", category: "UTILITY", body: "Hi {{1}}, good news: {{2}} is back in stock at SuperYou. Order it here: {{3}}", example: ["Rana", "La Roche-Posay Effaclar Duo+", "https://shopsuperyou.com/products/effaclar-duo/"] },
   { name: "restock_reminder", category: "MARKETING", body: "Hi {{1}}, running low on {{2}}? Reorder in one tap: {{3}}\n\nReply STOP to unsubscribe.", example: ["Rana", "La Roche-Posay Effaclar Duo+", "https://shopsuperyou.com/products/effaclar-duo/"] },
   { name: "club_reward", category: "MARKETING", body: "Congratulations {{1}}! Your SuperYou Club points earned you a {{2}} voucher: {{3}}. Use it on your next order.", example: ["Rana", "$10", "CLUB-4H8K"] },

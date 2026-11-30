@@ -18,6 +18,7 @@ export async function GET(req: NextRequest) {
   // New videos from the connected TikTok account into the Video library (Admin → Video library).
   const tiktok = await (await import("@/lib/tiktok")).syncTikTok().then((r) => r.added).catch(() => 0);
   const backInStock = await (await import("@/lib/stock-alerts")).sendStockAlerts().catch(() => 0);
+  const priceDrops = await (await import("@/lib/price-alerts")).sendPriceAlerts().catch(() => 0);
   const carts = await (await import("@/lib/carts")).sweepCarts(true).catch(() => 0);
   // Videos are searched only when a shopper opens a product (saves the daily YouTube allowance).
   const videos = 0;
@@ -47,5 +48,5 @@ export async function GET(req: NextRequest) {
   } catch (e) {
     console.error("[cron tracking]", e);
   }
-  return NextResponse.json({ ok: true, backInStock, reminders: due.length, followUps, birthdays, tiktok, carts, tracked, subscriptions, videos, guides, scanFollowUps, indexNow, whishSettled, lifespans, priceCheck });
+  return NextResponse.json({ ok: true, backInStock, priceDrops, reminders: due.length, followUps, birthdays, tiktok, carts, tracked, subscriptions, videos, guides, scanFollowUps, indexNow, whishSettled, lifespans, priceCheck });
 }

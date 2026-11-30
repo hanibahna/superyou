@@ -14,7 +14,10 @@ export async function POST(req: NextRequest) {
   const f = p.success ? finderById(p.data.id) : undefined;
   if (!p.success || !f) return NextResponse.json({ error: "Not found" }, { status: 404 });
   const [live, tax, settings] = await Promise.all([liveProducts(), getTaxonomy(), getSearchSettings()]);
-  const pool = toCards(live.list.filter((x) => x.status !== "draft" && x.inStock && x.category === f.category));
+  // Budget answers (gift finder) cap the price.
+  const caps = p.data.answers.map((a, i) => f.questions[i]?.options[a]?.max).filter((x): x is number => !!x);
+  const cap = caps.length ? Math.min(...caps) : Infinity;
+  const pool = toCards(live.list.filter((x) => x.status !== "draft" && x.inStock && (!f.category || x.category === f.category) && x.price <= cap));
   const loose = { ...settings, typoTolerance: true };
   const score = new Map<string, number>();
   const words = p.data.answers.map((a, i) => f.questions[i]?.options[a]?.q ?? "").filter(Boolean);

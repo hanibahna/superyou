@@ -2,7 +2,8 @@
 
 import { honest } from "@/lib/claims";
 import { ShareButton } from "@/components/ShareButton";
-import { SubscribeChoice } from "@/components/SubscribePlan";
+import { commonEvery, SubscribeChoice } from "@/components/SubscribePlan";
+import { subPct } from "@/lib/every";
 import type { Every } from "@/lib/every";
 import Link from "next/link";
 import { useEffect, useRef, useState, type ReactNode } from "react";
@@ -72,6 +73,15 @@ export function BuyBox({
   const growth = useGrowth();
   const settings = useSettings();
   const sp = !!useGrowth().superPrice;
+  // Products that run out open with "Deliver every…" chosen (Admin → Subscribe & bulk); one tap switches to one-time.
+  const preset = useRef(false);
+  useEffect(() => {
+    if (preset.current) return;
+    preset.current = true;
+    const sub = growth.subscribe;
+    if (subOk && v.inStock && sub?.enabled && sub.preselect !== false && (v.subPct ?? subPct(sub)) > 0) setPlan(commonEvery(life));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const rating = variants.find((x) => x.reviewCount)?.rating;
   const reviewCount = variants.find((x) => x.reviewCount)?.reviewCount ?? 0;
   const by = deliveryBy(v.daysMax ? String(v.daysMax) : settings.delivery.estimate || "3").toLocaleDateString(localeOf(lang), { weekday: "short", day: "numeric", month: "short" });
@@ -187,6 +197,7 @@ export function BuyBox({
           <PriceMatchBadge p={v} size="md" />
           {v.inStock && <p className="text-sm">🚚 {t("Order now, delivered by")} <b>{by}</b></p>}
         </div>
+        {v.inStock && v.price > 0 && <PriceAlert productId={v.id} />}
         {/* Reassurance where the decision is made. */}
         <ul className="mt-3 grid grid-cols-1 gap-x-4 gap-y-1.5 text-[13px] text-muted sm:grid-cols-2">
           <li>✓ {t("Sealed, genuine product")}</li>
@@ -263,6 +274,34 @@ function StockAlert({ productId }: { productId: string }) {
       <input type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder={t("Email (optional)")} aria-label={t("Email (optional)")} className="tap w-full rounded-lg border border-line px-3 py-2 text-sm outline-none focus:border-ink" />
       <button disabled={state === "busy"} className="tap rounded-lg bg-ink py-2.5 text-sm font-semibold text-white disabled:opacity-60">{state === "busy" ? "…" : t("Notify me")}</button>
       {err && <p className="text-xs text-sale">{err}</p>}
+    </form>
+  );
+}
+
+/** In stock: "Alert me on WhatsApp if the price drops" (one message, then the request is removed). */
+function PriceAlert({ productId }: { productId: string }) {
+  const t = useT();
+  const [open, setOpen] = useState(false);
+  const [phone, setPhone] = useState("");
+  const [state, setState] = useState<"" | "busy" | "done">("");
+  const [err, setErr] = useState("");
+  useEffect(() => { setOpen(false); setState(""); }, [productId]);
+  const send = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setState("busy");
+    setErr("");
+    const r = await fetch("/api/price-alert/", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ productId, phone }) }).catch(() => null);
+    const d = r ? await r.json().catch(() => ({})) : {};
+    if (!r?.ok) { setState(""); return setErr(d.error ?? t("Something went wrong, please try again")); }
+    setState("done");
+  };
+  if (state === "done") return <p className="sp-in mt-3 text-sm font-semibold text-[#046c4e]">✓ {t("Done! We'll message you on WhatsApp if the price drops.")}</p>;
+  if (!open) return <button onClick={() => setOpen(true)} className="mt-3 text-sm text-muted underline underline-offset-2 hover:text-ink">🔔 {t("Alert me on WhatsApp if the price drops")}</button>;
+  return (
+    <form onSubmit={send} className="sp-in mt-3 flex flex-wrap items-center gap-2">
+      <input required type="tel" inputMode="tel" autoComplete="tel" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder={t("WhatsApp number")} aria-label={t("WhatsApp number")} className="tap min-w-0 flex-1 rounded-lg border border-line px-3 py-2 text-sm outline-none focus:border-ink" />
+      <button disabled={state === "busy"} className="tap rounded-lg bg-ink px-4 py-2 text-sm font-semibold text-white disabled:opacity-60">{state === "busy" ? "…" : t("Alert me")}</button>
+      {err && <p className="w-full text-xs text-sale">{err}</p>}
     </form>
   );
 }

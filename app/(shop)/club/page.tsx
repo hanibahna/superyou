@@ -31,6 +31,26 @@ export default async function ClubPage() {
           </div>
         ))}
       </section>
+      {g.club.early?.enabled && g.club.tiers.length > g.club.early.minTier && (() => {
+        const sorted = [...g.club.tiers].sort((a, b) => a.minSpend - b.minSpend).slice(g.club.early.minTier).map((t) => t.name);
+        const who = sorted.length > 1 ? `${sorted.slice(0, -1).join(", ")} and ${sorted.at(-1)}` : sorted[0];
+        return (
+          <section className="container-x -mt-4 pb-12">
+            <div className="rounded-2xl border border-line bg-[#faf3f6] p-5">
+              <p className="font-bold">{tx("Early access to sales")}</p>
+              <p className="mt-1 text-sm text-muted">{tx(`${who} members shop every scheduled sale ${g.club.early.hours} hours before everyone else. Check out with your Club phone number and the sale price is applied in your order summary.`)}</p>
+            </div>
+          </section>
+        );
+      })()}
+      {g.game?.enabled && g.game.welcome?.enabled && (
+        <section className="container-x -mt-4 pb-12">
+          <div className="rounded-2xl border border-line p-5">
+            <p className="font-bold">{tx("Double points week")}</p>
+            <p className="mt-1 text-sm text-muted">{tx(`Every order you place in the ${g.game.welcome.days} days after your first order earns double points.`)}</p>
+          </div>
+        </section>
+      )}
       <section className="container-x pb-12">
         <h2 className="text-2xl font-bold">{tx("How to earn points")}</h2>
         <div className="mt-4 grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-6">
