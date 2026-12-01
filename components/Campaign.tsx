@@ -147,10 +147,13 @@ function HeroVideo({ src, poster, overlay }: { src: string; poster?: string; ove
   );
 }
 
-/** Two rows of products gliding to the left without stopping; pauses on hover or touch. */
+/** Two rows of products gliding slowly in opposite directions (top row to the left, bottom row to the right).
+ *  A row pauses under the mouse; hovering a product shows "View" and "Add to bag" right on the picture. */
 function HeroMarquee({ products, tiles, seconds }: { products?: HeroProduct[]; tiles?: Tile[]; seconds: number }) {
   const { add } = useShop();
-  const saleWord = useT()("Sale");
+  const tx = useT();
+  const saleWord = tx("Sale");
+  const [added, setAdded] = useState("");
   const items: { key: string; href: string; image?: string; badge: string; title: string; price?: string; was?: string; product?: HeroProduct }[] = products
     ? products.filter((x) => x.image).map((x) => {
         const pct = x.compareAt && x.compareAt > x.price ? Math.round((1 - x.price / x.compareAt) * 100) : 0;
@@ -161,15 +164,16 @@ function HeroMarquee({ products, tiles, seconds }: { products?: HeroProduct[]; t
   const half = Math.ceil(items.length / 2);
   // Computers: two rows. Phones: one row with every product (the second row has no room there).
   const split = items.length >= 6;
-  const rows: { list: typeof items; cls: string; start: number }[] = split
-    ? [{ list: items, cls: "md:hidden", start: 0 }, { list: items.slice(0, half), cls: "max-md:hidden", start: 0 }, { list: items.slice(half), cls: "mt-3 max-md:hidden", start: 0.5 }]
+  const rows: { list: typeof items; cls: string; start: number; reverse?: boolean }[] = split
+    ? [{ list: items, cls: "md:hidden", start: 0 }, { list: items.slice(0, half), cls: "max-md:hidden", start: 0 }, { list: items.slice(half), cls: "mt-3 max-md:hidden", start: 0.5, reverse: true }]
     : [{ list: items, cls: "", start: 0 }];
+  const buy = (p: HeroProduct, key: string) => { add(p); setAdded(key); window.setTimeout(() => setAdded((k) => (k === key ? "" : k)), 1800); };
   return (
     <div className="hero-marquee relative -mx-4 overflow-hidden md:mx-0" style={{ maskImage: "linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent)", WebkitMaskImage: "linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent)" }}>
-      {rows.map(({ list: row, cls, start }, r) => (
-        <SwipeRow key={r} seconds={Math.max(12, row.length * seconds)} start={start} className={cls}>
+      {rows.map(({ list: row, cls, start, reverse }, r) => (
+        <SwipeRow key={r} seconds={Math.max(20, row.length * seconds * 1.8)} start={start} reverse={reverse} className={cls}>
           {[...row, ...row].map((t, i) => (
-            <div key={`${t.key}-${i}`} aria-hidden={i >= row.length} className="group relative aspect-square w-40 shrink-0 overflow-hidden rounded-lg bg-white text-ink sm:w-48 lg:w-52">
+            <div key={`${t.key}-${i}`} aria-hidden={i >= row.length} className="hero-card group relative aspect-square w-40 shrink-0 overflow-hidden rounded-lg bg-white text-ink sm:w-48 lg:w-52">
               <Link href={t.href} tabIndex={i >= row.length ? -1 : 0} aria-label={[t.product ? `${t.product.brand} ${t.product.name}` : t.title, t.price].filter(Boolean).join(", ")} className="block h-full w-full">
                 <Img eager={r <= 1 && i < 3} src={t.image ?? ""} w={420} className="h-full w-full object-contain p-4 pb-12 transition duration-500 group-hover:scale-105" />
               </Link>
@@ -181,8 +185,17 @@ function HeroMarquee({ products, tiles, seconds }: { products?: HeroProduct[]; t
                   {t.price && <p><b>{t.price}</b>{t.was && <span className="ms-1 text-white/60 line-through">{t.was}</span>}</p>}
                 </div>
                 {t.product && t.product.inStock && (t.product.variantCount ?? 1) <= 1 && (
-                  <button onClick={() => add(t.product!)} tabIndex={i >= row.length ? -1 : 0} aria-label={`Add ${t.product.name} to bag`} className="pointer-events-auto absolute end-2 top-2 hidden rounded-full bg-ink sm:block px-2.5 py-1 text-[11px] font-bold text-white shadow hover:opacity-90">+ Add</button>
+                  <button onClick={() => buy(t.product!, t.key)} tabIndex={i >= row.length ? -1 : 0} aria-label={`Add ${t.product.name} to bag`} className="hero-add pointer-events-auto absolute end-2 top-2 hidden rounded-full bg-ink sm:block px-2.5 py-1 text-[11px] font-bold text-white shadow hover:opacity-90">{added === t.key ? "✓" : "+ Add"}</button>
                 )}
+              </div>
+              {/* On a computer, hovering the picture shows what you can do with it */}
+              <div className="hero-actions pointer-events-none absolute inset-x-0 top-0 bottom-[38%] flex flex-col items-center justify-center gap-2 px-3" aria-hidden>
+                <Link href={t.href} tabIndex={-1} className="hero-act pointer-events-auto rounded-full bg-white/95 px-4 py-2 text-xs font-bold text-ink shadow-md ring-1 ring-black/10 hover:bg-white">👁 {tx("View product")}</Link>
+                {t.product && t.product.inStock && ((t.product.variantCount ?? 1) <= 1 ? (
+                  <button onClick={() => buy(t.product!, t.key)} tabIndex={-1} className="hero-act pointer-events-auto rounded-full bg-ink px-4 py-2 text-xs font-bold text-white shadow-md hover:bg-black">{added === t.key ? `✓ ${tx("Added")}` : `🛍 ${tx("Add to bag")}`}</button>
+                ) : (
+                  <Link href={t.href} tabIndex={-1} className="hero-act pointer-events-auto rounded-full bg-ink px-4 py-2 text-xs font-bold text-white shadow-md hover:bg-black">{tx("Choose options")}</Link>
+                ))}
               </div>
             </div>
           ))}
@@ -195,7 +208,7 @@ function HeroMarquee({ products, tiles, seconds }: { products?: HeroProduct[]; t
 /** A row of offers that glides by itself, and that you can drag or flick with a finger (or trackpad):
  *  it pauses while you touch it, follows your swipe at your speed, and glides on again a moment after you let go.
  *  The items are doubled, so it loops without an end in both directions. */
-function SwipeRow({ children, seconds, start = 0, className = "" }: { children: React.ReactNode; seconds: number; start?: number; className?: string }) {
+function SwipeRow({ children, seconds, start = 0, reverse = false, className = "" }: { children: React.ReactNode; seconds: number; start?: number; reverse?: boolean; className?: string }) {
   const box = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const el = box.current;
@@ -222,7 +235,7 @@ function SwipeRow({ children, seconds, start = 0, className = "" }: { children: 
       const dt = last ? Math.min(64, now - last) : 16; last = now;
       // resume ~0.7 s after the last swipe or flick has settled
       if (reduce || touching || hover || now - userAt < 700) { pos = el.scrollLeft; return; }
-      pos += (half() / (seconds * 1000)) * dt;
+      pos += (reverse ? -1 : 1) * (half() / (seconds * 1000)) * dt;
       el.scrollLeft = pos;
       mine = el.scrollLeft;
       wrap();
@@ -239,7 +252,7 @@ function SwipeRow({ children, seconds, start = 0, className = "" }: { children: 
     window.addEventListener("resize", init);
     raf = requestAnimationFrame(tick);
     return () => { cancelAnimationFrame(raf); window.removeEventListener("pointerup", up); window.removeEventListener("resize", init); el.removeEventListener("scroll", onScroll); };
-  }, [seconds, start]);
+  }, [seconds, start, reverse]);
   return (
     <div ref={box} dir="ltr" className={`hero-row no-scrollbar overflow-x-auto overscroll-x-contain ${className}`} style={{ WebkitOverflowScrolling: "touch", touchAction: "pan-x pan-y" }}>
       <div className="flex w-max gap-3">{children}</div>

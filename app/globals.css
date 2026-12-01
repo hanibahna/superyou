@@ -188,6 +188,19 @@ html[data-motion="off"] .wheel-idle, html[data-motion="off"] .wheel-bulb, html[d
 .hero-track { animation: hero-left 40s linear infinite; }
 .hero-marquee:hover .hero-track, .hero-marquee:active .hero-track { animation-play-state: paused; }
 @media (prefers-reduced-motion: reduce) { .hero-track { animation-duration: 90s !important; } }
+/* Hero product cards: on a computer, hovering shows "View product" and "Add to bag" on the picture
+   (the small "+ Add" stays for phones and tablets, which have no hover). */
+.hero-card .hero-actions { opacity: 0; transition: opacity .2s ease; }
+.hero-card .hero-act { transform: translateY(6px); transition: transform .2s ease, background-color .15s; }
+@media (hover: hover) and (pointer: fine) {
+  .hero-card { cursor: pointer; }
+  .hero-card .hero-add { display: none !important; }
+  .hero-card::after { content: ""; position: absolute; inset: 0; background: rgb(255 255 255 / 0); transition: background .2s; pointer-events: none; }
+  .hero-card:hover::after { background: rgb(255 255 255 / .18); }
+  .hero-card:hover .hero-actions { opacity: 1; z-index: 2; }
+  .hero-card:hover .hero-act { transform: none; }
+}
+@media (hover: none), (pointer: coarse) { .hero-card .hero-actions { display: none; } }
 
 /* ── Motion: gentle, fast, and off when "reduce motion" is on or Admin switches it off ── */
 @keyframes drawer-in { from { transform: translateX(-100%); } to { transform: translateX(0); } }
