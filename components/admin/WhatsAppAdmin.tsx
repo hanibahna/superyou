@@ -8,6 +8,7 @@ import {
 import { newId } from "@/lib/site";
 import { WaChatAdmin } from "./WaChatAdmin";
 import { WaProfileAdmin } from "./WaProfileAdmin";
+import { WaCoexConnect } from "./WaCoexConnect";
 import { Card, Chips, Header, ListInput, MediaField, Num, Select, Text, Toggle, useSaver } from "./fields";
 
 type Env = { provider: string; meta: boolean; metaWaba: boolean; d360: boolean; wati: boolean; verifyToken: boolean; appSecret: boolean; webhookKey: string; cron: boolean };
@@ -76,6 +77,7 @@ function Setup({ initialConfig, env, templates }: Props & { templates: { templat
   return (
     <div className="space-y-5">
       <Header title="Connection" sub="Choose a provider in Vercel environment variables, then switch on live sending here" saver={saver} onSave={() => saver.save(c)} />
+      <WaCoexConnect />
       <div className="grid gap-5 lg:grid-cols-2">
         <Card title="Status">
           <ul className="space-y-1.5 text-sm">
