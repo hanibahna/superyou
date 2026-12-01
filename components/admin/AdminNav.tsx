@@ -13,6 +13,7 @@ const groups: { title: string; links: { href: string; label: string }[] }[] = [
       { href: "/admin/inventory/", label: "Inventory" },
       { href: "/admin/orders/pickup/", label: "Pickup sheet" },
       { href: "/admin/payables/", label: "Payables & courier cash" },
+      { href: "/admin/accounting/", label: "Accounting & what-if" },
       { href: "/admin/wholesale/", label: "Wholesale enquiries" },
       { href: "/admin/bulk-buyers/", label: "Bulk buyers" },
       { href: "/admin/carts/", label: "Abandoned carts" },

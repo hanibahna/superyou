@@ -209,6 +209,9 @@ export async function settleCash(ids: string[]) {
   for (const id of ids) {
     const raw = await db.cmd<string | null>(["HGET", CASH, id]);
     if (raw) await db.cmd(["HSET", CASH, id, JSON.stringify({ ...JSON.parse(raw), settledAt: at })]);
+    // Accounting: cash handed over by the courier.
+    const o = raw ? await getOrder(id) : null;
+    if (o) await (await import("@/lib/ledger")).postOrder(o).catch((e) => console.error("[ledger]", e));
   }
 }
 

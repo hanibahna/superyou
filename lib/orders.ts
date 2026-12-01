@@ -336,6 +336,8 @@ export async function saveOrder(order: Order) {
     ["SET", `order:${order.id}`, JSON.stringify(order)],
     ["ZADD", order.test ? "orders:test" : "orders", Date.parse(order.createdAt), order.id],
   ]);
+  // Accounting: bring this order's ledger entries up to date (sale, cost, courier, cash, refunds).
+  if (!order.test) await (await import("@/lib/ledger")).postOrder(order).catch((e) => console.error("[ledger]", e));
 }
 
 export async function getOrder(id: string): Promise<Order | null> {

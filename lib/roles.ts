@@ -29,7 +29,7 @@ export function areaOf(path: string): Area | "any" {
     homepage: "store", "main-panel": "store", sections: "store", extras: "store", landing: "store", navigation: "store", layout: "store", appearance: "store", theme: "store",
     search: "store", "search-settings": "store", translations: "store",
     sales: "sales", activity: "sales",
-    settings: "settings", operations: "settings",
+    settings: "settings", operations: "settings", accounting: "settings",
     staff: "staff",
   };
   return map[seg] ?? "settings"; // anything new defaults to managers and the owner
