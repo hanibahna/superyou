@@ -169,7 +169,7 @@ function HeroMarquee({ products, tiles, seconds }: { products?: HeroProduct[]; t
     : [{ list: items, cls: "", start: 0 }];
   const buy = (p: HeroProduct, key: string) => { add(p); setAdded(key); window.setTimeout(() => setAdded((k) => (k === key ? "" : k)), 1800); };
   return (
-    <div className="hero-marquee relative -mx-4 overflow-hidden md:mx-0" style={{ maskImage: "linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent)", WebkitMaskImage: "linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent)" }}>
+    <div className="hero-marquee relative -mx-4 overflow-hidden md:mx-0">
       {rows.map(({ list: row, cls, start, reverse }, r) => (
         <SwipeRow key={r} seconds={Math.max(20, row.length * seconds * 1.8)} start={start} reverse={reverse} className={cls}>
           {[...row, ...row].map((t, i) => (
@@ -201,6 +201,7 @@ function HeroMarquee({ products, tiles, seconds }: { products?: HeroProduct[]; t
           ))}
         </SwipeRow>
       ))}
+      {items.length > 4 && <ScrollHint count={items.length} />}
     </div>
   );
 }
@@ -210,17 +211,20 @@ function HeroMarquee({ products, tiles, seconds }: { products?: HeroProduct[]; t
  *  The items are doubled, so it loops without an end in both directions. */
 function SwipeRow({ children, seconds, start = 0, reverse = false, className = "" }: { children: React.ReactNode; seconds: number; start?: number; reverse?: boolean; className?: string }) {
   const box = useRef<HTMLDivElement>(null);
+  const boost = useRef({ dir: 0, until: 0 }); // arrows: hold to fast-forward, a tap jumps a few products
+  const tx = useT();
   useEffect(() => {
     const el = box.current;
     if (!el) return;
     const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
     let raf = 0, last = 0, pos = 0, touching = false, hover = false, userAt = 0, mine = -1;
+    let drag: { x: number; s: number; moved: boolean } | null = null;
     const half = () => el.scrollWidth / 2;
     const wrap = () => {
       const h = half();
       if (h <= 0) return;
-      if (el.scrollLeft >= h) { el.scrollLeft -= h; pos = el.scrollLeft; mine = el.scrollLeft; }
-      else if (el.scrollLeft <= 0) { el.scrollLeft += h; pos = el.scrollLeft; mine = el.scrollLeft; }
+      if (el.scrollLeft >= h) { el.scrollLeft -= h; pos = el.scrollLeft; mine = el.scrollLeft; if (drag) drag.s -= h; }
+      else if (el.scrollLeft <= 0) { el.scrollLeft += h; pos = el.scrollLeft; mine = el.scrollLeft; if (drag) drag.s += h; }
     };
     const init = () => { pos = half() * start + 1; el.scrollLeft = pos; mine = el.scrollLeft; };
     init();
@@ -230,11 +234,27 @@ function SwipeRow({ children, seconds, start = 0, reverse = false, className = "
     };
     const down = () => { touching = true; userAt = performance.now(); };
     const up = () => { touching = false; userAt = performance.now(); };
+    // Mouse: drag the row sideways like a phone swipe (a drag never opens the product under it)
+    const mdown = (e: PointerEvent) => { if (e.pointerType !== "mouse" || e.button !== 0 || (e.target as HTMLElement).closest("button")) return; drag = { x: e.clientX, s: el.scrollLeft, moved: false }; };
+    const mmove = (e: PointerEvent) => {
+      if (!drag) return;
+      const dx = e.clientX - drag.x;
+      if (Math.abs(dx) > 4) { drag.moved = true; el.classList.add("dragging"); }
+      if (drag.moved) { el.scrollLeft = drag.s - dx; userAt = performance.now(); }
+    };
+    const mup = () => { if (!drag) return; const moved = drag.moved; drag = null; el.classList.remove("dragging"); if (moved) { const stop = (ev: Event) => { ev.preventDefault(); ev.stopPropagation(); }; el.addEventListener("click", stop, { capture: true, once: true }); setTimeout(() => el.removeEventListener("click", stop, { capture: true }), 50); } };
     const tick = (now: number) => {
       raf = requestAnimationFrame(tick);
       const dt = last ? Math.min(64, now - last) : 16; last = now;
+      const b = boost.current;
+      if (b.dir && (now < b.until || b.until === Infinity)) {
+        pos = el.scrollLeft + b.dir * 1.1 * dt; // about 1,100 px a second
+        el.scrollLeft = pos; mine = el.scrollLeft; userAt = 0; wrap();
+        return;
+      }
+      if (b.dir && now >= b.until) b.dir = 0;
       // resume ~0.7 s after the last swipe or flick has settled
-      if (reduce || touching || hover || now - userAt < 700) { pos = el.scrollLeft; return; }
+      if (reduce || touching || hover || drag || now - userAt < 700) { pos = el.scrollLeft; return; }
       pos += (reverse ? -1 : 1) * (half() / (seconds * 1000)) * dt;
       el.scrollLeft = pos;
       mine = el.scrollLeft;
@@ -245,17 +265,58 @@ function SwipeRow({ children, seconds, start = 0, reverse = false, className = "
     el.addEventListener("touchend", up, { passive: true });
     el.addEventListener("touchcancel", up, { passive: true });
     el.addEventListener("pointerdown", down);
+    el.addEventListener("pointerdown", mdown);
+    window.addEventListener("pointermove", mmove);
     window.addEventListener("pointerup", up);
+    window.addEventListener("pointerup", mup);
     el.addEventListener("wheel", () => { userAt = performance.now(); }, { passive: true });
-    el.addEventListener("mouseenter", () => { hover = true; });
-    el.addEventListener("mouseleave", () => { hover = false; });
+    el.parentElement?.addEventListener("mouseenter", () => { hover = true; });
+    el.parentElement?.addEventListener("mouseleave", () => { hover = false; mup(); });
     window.addEventListener("resize", init);
     raf = requestAnimationFrame(tick);
-    return () => { cancelAnimationFrame(raf); window.removeEventListener("pointerup", up); window.removeEventListener("resize", init); el.removeEventListener("scroll", onScroll); };
+    return () => { cancelAnimationFrame(raf); window.removeEventListener("pointerup", up); window.removeEventListener("pointerup", mup); window.removeEventListener("pointermove", mmove); window.removeEventListener("resize", init); el.removeEventListener("scroll", onScroll); };
   }, [seconds, start, reverse]);
+  // Arrows: a tap jumps about two products, holding fast-forwards until you let go
+  const press = (dir: number) => (e: React.PointerEvent) => { e.preventDefault(); boost.current = { dir, until: Infinity }; window.dispatchEvent(new Event("hero-scrolled")); };
+  const release = () => { const b = boost.current; if (b.until === Infinity) b.until = performance.now() + 260; };
+  const arrow = (dir: number) => (
+    <button
+      type="button" aria-label={tx(dir < 0 ? "Previous" : "Next")} tabIndex={-1}
+      onPointerDown={press(dir)} onPointerUp={release} onPointerLeave={release} onPointerCancel={release} onContextMenu={(e) => e.preventDefault()}
+      className={`hero-arrow absolute top-1/2 z-10 -translate-y-1/2 ${dir < 0 ? "left-1" : "right-1"} grid h-10 w-10 place-items-center rounded-full bg-white/95 text-ink shadow-md ring-1 ring-black/10 hover:bg-white`}
+    >{dir < 0 ? <ChevronLeft /> : <ChevronRight />}</button>
+  );
   return (
-    <div ref={box} dir="ltr" className={`hero-row no-scrollbar overflow-x-auto overscroll-x-contain ${className}`} style={{ WebkitOverflowScrolling: "touch", touchAction: "pan-x pan-y" }}>
-      <div className="flex w-max gap-3">{children}</div>
+    <div className={`hero-rowwrap relative ${className}`}>
+      <div ref={box} dir="ltr" className="hero-row no-scrollbar overflow-x-auto overscroll-x-contain" style={{ WebkitOverflowScrolling: "touch", touchAction: "pan-x pan-y" }}>
+        <div className="flex w-max gap-3">{children}</div>
+      </div>
+      {arrow(-1)}{arrow(1)}
+    </div>
+  );
+}
+
+/** Under the rows: a small animated hint that the products can be moved by hand — hides once the shopper has. */
+function ScrollHint({ count }: { count: number }) {
+  const tx = useT();
+  const [show, setShow] = useState(false);
+  useEffect(() => {
+    try { if (sessionStorage.getItem("hero-hint")) return; } catch {}
+    setShow(true);
+    const hide = () => { setShow(false); try { sessionStorage.setItem("hero-hint", "1"); } catch {} };
+    const rows = document.querySelectorAll(".hero-row");
+    const once = { once: true, passive: true } as const;
+    rows.forEach((r) => { r.addEventListener("touchstart", hide, once); r.addEventListener("wheel", hide, once); r.addEventListener("pointerdown", hide, once); });
+    window.addEventListener("hero-scrolled", hide, { once: true });
+    return () => window.removeEventListener("hero-scrolled", hide);
+  }, []);
+  if (!show) return null;
+  return (
+    <div className="hero-hint pointer-events-none mt-3 flex items-center justify-center gap-2 text-xs font-semibold" aria-hidden>
+      <span className="hint-l">‹‹</span>
+      <span className="hint-touch">{tx("Swipe to see all")} {count} {tx("products")}</span>
+      <span className="hint-mouse">{tx("Drag, or hold the arrows to go faster:")} {count} {tx("products")}</span>
+      <span className="hint-r">››</span>
     </div>
   );
 }

@@ -201,6 +201,21 @@ html[data-motion="off"] .wheel-idle, html[data-motion="off"] .wheel-bulb, html[d
   .hero-card:hover .hero-act { transform: none; }
 }
 @media (hover: none), (pointer: coarse) { .hero-card .hero-actions { display: none; } }
+.hero-row { mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent); -webkit-mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent); }
+/* Arrows at each end of a hero row: shown while the mouse is over the products (hold = fast-forward) */
+.hero-arrow { opacity: 0; transition: opacity .2s; }
+@media (hover: hover) and (pointer: fine) { .hero-marquee:hover .hero-arrow { opacity: 1; } .hero-row { cursor: grab; } .hero-row.dragging { cursor: grabbing; } .hero-row.dragging a { pointer-events: none; } }
+@media (hover: none), (pointer: coarse) { .hero-arrow { display: none; } }
+/* "Swipe to see all": arrows that keep nudging outwards, and a soft pulse */
+@keyframes hint-l { 0%, 100% { transform: translateX(0); opacity: .5; } 50% { transform: translateX(-6px); opacity: 1; } }
+@keyframes hint-r { 0%, 100% { transform: translateX(0); opacity: .5; } 50% { transform: translateX(6px); opacity: 1; } }
+@keyframes hint-in { from { opacity: 0; transform: translateY(4px); } to { opacity: .8; transform: none; } }
+.hero-hint { animation: hint-in .5s ease-out .8s both; }
+.hero-hint .hint-l { animation: hint-l 1.4s ease-in-out infinite; }
+.hero-hint .hint-r { animation: hint-r 1.4s ease-in-out infinite; }
+.hero-hint .hint-mouse { display: none; }
+@media (hover: hover) and (pointer: fine) { .hero-hint .hint-mouse { display: inline; } .hero-hint .hint-touch { display: none; } }
+@media (prefers-reduced-motion: reduce) { .hero-hint .hint-l, .hero-hint .hint-r { animation: none; } }
 
 /* ── Motion: gentle, fast, and off when "reduce motion" is on or Admin switches it off ── */
 @keyframes drawer-in { from { transform: translateX(-100%); } to { transform: translateX(0); } }
@@ -677,7 +692,8 @@ html[data-bf-strip] .offer-tab { display: none !important; }
   .bf-hero .bf-trust, .bf-hero .bf-ticker { display: none !important; }
   /* product slider: one row of smaller cards that run inside the card's edges */
   .bf-hero .hero-marquee { margin-inline: -18px !important; }
-  .bf-hero .hero-row + .hero-row { display: none; }
+  .bf-hero .hero-rowwrap + .hero-rowwrap { display: none; }
+  .bf-hero .hero-hint { margin-top: .5rem; }
   .bf-hero .hero-marquee .group { width: 7.25rem; }
 }
 /* Shorter phones (SE, mini, or a browser with big toolbars): drop the slider so headline and buttons fit the first screen. */
