@@ -37,6 +37,7 @@ const groups: { title: string; links: { href: string; label: string }[] }[] = [
     title: "Pricing",
     links: [
       { href: "/admin/pricing/scenarios/", label: "Pricing scenarios" },
+      { href: "/admin/pricing/simulator/", label: "Purchase simulator" },
       { href: "/admin/pricing/", label: "Pricing overview" },
       { href: "/admin/pricing/status/", label: "Discount status" },
       { href: "/admin/margins/", label: "Margins & costs" },
