@@ -155,8 +155,10 @@ export const templatePresets: { name: string; category: "UTILITY" | "MARKETING";
   { name: "gift_card_received", category: "UTILITY", body: "Hi {{1}}, {{2}} sent you a SuperYou gift card worth {{3}}! Your code is {{4}}. Type it in the discount box at checkout on superyoulb.com.", example: ["Rana", "Maya Haddad", "$50.00", "GC-7KQ2-M4PX"] },
   { name: "cart_reminder", category: "MARKETING", body: "Hi {{1}}, you left some favourites in your SuperYou bag. They're saved for you here: {{2}}\n\nReply STOP to unsubscribe.", example: ["Rana", "https://shopsuperyou.com/cart/?restore=abc123"] },
   { name: "black_friday_2026", category: "MARKETING", header: "IMAGE", body: "Hi {{1}}, Black Friday is here! Up to 70% off skin care, make up and fragrance until 30 November. Shop now: {{2}}\n\nReply STOP to unsubscribe.", example: ["Rana", "https://shopsuperyou.com/collections/value-deals/"] },
-  { name: "new_arrivals", category: "MARKETING", header: "IMAGE", body: "Hi {{1}}, new at SuperYou: {{2}}. Discover it here: {{3}}\n\nReply STOP to unsubscribe.", example: ["Rana", "the new La Roche-Posay serum", "https://shopsuperyou.com/"] },
+  { name: "new_arrivals", category: "MARKETING", header: "IMAGE", body: "Hi {{1}}, new at SuperYou: {{2}}. Discover it here: {{3}}\n\nReply STOP to unsubscribe.", example: ["Rana", "the new La Roche-Posay serum", "https://superyoulb.com/"] },
   { name: "personal_offer", category: "MARKETING", body: "Hi {{1}}, a little thank-you: use code {{2}} for {{3}} off your next order at SuperYou. Valid until {{4}}.\n\nReply STOP to unsubscribe.", example: ["Rana", "THANKYOU10", "10%", "31 December"] },
+  { name: "whatsapp_price_launch", category: "MARKETING", body: "Hi {{1}}, SuperYou now has a WhatsApp price: up to {{2}}% off your first order, with free delivery from $100. Get your personal code here: {{3}}\n\nReply STOP to unsubscribe.", example: ["Rana", "25", "https://superyoulb.com/?wap=1"] },
+  { name: "whatsapp_price_ending", category: "MARKETING", body: "Hi {{1}}, your SuperYou WhatsApp price code {{2}} expires on {{3}}. It works on one order, with free delivery from $100. Shop here: {{4}}\n\nReply STOP to unsubscribe.", example: ["Rana", "SY482913", "8 December", "https://superyoulb.com/shop/"] },
 ];
 
 // ── Lists (segments) and campaigns ──────────────────────

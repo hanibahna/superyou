@@ -52,6 +52,8 @@ export function WaPricePopup() {
   useEffect(() => {
     if (!wp?.enabled || blocked) return;
     const s = get();
+    // Link from the WhatsApp launch message (?wap=1): open right away.
+    if (new URLSearchParams(window.location.search).has("wap") && !shown.current) { shown.current = true; put({ at: Date.now() }); setOpen(true); setStage(s.done ? "done" : "gift"); return; }
     if (s.done || (s.at && Date.now() - s.at < 3 * 864e5)) return;
     const t = window.setTimeout(() => { if (shown.current) return; shown.current = true; put({ at: Date.now() }); setOpen(true); }, Math.max(0, wp.delaySeconds) * 1000);
     return () => window.clearTimeout(t);
