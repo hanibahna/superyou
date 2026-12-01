@@ -14,6 +14,7 @@ const Body = z.discriminatedUnion("action", [
   z.object({ action: z.literal("profile"), about: z.string().max(139), description: z.string().max(512), email: z.string().max(128), address: z.string().max(256), websites: z.array(z.string().url().max(256)).max(2), vertical: z.string().max(32) }),
   z.object({ action: z.literal("picture"), url: z.string().min(1).max(1000) }),
   z.object({ action: z.literal("name"), name: z.string().min(3).max(60) }),
+  z.object({ action: z.literal("test"), phone: z.string().min(7).max(20) }),
   z.object({ action: z.literal("welcome"), enabled: z.boolean(), text: z.string().max(4000), prompts: z.array(z.string().max(80)).max(4) }),
 ]);
 
@@ -28,6 +29,13 @@ export async function POST(req: NextRequest) {
     if (d.action === "profile") { const { action: _a, ...rest } = d; await saveProfile(rest); }
     if (d.action === "picture") await setPicture(new URL(d.url, req.nextUrl.origin).toString());
     if (d.action === "name") await requestName(d.name);
+    if (d.action === "test") {
+      const { getWelcome } = await import("@/lib/wa-profile");
+      const { sendText } = await import("@/lib/whatsapp");
+      const r = await sendText(d.phone, (await getWelcome()).text, "welcome-test");
+      if (r.error) throw new Error(r.error);
+      return NextResponse.json({ ok: true, id: r.id });
+    }
     if (d.action === "welcome") { const { action: _a, ...rest } = d; await saveWelcome(rest); }
     return NextResponse.json({ ok: true, ...(await readAll()) });
   } catch (e) {
