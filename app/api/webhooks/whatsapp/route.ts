@@ -60,7 +60,10 @@ export async function POST(req: NextRequest) {
           if ((m.button?.payload || m.text?.body) && (await (await import("@/lib/fulfil")).fulfilReply(m.from, m.button?.payload ?? "", m.text?.body ?? m.button?.text ?? "").catch((e) => (console.error("[fulfil reply]", e), false)))) continue;
           // A photo from our courier = proof of delivery (order number in the caption).
           if (m.type === "image" && m.image?.id && (await (await import("@/lib/fulfil")).podFromWhatsApp(m.from, m.image.id, m.image.caption ?? "").catch((e) => (console.error("[pod]", e), false)))) continue;
-          await handleInbound(m.from, m.text?.body ?? m.button?.text ?? m.interactive?.button_reply?.title ?? `[${m.type}]`, names.get(m.from));
+          const said = m.text?.body ?? m.button?.text ?? m.interactive?.button_reply?.title ?? m.image?.caption ?? "";
+          await handleInbound(m.from, said || `[${m.type}]`, names.get(m.from));
+          // Anything else a customer writes goes to the team's own WhatsApp with a tap-to-chat link.
+          await (await import("@/lib/wa-forward")).forwardInbound(m.from, said || (m.type === "image" ? "(sent a photo: open the chat to see it)" : m.type === "audio" ? "(sent a voice note: open the chat to hear it)" : `(sent a ${m.type})`), names.get(m.from)).catch((e) => console.error("[forward]", e));
         }
         for (const s of (v.statuses as { id: string; status: string; errors?: { title?: string; message?: string }[] }[]) ?? [])
           await handleStatus(s.id, s.status, s.errors?.[0]?.message ?? s.errors?.[0]?.title);
