@@ -33,7 +33,7 @@ export function WaPricePopup() {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
-  const [consent, setConsent] = useState(true);
+  const [consent, setConsent] = useState(false); // opt-in for offers is never pre-ticked
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
   const [sent, setSent] = useState<{ sent: boolean; rid: string; phoneEnd: string; waNumber: string } | null>(null);
