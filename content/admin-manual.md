@@ -163,6 +163,29 @@ Catalog · add, sort, show, live
 - **Keep a product off Instagram only:** Meta catalog exclusions → find
   it → Kept out → Save changes.
 
+**Product labels** (Catalog → Product labels)
+
+Stickers on product photos, up to 4 per photo (one per corner), on
+product cards and the product page. A **Discount** label follows the
+sale (“-{pct}%” becomes “-25%”) and shows only on sale items; other
+labels show your words (NEW, Gift idea, Ramadan pick…). When two labels
+want the same corner, the one higher in the list wins.
+
+- **Add a label:** + Add a label → type the words → pick the corner,
+  colours and shape → Applies to: All products, Brands, Product lines
+  (Brand: words in the name, e.g. “La Roche-Posay: Effaclar”),
+  Categories, Collections, Tags or Single products → optional From and
+  Until dates → Save changes. The count beside each label shows how many
+  products it reaches.
+
+- **Change the order:** the ↑ ↓ arrows; higher wins its corner.
+
+- **Pause a label:** its switch; **all labels off:** the switch at the
+  top.
+
+- **Check:** the preview card on the right, then a product page in the
+  shop.
+
 ## Pricing
 
 Every price, discount and fee is set in the Pricing group, and no
@@ -303,6 +326,22 @@ pricing](https://developers.facebook.com/docs/whatsapp/pricing).
   waiting → Confirm. The customer gets the WhatsApp confirmation with
   the call link.
 
+**New since 1 December 2026**
+
+| Feature                         | Where                                                    | What it does                                                                                                                                                                                                                                              |
+|---------------------------------|----------------------------------------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| Early access to sales           | Growth & loyalty → SuperYou Club → Early access to sales | Members from the chosen tier (Gold by default) get every scheduled sale this many hours early (24 by default), at checkout with their Club phone number                                                                                                   |
+| Double points week              | Growth & loyalty → Gamification → Double points week     | Orders in the days after a member's first order earn double points; WhatsApp nudge on the chosen day (template double_points_week)                                                                                                                        |
+| Subscribe chosen first          | Growth & loyalty → Subscribe & bulk                      | Products that run out open with “Deliver every…” chosen; one tap for one-time. Switch off there                                                                                                                                                           |
+| Price-drop alerts               | Automatic (WhatsApp → Automations → Price drop alert)    | “Alert me on WhatsApp if the price drops” on in-stock products; checked daily, one message, then the request is removed                                                                                                                                   |
+| Gift finder                     | Shop page /finder/gift/                                  | Who it is for, what they love, budget; searches the whole shop                                                                                                                                                                                            |
+| Website chat number and consent | WhatsApp → Website chat                                  | Shoppers must give a WhatsApp number; an optional box lets them receive follow-ups, order status and offers. Every chat adds them to WhatsApp → Contacts (offers only when ticked)                                                                        |
+| Chat hand-off                   | WhatsApp → Website chat                                  | When a shopper closes the chat or leaves the site with an unanswered message, the team numbers get “left the website” with their last message and a link that opens the chat on the team's own WhatsApp, the reply already typed and their message quoted |
+
+**AI videos for social media:** see the separate SuperYou AI Content
+Playbook (Higgsfield): three creative directions, cost per video and the
+rules (AI label on, no fake customers or results).
+
 ## Online store
 
 The Online store group controls how the shop looks and reads in English,
@@ -397,6 +436,36 @@ app and My sign-in security.
 - **Check the app before it is in the stores:** Test the app (TestFlight
   and Android test links when available) or iPhone preview, which shows
   the live shop in a life-size iPhone frame on your computer.
+
+**AI assistant in the admin** (Settings → AI assistant in the admin)
+
+An “✨ Ask AI” bar at the top of every admin page. It is off by default;
+owners and managers switch it on at the top of Settings.
+
+1.  Type what you want, e.g. “free delivery from \$35 and update the
+    announcement bar”. Choose **This page** (that page's settings) or
+    **Whole admin**.
+
+2.  The assistant shows **what it understood**, the **steps**, and every
+    **change** (now → new). Nothing is saved yet.
+
+3.  Press **Proceed** to save, **Cancel**, or type a correction (“make
+    it \$30 instead”).
+
+4.  **↶ Undo** shows the last 3 AI changes; undo the newest first. If
+    someone edited those settings by hand since, it warns before
+    undoing.
+
+It can change: Settings, Growth & loyalty, Discounts & codes, Homepage
+and main panel, Layout, Search, Videos, Routine finder, Services,
+Collections, Catalog visibility, Product labels, Margins (floors and
+subscribe %) and Website chat. It never touches payments, supplier
+rates, staff or passwords, and each person only reaches the areas their
+role allows. Every change is in the Activity log. It uses the shop's
+Claude API key: a few cents a request.
+
+Save your own unsaved edits before using it: the page reloads after an
+AI change.
 
 ## Troubleshooting and quick answers
 
