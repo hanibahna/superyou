@@ -38,6 +38,12 @@ export async function POST(req: NextRequest) {
         const v = ch.value ?? {};
         const names = new Map(((v.contacts as { wa_id: string; profile?: { name?: string } }[]) ?? []).map((c) => [c.wa_id, c.profile?.name]));
         for (const m of (v.messages as { from: string; type: string; text?: { body: string }; button?: { text: string; payload?: string }; interactive?: { button_reply?: { title: string } }; image?: { id: string; caption?: string }; context?: { id?: string } }[]) ?? []) {
+          // First time someone opens a chat with us: Meta asks for our welcome message.
+          if (m.type === "request_welcome") {
+            await (await import("@/lib/wa-profile")).sendWelcome(m.from).catch((e) => console.error("[welcome]", e));
+            await handleInbound(m.from, "[opened the chat]", names.get(m.from));
+            continue;
+          }
           // A team member answering a website chat (swipe-reply or #CODE).
           if (m.text?.body && (await (await import("@/lib/wa-chat")).teamInbound(m.from, m.text.body, m.context?.id).catch((e) => (console.error("[chat reply]", e), false)))) continue;
           // A shopper answering on WhatsApp after leaving a website chat: it joins that chat (contact still updated below).
