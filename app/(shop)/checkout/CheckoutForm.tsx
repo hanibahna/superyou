@@ -17,6 +17,7 @@ import { money } from "@/lib/format";
 import { useShop } from "@/lib/store";
 import { readAttribution, track } from "@/lib/track";
 import { CheckoutAddress } from "@/components/CheckoutAddress";
+import { WaPriceBar } from "@/components/WaPricePopup";
 import { rememberAddress } from "@/lib/addresses";
 
 type Method = { id: "cod" | "card" | "whish"; label: string; description: string };
@@ -121,6 +122,7 @@ export function CheckoutForm({ methods }: { methods: Method[] }) {
   return (
     <div className="container-x py-10">
       <h1 className="text-3xl font-semibold">{tx("Checkout")}</h1>
+      <div className="mt-4"><WaPriceBar /></div>
       <form ref={formRef} onSubmit={submit} onBlur={(e) => { const el = e.target as unknown as HTMLInputElement; if (el.name === "phone") setPrimePhone(el.value.replace(/\D/g, "").length >= 7 ? el.value : ""); if (["phone", "firstName", "waOffers"].includes(el.name)) saveCart(); }} className="mt-8 grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,1fr)_380px]">
         <div className="min-w-0 space-y-8">
           <fieldset className="min-w-0">

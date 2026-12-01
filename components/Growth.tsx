@@ -214,6 +214,7 @@ function PercentBurst({ value, label }: { value: number; label: string }) {
 export function SignupPopup() {
   const tx = useT();
   const g = useGrowth().popup;
+  const waOn = !!useGrowth().waPrice?.enabled;
   const { count } = useShop();
   const t = useT();
   const path = usePathname();
@@ -274,7 +275,8 @@ export function SignupPopup() {
     return () => document.removeEventListener("mouseout", onLeave);
   }, [g.enabled, g.cartExit, count, blocked]);
 
-  if (!g.enabled || blocked) return null;
+  // The WhatsApp price launch offer has its own pop-up: the spin-to-win steps aside while it runs.
+  if (!g.enabled || blocked || waOn) return null;
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();

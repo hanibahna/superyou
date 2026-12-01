@@ -1,7 +1,7 @@
 "use client";
 
-import { useState } from "react";
-import { BADGES, type Growth } from "@/lib/growth";
+import { useEffect, useState } from "react";
+import { BADGES, defaultWaPrice, type Growth, type WaPrice } from "@/lib/growth";
 import { PriceMatchReport } from "./PriceMatchReport";
 import { Area, Card, Header, ListInput, MediaField, Num, ProductPicker, Select, Text, Toggle, useSaver } from "./fields";
 
@@ -27,6 +27,7 @@ export function GrowthEditor({ initial, aiReady, emailReady, only }: { initial: 
 
       {tab === "Sign-up pop-up" && (
         <div className="space-y-5">
+          <WaPriceCard g={g} up={(patch) => up("waPrice", { ...defaultWaPrice, ...g.waPrice, ...patch })} />
           <Card title="Welcome offer" sub="New visitors get a personal one-time code for their email or WhatsApp number. Each person can only get one welcome code.">
             <div className="grid gap-4 md:grid-cols-2">
               <Toggle label="Show the pop-up" checked={g.popup.enabled} onChange={(enabled) => up("popup", { enabled })} />
@@ -432,5 +433,49 @@ export function GrowthEditor({ initial, aiReady, emailReady, only }: { initial: 
         </div>
       )}
     </div>
+  );
+}
+
+/** WhatsApp price launch offer: settings, the code template, and how it is doing. */
+function WaPriceCard({ g, up }: { g: Growth; up: (p: Partial<WaPrice>) => void }) {
+  const w = { ...defaultWaPrice, ...g.waPrice };
+  const [st, setSt] = useState<{ stats: Record<string, number>; upTo: number; recent: { code: string; name: string; phone: string; email: string; consent: boolean; createdAt: string; sentVia?: string; verifiedAt?: string; usedAt?: string; orderId?: string }[] } | null>(null);
+  const [msg, setMsg] = useState("");
+  const load = () => fetch("/api/admin/waprice/").then((r) => r.json()).then(setSt).catch(() => {});
+  useEffect(() => void load(), []);
+  const act = async (action: string) => { setMsg(""); const r = await fetch("/api/admin/waprice/", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action }) }); const d = await r.json().catch(() => ({})); setMsg(r.ok ? (action === "template" ? "✓ Code template sent to Meta for approval (usually minutes)." : `✓ Headline now “up to ${d.upTo}% off”.`) : `⚠️ ${d.error}`); load(); };
+  const s = st?.stats ?? {};
+  return (
+    <Card title="WhatsApp price (launch offer)" sub="First order at cost + your margin on every product, one order per client, code sent to WhatsApp. It is part of the pricing scenario “WhatsApp price launch”: switching to another scenario (Pricing → Scenarios) turns it and its pop-up off.">
+      <div className="grid gap-4 md:grid-cols-2">
+        <Toggle label="Offer on (launch pop-up, checkout strip, code at checkout)" checked={w.enabled} onChange={(enabled) => up({ enabled })} />
+        <Toggle label="Email the customer the offer details and every order update" checked={w.emailUpdates} onChange={(emailUpdates) => up({ emailUpdates })} />
+        <Num label="Our margin on every product (%)" value={w.marginPct} onChange={(marginPct) => up({ marginPct })} />
+        <Num label="Code valid for (days)" value={w.validDays} onChange={(validDays) => up({ validDays })} />
+        <Text label="Title" value={w.title} onChange={(title) => up({ title })} />
+        <Text label="Tab label" value={w.tabLabel} onChange={(tabLabel) => up({ tabLabel })} />
+        <Area label="Text" value={w.text} onChange={(text) => up({ text })} className="md:col-span-2" />
+        <Num label="Open the launch pop-up after (seconds)" value={w.delaySeconds} onChange={(delaySeconds) => up({ delaySeconds })} />
+      </div>
+      <div className="mt-4 grid grid-cols-2 gap-3 text-center text-sm md:grid-cols-5">
+        {[["Sign-ups", s.signups], ["Codes sent", s.sent], ["Unlocked", s.verified], ["Orders", s.orders], ["Revenue", s.revenue !== undefined ? `$${Math.round(s.revenue)}` : undefined]].map(([l, v]) => (
+          <div key={l as string} className="rounded-lg bg-brand-50 p-3"><p className="text-xl font-bold">{v ?? 0}</p><p className="text-xs text-muted">{l}</p></div>
+        ))}
+      </div>
+      <div className="mt-3 flex flex-wrap items-center gap-2 text-sm">
+        <span className="text-muted">Pop-up headline: up to {st?.upTo ?? "…"}% off</span>
+        <button onClick={() => act("refresh")} className="rounded-lg border border-line px-3 py-1.5">Recalculate</button>
+        <button onClick={() => act("template")} className="rounded-lg border border-line px-3 py-1.5">Create the WhatsApp code template</button>
+        {msg && <span>{msg}</span>}
+      </div>
+      {!!st?.recent.length && (
+        <div className="mt-4 overflow-x-auto">
+          <table className="w-full text-left text-xs">
+            <thead className="text-muted"><tr><th className="p-1">Code</th><th className="p-1">Name</th><th className="p-1">WhatsApp</th><th className="p-1">Email</th><th className="p-1">Offers</th><th className="p-1">Sent</th><th className="p-1">Unlocked</th><th className="p-1">Order</th></tr></thead>
+            <tbody>{st.recent.map((r) => <tr key={r.code} className="border-t border-line"><td className="p-1 font-mono">{r.code}</td><td className="p-1">{r.name}</td><td className="p-1">+{r.phone}</td><td className="p-1">{r.email}</td><td className="p-1">{r.consent ? "yes" : "no"}</td><td className="p-1">{r.sentVia ?? "—"}</td><td className="p-1">{r.verifiedAt ? "✓" : ""}</td><td className="p-1">{r.orderId ?? ""}</td></tr>)}</tbody>
+          </table>
+        </div>
+      )}
+    </Card>
   );
 }

@@ -138,7 +138,15 @@ export async function serverQuote(input: QuoteInput): Promise<ServerQuote & { _l
   // Personal codes (welcome pop-up, club rewards, birthdays) become a one-off coupon rule.
   let voucherError: string | undefined;
   let ref: Awaited<ReturnType<typeof import("@/lib/growth-store").memberByRef>> = null;
-  if (input.code && !promos.discounts.some((d) => d.code && d.code.toLowerCase() === input.code!.trim().toLowerCase())) {
+  // WhatsApp price launch offer: one order at cost + margin on every product (code sent to WhatsApp).
+  const wap = await import("@/lib/waprice");
+  let waOn: { margin: number; code: string } | null = null;
+  if (input.code && wap.isWaCode(input.code) && !input.subscriptionId) {
+    const chk = await wap.checkCode(input.code, input.phone);
+    if ("error" in chk) voucherError = chk.error;
+    else waOn = { margin: chk.cfg.marginPct, code: chk.rec.code };
+  }
+  if (input.code && !wap.isWaCode(input.code) && !promos.discounts.some((d) => d.code && d.code.toLowerCase() === input.code!.trim().toLowerCase())) {
     ref = /^REF-/i.test(input.code.trim()) && growth.club.enabled && growth.club.referral.enabled ? await (await import("@/lib/growth-store")).memberByRef(input.code) : null;
     const v = ref ? null : await getVoucher(input.code);
     const inf = ref || v ? null : await (await import("@/lib/influencers")).getInfluencer(input.code);
@@ -178,10 +186,23 @@ export async function serverQuote(input: QuoteInput): Promise<ServerQuote & { _l
       : null;
   });
   const ok = lines.filter((l): l is NonNullable<typeof l> => !!l && l.available);
-  const q = quote(ok, promos, settings, { code: ref ? undefined : input.code, zone: input.zone });
+  const q = quote(ok, promos, settings, { code: ref || wap.isWaCode(input.code) ? undefined : input.code, zone: input.zone });
   if (voucherError) q.couponError = voucherError;
+  if (waOn) {
+    // Every product with a known cost goes to cost + margin; automatic cart discounts count towards it,
+    // so the order never goes under the margin. Products without a known cost keep their price.
+    const target = ok.reduce((a, l) => { const t = wap.waTarget(idx.byId.get(l.productId)?.cost, waOn!.margin); return a + (t !== undefined && t < l.price ? (l.price - t) * l.qty : 0); }, 0);
+    const amount = +Math.max(0, Math.min(q.subtotal - q.discountTotal, target - q.discountTotal)).toFixed(2);
+    if (amount > 0) {
+      q.discounts.push({ name: "WhatsApp price (first order)", code: waOn.code, amount });
+      q.discountTotal = +(q.discountTotal + amount).toFixed(2);
+    }
+    const { deliveryFor } = await import("@/lib/site");
+    q.delivery = deliveryFor(settings, q.subtotal - q.discountTotal, input.zone);
+    q.total = +(q.subtotal - q.discountTotal + q.delivery).toFixed(2);
+  }
   // Referral code: a fixed amount off the friend's first order (checked again at checkout).
-  if (ref) {
+  if (ref && !waOn) {
     const r = growth.club.referral;
     if (q.subtotal < r.friendMinSubtotal) q.couponError = `Spend at least $${r.friendMinSubtotal} to use this code`;
     else {
@@ -195,7 +216,7 @@ export async function serverQuote(input: QuoteInput): Promise<ServerQuote & { _l
   }
   // Club early access: members at or above the set tier get scheduled sales (no code, no minimum) a set
   // number of hours before they start, at checkout. Never stacked on a lower price, never below the floor.
-  if (growth.club.enabled && growth.club.early?.enabled && input.phone && !input.subscriptionId) {
+  if (!waOn && growth.club.enabled && growth.club.early?.enabled && input.phone && !input.subscriptionId) {
     const now = Date.now();
     const ahead = growth.club.early.hours * 3600e3;
     const soon = storeDiscounts(basePromos)
@@ -225,7 +246,7 @@ export async function serverQuote(input: QuoteInput): Promise<ServerQuote & { _l
   }
   // Routine bundle: items covering N different routine steps get an extra % off.
   let routineSteps: string[] = [];
-  if (growth.bundles.enabled) {
+  if (growth.bundles.enabled && !waOn) {
     const steps = new Map<string, number>();
     for (const l of ok) {
       const s = stepOf({ name: l.name, category: l.category }, routine.steps);
@@ -271,7 +292,7 @@ export async function serverQuote(input: QuoteInput): Promise<ServerQuote & { _l
   // Subscribe & save campaign, on the order that starts a plan: a first-order % on the subscribed
   // items (SuperPrice items excluded) and free delivery.
   const { subPromoLive } = await import("@/lib/growth");
-  if (growth.subscribe.enabled && !input.subscriptionId && subPromoLive(growth) && input.items.some((i) => i.every)) {
+  if (!waOn && growth.subscribe.enabled && !input.subscriptionId && subPromoLive(growth) && input.items.some((i) => i.every)) {
     const pr = growth.subscribe.promo!;
     const subIds = new Set(input.items.filter((i) => i.every).map((i) => i.productId));
     const amount = +Math.min(q.subtotal - q.discountTotal, capped(ok.filter((l) => subIds.has(l.productId) && !l.superPrice), pr.firstPct ?? 0)).toFixed(2);
@@ -288,7 +309,7 @@ export async function serverQuote(input: QuoteInput): Promise<ServerQuote & { _l
   const bulkInfo = new Map<string, { units: number; pct: number; saving: number; left: number; business?: string }>();
   // Authorized bulk buyers (Admin › Bulk buyers) get their own %, minimum and daily cap.
   const buyer = !input.subscriptionId ? await (await import("@/lib/bulk")).getBulkBuyer(input.phone) : null;
-  if ((growth.bulk.enabled || buyer) && !input.subscriptionId) {
+  if (!waOn && (growth.bulk.enabled || buyer) && !input.subscriptionId) {
     const { bulkPct } = await import("@/lib/growth");
     const pct0 = buyer && buyer.pct > 0 ? buyer.pct : bulkPct(growth);
     const cap = buyer ? (buyer.maxUnits > 0 ? buyer.maxUnits : Infinity) : growth.bulk.maxUnits;

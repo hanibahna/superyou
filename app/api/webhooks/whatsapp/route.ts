@@ -44,6 +44,11 @@ export async function POST(req: NextRequest) {
             await handleInbound(m.from, "[opened the chat]", names.get(m.from));
             continue;
           }
+          // WhatsApp price: "WP-XXXXXX" from the pop-up's tap-to-WhatsApp button → we reply with the code.
+          if (m.text?.body && /\bWP-[A-Z0-9]{6}\b/i.test(m.text.body) && (await (await import("@/lib/waprice")).tapRequest(m.from, m.text.body).catch((e) => (console.error("[waprice]", e), false)))) {
+            await handleInbound(m.from, m.text.body, names.get(m.from));
+            continue;
+          }
           // A team member answering a website chat (swipe-reply or #CODE).
           if (m.text?.body && (await (await import("@/lib/wa-chat")).teamInbound(m.from, m.text.body, m.context?.id).catch((e) => (console.error("[chat reply]", e), false)))) continue;
           // A shopper answering on WhatsApp after leaving a website chat: it joins that chat (contact still updated below).

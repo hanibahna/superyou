@@ -166,6 +166,8 @@ export async function priceOrder(input: CheckoutInput) {
     if (p?.stock !== undefined && i.qty > p.stock) throw new Error(p.stock > 0 ? `Only ${p.stock} left of ${p.name}. Please lower the quantity.` : `${p.name} just sold out.`);
   }
   if (input.code && q.couponError) throw new Error(q.couponError);
+  // WhatsApp price: one order per client (phone checked in the quote; the email too here).
+  if (input.code && (await import("@/lib/waprice")).isWaCode(input.code) && input.customer.email && (await (await import("@/lib/waprice")).alreadyUsed("", input.customer.email))) throw new Error("This email already ordered with the WhatsApp price (one order per customer).");
   // Referral codes only work on a customer's first order, and not on your own code.
   let referral: string | undefined;
   if (input.code && /^REF-/i.test(input.code.trim()) && q.discounts.some((d) => d.code)) {
@@ -182,7 +184,8 @@ export async function priceOrder(input: CheckoutInput) {
   // Club members-only price: an extra % off (a collection or everything), recognised by phone number.
   const gs = await import("@/lib/growth-store");
   const growth = await gs.getGrowth();
-  if (growth.club.enabled && growth.club.memberPrice.enabled && growth.club.memberPrice.percent > 0 && (await gs.getMember(input.customer.phone))) {
+  const waCode = (await import("@/lib/waprice")).isWaCode(input.code) && q.discounts.some((d) => d.code);
+  if (!waCode && growth.club.enabled && growth.club.memberPrice.enabled && growth.club.memberPrice.percent > 0 && (await gs.getMember(input.customer.phone))) {
     const mp = growth.club.memberPrice;
     let eligible = q._lines.filter((l) => !l.superPrice); // no member price on top of a SuperPrice
     if (mp.collection) {
@@ -270,6 +273,12 @@ export async function createOrder(input: CheckoutInput, opts: { test?: boolean }
   // Supplier's products: barcode label + pick list to the supplier (Admin › Operations › Fulfilment).
   if (order.status !== "awaiting_payment") await (await import("@/lib/fulfil")).sendToSupplier(order).catch((e) => console.error("[fulfil]", e));
   if (test) return order;
+  // WhatsApp price: mark the client as served (one order per client) and email the order to the customer.
+  const wap = await import("@/lib/waprice");
+  if (order.code && wap.isWaCode(order.code)) {
+    await wap.redeem(order.code, order.id, order.customer.phone, order.customer.email ?? "", order.total).catch((e) => console.error("[waprice]", e));
+    if ((await wap.waPriceConfig()).emailUpdates) await (await import("@/lib/waprice-email")).orderEmail(order, "placed").catch((e) => console.error("[waprice email]", e));
+  }
   if (order.code) await (await import("@/lib/influencers")).creditOrder(order).catch((e) => console.error("[influencer]", e));
   // New subscriptions (not for orders a subscription placed itself).
   if (!input.subscriptionId && order.lines.some((l) => l.every)) await (await import("@/lib/subscriptions")).startSubscriptions(order, input).catch((e) => console.error("[subscriptions]", e));
@@ -418,6 +427,11 @@ export async function refundOrder(id: string, r: Omit<Refund, "id" | "at" | "gat
 /** Hook for notifications (WhatsApp Business API, email, Slack, ERP push…). */
 export async function notifyOrderStatus(order: Order) {
   console.log(`[order] ${order.id} → ${order.status} (${order.total} ${order.currency})`);
+  // WhatsApp price orders: every status change also goes to the customer by email.
+  if (order.code && !order.test) {
+    const wap = await import("@/lib/waprice");
+    if (wap.isWaCode(order.code) && (await wap.waPriceConfig()).emailUpdates) await (await import("@/lib/waprice-email")).orderEmail(order, order.status).catch((e) => console.error("[waprice email]", e));
+  }
   const key = ({ confirmed: "orderConfirmed", shipped: "orderShipped", delivered: "orderDelivered" } as const)[order.status as "confirmed" | "shipped" | "delivered"];
   if (key) {
     const vars = orderVars(order);

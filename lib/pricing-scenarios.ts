@@ -30,6 +30,7 @@ export type Pack = {
     popup: Pick<Growth["popup"], "percent" | "cartExitPercent" | "wheel" | "minSubtotal">;
     apps: { firstPct: number; doublePoints: boolean };
     samples: { minSubtotal: number };
+    waPrice?: Growth["waPrice"];
   };
   delivery: { fee: number; freeThreshold: number };
   checkout: { minOrder: number };
@@ -67,6 +68,7 @@ export async function livePack(): Promise<Pack> {
       popup: { percent: g.popup.percent, cartExitPercent: g.popup.cartExitPercent, wheel: g.popup.wheel, minSubtotal: g.popup.minSubtotal },
       apps: { firstPct: g.apps.firstPct, doublePoints: g.apps.doublePoints },
       samples: { minSubtotal: g.samples.minSubtotal },
+      waPrice: g.waPrice,
     },
     delivery: { fee: s.delivery.fee, freeThreshold: s.delivery.freeThreshold },
     checkout: { minOrder: s.checkout.minOrder },
@@ -92,6 +94,8 @@ async function applyPack(p: Pack) {
     popup: { ...g.popup, ...p.growth.popup },
     apps: { ...g.apps, ...p.growth.apps },
     samples: { ...g.samples, ...p.growth.samples },
+    // The WhatsApp price offer belongs to the scenario that has it: any other scenario switches it off.
+    waPrice: p.growth.waPrice ? { ...p.growth.waPrice } : g.waPrice ? { ...g.waPrice, enabled: false } : undefined,
   });
   await saveSettings({ ...s, delivery: { ...s.delivery, ...p.delivery }, checkout: { ...s.checkout, ...p.checkout } });
   await saveSourcing({ ...src, sources: src.sources.map((r) => (p.imports[r.source] ? { ...r, pricing: p.imports[r.source] } : r)) });

@@ -8,7 +8,27 @@ export type WheelSlice = { label: string; percent: number; weight: number };
 export type AdventDoor = { day: number; title: string; text: string; code: string; href: string; image: string };
 export type ClubTier = { name: string; minSpend: number; multiplier: number; perks: string };
 
+/** WhatsApp price launch offer: first order at cost + marginPct, one order per client, code sent to WhatsApp.
+ *  Saved inside pricing scenarios: switching to a scenario without it switches the offer (and its pop-up) off. */
+export type WaPrice = {
+  enabled: boolean;
+  marginPct: number; // our margin on every product in that order (price = cost ÷ (1 − margin))
+  validDays: number; // the code's lifetime
+  title: string;
+  text: string;
+  delaySeconds: number; // the launch pop-up opens after this many seconds
+  tabLabel: string;
+  emailUpdates: boolean; // email the customer the offer details and their order updates
+};
+export const defaultWaPrice: WaPrice = {
+  enabled: false, marginPct: 7, validDays: 7,
+  title: "Unlock your WhatsApp price",
+  text: "Your first order at our WhatsApp price on every product, with free delivery over $100. One order per customer.",
+  delaySeconds: 4, tabLabel: "🎁 WhatsApp price", emailUpdates: true,
+};
+
 export type Growth = {
+  waPrice?: WaPrice;
   popup: {
     enabled: boolean;
     mode: "classic" | "wheel"; // wheel = spin-to-win
@@ -315,6 +335,7 @@ export const defaultGrowth: Growth = {
 
 const slice = z.object({ label: z.string().min(1).max(30), percent: z.number().min(1).max(90), weight: z.number().min(0).max(1000) });
 export const growthSchema = z.object({
+  waPrice: z.object({ enabled: z.boolean(), marginPct: z.number().min(1).max(60), validDays: z.number().int().min(1).max(90), title: z.string().max(120), text: z.string().max(400), delaySeconds: z.number().min(0).max(120), tabLabel: z.string().max(40), emailUpdates: z.boolean() }).default(defaultWaPrice),
   popup: z.object({
     enabled: z.boolean(), mode: z.enum(["classic", "wheel"]), percent: z.number().min(1).max(90), wheel: z.array(slice).min(2).max(10),
     title: z.string().max(120), text: z.string().max(400), image: z.string().max(500), delaySeconds: z.number().min(0).max(300),
@@ -378,6 +399,7 @@ export function withGrowthDefaults(v: Partial<Growth> | null | undefined): Growt
   if (!v) return d;
   return {
     ...d, ...v,
+    waPrice: { ...defaultWaPrice, ...v.waPrice },
     popup: { ...d.popup, ...v.popup }, samples: { ...d.samples, ...v.samples }, dedupe: { ...d.dedupe, ...v.dedupe },
     reviews: { ...d.reviews, ...v.reviews }, club: { ...d.club, ...v.club, bonus: { ...d.club.bonus, ...v.club?.bonus }, referral: { ...d.club.referral, ...v.club?.referral }, memberPrice: { ...d.club.memberPrice, ...v.club?.memberPrice }, early: { ...d.club.early, ...v.club?.early } }, pharmacist: { ...d.pharmacist, ...v.pharmacist },
     bundles: { ...d.bundles, ...v.bundles }, reorder: { ...d.reorder, ...v.reorder }, advent: { ...d.advent, ...v.advent },
@@ -408,7 +430,9 @@ export const bulkPct = (g: Growth) => (g.bulk.pct > 0 ? g.bulk.pct : g.subscribe
 
 export function publicGrowth(g: Growth, aiKey?: boolean) {
   const { wheel, ...popup } = g.popup;
+  const wp = g.waPrice ?? defaultWaPrice;
   return {
+    waPrice: { enabled: wp.enabled, title: wp.title, text: wp.text, delaySeconds: wp.delaySeconds, tabLabel: wp.tabLabel, validDays: wp.validDays },
     popup: { ...popup, wheel: wheel.map((w) => w.label) },
     freeDeliveryBar: g.freeDeliveryBar,
     superPrice: g.priceMatch.enabled && g.priceMatch.badge,

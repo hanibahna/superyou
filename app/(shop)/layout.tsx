@@ -4,6 +4,7 @@ import { anthropicKey, getExtras } from "@/lib/extras";
 import { shopImgDeep } from "@/lib/img-server";
 import { FloatingWidgets, Footer, TrustStrip } from "@/components/Footer";
 import { MobileTabBar, Motion, RefCapture, SignupPopup } from "@/components/Growth";
+import { WaPricePopup } from "@/components/WaPricePopup";
 import { AnnouncementBar, Header } from "@/components/Header";
 import { getTaxonomy } from "@/lib/catalog";
 import { getLang } from "@/lib/i18n-server";
@@ -60,6 +61,7 @@ export default async function ShopLayout({ children }: { children: React.ReactNo
       {chat ? <WaChat cfg={chat} stacked={!!aiCfg} /> : <FloatingWidgets />}
       {aiCfg && <Advisor cfg={aiCfg} />}
       <SignupPopup />
+      <WaPricePopup />
       <RefCapture />
       <Motion />
       <ScrollCue />

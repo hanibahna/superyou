@@ -744,3 +744,21 @@ button.sp-roll.is-sp, [data-preset] button.sp-roll.is-sp { background-color: #9b
 
 /* Hero headline: lines of even length ("Reveal the / super in you"), never one word left alone. */
 .bf-title { text-wrap: balance; }
+
+/* ── WhatsApp price launch pop-up: bouncing gift, shake before it opens, rose glow, pulsing WhatsApp button ── */
+@keyframes wap-bounce { 0%, 100% { transform: translateY(0) rotate(0); } 30% { transform: translateY(-14px) rotate(-3deg); } 60% { transform: translateY(0) rotate(2deg); } }
+@keyframes wap-shake { 0%, 100% { transform: rotate(0); } 15% { transform: rotate(-12deg) scale(1.05); } 30% { transform: rotate(10deg) scale(1.08); } 45% { transform: rotate(-8deg) scale(1.1); } 60% { transform: rotate(6deg) scale(1.12); } 80% { transform: rotate(-3deg) scale(1.15); } }
+@keyframes wap-glow { 0%, 100% { opacity: .55; transform: rotate(0deg); } 50% { opacity: .9; transform: rotate(180deg); } }
+@keyframes wap-pulse { 0% { box-shadow: 0 0 0 0 rgb(37 211 102 / .6); } 100% { box-shadow: 0 0 0 16px rgb(37 211 102 / 0); } }
+@keyframes wap-hint { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
+@keyframes wap-in { from { transform: translateY(30px) scale(.96); opacity: 0; } to { transform: none; opacity: 1; } }
+.wap-card { animation: wap-in .45s cubic-bezier(.2,.9,.3,1.1) both; }
+.wap-glow { background: conic-gradient(from 0deg, transparent, rgb(192 88 122 / .35), transparent 40%, rgb(228 138 169 / .25), transparent 70%); filter: blur(30px); animation: wap-glow 9s linear infinite; }
+.wap-bounce { animation: wap-bounce 1.6s ease-in-out infinite; }
+.wap-shake { animation: wap-shake .65s ease-in-out; }
+.wap-pulse { animation: wap-pulse 1.4s ease-out infinite; }
+.wap-hint { animation: wap-hint 1.2s ease-in-out infinite; }
+.wap-tab { animation: wap-in .5s ease-out both; }
+.wap-tab-gift { display: inline-block; animation: wap-bounce 1.8s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .wap-bounce, .wap-glow, .wap-pulse, .wap-hint, .wap-tab-gift { animation: none; } }
+html[data-motion="off"] .wap-bounce, html[data-motion="off"] .wap-glow, html[data-motion="off"] .wap-pulse, html[data-motion="off"] .wap-hint, html[data-motion="off"] .wap-tab-gift { animation: none; }
