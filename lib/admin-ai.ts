@@ -114,6 +114,19 @@ export async function applyToCopies(role: Role, changes: Change[]) {
 
 // ── Planning with Claude ───────────────────────────────
 
+/** A document as the assistant first sees it: whole when small; for big ones, the small parts in full
+ *  and only the size of the big parts (it reads those with read_doc + part when it needs them). */
+function outline(v: unknown, max = 12000) {
+  const full = JSON.stringify(v);
+  if (full.length <= max || !v || typeof v !== "object" || Array.isArray(v)) return full;
+  const out: Record<string, unknown> = {};
+  for (const [k, x] of Object.entries(v as Record<string, unknown>)) {
+    const j = JSON.stringify(x) ?? "";
+    out[k] = j.length <= 1500 ? x : `[${j.length} characters: read_doc with part "${k}"]`;
+  }
+  return JSON.stringify(out);
+}
+
 const RULES = `Shop rules you must keep:
 - Prices are in USD. Never go below the minimum margin floor; never write "lowest price" (use "we match the price or cheaper").
 - Never name the shop's suppliers (NeoVitale, Skin Society, NexusCare) to customers; no medical claims in customer-facing text.
@@ -130,7 +143,7 @@ export async function plan(input: { message: string; path: string; scope: "page"
   const mine = docsFor(input.role);
   const onPage = mine.filter((d) => d.pages.includes(seg));
   const focus = input.scope === "page" && onPage.length ? onPage : [];
-  const preload = await Promise.all(focus.map(async (d) => `<document key="${d.key}" title="${d.title}">\n${JSON.stringify(await d.get())}\n</document>`));
+  const preload = await Promise.all(focus.map(async (d) => `<document key="${d.key}" title="${d.title}">\n${outline(await d.get())}\n</document>`));
   const system = `You are the SuperYou admin assistant (an online beauty and parapharmacy shop in Lebanon). You change the shop's admin settings for the admin, but you never save anything yourself: you propose changes with the propose tool, the admin reviews them and presses Proceed.
 
 Documents you may change (key: what it holds):
@@ -138,11 +151,11 @@ ${mine.map((d) => `- ${d.key} (${d.title}): ${d.about}${d.locked ? ` Off limits:
 
 ${focus.length ? `The admin is on the "${seg}" page; its documents are below. Other documents can be read with read_doc.\n${preload.join("\n")}` : `The admin is on "${seg || "dashboard"}". Read the documents you need with read_doc before proposing.`}
 
-How to propose: each change sets the value at a JSON path in a document (path = list of keys and array indexes, e.g. ["delivery","freeThreshold"] or ["rules",2,"text"]). To add an item to an array, set the index equal to its current length. To remove an array item use the value "__delete__" (remove from the end first if several). Give each change a short human label (e.g. "Free delivery from"). Steps = what will happen, in plain words, for the admin. Understood = one or two sentences restating the request. If you need to ask something, use propose with no changes and put the question in "question". For a pure question about the settings, answer in "answer" with no changes.
+How to propose: each change sets the value at a JSON path in a document (path = list of keys and array indexes, e.g. ["delivery","freeThreshold"] or ["rules",2,"text"]). To add an item to an array, set the index equal to its current length. To remove an array item use the value "__delete__" (remove from the end first if several). Give each change a short human label (e.g. "Free delivery from"). Steps = what will happen, in plain words, for the admin. Understood = one or two sentences restating the request. If you need to ask something, use propose with no changes and put the question in "question". For a pure question about the settings, answer in "answer" with no changes. Always finish with the propose tool.
 
 ${RULES}`;
   const tools = [
-    { name: "read_doc", description: "Read the current JSON of a settings document.", input_schema: { type: "object", properties: { key: { type: "string", enum: mine.map((d) => d.key) } }, required: ["key"] } },
+    { name: "read_doc", description: "Read the current JSON of a settings document, or of one top-level part of it (part = top-level key) for big documents.", input_schema: { type: "object", properties: { key: { type: "string", enum: mine.map((d) => d.key) }, part: { type: "string" } }, required: ["key"] } },
     {
       name: "propose", description: "Propose the changes (nothing is saved until the admin proceeds), or ask a question, or answer.",
       input_schema: { type: "object", properties: {
@@ -157,19 +170,27 @@ ${RULES}`;
     const r = await fetch("https://api.anthropic.com/v1/messages", {
       method: "POST",
       headers: { "x-api-key": key, "anthropic-version": "2023-06-01", "content-type": "application/json" },
-      body: JSON.stringify({ model: process.env.ANTHROPIC_ADMIN_MODEL || "claude-sonnet-5-5", max_tokens: 4000, system, tools, tool_choice: { type: "any" }, messages }),
+      body: JSON.stringify({ model: process.env.ANTHROPIC_ADMIN_MODEL || "claude-sonnet-5-5", max_tokens: 4000, system, tools, messages }),
       signal: AbortSignal.timeout(90_000),
     });
     const j = (await r.json().catch(() => ({}))) as { content?: { type: string; id?: string; name?: string; input?: Record<string, unknown>; text?: string }[]; error?: { message?: string } };
     if (!r.ok) throw new Error(j.error?.message || `Claude error ${r.status}`);
     const calls = (j.content ?? []).filter((c) => c.type === "tool_use");
-    if (!calls.length) throw new Error("The assistant didn't answer. Please try again.");
+    if (!calls.length) {
+      // Plain words instead of the propose tool: show them as an answer.
+      const words = (j.content ?? []).filter((c) => c.type === "text").map((c) => c.text ?? "").join("\n").trim();
+      if (words) return { understood: "", steps: [], changes: [], answer: words };
+      throw new Error("The assistant didn't answer. Please try again.");
+    }
     messages.push({ role: "assistant", content: j.content });
     const results: unknown[] = [];
     for (const c of calls) {
       if (c.name === "read_doc") {
         const d = mine.find((x) => x.key === c.input?.key);
-        results.push({ type: "tool_result", tool_use_id: c.id, content: d ? JSON.stringify(await d.get()) : "Unknown document", ...(d ? {} : { is_error: true }) });
+        const part = typeof c.input?.part === "string" ? c.input.part : "";
+        const doc = d ? await d.get() : null;
+        const content = !d ? "Unknown document" : part ? JSON.stringify((doc as Record<string, unknown>)?.[part] ?? null) : outline(doc, 40000);
+        results.push({ type: "tool_result", tool_use_id: c.id, content, ...(d ? {} : { is_error: true }) });
         continue;
       }
       const p = c.input as { understood?: string; steps?: string[]; changes?: Change[]; question?: string; answer?: string };
