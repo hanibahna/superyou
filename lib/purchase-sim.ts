@@ -182,7 +182,7 @@ export function runBatch(ctx: Ctx, P: Pack, orders: ReturnType<typeof makeOrders
     if (r.freeDelivery) t.freeDelivery++;
     if (r.profit < 0) t.lossOrders++;
     if (r.regularTotal - r.subtotal > 0.005) byDiscount.set("Shelf price cuts (sales, SuperPrice)", (byDiscount.get("Shelf price cuts (sales, SuperPrice)") ?? 0) + r.regularTotal - r.subtotal);
-    for (const d of r.discounts) { const k = d.name.replace(/\s*\d+(\.\d+)?%.*$/, "").replace(/\s*\(.*$/, "").trim() || d.name; byDiscount.set(k, (byDiscount.get(k) ?? 0) + d.amount); }
+    for (const d of r.discounts) { const k = d.name.replace(/\s*(up to\s*)?\d+(\.\d+)?%.*$/, "").replace(/\s*\(.*$/, "").trim() || d.name; byDiscount.set(k, (byDiscount.get(k) ?? 0) + d.amount); }
   }
   const sold = Math.max(1, t.orders - t.refused);
   return {
