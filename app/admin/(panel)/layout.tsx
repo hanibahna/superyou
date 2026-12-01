@@ -1,4 +1,5 @@
 import { AdminNav } from "@/components/admin/AdminNav";
+import { AdminAssistant } from "@/components/admin/AdminAssistant";
 import { requireAdmin } from "@/lib/admin-auth";
 import { dbConfigured } from "@/lib/db";
 
@@ -13,7 +14,10 @@ export default async function PanelLayout({ children }: { children: React.ReactN
             <b>No database connected</b> — changes are temporary. In Vercel go to Storage → Create Database → Upstash (Redis), connect it to this project and redeploy.
           </div>
         )}
-        <div className="mx-auto max-w-6xl p-5 md:p-8 print:max-w-none print:p-0">{children}</div>
+        <div className="mx-auto max-w-6xl p-5 md:p-8 print:max-w-none print:p-0">
+          <AdminAssistant />
+          {children}
+        </div>
       </div>
     </div>
   );
