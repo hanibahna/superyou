@@ -70,7 +70,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <meta name="geo.placename" content="Lebanon" />
       </head>
       <body>
-        <SiteProvider value={{ settings: await translateDeep(publicSettings(settings, await liveNav(), await getTaxonomy(), growth.bulk.wholesale), lang, ["label", "title", "text", "tagline", "estimate", "description"]), search: { predictive: search.predictive, popular: search.popular }, routineEnabled: routine.enabled, growth: await translateDeep(await withShopsRead(publicGrowth(growth, !!(await (await import("@/lib/extras")).anthropicKey()))), lang, ["title", "text", "tabLabel", "cartExitText", "label", "hours", "perks", "lines", "returnsSummary"]), lang, ui: lang === "en" ? undefined : await (await import("@/lib/i18n-ui")).uiExtra(lang) }}>
+        <SiteProvider value={{ settings: await translateDeep(publicSettings(settings, await liveNav(), await getTaxonomy(), growth.bulk.wholesale), lang, ["label", "title", "text", "tagline", "estimate", "description"]), search: { predictive: search.predictive, popular: search.popular }, routineEnabled: routine.enabled, growth: await translateDeep(await withShopsRead(publicGrowth(growth, !!(await (await import("@/lib/extras")).anthropicKey()))), lang, ["title", "text", "tabLabel", "cartExitText", "label", "hours", "perks", "lines", "returnsSummary"]), lang, ui: lang === "en" ? undefined : await (await import("@/lib/i18n-ui")).uiExtra(lang), labels: await shopLabels(lang) }}>
           {children}
         </SiteProvider>
         {lang !== "en" && <AutoTranslate lang={lang} />}
@@ -87,4 +87,15 @@ async function withShopsRead<T extends { superPriceShops: string[] }>(pg: T): Pr
   const svc = await (await import("@/lib/site-store")).getServices();
   const on = { videoCalls: svc.enabled && svc.videoCalls !== false, eventsOn: svc.enabled && svc.eventsOn !== false };
   return ok ? { ...pg, ...on, superPriceShops: pg.superPriceShops.filter((s) => ok.includes(s)) } : { ...pg, ...on };
+}
+
+
+/** Product photo labels for the shop (texts translated, discount "{pct}" kept). */
+async function shopLabels(lang: Lang) {
+  const { getLabels } = await import("@/lib/site-store");
+  const { publicLabels } = await import("@/lib/labels");
+  const list = publicLabels(await getLabels());
+  if (!list || lang === "en") return list;
+  const words = await translateDeep(list.filter((l) => l.kind === "text"), lang, ["text"]);
+  return list.map((l) => (l.kind === "text" ? words.find((w) => w.id === l.id) ?? l : l));
 }

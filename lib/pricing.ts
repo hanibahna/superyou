@@ -9,7 +9,8 @@ import type { Every } from "@/lib/every";
 import { getIndex } from "@/lib/catalog";
 import type { ProductLite } from "@/lib/data/catalog";
 import { inScope, isLive, quote, salePrice, storeDiscounts, type Promotions, type QuoteLine, type Settings } from "@/lib/site";
-import { getPromotions, getRoutine, getSettings, getSourcing, getVisibility, inHiddenLine } from "@/lib/site-store";
+import { getPromotions, getRoutine, getSettings, getSourcing, getLabels, getVisibility, inHiddenLine } from "@/lib/site-store";
+import { labelIds } from "@/lib/labels";
 import { priceMatches } from "@/lib/price-match";
 import { floorPrice, getMargins } from "@/lib/margins";
 import { shipInfo } from "@/lib/sourcing";
@@ -60,23 +61,25 @@ function mergeDuplicates(list: ProductLite[], prefer: Growth["dedupe"]["prefer"]
 /** Active products with automatic sale prices applied. Cached until the catalog or promotions change. */
 const SUPPLIER_LABELS = new Set(["neovitale", "skin society", "nexuscare"]);
 export async function liveProducts() {
-  const [idx, promos, vis, growth, ratings, sourcing, pm, margins] = await Promise.all([getIndex(), getPromotions(), getVisibility(), getGrowth(), ratingMap(), getSourcing(), priceMatches(), getMargins()]);
+  const [idx, promos, vis, growth, ratings, sourcing, pm, margins, labels] = await Promise.all([getIndex(), getPromotions(), getVisibility(), getGrowth(), ratingMap(), getSourcing(), priceMatches(), getMargins(), getLabels()]);
   const pmOn = growth.priceMatch.enabled;
   const auto = storeDiscounts(promos).filter((d) => !d.code && d.minSubtotal === 0 && isLive(d));
   // Re-evaluate at least every minute so scheduled sales start and stop on time.
-  const key = `${idx.ver}|pm${pmOn ? pm.ver : 'off'}${growth.priceMatch.badge ? 'b' : ''}|${JSON.stringify(auto)}|${JSON.stringify(vis)}|${JSON.stringify(growth.dedupe)}|${JSON.stringify(sourcing)}|${JSON.stringify(margins)}|${ratings.size}:${[...ratings.values()].reduce((s, r) => s + r.count * r.avg, 0)}|${Math.floor(Date.now() / 60000)}`;
+  const key = `${idx.ver}|pm${pmOn ? pm.ver : 'off'}${growth.priceMatch.badge ? 'b' : ''}|${JSON.stringify(auto)}|${JSON.stringify(vis)}|${JSON.stringify(growth.dedupe)}|${JSON.stringify(sourcing)}|${JSON.stringify(margins)}|${JSON.stringify(labels)}|${ratings.size}:${[...ratings.values()].reduce((s, r) => s + r.count * r.avg, 0)}|${Math.floor(Date.now() / 60000)}`;
   if (g.__live?.key === key) return g.__live;
   const hiddenSrc = new Set(vis.hiddenSources.map((x) => x.toLowerCase()));
   const hiddenBrand = new Set(vis.hiddenBrands.map((x) => x.toLowerCase()));
   const hiddenCat = new Set(vis.hiddenCategories);
   // In-clinic treatments (laser hair removal…) can't be bought online; they stay in the admin only.
   const shown = (p: ProductLite) => p.brand !== "SuperYou Clinic" && !hiddenBrand.has(p.brand.toLowerCase()) && !hiddenSrc.has((p.source || "manual").toLowerCase()) && !hiddenCat.has(p.category) && !inHiddenLine(p, vis.hiddenLines);
+  const nowMs = Date.now();
   let list = idx.all.filter((p) => p.status === "active" && shown(p)).map((p) => {
     const r = ratings.get(p.slug);
     const ship = shipInfo(p.source, sourcing);
     // Imported catalogs join the same menu collections as local stock (Make Up › Eyes › Mascara…).
     const cols = ship.origin === "international" && !p.collections?.length ? collectionsFor(p.name) : undefined;
-    const q: ProductLite = { ...p, ...(r ? { rating: r.avg, reviewCount: r.count } : {}), ...(cols?.length ? { collections: cols } : {}), origin: ship.origin, shipFrom: ship.country, daysMin: ship.daysMin, daysMax: ship.daysMax };
+    const lab = labelIds(labels, { ...p, collections: cols?.length ? cols : p.collections }, nowMs);
+    const q: ProductLite = { ...p, ...(r ? { rating: r.avg, reviewCount: r.count } : {}), ...(cols?.length ? { collections: cols } : {}), ...(lab.length ? { labels: lab } : {}), origin: ship.origin, shipFrom: ship.country, daysMin: ship.daysMin, daysMax: ship.daysMax };
     let s = auto.length ? salePrice(q, auto) : null;
     // Minimum margin (Admin → Margins): a sale stops at cost + the floor; no sale at all when the floor is above our price.
     const floor = floorPrice(q, margins);

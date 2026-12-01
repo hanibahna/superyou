@@ -15,6 +15,7 @@ export type PublicSite = {
   growth: PublicGrowth & { videoCalls?: boolean; eventsOn?: boolean };
   lang: Lang;
   ui?: Record<string, string>; // saved translations for interface text not in the dictionary
+  labels?: import("@/lib/labels").PublicLabel[]; // product photo labels (Admin → Product labels)
 };
 
 const Ctx = createContext<PublicSite>({ settings: defaultSettings, search: { predictive: defaultSearchSettings.predictive, popular: defaultSearchSettings.popular }, routineEnabled: true, growth: publicGrowth(defaultGrowth), lang: "en" });
@@ -43,3 +44,4 @@ export function useT() {
   return (s: string) => { if (lang !== "en" && FRAGMENTS.has(s)) return s; const d = tr(lang, s); return d === s && ui ? ui[s] ?? ui[s.trim()] ?? s : d; };
 }
 export const useLang = () => useContext(Ctx).lang;
+export const useLabels = () => useContext(Ctx).labels;

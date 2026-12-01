@@ -127,6 +127,10 @@ export function inHiddenLine(p: { brand: string; name: string }, lines: string[]
 }
 export const saveVisibility = (v: Visibility) => write("visibility", v);
 
+/** Product labels (Admin → Catalog → Product labels). */
+export const getLabels = async () => read<import("@/lib/labels").Labels>("labels", (await import("@/lib/labels")).defaultLabels, (v) => ({ enabled: v.enabled ?? true, rules: v.rules ?? [] }));
+export const saveLabels = (v: import("@/lib/labels").Labels) => write("labels", v);
+
 /** For other server modules that keep their own admin document (e.g. lib/growth-store.ts). */
 export const readDoc = read;
 export const writeDoc = write;

@@ -11,6 +11,7 @@ import { HeartIcon } from "./Icons";
 import { ProductImage } from "./ProductImage";
 import { bfConfetti } from "./BlackFriday";
 import { BfLogo } from "./BfLogo";
+import { ProductLabels, useLabelCorner } from "./ProductLabels";
 
 type Card = (AnyProduct | ProductSnap) & { variantCount?: number; priceMax?: number; rating?: number; reviewCount?: number };
 
@@ -23,22 +24,27 @@ export function ProductCard({ product }: { product: Card }) {
   const href = `/products/${product.slug}/`;
   const t = useT();
   const { reviews } = useGrowth();
+  const labelIds = "labels" in product ? product.labels : undefined;
+  const tlTaken = useLabelCorner(labelIds, pct, "tl");
 
   return (
     <div className="pcard group relative flex h-full flex-col rounded-xl border border-line bg-white p-3 transition hover:shadow-md">
-      <button
-        onClick={() => toggleWish(product)}
-        aria-label={wished ? tx("Remove from wishlist") : tx("Add to wishlist")}
-        className={`absolute end-2 top-2 z-10 rounded-full bg-white/90 p-2.5 ${wished ? "text-sale" : "text-muted hover:text-ink"}`}
-      >
-        <HeartIcon filled={wished} width={18} height={18} />
-      </button>
-      {"bf" in product && product.bf && <BfLogo variant="pill" animated={false} className="pointer-events-none absolute start-2 top-2 z-10 h-6 w-auto" />}
-      <Link href={href} className="block overflow-hidden rounded-lg">
+      <Link href={href} className="relative block overflow-hidden rounded-lg">
         <ProductImage product={product} width={480} className="pimg aspect-square w-full transition duration-300 group-hover:scale-105" />
+        <ProductLabels ids={labelIds} pct={pct} />
+        {"bf" in product && product.bf && !tlTaken && <BfLogo variant="pill" animated={false} className="pointer-events-none absolute start-2 top-2 z-10 h-6 w-auto" />}
       </Link>
       <div className="mt-3 flex flex-1 flex-col">
-        <p className="pbrand truncate text-xs font-semibold uppercase tracking-wide text-muted">{product.brand}</p>
+        <div className="flex items-center justify-between gap-2">
+          <p className="pbrand truncate text-xs font-semibold uppercase tracking-wide text-muted">{product.brand}</p>
+          <button
+            onClick={() => toggleWish(product)}
+            aria-label={wished ? tx("Remove from wishlist") : tx("Add to wishlist")}
+            className={`-my-1.5 -me-1.5 shrink-0 rounded-full p-1.5 ${wished ? "text-sale" : "text-muted hover:text-ink"}`}
+          >
+            <HeartIcon filled={wished} width={18} height={18} />
+          </button>
+        </div>
         <Link href={href} className="pname mt-0.5 line-clamp-2 text-sm font-medium leading-snug hover:text-brand-600">
           {shortName(product.brand, product.name)}
         </Link>

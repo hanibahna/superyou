@@ -3,6 +3,7 @@
 import { honest } from "@/lib/claims";
 import { ShareButton } from "@/components/ShareButton";
 import { commonEvery, SubscribeChoice } from "@/components/SubscribePlan";
+import { ProductLabels } from "@/components/ProductLabels";
 import { subPct } from "@/lib/every";
 import type { Every } from "@/lib/every";
 import Link from "next/link";
@@ -100,7 +101,10 @@ export function BuyBox({
     <div className="grid grid-cols-[minmax(0,1fr)] gap-6 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] md:grid-rows-[auto_1fr] md:gap-x-10 md:gap-y-0">
       <div className="relative order-1 min-w-0 md:col-start-1 md:row-start-1">
         <TrackView product={snap(variants.find((x) => x.inStock) ?? v)} />
-        <ProductImage product={{ ...v, image: shown }} width={1000} className="pdp-main aspect-square w-full rounded-2xl border border-line" />
+        <div className="relative">
+          <ProductImage product={{ ...v, image: shown }} width={1000} className="pdp-main aspect-square w-full rounded-2xl border border-line" />
+          <ProductLabels ids={v.labels} pct={discountPct(v)} size="lg" />
+        </div>
         {gallery.length > 1 && (
           <div className="no-scrollbar mt-3 flex gap-2 overflow-x-auto md:grid md:grid-cols-5">
             {gallery.slice(0, 10).map((src) => (
