@@ -6,7 +6,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Card } from "./fields";
 
-type St = { appId: string; configId: string; secret: boolean; current: string; state: { at: string; wabaId: string; phoneId: string; display?: string; name?: string; shopTokenWorks?: boolean; steps: { step: string; ok: boolean; detail?: string }[] } | null };
+type St = { appId: string; configId: string; secret: boolean; current: string; pageUrl: string; state: { at: string; wabaId: string; phoneId: string; display?: string; name?: string; shopTokenWorks?: boolean; steps: { step: string; ok: boolean; detail?: string }[] } | null };
 declare global { interface Window { FB?: { init: (o: object) => void; login: (cb: (r: { authResponse?: { code?: string } }) => void, o: object) => void }; fbAsyncInit?: () => void } }
 
 export function WaCoexConnect() {
@@ -17,7 +17,19 @@ export function WaCoexConnect() {
   const code = useRef<string>("");
   const sending = useRef(false);
   const load = () => fetch("/api/admin/whatsapp/coex/").then((r) => r.json()).then(setSt).catch(() => {});
-  useEffect(() => { load(); }, []);
+  useEffect(() => {
+    load();
+    // Full-page sign-up came back with ?code=…&state=coex: finish it, then clean the address bar.
+    const u = new URL(window.location.href);
+    const c = u.searchParams.get("code");
+    if (c && u.searchParams.get("state") === "coex") {
+      window.history.replaceState(null, "", u.pathname);
+      setBusy(true); setMsg("Finishing the connection…");
+      fetch("/api/admin/whatsapp/coex/", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code: c, page: true }) })
+        .then(async (r) => { const d = await r.json().catch(() => ({})); setMsg(r.ok ? "Connected. See the steps below." : `⚠️ ${d.error}`); })
+        .finally(() => { setBusy(false); load(); });
+    } else if (u.searchParams.get("error_description")) setMsg(`Meta: ${u.searchParams.get("error_description")}`);
+  }, []);
   useEffect(() => {
     if (!st?.appId || window.FB) return;
     window.fbAsyncInit = () => window.FB!.init({ appId: st.appId, autoLogAppEvents: true, xfbml: false, version: "v23.0" });
@@ -70,6 +82,7 @@ export function WaCoexConnect() {
       {!st?.secret && <p className="mb-3 rounded-lg bg-amber-50 p-2 text-sm text-amber-900">Before the last step, add <b>META_APP_SECRET</b> in Vercel → Settings → Environment Variables (Meta → your app → App settings → Basic → App secret), then redeploy.</p>}
       <div className="flex flex-wrap items-center gap-3">
         <button disabled={busy || !st} onClick={start} className="rounded-lg bg-[#25d366] px-4 py-2 text-sm font-bold text-ink disabled:opacity-50">Connect WhatsApp Business app</button>
+        {st?.pageUrl && <a href={st.pageUrl} className="rounded-lg border border-line px-4 py-2 text-sm font-semibold">Or open the sign-up in this tab</a>}
         {msg && <span className="text-sm">{msg}</span>}
       </div>
       {s && (
