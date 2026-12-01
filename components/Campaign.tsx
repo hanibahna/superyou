@@ -217,6 +217,7 @@ function SwipeRow({ children, seconds, start = 0, reverse = false, className = "
     const el = box.current;
     if (!el) return;
     const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    const off = document.documentElement.dataset.motion === "off";
     let raf = 0, last = 0, pos = 0, touching = false, hover = false, userAt = 0, mine = -1;
     let drag: { x: number; s: number; moved: boolean } | null = null;
     const half = () => el.scrollWidth / 2;
@@ -254,8 +255,9 @@ function SwipeRow({ children, seconds, start = 0, reverse = false, className = "
       }
       if (b.dir && now >= b.until) b.dir = 0;
       // resume ~0.7 s after the last swipe or flick has settled
-      if (reduce || touching || hover || drag || now - userAt < 700) { pos = el.scrollLeft; return; }
-      pos += (reverse ? -1 : 1) * (half() / (seconds * 1000)) * dt;
+      // "Reduce motion" on the device: still glide, at half the speed. Admin → motion off: stand still.
+      if (off || touching || hover || drag || now - userAt < 700) { pos = el.scrollLeft; return; }
+      pos += (reverse ? -1 : 1) * (half() / (seconds * 1000)) * dt * (reduce ? 0.5 : 1);
       el.scrollLeft = pos;
       mine = el.scrollLeft;
       wrap();
