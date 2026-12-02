@@ -58,7 +58,7 @@ export const publicChat = (c: ChatConfig, liveReady: boolean): PublicChat => ({
   number: c.number, title: c.title, greeting: c.greeting, hours: c.hours, choices: c.choices,
 });
 
-export type ChatMsg = { from: "you" | "team"; text: string; at: string; via?: "whatsapp" /* sent or received on WhatsApp, not on the site */ };
+export type ChatMsg = { from: "you" | "team"; text: string; at: string; via?: "whatsapp" /* sent or received on WhatsApp, not on the site */; st?: "sent" | "delivered" | "read" | "queued" /* shopper messages: how far it got to the team (WhatsApp ticks) */ };
 export type ChatMeta = {
   sid: string;
   code: string; // short code the team can type, e.g. K7Q2

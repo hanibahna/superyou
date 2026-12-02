@@ -40,8 +40,39 @@ export async function getMessages(sid: string, after = 0): Promise<ChatMsg[]> {
   return rows.map((r) => JSON.parse(r) as ChatMsg);
 }
 
-async function push(sid: string, msg: ChatMsg) {
-  await db.pipeline([["RPUSH", `chat:s:${sid}`, JSON.stringify(msg)], ["EXPIRE", `chat:s:${sid}`, KEEP]]);
+/** Adds a message; returns its position in the chat. */
+async function push(sid: string, msg: ChatMsg): Promise<number> {
+  const [len] = await db.pipeline([["RPUSH", `chat:s:${sid}`, JSON.stringify(msg)], ["EXPIRE", `chat:s:${sid}`, KEEP]]);
+  return Number(len) - 1;
+}
+
+/** Ticks on the shopper's messages: position → how far it got (sent, delivered to the team's phone, read). */
+export async function getTicks(sid: string): Promise<Record<number, string>> {
+  const rows = (await db.cmd<string[]>(["LRANGE", `chat:s:${sid}`, 0, -1])) ?? [];
+  const out: Record<number, string> = {};
+  rows.forEach((r, i) => { const m = JSON.parse(r) as ChatMsg; if (m.from === "you" && m.st) out[i] = m.st; });
+  return out;
+}
+
+const RANK: Record<string, number> = { queued: 0, sent: 1, delivered: 2, read: 3 };
+async function setTick(sid: string, idx: number | undefined, st: NonNullable<ChatMsg["st"]>) {
+  if (idx === undefined || idx < 0) return;
+  const key = `chat:s:${sid}`;
+  const raw = await db.cmd<string | null>(["LINDEX", key, idx]).catch(() => null);
+  if (!raw) return;
+  const m = JSON.parse(raw) as ChatMsg;
+  // Never go backwards (a late "sent" after "read"), except a queued message that finally went out.
+  if (m.st && RANK[m.st] >= RANK[st] && !(m.st === "queued" && st !== "queued")) return;
+  await db.cmd(["LSET", key, idx, JSON.stringify({ ...m, st })]).catch(() => null);
+}
+
+/** A WhatsApp status for a message the chat sent to the team: update the ticks. */
+export async function chatStatus(messageId: string, status: string) {
+  if (!["sent", "delivered", "read"].includes(status)) return;
+  const raw = await db.cmd<string | null>(["GET", `chat:wamid:${messageId}`]).catch(() => null);
+  if (!raw) return;
+  const r = JSON.parse(raw) as { sid: string; idx?: number; visitor?: boolean };
+  if (!r.visitor) await setTick(r.sid, r.idx, status as "sent" | "delivered" | "read");
 }
 
 async function newCode(sid: string): Promise<string> {
@@ -72,9 +103,9 @@ export async function visitorMessage(sid: string, input: { name: string; phone: 
   }
   if (input.page) m.page = input.page.slice(0, 200);
   Object.assign(m, { lastAt: now, lastFrom: "you", lastText: text.slice(0, 160), count: m.count + 1, waActive: false });
-  await push(sid, { from: "you", text, at: now });
+  const idx = await push(sid, { from: "you", text, at: now });
   await putMeta(m);
-  await notifyTeam(m, text);
+  await notifyTeam(m, text, false, idx);
   return m;
 }
 
@@ -83,7 +114,7 @@ export const markSeen = (sid: string) => db.cmd(["SET", `chat:seen:${sid}`, "1",
 const onPage = async (sid: string) => !!(await db.cmd<string | null>(["GET", `chat:seen:${sid}`]).catch(() => null));
 
 /** Tell every team number about the new message. Falls back to the approved template when free text is refused. */
-async function notifyTeam(m: ChatMeta, text: string, viaWa = false) {
+async function notifyTeam(m: ChatMeta, text: string, viaWa = false, idx?: number) {
   const cfg = await getChatConfig();
   if (!cfg.team.length) {
     Object.assign(m, { notify: "none", notifyError: "No team number set in Admin → WhatsApp → Website chat" });
@@ -98,23 +129,24 @@ async function notifyTeam(m: ChatMeta, text: string, viaWa = false) {
     const r = await sendText(to, body, "chat");
     if (r.id) {
       ok = true;
-      await db.cmd(["SET", `chat:wamid:${r.id}`, JSON.stringify({ sid: m.sid, to, text }), "EX", 7 * DAY]);
+      await db.cmd(["SET", `chat:wamid:${r.id}`, JSON.stringify({ sid: m.sid, to, text, idx }), "EX", 7 * DAY]);
     } else {
       lastErr = r.error ?? "";
-      if (await viaTemplate(cfg, to, m, text)) ok = true;
+      if (await viaTemplate(cfg, to, m, text, idx)) ok = true;
+      else await queueForTeam(to, m.sid, text, idx);
     }
   }
   Object.assign(m, { notify: ok ? "sent" : "failed", notifyError: ok ? undefined : lastErr || "Could not reach the team" });
   await putMeta(m);
 }
 
-async function viaTemplate(cfg: ChatConfig, to: string, m: ChatMeta, text: string): Promise<boolean> {
+async function viaTemplate(cfg: ChatConfig, to: string, m: ChatMeta, text: string, idx?: number): Promise<boolean> {
   if (!cfg.template) return false;
   // Template values can't hold line breaks, tabs or long runs of spaces.
   const flat = (s: string) => s.replace(/\s+/g, " ").trim();
   const r = await sendTemplate({ to, template: cfg.template, language: cfg.templateLang, params: [`#${m.code}`, flat(m.name || "Visitor").slice(0, 60), flat(text).slice(0, 500)], kind: "chat", force: true });
   if (r.status !== "sent") return false;
-  await db.cmd(["SET", `chat:wamid:${r.id}`, JSON.stringify({ sid: m.sid, to, text, template: true }), "EX", 7 * DAY]);
+  await db.cmd(["SET", `chat:wamid:${r.id}`, JSON.stringify({ sid: m.sid, to, text, template: true, idx }), "EX", 7 * DAY]);
   return true;
 }
 
@@ -122,7 +154,7 @@ async function viaTemplate(cfg: ChatConfig, to: string, m: ChatMeta, text: strin
 export async function chatSendFailed(messageId: string, error?: string) {
   const raw = await db.cmd<string | null>(["GET", `chat:wamid:${messageId}`]);
   if (!raw) return;
-  const { sid, to, text, template, visitor } = JSON.parse(raw) as { sid: string; to: string; text: string; template?: boolean; visitor?: boolean };
+  const { sid, to, text, template, visitor, idx } = JSON.parse(raw) as { sid: string; to: string; text: string; template?: boolean; visitor?: boolean; idx?: number };
   const m = await getMeta(sid);
   if (!m) return;
   if (visitor) {
@@ -132,9 +164,47 @@ export async function chatSendFailed(messageId: string, error?: string) {
     return putMeta(m);
   }
   const cfg = await getChatConfig();
-  const ok = !template && (await viaTemplate(cfg, to, m, text));
-  if (!ok) Object.assign(m, { notify: "failed", notifyError: error || "WhatsApp didn't deliver it to the team (no message from that team number in the last 24 hours)" });
+  const ok = !template && (await viaTemplate(cfg, to, m, text, idx));
+  if (!ok) {
+    // WhatsApp only lets the shop number write freely to someone who wrote to it in the last 24 hours.
+    // Keep it: it goes out the moment that team number writes to the shop number.
+    await queueForTeam(to, sid, text, idx);
+    Object.assign(m, { notify: "failed", notifyError: error || "Waiting: the team number hasn't written to the shop number in the last 24 hours" });
+  }
   await putMeta(m);
+}
+
+/** Messages WhatsApp refused for a team number, waiting for that number to open a 24-hour window. */
+async function queueForTeam(to: string, sid: string, text: string, idx?: number) {
+  const phone = normPhone(to);
+  if (!phone) return;
+  await db.pipeline([["RPUSH", `chat:queue:${phone}`, JSON.stringify({ sid, text, idx, at: new Date().toISOString() })], ["EXPIRE", `chat:queue:${phone}`, 7 * DAY]]);
+  await setTick(sid, idx, "queued");
+}
+
+/** The team number just wrote to the shop number (window open): send what was waiting. */
+export async function flushTeamQueue(phone: string) {
+  const key = `chat:queue:${phone}`;
+  const rows = (await db.cmd<string[]>(["LRANGE", key, 0, -1])) ?? [];
+  if (!rows.length) return 0;
+  await db.cmd(["DEL", key]);
+  let sent = 0;
+  for (const r of rows) {
+    const q = JSON.parse(r) as { sid: string; text: string; idx?: number; at: string };
+    const m = await getMeta(q.sid);
+    if (!m) continue;
+    const who = [m.name || "Visitor", m.phone && `+${m.phone}`].filter(Boolean).join(" · ");
+    const when = new Date(q.at).toLocaleString("en-GB", { timeZone: "Asia/Beirut", hour: "2-digit", minute: "2-digit", day: "numeric", month: "short" });
+    const res = await sendText(phone, `💬 Website chat #${m.code} · ${who} (sent ${when}, waiting for you)\n\n${q.text}\n\n↩️ Swipe right on this message to reply, or start your message with #${m.code}`, "chat");
+    if (res.id) {
+      sent++;
+      await db.cmd(["SET", `chat:wamid:${res.id}`, JSON.stringify({ sid: q.sid, to: phone, text: q.text, idx: q.idx }), "EX", 7 * DAY]);
+      await setTick(q.sid, q.idx, "sent");
+      Object.assign(m, { notify: "sent", notifyError: undefined });
+      await putMeta(m);
+    } else await db.cmd(["RPUSH", key, r]);
+  }
+  return sent;
 }
 
 async function teamReplyTo(sid: string, text: string) {
@@ -228,6 +298,8 @@ export async function teamInbound(from: string, text: string, contextId?: string
   const cfg = await getChatConfig();
   const phone = normPhone(from);
   if (!phone || !cfg.team.map((t) => normPhone(t)).includes(phone)) return false;
+  // Any message from a team number opens WhatsApp's 24-hour window: deliver what was waiting first.
+  const flushed = await flushTeamQueue(phone).catch((e) => (console.error("[chat queue]", e), 0));
   let body = text;
   let sid: string | null = null;
   if (contextId) {
@@ -242,7 +314,8 @@ export async function teamInbound(from: string, text: string, contextId?: string
   if (sid && body.trim()) return teamReplyTo(sid, body);
   // Not linked to a chat: help them, but only if a chat is open right now.
   const recent = (await db.cmd<string[]>(["ZRANGEBYSCORE", "chat:idx", Date.now() - DAY * 1000, "+inf"])) ?? [];
-  if (!recent.length) return false;
+  if (!recent.length) return flushed > 0;
+  if (flushed) return true;
   await sendText(phone, "To answer a website chat, swipe right on its message and reply, or start your message with the chat code, e.g. #K7Q2.", "chat");
   return true;
 }

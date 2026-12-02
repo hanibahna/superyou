@@ -84,11 +84,24 @@ function Panel({ cfg, onClose, children, footer }: { cfg: PublicChat; onClose: (
   );
 }
 
-const Bubble = ({ mine, children, at }: { mine?: boolean; children: React.ReactNode; at?: string }) => (
+/** WhatsApp-style ticks: ✓ sent, ✓✓ delivered to the team's phone, blue ✓✓ read, clock = waiting for the team. */
+const Ticks = ({ st }: { st?: string }) => {
+  if (!st) return null;
+  if (st === "queued") return <span className="ms-1 inline-block align-bottom text-[11px] text-black/40" title="Waiting for our team" aria-label="Waiting for our team">🕓</span>;
+  const two = st === "delivered" || st === "read";
+  return (
+    <span className={`ms-1 inline-block align-bottom text-[12px] font-bold leading-none ${st === "read" ? "text-[#34B7F1]" : "text-black/40"}`} title={st === "read" ? "Read" : two ? "Delivered" : "Sent"} aria-label={st === "read" ? "Read" : two ? "Delivered" : "Sent"}>
+      {two ? "✓✓" : "✓"}
+    </span>
+  );
+};
+
+const Bubble = ({ mine, children, at, st }: { mine?: boolean; children: React.ReactNode; at?: string; st?: string }) => (
   <div className={`mb-2 flex ${mine ? "justify-end" : "justify-start"}`}>
     <div className={`max-w-[85%] whitespace-pre-wrap break-words rounded-2xl px-3 py-2 text-[14px] leading-snug shadow-sm ${mine ? "rounded-ee-sm bg-[#DCF8C6]" : "rounded-es-sm bg-white"}`}>
       {children}
       {at && <span className="ms-2 inline-block align-bottom text-[10px] text-black/40">{new Date(at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</span>}
+      {mine && <Ticks st={st} />}
     </div>
   </div>
 );
@@ -116,6 +129,7 @@ function LiveChat({ cfg, open, onClose, setUnread }: { cfg: PublicChat; open: bo
   const t = useT();
   const [me, setMe] = useState<Saved | null>(null);
   const [msgs, setMsgs] = useState<ChatMsg[]>([]);
+  const [ticks, setTicks] = useState<Record<number, string>>({});
   const [text, setText] = useState("");
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
@@ -135,6 +149,7 @@ function LiveChat({ cfg, open, onClose, setUnread }: { cfg: PublicChat; open: bo
     if (!me?.sid) return;
     const r = await fetch(`/api/chat/?sid=${me.sid}&after=${count.current}`, { cache: "no-store" }).catch(() => null);
     const d = r?.ok ? await r.json().catch(() => null) : null;
+    if (d?.ticks) setTicks(d.ticks);
     if (!d?.messages?.length) return;
     count.current += d.messages.length;
     setMsgs((m) => [...m, ...d.messages]);
@@ -244,7 +259,7 @@ function LiveChat({ cfg, open, onClose, setUnread }: { cfg: PublicChat; open: bo
           ))}
         </div>
       )}
-      {msgs.map((m, i) => <Bubble key={i} mine={m.from === "you"} at={m.at}>{m.text}</Bubble>)}
+      {msgs.map((m, i) => <Bubble key={i} mine={m.from === "you"} at={m.at} st={ticks[i]}>{m.text}</Bubble>)}
       {started && msgs[msgs.length - 1].from === "you" && <p className="mt-1 text-center text-[11px] text-black/50">{t("Sent to our team. We'll reply here, or on WhatsApp if you leave the page.")}</p>}
       <div ref={end} />
     </Panel>

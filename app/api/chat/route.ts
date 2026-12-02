@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { limited } from "@/lib/ratelimit";
-import { getChatConfig, getMessages, liveReady, markSeen, validSid, visitorMessage } from "@/lib/wa-chat";
+import { getChatConfig, getMessages, getTicks, liveReady, markSeen, validSid, visitorMessage } from "@/lib/wa-chat";
 import { chatPhoneOk } from "@/lib/wa-chat-config";
 
 export const dynamic = "force-dynamic";
@@ -12,7 +12,8 @@ export async function GET(req: NextRequest) {
   const after = Math.max(0, Number(req.nextUrl.searchParams.get("after")) || 0);
   if (!validSid(sid)) return NextResponse.json({ messages: [] });
   await markSeen(sid);
-  return NextResponse.json({ messages: await getMessages(sid, after) }, { headers: { "Cache-Control": "no-store" } });
+  const [messages, ticks] = await Promise.all([getMessages(sid, after), getTicks(sid)]);
+  return NextResponse.json({ messages, ticks }, { headers: { "Cache-Control": "no-store" } });
 }
 
 export async function POST(req: NextRequest) {

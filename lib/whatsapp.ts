@@ -293,6 +293,7 @@ export async function handleStatus(messageId: string, status: string, error?: st
   const s = map[status.toLowerCase()];
   if (!s) return;
   if (s === "failed") await (await import("@/lib/wa-chat")).chatSendFailed(messageId, error).catch((x) => console.error("[chat status]", x));
+  else await (await import("@/lib/wa-chat")).chatStatus(messageId, s).catch((x) => console.error("[chat status]", x));
   const e = await updateLog(messageId, { status: s, ...(error ? { error } : {}) });
   if (e && e.kind.startsWith("campaign:") && (s === "delivered" || s === "read")) {
     const cs = await getCampaigns();
