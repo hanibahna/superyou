@@ -45,6 +45,7 @@ function playSound(kind: "in" | "out") {
 }
 
 const KEY = "sy-wachat";
+const EMOJIS = ["😊","😂","🥰","😍","😉","🙂","😅","🤔","😮","😢","😭","🙈","🤗","😎","🤩","😴","🙏","👍","👌","👏","🙌","💪","👋","🤝","❤️","💚","💛","💜","✨","🔥","🎉","🎁","🌸","🌿","💧","☀️","🧴","💄","💅","🧼","🛍️","📦","🚚","💳","✅","❌","❓","⭐"];
 type Saved = { sid: string; name: string; phone: string; seen: number; consent?: boolean };
 
 const WaIcon = ({ size = 26 }: { size?: number }) => (
@@ -93,16 +94,53 @@ export function WaChat({ cfg, stacked }: { cfg: PublicChat; stacked: boolean /* 
   );
 }
 
+/** On phones the chat fills the part of the screen the keyboard leaves free (like the WhatsApp app). */
+function usePhoneViewport() {
+  const [vp, setVp] = useState<{ h: number; top: number; kb: boolean } | null>(null);
+  useEffect(() => {
+    const mq = window.matchMedia("(max-width: 767px)");
+    const v = window.visualViewport;
+    const f = () => {
+      if (!mq.matches) return setVp(null);
+      const h = v?.height ?? window.innerHeight;
+      setVp({ h, top: v?.offsetTop ?? 0, kb: window.innerHeight - h > 120 });
+    };
+    f();
+    v?.addEventListener("resize", f); v?.addEventListener("scroll", f); mq.addEventListener("change", f);
+    return () => { v?.removeEventListener("resize", f); v?.removeEventListener("scroll", f); mq.removeEventListener("change", f); };
+  }, []);
+  // The page behind must not scroll while the chat is full-screen.
+  useEffect(() => {
+    if (!vp) return;
+    const html = document.documentElement, was = html.style.overflow;
+    html.style.overflow = "hidden";
+    return () => { html.style.overflow = was; };
+  }, [!!vp]); // eslint-disable-line react-hooks/exhaustive-deps
+  return vp;
+}
+
 function Panel({ cfg, onClose, children, footer }: { cfg: PublicChat; onClose: () => void; children: React.ReactNode; footer?: React.ReactNode }) {
   const t = useT();
+  const vp = usePhoneViewport();
+  const body = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const k = (e: KeyboardEvent) => e.key === "Escape" && onClose();
     window.addEventListener("keydown", k);
     return () => window.removeEventListener("keydown", k);
   }, [onClose]);
+  // Keyboard opens or closes: keep the latest message in view.
+  useEffect(() => { const b = body.current; if (b) b.scrollTop = b.scrollHeight; }, [vp?.h]);
   return (
-    <div role="dialog" aria-label={cfg.title} className="fixed inset-x-2 bottom-[calc(0.5rem+env(safe-area-inset-bottom))] z-[60] flex max-h-[min(560px,calc(100dvh-5rem))] flex-col overflow-hidden rounded-3xl bg-white shadow-2xl ring-1 ring-black/5 md:inset-x-auto md:bottom-5 md:end-5 md:w-[370px]">
-      <div className="flex items-center gap-3 bg-[#075E54] px-4 py-3 text-white">
+    <div
+      role="dialog"
+      aria-label={cfg.title}
+      data-kb={vp?.kb ? "true" : "false"}
+      style={vp ? { top: vp.top, height: vp.h } : undefined}
+      className={vp
+        ? "group/chat fixed inset-x-0 z-[60] flex flex-col overflow-hidden bg-white"
+        : "group/chat fixed inset-x-2 bottom-[calc(0.5rem+env(safe-area-inset-bottom))] z-[60] flex max-h-[min(560px,calc(100dvh-5rem))] flex-col overflow-hidden rounded-3xl bg-white shadow-2xl ring-1 ring-black/5 md:inset-x-auto md:bottom-5 md:end-5 md:w-[370px]"}
+    >
+      <div className={`flex items-center gap-3 bg-[#075E54] px-4 py-3 text-white ${vp && !vp.kb ? "pt-[calc(0.75rem+env(safe-area-inset-top))]" : ""}`}>
         <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[#25D366]"><WaIcon size={22} /></span>
         <div className="min-w-0 flex-1">
           <p className="truncate font-semibold">{cfg.title}</p>
@@ -112,7 +150,7 @@ function Panel({ cfg, onClose, children, footer }: { cfg: PublicChat; onClose: (
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden><path d="M6 6l12 12M18 6L6 18" /></svg>
         </button>
       </div>
-      <div className="min-h-0 flex-1 overflow-y-auto bg-[#ECE5DD] px-3 py-4">{children}</div>
+      <div ref={body} className="min-h-0 flex-1 overflow-y-auto overscroll-contain bg-[#ECE5DD] px-3 py-4">{children}</div>
       {footer}
     </div>
   );
@@ -130,11 +168,21 @@ const Ticks = ({ st }: { st?: string }) => {
   );
 };
 
+const EMOJI_ONLY = /^(?:\p{Extended_Pictographic}|\p{Emoji_Modifier}|\p{Regional_Indicator}|\u200d|\ufe0f|\u20e3|[#*0-9]|\s)+$/u;
+function bigEmoji(x: React.ReactNode) {
+  if (typeof x !== "string" || !EMOJI_ONLY.test(x) || !/\p{Extended_Pictographic}|\p{Regional_Indicator}/u.test(x)) return false;
+  const s = x.replace(/\s/g, "");
+  const n = typeof Intl !== "undefined" && "Segmenter" in Intl ? [...new Intl.Segmenter().segment(s)].length : Array.from(s).length;
+  return n <= 3;
+}
+
 const Bubble = ({ mine, children, at, st }: { mine?: boolean; children: React.ReactNode; at?: string; st?: string }) => (
   <div className={`mb-2 flex ${mine ? "justify-end" : "justify-start"}`}>
-    <div className={`max-w-[85%] whitespace-pre-wrap break-words rounded-2xl px-3 py-2 text-[14px] leading-snug shadow-sm ${mine ? "rounded-ee-sm bg-[#DCF8C6]" : "rounded-es-sm bg-white"}`}>
+    <div className={bigEmoji(children)
+      ? "max-w-[85%] px-1 text-[40px] leading-tight"
+      : `max-w-[85%] whitespace-pre-wrap break-words rounded-2xl px-3 py-2 text-[14px] leading-snug shadow-sm ${mine ? "rounded-ee-sm bg-[#DCF8C6]" : "rounded-es-sm bg-white"}`}>
       {children}
-      {at && <span className="ms-2 inline-block align-bottom text-[10px] text-black/40">{new Date(at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</span>}
+      {at && <span className="ms-2 inline-block align-bottom text-[10px] leading-snug text-black/40">{new Date(at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</span>}
       {mine && <Ticks st={st} />}
     </div>
   </div>
@@ -172,7 +220,17 @@ function LiveChat({ cfg, open, onClose, setUnread }: { cfg: PublicChat; open: bo
   const [consent, setConsent] = useState(false);
   const [err, setErr] = useState("");
   const end = useRef<HTMLDivElement>(null);
+  const box = useRef<HTMLTextAreaElement>(null);
+  const [emojis, setEmojis] = useState(false);
   const count = useRef(0);
+  // Put the emoji where the cursor is (the phone keyboard stays open: the button never takes the focus).
+  const addEmoji = (e: string) => {
+    const el = box.current;
+    const a = el?.selectionStart ?? text.length, b = el?.selectionEnd ?? text.length;
+    const next = (text.slice(0, a) + e + text.slice(b)).slice(0, 1500);
+    setText(next);
+    requestAnimationFrame(() => { if (el) { el.setSelectionRange(a + e.length, a + e.length); } });
+  };
 
   useEffect(() => {
     const s = load();
@@ -253,6 +311,7 @@ function LiveChat({ cfg, open, onClose, setUnread }: { cfg: PublicChat; open: bo
     setSending(false);
     if (!r?.ok) { setErr(d.error || t("Couldn't send. Please try again or open WhatsApp.")); return; }
     setText("");
+    setEmojis(false);
     playSound("out");
     // The poll picks up the stored copy (and, later, the team's replies).
     setTimeout(poll, 300);
@@ -265,17 +324,17 @@ function LiveChat({ cfg, open, onClose, setUnread }: { cfg: PublicChat; open: bo
       cfg={cfg}
       onClose={() => { bye(); onClose(); }}
       footer={
-        <div className="border-t border-black/5 bg-white p-3">
+        <div className="border-t border-black/5 bg-white p-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] group-data-[kb=true]/chat:pb-2 md:pb-3">
           {me?.name && me?.phone && !editing && (
-            <p className="mb-2 text-[11px] text-muted">
+            <p className="mb-2 text-[11px] text-muted group-data-[kb=true]/chat:hidden">
               {t("Chatting as")} <b>{me.name}</b> · {me.phone} · <button type="button" onClick={() => setEditing(true)} className="underline">{t("Change")}</button>
             </p>
           )}
           {(!(me?.name && me?.phone) || editing) && (
             <div className="mb-2">
               <div className="grid grid-cols-2 gap-2">
-                <input value={name} onChange={(e) => setName(e.target.value)} placeholder={t("Your name")} aria-label={t("Your name")} required autoComplete="name" maxLength={60} className="rounded-full border border-line px-3 py-2 text-sm" />
-                <input value={phone} onChange={(e) => setPhone(e.target.value)} placeholder={t("WhatsApp number")} aria-label={t("WhatsApp number")} required type="tel" autoComplete="tel" inputMode="tel" maxLength={20} className="rounded-full border border-line px-3 py-2 text-sm" />
+                <input value={name} onChange={(e) => setName(e.target.value)} placeholder={t("Your name")} aria-label={t("Your name")} required autoComplete="name" maxLength={60} className="min-w-0 rounded-full border border-line px-3 py-2 text-[16px] md:text-sm" />
+                <input value={phone} onChange={(e) => setPhone(e.target.value)} placeholder={t("WhatsApp number")} aria-label={t("WhatsApp number")} required type="tel" autoComplete="tel" inputMode="tel" maxLength={20} className="min-w-0 rounded-full border border-line px-3 py-2 text-[16px] md:text-sm" />
               </div>
               <p className="mt-1.5 text-[11px] text-muted">{t("If you leave the page, our team will continue with you on WhatsApp.")}</p>
               <label className="mt-1.5 flex items-start gap-2 text-[11px] leading-snug text-ink">
@@ -284,14 +343,22 @@ function LiveChat({ cfg, open, onClose, setUnread }: { cfg: PublicChat; open: bo
               </label>
             </div>
           )}
+          {emojis && (
+            <div className="mb-2 grid max-h-40 grid-cols-8 gap-0.5 overflow-y-auto rounded-2xl border border-line bg-white p-1.5" role="listbox" aria-label={t("Emojis")}>
+              {EMOJIS.map((e) => (
+                <button key={e} type="button" onPointerDown={(ev) => ev.preventDefault()} onClick={() => addEmoji(e)} className="grid h-9 place-items-center rounded-lg text-[22px] hover:bg-black/5" aria-label={e}>{e}</button>
+              ))}
+            </div>
+          )}
           <form onSubmit={(e) => { e.preventDefault(); send(text); }} className="flex items-end gap-2">
-            <textarea value={text} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(text); } }} rows={1} maxLength={1500} placeholder={t("Type a message")} className="max-h-28 min-h-[42px] flex-1 resize-none rounded-2xl border border-line px-3 py-2.5 text-sm" />
+            <button type="button" onPointerDown={(ev) => ev.preventDefault()} onClick={() => setEmojis((v) => !v)} aria-label={t("Emojis")} aria-expanded={emojis} className={`grid h-[42px] w-[34px] shrink-0 place-items-center rounded-full text-[22px] ${emojis ? "opacity-100" : "opacity-60 hover:opacity-100"}`}>😊</button>
+            <textarea ref={box} value={text} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(text); } }} rows={1} maxLength={1500} placeholder={t("Type a message")} enterKeyHint="send" className="max-h-28 min-h-[42px] min-w-0 flex-1 resize-none rounded-2xl border border-line px-3 py-2 text-[16px] md:py-2.5 md:text-sm" />
             <button disabled={sending || !text.trim()} aria-label={t("Send")} className="grid h-[42px] w-[42px] shrink-0 place-items-center rounded-full bg-[#25D366] text-white disabled:opacity-50">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden><path d="M3 20l18-8L3 4v6l12 2-12 2z" /></svg>
             </button>
           </form>
           {err && <p className="mt-1.5 text-xs text-red-700">{err}</p>}
-          <p className="mt-2 text-center text-[11px] text-muted">
+          <p className="mt-2 text-center text-[11px] text-muted group-data-[kb=true]/chat:hidden">
             {t("Your messages go to our team on WhatsApp.")} <Link href="/pages/privacy-policy/" className="underline">{t("Privacy")}</Link> · <a href={waLink(cfg.number)} target="_blank" rel="noreferrer" className="underline">{t("Open WhatsApp instead")}</a> · <SoundToggle />
           </p>
         </div>
