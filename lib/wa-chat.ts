@@ -7,7 +7,7 @@ import "server-only";
 import { db } from "@/lib/db";
 import { normPhone } from "@/lib/wa";
 import { getContact, provider, sendTemplate, sendText, upsertContact } from "@/lib/whatsapp";
-import { defaultChatConfig, type ChatConfig, type ChatMeta, type ChatMsg } from "@/lib/wa-chat-config";
+import { defaultChatConfig, type ChatConfig, type ChatMedia, type ChatMeta, type ChatMsg } from "@/lib/wa-chat-config";
 
 const DAY = 86400;
 const KEEP = 30 * DAY; // chats are kept for 30 days
@@ -258,16 +258,21 @@ export async function flushTeamQueue(phone: string) {
   return sent;
 }
 
-async function teamReplyTo(sid: string, text: string) {
+const MEDIA_LABEL: Record<ChatMedia["kind"], string> = { image: "📷 Photo", sticker: "Sticker", audio: "🎤 Voice note", video: "🎥 Video", document: "📄 File" };
+
+async function teamReplyTo(sid: string, text: string, media?: ChatMedia) {
   const m = await getMeta(sid);
   if (!m) return false;
   const now = new Date().toISOString();
   const body = text.trim().slice(0, 2000);
+  if (!body && !media) return false;
   const by = (await repOf(sid)) || undefined;
-  await push(sid, { from: "team", text: body, at: now, by });
-  Object.assign(m, { lastAt: now, lastFrom: "team", lastText: body.slice(0, 160), count: m.count + 1 });
+  await push(sid, { from: "team", text: body, at: now, by, ...(media ? { media } : {}) });
+  const label = media ? `${MEDIA_LABEL[media.kind]}${body ? `: ${body}` : ""}` : body;
+  Object.assign(m, { lastAt: now, lastFrom: "team", lastText: label.slice(0, 160), count: m.count + 1 });
   // Shopper has left the page: the team carries on from its own WhatsApp (one tap, reply already typed).
-  if (m.phone && !(await onPage(sid))) await handoffToTeam(m, body);
+  // A photo, sticker or voice note can't travel in a link: the team re-sends it in that WhatsApp chat.
+  if (m.phone && !(await onPage(sid))) await handoffToTeam(m, media ? `${body}${body ? "\n\n" : ""}(${MEDIA_LABEL[media.kind]}: please send it again in this chat)` : body);
   await putMeta(m);
   return true;
 }
@@ -344,6 +349,28 @@ export async function shopperInbound(from: string, text: string): Promise<boolea
 
 /** Admin panel reply. */
 export const adminReply = (sid: string, text: string) => teamReplyTo(sid, text);
+
+/** A photo, sticker, voice note, video or file from a team number, swiped-reply to a website chat (or with #CODE in the caption). */
+export async function teamMedia(from: string, media: ChatMedia, caption: string, contextId?: string): Promise<boolean> {
+  const cfg = await getChatConfig();
+  const phone = normPhone(from);
+  if (!phone || !cfg.team.map((t) => normPhone(t)).includes(phone)) return false;
+  await flushTeamQueue(phone).catch((e) => console.error("[chat queue]", e));
+  let sid: string | null = null;
+  let text = caption;
+  if (contextId) {
+    const raw = await db.cmd<string | null>(["GET", `chat:wamid:${contextId}`]);
+    if (raw) sid = (JSON.parse(raw) as { sid: string }).sid;
+  }
+  const code = /^\s*#([A-Za-z0-9]{4,6})\b[\s:,-]*/.exec(caption);
+  if (!sid && code) {
+    sid = await db.cmd<string | null>(["GET", `chat:code:${code[1].toUpperCase()}`]);
+    if (sid) text = caption.slice(code[0].length);
+  }
+  console.log(`[chat] team …${phone.slice(-4)} sent a ${media.kind}: ${sid ? "linked to a chat" : "not linked"}`);
+  if (!sid) return false;
+  return teamReplyTo(sid, text, media);
+}
 
 /** A WhatsApp message from a team number. Returns true when it belonged to a website chat. */
 export async function teamInbound(from: string, text: string, contextId?: string): Promise<boolean> {

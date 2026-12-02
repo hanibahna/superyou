@@ -8,7 +8,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useT } from "@/lib/site-context";
-import { chatPhoneOk, type ChatMsg, type PublicChat } from "@/lib/wa-chat-config";
+import { chatPhoneOk, type ChatMedia, type ChatMsg, type PublicChat } from "@/lib/wa-chat-config";
 
 // Sounds like the WhatsApp app: a soft "pop" when your message goes, a two-note chime when the team replies.
 // Drawn with Web Audio (no sound files). Browsers allow sound only after a tap, so the first tap unlocks it.
@@ -176,13 +176,27 @@ function bigEmoji(x: React.ReactNode) {
   return n <= 3;
 }
 
-const Bubble = ({ mine, children, at, st, by }: { mine?: boolean; children: React.ReactNode; at?: string; st?: string; by?: string }) => (
+/** A photo, sticker, voice note, video or file from the team (served through our site, never a WhatsApp link). */
+export function MediaView({ media, src }: { media: ChatMedia; src: string }) {
+  if (media.kind === "sticker") return <img src={src} alt="Sticker" loading="lazy" className="block h-32 w-32 object-contain" />;
+  if (media.kind === "image") return <a href={src} target="_blank" rel="noreferrer"><img src={src} alt="Photo" loading="lazy" className="mb-1 block max-h-64 w-full rounded-xl object-cover" /></a>;
+  if (media.kind === "audio") return <audio src={src} controls preload="metadata" className="mb-1 block h-10 w-60 max-w-full" />;
+  if (media.kind === "video") return <video src={src} controls preload="metadata" playsInline className="mb-1 block max-h-64 w-full rounded-xl" />;
+  return <a href={src} className="mb-1 flex items-center gap-2 rounded-xl bg-black/5 px-3 py-2 text-[13px] font-semibold underline">📄 {media.name || "File"}</a>;
+}
+
+const Bubble = ({ mine, children, at, st, by, media, src }: { mine?: boolean; children: React.ReactNode; at?: string; st?: string; by?: string; media?: ChatMedia; src?: string }) => (
   <div className={`mb-2 flex ${mine ? "justify-end" : "justify-start"}`}>
-    <div className={bigEmoji(children)
+    <div className={media?.kind === "sticker" && !children
+      ? "max-w-[85%] px-1"
+      : media
+      ? `max-w-[85%] break-words rounded-2xl p-1.5 text-[14px] leading-snug shadow-sm ${mine ? "rounded-ee-sm bg-[#DCF8C6]" : "rounded-es-sm bg-white"}`
+      : bigEmoji(children)
       ? "max-w-[85%] px-1 text-[40px] leading-tight"
       : `max-w-[85%] whitespace-pre-wrap break-words rounded-2xl px-3 py-2 text-[14px] leading-snug shadow-sm ${mine ? "rounded-ee-sm bg-[#DCF8C6]" : "rounded-es-sm bg-white"}`}>
-      {by && !mine && <span className="block text-[12px] font-bold leading-tight text-[#075E54]">{by} · SuperYou</span>}
-      {children}
+      {by && !mine && media?.kind !== "sticker" && <span className={`block text-[12px] font-bold leading-tight text-[#075E54] ${media ? "px-1.5 pb-1" : ""}`}>{by} · SuperYou</span>}
+      {media && src && <MediaView media={media} src={src} />}
+      {media && children ? <span className="block whitespace-pre-wrap px-1.5">{children}</span> : children}
       {at && <span className="ms-2 inline-block align-bottom text-[10px] leading-snug text-black/40">{new Date(at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</span>}
       {mine && <Ticks st={st} />}
     </div>
@@ -375,7 +389,7 @@ function LiveChat({ cfg, open, onClose, setUnread }: { cfg: PublicChat; open: bo
           ))}
         </div>
       )}
-      {msgs.map((m, i) => <Bubble key={i} mine={m.from === "you"} at={m.at} st={ticks[i]} by={m.by}>{m.text}</Bubble>)}
+      {msgs.map((m, i) => <Bubble key={i} mine={m.from === "you"} at={m.at} st={ticks[i]} by={m.by} media={m.media} src={m.media && me?.sid ? `/api/chat/media/?sid=${me.sid}&i=${i}` : undefined}>{m.text || null}</Bubble>)}
       {started && msgs[msgs.length - 1].from === "you" && <p className="mt-1 text-center text-[11px] text-black/50">{t("Sent to our team. We'll reply here, or on WhatsApp if you leave the page.")}</p>}
       <div ref={end} />
     </Panel>

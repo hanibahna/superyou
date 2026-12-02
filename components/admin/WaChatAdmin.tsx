@@ -6,6 +6,7 @@
 import { useEffect, useState } from "react";
 import { defaultChatConfig, type ChatConfig, type ChatMeta, type ChatMode, type ChatMsg } from "@/lib/wa-chat-config";
 import { Area, Card, Select, Text, Toggle, inputCls } from "./fields";
+import { MediaView } from "@/components/WaChat";
 
 const API = "/api/admin/whatsapp/chat/";
 
@@ -179,6 +180,7 @@ function Thread({ meta, onSent }: { meta: ChatMeta; onSent: () => void }) {
           <div key={i} className={`flex ${m.from === "team" ? "justify-end" : "justify-start"}`}>
             <div className={`max-w-[80%] whitespace-pre-wrap rounded-2xl px-3 py-1.5 text-sm shadow-sm ${m.from === "team" ? "bg-[#DCF8C6]" : "bg-white"}`}>
               {m.by && m.from === "team" && <span className="block text-[11px] font-bold text-[#075E54]">{m.by}{m.auto ? " · auto-reply" : ""}</span>}
+              {m.media && <MediaView media={m.media} src={`/api/chat/media/?sid=${meta.sid}&i=${i}`} />}
               {m.text}
               {m.via === "whatsapp" && <span className="ms-2 text-[10px] font-semibold text-[#075E54]">WhatsApp</span>}
               <span className="ms-2 text-[10px] text-black/40">{new Date(m.at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</span>
