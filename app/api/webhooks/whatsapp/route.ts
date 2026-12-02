@@ -20,16 +20,17 @@ export async function POST(req: NextRequest) {
   // was pasted by mistake: until it's corrected, accept only events addressed to our own WhatsApp number (checked below).
   const clean = (v?: string) => v?.trim().replace(/^["']|["']$/g, "");
   const secrets = [clean(process.env.WHATSAPP_APP_SECRET), clean(process.env.META_APP_SECRET)].filter((v): v is string => !!v && /^[a-f0-9]{32}$/i.test(v));
-  const secret = secrets[0];
+  const strict = /^[a-f0-9]{32}$/i.test(clean(process.env.WHATSAPP_APP_SECRET) ?? ""); // the main secret is a real one: no leniency
   const sig = req.headers.get("x-hub-signature-256")?.trim() ?? null;
-  const unverified = !!sig && !secret && process.env.WHATSAPP_PROVIDER?.toLowerCase() !== "360dialog";
-  if (unverified) console.warn("[wa hook] no valid Meta app secret saved (WHATSAPP_APP_SECRET should be 32 characters): signature not checked, only events for our own number accepted");
-  if (secret && sig) {
-    const ok = secrets.some((k) => {
-      const expected = "sha256=" + createHmac("sha256", k).update(buf).digest("hex");
-      return sig.length === expected.length && timingSafeEqual(Buffer.from(sig), Buffer.from(expected));
-    });
-    if (!ok) {
+  const signedOk = !!sig && secrets.some((k) => {
+    const expected = "sha256=" + createHmac("sha256", k).update(buf).digest("hex");
+    return sig.length === expected.length && timingSafeEqual(Buffer.from(sig), Buffer.from(expected));
+  });
+  const secret = signedOk ? "ok" : undefined;
+  const unverified = !!sig && !signedOk && !strict && process.env.WHATSAPP_PROVIDER?.toLowerCase() !== "360dialog";
+  if (unverified) console.warn("[wa hook] no matching Meta app secret saved (WHATSAPP_APP_SECRET should be this app's 32-character secret): signature not checked, only events for our own number accepted");
+  if (sig && strict) {
+    if (!signedOk) {
       console.error(`[wa hook] rejected: bad signature (the saved 32-character secret isn't this app's; ${secrets.length} checked)`);
       return new NextResponse("Bad signature", { status: 401 });
     }
