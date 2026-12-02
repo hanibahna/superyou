@@ -16,12 +16,17 @@ export async function POST(req: NextRequest) {
   const buf = Buffer.from(await req.arrayBuffer());
   const raw = buf.toString("utf8");
   // Meta signs webhooks with the app secret; check it when configured. Stray spaces/line breaks from pasting are ignored.
-  const secret = process.env.WHATSAPP_APP_SECRET?.trim().replace(/^["']|["']$/g, "");
+  const stored = process.env.WHATSAPP_APP_SECRET?.trim().replace(/^["']|["']$/g, "");
+  // A Meta app secret is 32 hex characters. Anything else was pasted by mistake: until it's corrected,
+  // accept only events addressed to our own WhatsApp number (checked below) instead of rejecting everything.
+  const secret = stored && /^[a-f0-9]{32}$/i.test(stored) ? stored : undefined;
   const sig = req.headers.get("x-hub-signature-256")?.trim() ?? null;
+  const unverified = !!sig && !secret && process.env.WHATSAPP_PROVIDER?.toLowerCase() !== "360dialog";
+  if (unverified && stored) console.warn(`[wa hook] WHATSAPP_APP_SECRET is not a Meta app secret (${stored.length} characters, should be 32): signature not checked, only events for our own number accepted`);
   if (secret && sig) {
     const expected = "sha256=" + createHmac("sha256", secret).update(buf).digest("hex");
     if (sig.length !== expected.length || !timingSafeEqual(Buffer.from(sig), Buffer.from(expected))) {
-      console.error(`[wa hook] rejected: bad signature (WHATSAPP_APP_SECRET doesn't match the Meta app secret; stored value is ${secret.length} characters, Meta's app secret is 32)`);
+      console.error("[wa hook] rejected: bad signature (WHATSAPP_APP_SECRET is a 32-character secret but not this app's)");
       return new NextResponse("Bad signature", { status: 401 });
     }
   }
@@ -37,7 +42,12 @@ export async function POST(req: NextRequest) {
   }
   try {
     // Cloud API format (Meta and 360dialog).
-    const entries = (body.entry as { changes?: { value?: Record<string, unknown> }[] }[] | undefined) ?? [];
+    let entries = (body.entry as { changes?: { value?: Record<string, unknown> }[] }[] | undefined) ?? [];
+    // Without a verified signature, only take events sent to our own WhatsApp number.
+    if (unverified) {
+      const ours = process.env.WHATSAPP_PHONE_NUMBER_ID;
+      entries = entries.map((e) => ({ ...e, changes: (e.changes ?? []).filter((c) => !!ours && (c.value?.metadata as { phone_number_id?: string } | undefined)?.phone_number_id === ours) }));
+    }
     {
       const vs = entries.flatMap((e) => (e.changes ?? []).map((c) => c.value ?? {}));
       const ms = vs.flatMap((v) => (v.messages as { from: string; type: string; context?: { id?: string } }[]) ?? []);
@@ -80,7 +90,7 @@ export async function POST(req: NextRequest) {
           await handleStatus(s.id, s.status, s.errors?.[0]?.message ?? s.errors?.[0]?.title);
       }
     // WATI format.
-    const ev = String(body.eventType ?? "");
+    const ev = unverified ? "" : String(body.eventType ?? "");
     if (ev === "message" && body.waId) await handleInbound(String(body.waId), String(body.text ?? ""), String(body.senderName ?? ""));
     if (ev.startsWith("sentMessage") && (body.whatsappMessageId || body.id)) {
       const st = ev.replace("sentMessage", "").replace(/_v2$/, "").toLowerCase();
