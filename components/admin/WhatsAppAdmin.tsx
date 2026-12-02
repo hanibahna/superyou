@@ -27,6 +27,12 @@ function useTemplates() {
 
 export function WhatsAppAdmin(p: Props) {
   const [tab, setTab] = useState<Tab>("Setup");
+  // ?tab=Website chat (e.g. from Admin → Visitors) opens that tab.
+  useEffect(() => {
+    const want = new URLSearchParams(location.search).get("tab");
+    const hit = (tabs as readonly string[]).find((t) => t.toLowerCase() === want?.toLowerCase());
+    if (hit) setTab(hit as Tab);
+  }, []);
   const templates = useTemplates();
   const connected = p.env.provider !== "none";
   return (

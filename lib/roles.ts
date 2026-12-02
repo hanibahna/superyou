@@ -28,7 +28,7 @@ export function areaOf(path: string): Area | "any" {
     sourcing: "catalog", "tracking-keys": "settings",
     homepage: "store", "main-panel": "store", sections: "store", extras: "store", landing: "store", navigation: "store", layout: "store", appearance: "store", theme: "store",
     search: "store", "search-settings": "store", translations: "store",
-    sales: "sales", activity: "sales",
+    sales: "sales", activity: "sales", visitors: "sales",
     settings: "settings", operations: "settings", accounting: "settings",
     staff: "staff",
   };

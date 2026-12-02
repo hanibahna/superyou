@@ -14,6 +14,7 @@ import { getSettings } from "@/lib/site-store";
 import { translateDeep } from "@/lib/translate";
 import { ShopProvider } from "@/lib/store";
 import { ScrollCue } from "@/components/ScrollCue";
+import { Presence } from "@/components/Presence";
 import { WaChat } from "@/components/WaChat";
 import { publicChat } from "@/lib/wa-chat-config";
 import { getChatConfig, liveReady } from "@/lib/wa-chat";
@@ -46,6 +47,7 @@ export default async function ShopLayout({ children }: { children: React.ReactNo
         <ShopProvider>
           <main className="min-h-[60vh] pb-10">{children}</main>
           <CartDrawer />
+          <Presence />
         </ShopProvider>
       </ShopNavProvider>
     );
@@ -66,6 +68,7 @@ export default async function ShopLayout({ children }: { children: React.ReactNo
       <Motion />
       <ScrollCue />
       <MobileTabBar />
+      <Presence />
     </ShopProvider>
     </ShopNavProvider>
   );
