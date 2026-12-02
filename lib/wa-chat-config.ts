@@ -19,6 +19,14 @@ export type ChatConfig = {
   template: string; // live chat: approved template used when a team number hasn't written in 24 h (server only)
   templateLang: string;
   replyTemplate: string; // live chat: approved template that carries a team reply to the shopper's WhatsApp after they leave the page
+  /** Live chat: an instant reply to a new website message, signed with a rep name (taken in turn from reps). */
+  autoReply: boolean;
+  autoText: string; // within opening hours; {customer} = shopper's first name, {rep} = rep name
+  autoAfterText: string; // outside opening hours
+  reps: string[];
+  openDays: number[]; // 0 = Sunday … 6 = Saturday (Beirut time)
+  openFrom: string; // "09:00"
+  openTo: string; // "20:00"
 };
 
 export const defaultChatConfig: ChatConfig = {
@@ -36,6 +44,13 @@ export const defaultChatConfig: ChatConfig = {
   template: "",
   templateLang: "en",
   replyTemplate: "website_chat_reply",
+  autoReply: true,
+  autoText: "Hi {customer}! Thanks for contacting SuperYou 💚 {rep} from our team will be with you in a moment.",
+  autoAfterText: "Hi {customer}! Thanks for your message 💚 Our team is offline right now. {rep} will get back to you as soon as we open, here or on your WhatsApp.",
+  reps: ["Rita", "Karim", "Maya", "Elie", "Nour", "Rami", "Christelle", "Tony", "Lea", "Joe"],
+  openDays: [1, 2, 3, 4, 5, 6],
+  openFrom: "09:00",
+  openTo: "20:00",
 };
 
 export const chatConfigSchema = z.object({
@@ -49,6 +64,13 @@ export const chatConfigSchema = z.object({
   template: z.string().trim().max(512).regex(/^[a-z0-9_]*$/, "Template name: lowercase letters, numbers and _"),
   templateLang: z.string().trim().min(2).max(10),
   replyTemplate: z.string().trim().max(512).regex(/^[a-z0-9_]*$/, "Template name: lowercase letters, numbers and _").default("website_chat_reply"),
+  autoReply: z.boolean().default(defaultChatConfig.autoReply),
+  autoText: z.string().trim().max(400).default(defaultChatConfig.autoText),
+  autoAfterText: z.string().trim().max(400).default(defaultChatConfig.autoAfterText),
+  reps: z.array(z.string().trim().min(1).max(30)).max(30).default(defaultChatConfig.reps),
+  openDays: z.array(z.number().int().min(0).max(6)).max(7).default(defaultChatConfig.openDays),
+  openFrom: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Opening time: HH:MM").default(defaultChatConfig.openFrom),
+  openTo: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Closing time: HH:MM").default(defaultChatConfig.openTo),
 });
 
 /** What the browser gets (no team numbers, no template). */
@@ -58,7 +80,7 @@ export const publicChat = (c: ChatConfig, liveReady: boolean): PublicChat => ({
   number: c.number, title: c.title, greeting: c.greeting, hours: c.hours, choices: c.choices,
 });
 
-export type ChatMsg = { from: "you" | "team"; text: string; at: string; via?: "whatsapp" /* sent or received on WhatsApp, not on the site */; st?: "sent" | "delivered" | "read" | "queued" /* shopper messages: how far it got to the team (WhatsApp ticks) */ };
+export type ChatMsg = { from: "you" | "team"; text: string; at: string; via?: "whatsapp" /* sent or received on WhatsApp, not on the site */; by?: string /* team: the rep name shown on the reply */; auto?: boolean /* the instant auto-reply */; st?: "sent" | "delivered" | "read" | "queued" /* shopper messages: how far it got to the team (WhatsApp ticks) */ };
 export type ChatMeta = {
   sid: string;
   code: string; // short code the team can type, e.g. K7Q2

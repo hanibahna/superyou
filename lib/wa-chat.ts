@@ -85,6 +85,51 @@ async function newCode(sid: string): Promise<string> {
   return sid.slice(0, 6).toUpperCase();
 }
 
+/** Is the shop open now (Beirut time)? */
+export function shopOpen(cfg: ChatConfig, at = new Date()) {
+  const p = Object.fromEntries(new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Beirut", weekday: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(at).map((x) => [x.type, x.value]));
+  const day = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].indexOf(p.weekday);
+  const now = Number(p.hour) * 60 + Number(p.minute);
+  const mins = (s: string) => { const [h, m] = s.split(":").map(Number); return h * 60 + m; };
+  const from = mins(cfg.openFrom), to = mins(cfg.openTo);
+  if (to > from) return cfg.openDays.includes(day) && now >= from && now < to;
+  // Open past midnight: before closing time counts as the previous day.
+  return (cfg.openDays.includes(day) && now >= from) || (cfg.openDays.includes((day + 6) % 7) && now < to);
+}
+
+/** The rep name for this chat: given once, in turn from the list, and kept for the whole chat. */
+async function repFor(sid: string, cfg: ChatConfig) {
+  const names = cfg.reps.filter(Boolean);
+  if (!names.length) return "";
+  const had = await db.cmd<string | null>(["GET", `chat:rep:${sid}`]).catch(() => null);
+  if (had && names.includes(had)) return had;
+  const n = (await db.cmd<number>(["INCR", "chat:rep:turn"]).catch(() => 1)) ?? 1;
+  const name = names[(Number(n) - 1) % names.length];
+  await db.cmd(["SET", `chat:rep:${sid}`, name, "EX", KEEP]).catch(() => null);
+  return name;
+}
+const repOf = (sid: string) => db.cmd<string | null>(["GET", `chat:rep:${sid}`]).catch(() => null);
+
+/** Instant reply to a new website message (once per 6 hours per chat, and not while the team is mid-conversation). */
+async function autoReply(m: ChatMeta, before: { lastFrom?: string; lastAt?: string }) {
+  const cfg = await getChatConfig();
+  if (!cfg.autoReply) return "";
+  if (before.lastFrom === "team" && before.lastAt && Date.now() - Date.parse(before.lastAt) < 30 * 60_000) return "";
+  const fresh = await db.cmd<string | null>(["SET", `chat:auto:${m.sid}`, "1", "NX", "EX", 6 * 3600]).catch(() => null);
+  if (!fresh) return "";
+  const rep = await repFor(m.sid, cfg);
+  const first = (m.name || "").trim().split(/\s+/)[0] ?? "";
+  const tpl = shopOpen(cfg) ? cfg.autoText : cfg.autoAfterText;
+  const text = tpl
+    .replace(/\s*\{customer\}/g, first ? ` ${first}` : "")
+    .replace(/\{rep\}/g, rep || "One of our team")
+    .trim();
+  if (!text) return "";
+  // Shown in the chat only: it doesn't count as an answer, so the team is still told and "Waiting" stays on.
+  await push(m.sid, { from: "team", text, at: new Date().toISOString(), by: rep || undefined, auto: true });
+  return rep;
+}
+
 /** A shopper's message from the website. */
 export async function visitorMessage(sid: string, input: { name: string; phone: string; consent?: boolean; text: string; page: string }) {
   const now = new Date().toISOString();
@@ -103,10 +148,12 @@ export async function visitorMessage(sid: string, input: { name: string; phone: 
     await upsertContact({ phone, name: input.name.trim().slice(0, 60) || undefined, source: "website chat", updates: true, ...(input.consent ? { offers: true } : {}) }).catch((e) => console.error("[chat contact]", e));
   }
   if (input.page) m.page = input.page.slice(0, 200);
+  const before = { lastFrom: m.count ? m.lastFrom : undefined, lastAt: m.count ? m.lastAt : undefined };
   Object.assign(m, { lastAt: now, lastFrom: "you", lastText: text.slice(0, 160), count: m.count + 1, waActive: false });
   const idx = await push(sid, { from: "you", text, at: now });
   await putMeta(m);
-  await notifyTeam(m, text, false, idx);
+  const rep = await autoReply(m, before).catch((e) => { console.error("[chat auto-reply]", e); return ""; });
+  await notifyTeam(m, text, false, idx, rep);
   return m;
 }
 
@@ -115,7 +162,7 @@ export const markSeen = (sid: string) => db.cmd(["SET", `chat:seen:${sid}`, "1",
 const onPage = async (sid: string) => !!(await db.cmd<string | null>(["GET", `chat:seen:${sid}`]).catch(() => null));
 
 /** Tell every team number about the new message. Falls back to the approved template when free text is refused. */
-async function notifyTeam(m: ChatMeta, text: string, viaWa = false, idx?: number) {
+async function notifyTeam(m: ChatMeta, text: string, viaWa = false, idx?: number, autoRep?: string) {
   const cfg = await getChatConfig();
   if (!cfg.team.length) {
     Object.assign(m, { notify: "none", notifyError: "No team number set in Admin → WhatsApp → Website chat" });
@@ -123,7 +170,8 @@ async function notifyTeam(m: ChatMeta, text: string, viaWa = false, idx?: number
   }
   const who = [m.name || "Visitor", m.phone && `+${m.phone}`].filter(Boolean).join(" · ");
   const direct = m.phone && m.count <= 1 ? `\n\n📱 Or chat with them directly from your WhatsApp: ${shopperLink(m)}` : "";
-  const body = `💬 Website chat #${m.code} · ${who}${viaWa ? " (replied on WhatsApp)" : ""}\n\n${text}\n\n↩️ Swipe right on this message to reply, or start your message with #${m.code}${direct}`;
+  const rep = autoRep ? `\n\n🤖 Auto-reply sent: the shopper was told *${autoRep}* will answer. Your replies show as ${autoRep}.` : "";
+  const body = `💬 Website chat #${m.code} · ${who}${viaWa ? " (replied on WhatsApp)" : ""}\n\n${text}${rep}\n\n↩️ Swipe right on this message to reply, or start your message with #${m.code}${direct}`;
   let ok = false;
   let lastErr = "";
   for (const to of cfg.team) {
@@ -214,7 +262,8 @@ async function teamReplyTo(sid: string, text: string) {
   if (!m) return false;
   const now = new Date().toISOString();
   const body = text.trim().slice(0, 2000);
-  await push(sid, { from: "team", text: body, at: now });
+  const by = (await repOf(sid)) || undefined;
+  await push(sid, { from: "team", text: body, at: now, by });
   Object.assign(m, { lastAt: now, lastFrom: "team", lastText: body.slice(0, 160), count: m.count + 1 });
   // Shopper has left the page: the team carries on from its own WhatsApp (one tap, reply already typed).
   if (m.phone && !(await onPage(sid))) await handoffToTeam(m, body);

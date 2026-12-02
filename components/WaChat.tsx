@@ -176,11 +176,12 @@ function bigEmoji(x: React.ReactNode) {
   return n <= 3;
 }
 
-const Bubble = ({ mine, children, at, st }: { mine?: boolean; children: React.ReactNode; at?: string; st?: string }) => (
+const Bubble = ({ mine, children, at, st, by }: { mine?: boolean; children: React.ReactNode; at?: string; st?: string; by?: string }) => (
   <div className={`mb-2 flex ${mine ? "justify-end" : "justify-start"}`}>
     <div className={bigEmoji(children)
       ? "max-w-[85%] px-1 text-[40px] leading-tight"
       : `max-w-[85%] whitespace-pre-wrap break-words rounded-2xl px-3 py-2 text-[14px] leading-snug shadow-sm ${mine ? "rounded-ee-sm bg-[#DCF8C6]" : "rounded-es-sm bg-white"}`}>
+      {by && !mine && <span className="block text-[12px] font-bold leading-tight text-[#075E54]">{by} · SuperYou</span>}
       {children}
       {at && <span className="ms-2 inline-block align-bottom text-[10px] leading-snug text-black/40">{new Date(at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</span>}
       {mine && <Ticks st={st} />}
@@ -374,7 +375,7 @@ function LiveChat({ cfg, open, onClose, setUnread }: { cfg: PublicChat; open: bo
           ))}
         </div>
       )}
-      {msgs.map((m, i) => <Bubble key={i} mine={m.from === "you"} at={m.at} st={ticks[i]}>{m.text}</Bubble>)}
+      {msgs.map((m, i) => <Bubble key={i} mine={m.from === "you"} at={m.at} st={ticks[i]} by={m.by}>{m.text}</Bubble>)}
       {started && msgs[msgs.length - 1].from === "you" && <p className="mt-1 text-center text-[11px] text-black/50">{t("Sent to our team. We'll reply here, or on WhatsApp if you leave the page.")}</p>}
       <div ref={end} />
     </Panel>

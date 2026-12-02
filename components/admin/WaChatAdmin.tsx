@@ -5,7 +5,7 @@
 
 import { useEffect, useState } from "react";
 import { defaultChatConfig, type ChatConfig, type ChatMeta, type ChatMode, type ChatMsg } from "@/lib/wa-chat-config";
-import { Card, Select, Text, inputCls } from "./fields";
+import { Area, Card, Select, Text, Toggle, inputCls } from "./fields";
 
 const API = "/api/admin/whatsapp/chat/";
 
@@ -94,6 +94,29 @@ export function WaChatAdmin() {
               <Text label="Back-up template (optional)" hint={<>WhatsApp only lets us write to a team number that messaged the shop number in the last 24 hours. Send it any message once a day, or create a Utility template like <i>New website chat {"{{1}}"} from {"{{2}}"}: {"{{3}}"}</i> and put its name here.</>} value={c.template} onChange={(template) => up({ template: template.trim().toLowerCase() })} placeholder="website_chat" />
               <Select label="Language" value={c.templateLang} onChange={(templateLang) => up({ templateLang })} options={[["en", "en"], ["en_US", "en_US"], ["ar", "ar"], ["fr", "fr"]]} />
             </div>
+            <div className="space-y-3 rounded-xl border border-line p-4 sm:col-span-2">
+              <Toggle label="Instant auto-reply" hint="When a shopper writes on the site, they get a reply at once, signed with a rep name. Names are given in turn, and the same chat keeps the same name. It doesn't count as an answer: the team is still told, and the chat stays Waiting." checked={c.autoReply} onChange={(autoReply) => up({ autoReply })} />
+              {c.autoReply && (
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <Area label="During opening hours" hint="{customer} = shopper's first name · {rep} = rep name" value={c.autoText} onChange={(autoText) => up({ autoText })} rows={3} />
+                  <Area label="Outside opening hours" hint="Same tags. Don't promise 'in a moment' when nobody is on." value={c.autoAfterText} onChange={(autoAfterText) => up({ autoAfterText })} rows={3} />
+                  <Text label="Rep names (in turn)" hint="Comma separated. Use names your team answers as: each team reply in that chat shows the same name, and the team's WhatsApp is told which name to use." value={c.reps.join(", ")} onChange={(v) => up({ reps: v.split(",").map((x) => x.trim()).filter(Boolean) })} />
+                  <div>
+                    <p className="mb-1 text-sm font-medium">Opening hours <span className="font-normal text-muted">(Beirut time)</span></p>
+                    <div className="mb-2 flex flex-wrap gap-1">
+                      {["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map((d, i) => (
+                        <button key={d} type="button" onClick={() => up({ openDays: c.openDays.includes(i) ? c.openDays.filter((x) => x !== i) : [...c.openDays, i].sort() })} className={`rounded-full border px-2.5 py-1 text-xs font-semibold ${c.openDays.includes(i) ? "border-brand-500 bg-brand-50 text-brand-700" : "border-line text-muted"}`}>{d}</button>
+                      ))}
+                    </div>
+                    <div className="flex items-center gap-2 text-sm">
+                      <input type="time" value={c.openFrom} onChange={(e) => up({ openFrom: e.target.value })} className={`${inputCls} max-w-[120px]`} />
+                      <span>to</span>
+                      <input type="time" value={c.openTo} onChange={(e) => up({ openTo: e.target.value })} className={`${inputCls} max-w-[120px]`} />
+                    </div>
+                  </div>
+                </div>
+              )}
+            </div>
             <p className="text-xs text-muted sm:col-span-2">Shoppers must give their WhatsApp number. If they have left the page when you reply, the team numbers get a link that opens a chat with them on your own WhatsApp, with your reply already typed: one tap to send.</p>
           </div>
         )}
@@ -155,6 +178,7 @@ function Thread({ meta, onSent }: { meta: ChatMeta; onSent: () => void }) {
         {msgs.map((m, i) => (
           <div key={i} className={`flex ${m.from === "team" ? "justify-end" : "justify-start"}`}>
             <div className={`max-w-[80%] whitespace-pre-wrap rounded-2xl px-3 py-1.5 text-sm shadow-sm ${m.from === "team" ? "bg-[#DCF8C6]" : "bg-white"}`}>
+              {m.by && m.from === "team" && <span className="block text-[11px] font-bold text-[#075E54]">{m.by}{m.auto ? " · auto-reply" : ""}</span>}
               {m.text}
               {m.via === "whatsapp" && <span className="ms-2 text-[10px] font-semibold text-[#075E54]">WhatsApp</span>}
               <span className="ms-2 text-[10px] text-black/40">{new Date(m.at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</span>
