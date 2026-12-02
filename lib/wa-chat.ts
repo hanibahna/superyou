@@ -176,6 +176,7 @@ async function notifyTeam(m: ChatMeta, text: string, viaWa = false, idx?: number
   let lastErr = "";
   for (const to of cfg.team) {
     const r = await sendText(to, body, "chat");
+    console.log(`[chat] #${m.code} → team …${to.slice(-4)}: ${r.id ? "accepted by WhatsApp" : `refused (${r.error})`}`);
     if (r.id) {
       ok = true;
       await db.cmd(["SET", `chat:wamid:${r.id}`, JSON.stringify({ sid: m.sid, to, text, idx }), "EX", 7 * DAY]);
@@ -362,6 +363,7 @@ export async function teamInbound(from: string, text: string, contextId?: string
     sid = await db.cmd<string | null>(["GET", `chat:code:${code[1].toUpperCase()}`]);
     if (sid) body = text.slice(code[0].length);
   }
+  console.log(`[chat] team …${phone.slice(-4)} wrote: ${sid ? "linked to a chat" : contextId ? "swipe-reply to a message we don't know" : "no chat code"}${flushed ? `, delivered ${flushed} waiting` : ""}`);
   if (sid && body.trim()) return teamReplyTo(sid, body);
   // Not linked to a chat: help them, but only if a chat is open right now.
   const recent = (await db.cmd<string[]>(["ZRANGEBYSCORE", "chat:idx", Date.now() - DAY * 1000, "+inf"])) ?? [];

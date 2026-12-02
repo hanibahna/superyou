@@ -18,7 +18,10 @@ export async function POST(req: NextRequest) {
   const sig = req.headers.get("x-hub-signature-256");
   if (secret && sig) {
     const expected = "sha256=" + createHmac("sha256", secret).update(raw).digest("hex");
-    if (sig.length !== expected.length || !timingSafeEqual(Buffer.from(sig), Buffer.from(expected))) return new NextResponse("Bad signature", { status: 401 });
+    if (sig.length !== expected.length || !timingSafeEqual(Buffer.from(sig), Buffer.from(expected))) {
+      console.error("[wa hook] rejected: bad signature (WHATSAPP_APP_SECRET doesn't match the Meta app secret)");
+      return new NextResponse("Bad signature", { status: 401 });
+    }
   }
   // Optional shared secret in the URL (?key=...) for 360dialog / WATI.
   const key = process.env.WHATSAPP_WEBHOOK_KEY;
@@ -33,6 +36,12 @@ export async function POST(req: NextRequest) {
   try {
     // Cloud API format (Meta and 360dialog).
     const entries = (body.entry as { changes?: { value?: Record<string, unknown> }[] }[] | undefined) ?? [];
+    {
+      const vs = entries.flatMap((e) => (e.changes ?? []).map((c) => c.value ?? {}));
+      const ms = vs.flatMap((v) => (v.messages as { from: string; type: string; context?: { id?: string } }[]) ?? []);
+      const ss = vs.flatMap((v) => (v.statuses as { status: string; errors?: { code?: number; title?: string }[] }[]) ?? []);
+      console.log(`[wa hook] sig=${sig ? (secret ? "ok" : "unchecked") : "none"} messages=${ms.map((m) => `${m.type} from …${m.from.slice(-4)}${m.context?.id ? " (reply)" : ""}`).join(", ") || 0} statuses=${ss.map((s) => s.status + (s.errors?.[0] ? ` [${s.errors[0].code} ${s.errors[0].title}]` : "")).join(", ") || 0}`);
+    }
     for (const e of entries)
       for (const ch of e.changes ?? []) {
         const v = ch.value ?? {};
