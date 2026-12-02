@@ -12,8 +12,9 @@ import type { CardItem } from "@/lib/listing";
 import { useShop } from "@/lib/store";
 import { FaceScan3D } from "./FaceScan3D";
 import { PreviousScan, SendRoutine, ShareScan } from "./ScanExtras";
+import { ScanFollowUp } from "./ScanFollowUp";
 
-type Step = { id: string; name: string; time: string; tip: string; picks: CardItem[]; why?: string; skipped?: boolean };
+type Step = { id: string; name: string; time: string; tip: string; picks: CardItem[]; why?: string; skipped?: boolean; keep?: boolean };
 type Analysis = { skinType?: string; concerns: string[]; sensitive: boolean; observations: string[]; advice: string; zones?: { zone: string; note: string }[]; confidence?: "high" | "medium" | "low"; photoTips?: string; redFlags?: string[] };
 
 /** Opens any photo the phone gives us (iPhone HEIC included), upright, as an image we can draw. */
@@ -282,6 +283,7 @@ export function SkinScan({ intro, ready }: { intro: string; ready: boolean }) {
                   {videoOn && <Link href="/services/?book=video-consult" className="mt-2 inline-block font-semibold underline">{tx("Book a free video call with our pharmacist")}</Link>}
                 </div>
               )}
+              <ScanFollowUp analysis={res.analysis} onResult={(r) => setRes((x) => (x ? { ...x, ai: r.ai || x.ai, summary: r.summary || x.summary, notes: r.notes.length ? r.notes : x.notes, actives: r.actives.length ? r.actives : x.actives, steps: r.steps.length ? r.steps : x.steps } : x))} />
               <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
                 <h2 className="text-xl font-semibold">{tx("Your routine")}</h2>
                 {firstPicks.length > 0 && <button onClick={() => (addMany(firstPicks), setDrawerOpen(true))} className="tap rounded-full bg-ink px-5 text-sm font-semibold text-white">Add the whole routine ({firstPicks.length})</button>}
@@ -290,6 +292,7 @@ export function SkinScan({ intro, ready }: { intro: string; ready: boolean }) {
                 {res.steps.map((s, i) => (
                   <div key={s.id}>
                     <p className="font-semibold">{i + 1}. {s.name} <span className="text-xs font-normal uppercase text-muted">{s.time === "both" ? "AM + PM" : s.time.toUpperCase()}</span></p>
+                    {s.keep && <p className="text-xs font-semibold text-green-700">✓ {tx("Already in your routine: keep it")}</p>}
                     {s.why && <p className="text-sm font-medium text-brand-700">{s.why}</p>}
                     {s.skipped && <p className="text-xs text-muted">{tx("Optional for your skin right now")}</p>}
                     <p className="text-sm text-muted">{s.tip}</p>

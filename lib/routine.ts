@@ -96,7 +96,7 @@ const lower = (s: string) => s.toLowerCase();
 const has = (name: string, list: string[]) => list.some((k) => name.includes(lower(k)));
 
 /** Picks products for each step. Generic over the product shape so the server can pass its cards. */
-export function buildRoutine<T extends Candidate>(cfg: RoutineConfig, a: RoutineAnswers, products: T[]) {
+export function buildRoutine<T extends Candidate & { id?: string }>(cfg: RoutineConfig, a: RoutineAnswers, products: T[], stepOf?: (p: T) => string[] | undefined) {
   const type = cfg.skinTypes.find((s) => s.id === a.skinType);
   const concernOpts = cfg.concernOptions.filter((c) => a.concerns.includes(c.label));
   const concernSlugs = new Set(concernOpts.flatMap((c) => c.concerns));
@@ -111,6 +111,9 @@ export function buildRoutine<T extends Candidate>(cfg: RoutineConfig, a: Routine
     const pool = products.filter((p) => {
       if (p.status !== "active" || !p.inStock) return false;
       if (step.categories.length && !step.categories.includes(p.category)) return false;
+      // The step map (name, description and AI reading of each product) when it knows the product.
+      const mapped = stepOf?.(p);
+      if (mapped) return mapped.includes(step.id);
       const n = lower(`${p.name}`);
       return has(n, step.keywords) && !has(n, step.exclude);
     });
