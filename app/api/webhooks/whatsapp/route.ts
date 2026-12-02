@@ -16,17 +16,21 @@ export async function POST(req: NextRequest) {
   const buf = Buffer.from(await req.arrayBuffer());
   const raw = buf.toString("utf8");
   // Meta signs webhooks with the app secret; check it when configured. Stray spaces/line breaks from pasting are ignored.
-  const stored = process.env.WHATSAPP_APP_SECRET?.trim().replace(/^["']|["']$/g, "");
-  // A Meta app secret is 32 hex characters. Anything else was pasted by mistake: until it's corrected,
-  // accept only events addressed to our own WhatsApp number (checked below) instead of rejecting everything.
-  const secret = stored && /^[a-f0-9]{32}$/i.test(stored) ? stored : undefined;
+  // A Meta app secret is 32 hex characters (WHATSAPP_APP_SECRET, or META_APP_SECRET as a back-up). A value that isn't one
+  // was pasted by mistake: until it's corrected, accept only events addressed to our own WhatsApp number (checked below).
+  const clean = (v?: string) => v?.trim().replace(/^["']|["']$/g, "");
+  const secrets = [clean(process.env.WHATSAPP_APP_SECRET), clean(process.env.META_APP_SECRET)].filter((v): v is string => !!v && /^[a-f0-9]{32}$/i.test(v));
+  const secret = secrets[0];
   const sig = req.headers.get("x-hub-signature-256")?.trim() ?? null;
   const unverified = !!sig && !secret && process.env.WHATSAPP_PROVIDER?.toLowerCase() !== "360dialog";
-  if (unverified && stored) console.warn(`[wa hook] WHATSAPP_APP_SECRET is not a Meta app secret (${stored.length} characters, should be 32): signature not checked, only events for our own number accepted`);
+  if (unverified) console.warn("[wa hook] no valid Meta app secret saved (WHATSAPP_APP_SECRET should be 32 characters): signature not checked, only events for our own number accepted");
   if (secret && sig) {
-    const expected = "sha256=" + createHmac("sha256", secret).update(buf).digest("hex");
-    if (sig.length !== expected.length || !timingSafeEqual(Buffer.from(sig), Buffer.from(expected))) {
-      console.error("[wa hook] rejected: bad signature (WHATSAPP_APP_SECRET is a 32-character secret but not this app's)");
+    const ok = secrets.some((k) => {
+      const expected = "sha256=" + createHmac("sha256", k).update(buf).digest("hex");
+      return sig.length === expected.length && timingSafeEqual(Buffer.from(sig), Buffer.from(expected));
+    });
+    if (!ok) {
+      console.error(`[wa hook] rejected: bad signature (the saved 32-character secret isn't this app's; ${secrets.length} checked)`);
       return new NextResponse("Bad signature", { status: 401 });
     }
   }
