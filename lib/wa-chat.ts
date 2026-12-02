@@ -62,7 +62,8 @@ async function setTick(sid: string, idx: number | undefined, st: NonNullable<Cha
   if (!raw) return;
   const m = JSON.parse(raw) as ChatMsg;
   // Never go backwards (a late "sent" after "read"), except a queued message that finally went out.
-  if (m.st && RANK[m.st] >= RANK[st] && !(m.st === "queued" && st !== "queued")) return;
+  // A "sent" that WhatsApp then refuses goes back to waiting (queued); delivered/read never go back.
+  if (m.st && RANK[m.st] >= RANK[st] && !(m.st === "queued" && st !== "queued") && !(m.st === "sent" && st === "queued")) return;
   await db.cmd(["LSET", key, idx, JSON.stringify({ ...m, st })]).catch(() => null);
 }
 
@@ -130,6 +131,7 @@ async function notifyTeam(m: ChatMeta, text: string, viaWa = false, idx?: number
     if (r.id) {
       ok = true;
       await db.cmd(["SET", `chat:wamid:${r.id}`, JSON.stringify({ sid: m.sid, to, text, idx }), "EX", 7 * DAY]);
+      await setTick(m.sid, idx, "sent");
     } else {
       lastErr = r.error ?? "";
       if (await viaTemplate(cfg, to, m, text, idx)) ok = true;
