@@ -12,14 +12,16 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
-  const raw = await req.text();
-  // Meta signs webhooks with the app secret; check it when configured.
-  const secret = process.env.WHATSAPP_APP_SECRET;
-  const sig = req.headers.get("x-hub-signature-256");
+  // Sign-check the exact bytes Meta sent (not re-encoded text).
+  const buf = Buffer.from(await req.arrayBuffer());
+  const raw = buf.toString("utf8");
+  // Meta signs webhooks with the app secret; check it when configured. Stray spaces/line breaks from pasting are ignored.
+  const secret = process.env.WHATSAPP_APP_SECRET?.trim().replace(/^["']|["']$/g, "");
+  const sig = req.headers.get("x-hub-signature-256")?.trim() ?? null;
   if (secret && sig) {
-    const expected = "sha256=" + createHmac("sha256", secret).update(raw).digest("hex");
+    const expected = "sha256=" + createHmac("sha256", secret).update(buf).digest("hex");
     if (sig.length !== expected.length || !timingSafeEqual(Buffer.from(sig), Buffer.from(expected))) {
-      console.error("[wa hook] rejected: bad signature (WHATSAPP_APP_SECRET doesn't match the Meta app secret)");
+      console.error(`[wa hook] rejected: bad signature (WHATSAPP_APP_SECRET doesn't match the Meta app secret; stored value is ${secret.length} characters, Meta's app secret is 32)`);
       return new NextResponse("Bad signature", { status: 401 });
     }
   }
