@@ -10,6 +10,40 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useT } from "@/lib/site-context";
 import { chatPhoneOk, type ChatMsg, type PublicChat } from "@/lib/wa-chat-config";
 
+// Sounds like the WhatsApp app: a soft "pop" when your message goes, a two-note chime when the team replies.
+// Drawn with Web Audio (no sound files). Browsers allow sound only after a tap, so the first tap unlocks it.
+let audio: AudioContext | null = null;
+const soundOn = () => { try { return localStorage.getItem("sy:chat-sound") !== "off"; } catch { return true; } };
+function unlockSound() {
+  try {
+    const AC = window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+    if (!audio && AC) audio = new AC();
+    void audio?.resume();
+  } catch { /* no audio */ }
+}
+function SoundToggle() {
+  const t = useT();
+  const [on, setOn] = useState(true);
+  useEffect(() => setOn(soundOn()), []);
+  return <button type="button" onClick={() => { const v = !on; setOn(v); try { localStorage.setItem("sy:chat-sound", v ? "on" : "off"); } catch { /* private mode */ } if (v) { unlockSound(); playSound("in"); } }} className="underline" aria-pressed={on}>{on ? `🔔 ${t("Sound on")}` : `🔕 ${t("Sound off")}`}</button>;
+}
+
+function playSound(kind: "in" | "out") {
+  if (!audio || !soundOn()) return;
+  const notes = kind === "in" ? [[1046, 0], [1568, 0.12]] : [[740, 0], [988, 0.05]];
+  const t0 = audio.currentTime + 0.01;
+  for (const [f, at] of notes) {
+    const o = audio.createOscillator(), g = audio.createGain();
+    o.type = "sine"; o.frequency.setValueAtTime(f, t0 + at);
+    g.gain.setValueAtTime(0.0001, t0 + at);
+    g.gain.exponentialRampToValueAtTime(kind === "in" ? 0.22 : 0.12, t0 + at + 0.015);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + at + (kind === "in" ? 0.32 : 0.12));
+    o.connect(g).connect(audio.destination);
+    o.start(t0 + at); o.stop(t0 + at + 0.35);
+  }
+  if (kind === "in") try { navigator.vibrate?.(120); } catch { /* no vibration */ }
+}
+
 const KEY = "sy-wachat";
 type Saved = { sid: string; name: string; phone: string; seen: number; consent?: boolean };
 
@@ -145,12 +179,24 @@ function LiveChat({ cfg, open, onClose, setUnread }: { cfg: PublicChat; open: bo
     if (s) { setMe(s); setName(s.name); setPhone(s.phone); setConsent(!!s.consent); }
   }, []);
 
+  // Browsers allow sound only after a tap: unlock on the first tap anywhere on the page.
+  useEffect(() => {
+    const once = () => { unlockSound(); window.removeEventListener("pointerdown", once); };
+    window.addEventListener("pointerdown", once);
+    return () => window.removeEventListener("pointerdown", once);
+  }, []);
+
   const poll = useCallback(async () => {
     if (!me?.sid) return;
     const r = await fetch(`/api/chat/?sid=${me.sid}&after=${count.current}`, { cache: "no-store" }).catch(() => null);
     const d = r?.ok ? await r.json().catch(() => null) : null;
     if (d?.ticks) setTicks(d.ticks);
     if (!d?.messages?.length) return;
+    // A reply from the team after the chat was loaded: chime (and show it in the tab title if the page is in the background).
+    if (count.current > 0 && (d.messages as ChatMsg[]).some((m) => m.from === "team")) {
+      playSound("in");
+      if (document.hidden) { const was = document.title; document.title = "💬 New reply · SuperYou"; const back = () => { document.title = was; document.removeEventListener("visibilitychange", back); }; document.addEventListener("visibilitychange", back); }
+    }
     count.current += d.messages.length;
     setMsgs((m) => [...m, ...d.messages]);
   }, [me?.sid]);
@@ -193,6 +239,7 @@ function LiveChat({ cfg, open, onClose, setUnread }: { cfg: PublicChat; open: bo
   const send = async (raw: string) => {
     const body = raw.trim();
     if (!body || sending) return;
+    unlockSound();
     if (!name.trim() || !chatPhoneOk(phone)) { setErr(t("Please add your name and WhatsApp number first.")); return; }
     setErr("");
     const s: Saved = me ?? { sid: newSid(), name: "", phone: "", seen: 0 };
@@ -206,6 +253,7 @@ function LiveChat({ cfg, open, onClose, setUnread }: { cfg: PublicChat; open: bo
     setSending(false);
     if (!r?.ok) { setErr(d.error || t("Couldn't send. Please try again or open WhatsApp.")); return; }
     setText("");
+    playSound("out");
     // The poll picks up the stored copy (and, later, the team's replies).
     setTimeout(poll, 300);
   };
@@ -244,7 +292,7 @@ function LiveChat({ cfg, open, onClose, setUnread }: { cfg: PublicChat; open: bo
           </form>
           {err && <p className="mt-1.5 text-xs text-red-700">{err}</p>}
           <p className="mt-2 text-center text-[11px] text-muted">
-            {t("Your messages go to our team on WhatsApp.")} <Link href="/pages/privacy-policy/" className="underline">{t("Privacy")}</Link> · <a href={waLink(cfg.number)} target="_blank" rel="noreferrer" className="underline">{t("Open WhatsApp instead")}</a>
+            {t("Your messages go to our team on WhatsApp.")} <Link href="/pages/privacy-policy/" className="underline">{t("Privacy")}</Link> · <a href={waLink(cfg.number)} target="_blank" rel="noreferrer" className="underline">{t("Open WhatsApp instead")}</a> · <SoundToggle />
           </p>
         </div>
       }
