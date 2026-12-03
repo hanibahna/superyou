@@ -95,11 +95,11 @@ async function draw(c: HTMLCanvasElement, layout: Layout, format: Format, items:
     g.fillStyle = ROSE; g.fillRect(0, 0, W, H);
     logo(g, pad, pad + 30, "#fff");
     g.fillStyle = PINK; g.font = `700 30px ${FONT}`; g.textAlign = "right"; g.fillText("superyoulb.com", W - pad, pad + 26); g.textAlign = "left";
-    g.fillStyle = "#fff"; g.font = `700 ${story ? 120 : 104}px ${FONT}`;
-    const hl = wrap(g, headline, W - pad * 2, 3);
+    g.fillStyle = "#fff"; g.font = `700 ${story ? 120 : 96}px ${FONT}`;
+    const hl = wrap(g, headline, W - pad * 2, story ? 3 : 2);
     let y = pad + (story ? 260 : 190);
-    hl.forEach((l) => { g.fillText(l, pad, y); y += story ? 124 : 108; });
-    const d = story ? 760 : 600, cx = W / 2, cy = y + d / 2 + 30;
+    hl.forEach((l) => { g.fillText(l, pad, y); y += story ? 124 : 100; });
+    const d = story ? 760 : 480, cx = W / 2, cy = y + d / 2 + 20;
     g.beginPath(); g.arc(cx, cy, d / 2, 0, Math.PI * 2); g.fillStyle = "#fff"; g.fill();
     contain(g, imgs[0], cx - d * 0.34, cy - d * 0.34, d * 0.68, d * 0.68);
     let by = cy + d / 2 + 70;
@@ -109,7 +109,7 @@ async function draw(c: HTMLCanvasElement, layout: Layout, format: Format, items:
     g.font = `800 72px ${FONT}`; g.textAlign = "right"; g.fillStyle = "#fff"; g.fillText(money(p.price), W - pad, by + 70);
     if (showWas && p.was) { g.font = `500 34px ${FONT}`; g.fillStyle = PINK; const t = money(p.was); g.fillText(t, W - pad, by + 120); const tw = g.measureText(t).width; g.fillRect(W - pad - tw, by + 108, tw, 3); }
     g.textAlign = "left";
-    by = H - pad - 10; g.fillStyle = PINK; g.font = `600 28px ${FONT}`; g.fillText(footer, pad, by);
+    g.fillStyle = PINK; g.font = `600 28px ${FONT}`; g.fillText(footer, pad, H - pad + 20);
     return;
   }
 
