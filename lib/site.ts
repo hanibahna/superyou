@@ -2,6 +2,7 @@
 // Client-safe (no server imports). Stored in the database, edited in Admin → Settings / Homepage.
 
 import { z } from "zod";
+import { noTeamText, noTeamWa } from "@/lib/shop-number";
 
 // ── Store settings ──────────────────────────────────────────
 
@@ -41,13 +42,13 @@ export const defaultSettings: Settings = {
   store: {
     name: "SuperYou",
     tagline: "Reveal the super in you",
-    phone: "+961 70 777 608",
-    whatsapp: "96170777608",
+    phone: "+961 76 628 656",
+    whatsapp: "96176628656",
     email: "order@shopsuperyou.com",
     address: "Beirut, Lebanon",
     openingHours: "Mon–Sat 9:00–19:00",
   },
-  social: { instagram: "", facebook: "", tiktok: "https://www.tiktok.com/@superyoulb", youtube: "" },
+  social: { instagram: "", facebook: "", tiktok: "", youtube: "" },
   announcement: { enabled: true, text: "Free delivery on orders over $100 · Free sample with every order over $100", link: "", showContacts: true },
   delivery: {
     fee: 4,
@@ -116,9 +117,12 @@ export function withDefaults(s: Partial<Settings> | null | undefined): Settings 
     menu: s.menu ?? d.menu,
     footerMenu: s.footerMenu ?? d.footerMenu,
     // The old default tagline gives way to the brand tagline; a tagline typed in Admin is kept.
-    store: { ...d.store, ...s.store, tagline: !s.store?.tagline || s.store.tagline === "Your trusted online parapharmacy" ? d.store.tagline : s.store.tagline },
+    store: (() => {
+      const st = { ...d.store, ...s.store, tagline: !s.store?.tagline || s.store.tagline === "Your trusted online parapharmacy" ? d.store.tagline : s.store.tagline };
+      return { ...st, phone: noTeamText(st.phone), whatsapp: noTeamWa(st.whatsapp) };
+    })(),
     social: { ...d.social, ...s.social },
-    announcement: { ...d.announcement, ...s.announcement },
+    announcement: (() => { const a = { ...d.announcement, ...s.announcement }; return { ...a, text: noTeamText(a.text) }; })(),
     delivery: { ...d.delivery, ...s.delivery },
     payments: {
       cod: { ...d.payments.cod, ...s.payments?.cod },
@@ -127,7 +131,7 @@ export function withDefaults(s: Partial<Settings> | null | undefined): Settings 
     },
     seo: { ...d.seo, ...s.seo },
     trust: s.trust ?? d.trust,
-    pages: s.pages ?? d.pages,
+    pages: Object.fromEntries(Object.entries(s.pages ?? d.pages).map(([k, p]) => [k, { ...p, body: noTeamText(p.body) }])),
     checkout: { ...d.checkout, ...s.checkout },
   };
 }
@@ -249,7 +253,7 @@ export const defaultLanding: Landing = {
     p("More to love", "Sets, bundles & gifts", "bundle"),
     p("Half price deals", "Your favorites at special prices", "half"),
     { id: "brands", type: "brands", enabled: true, title: "Shop by brand", brands: [], limit: 24 },
-    { id: "social", type: "social", enabled: true, eyebrow: "Pharmacist tips", title: "Watch on TikTok @superyoulb", source: "tiktok-profile", handle: "superyoulb", filter: { categories: [], brands: [] }, limit: 12 },
+    { id: "social", type: "social", enabled: false, eyebrow: "Pharmacist tips", title: "Watch on TikTok @superyoulb", source: "tiktok-profile", handle: "superyoulb", filter: { categories: [], brands: [] }, limit: 12 },
     { id: "newsletter", type: "newsletter", enabled: false, title: "Join our newsletter", text: "Offers, new arrivals and skincare tips. No spam." },
   ],
 };

@@ -40,10 +40,33 @@ async function write<T>(key: string, value: T) {
   cache.set(key, { at: Date.now(), value });
 }
 
-export const getSettings = () => read<Settings>("settings", withDefaults(null), (v) => withDefaults(v));
+// One-off (3 Dec 2026, owner's request): the @superyoulb TikTok account is taken off the website —
+// social link, homepage TikTok section and TikTok videos are switched off (each can be switched back on
+// in Admin). The documents as they were are kept in "backup:tiktok-off-20261203" for undo.
+let ttChecked = false;
+async function tiktokOff() {
+  if (ttChecked) return;
+  ttChecked = true;
+  const first = await db.cmd<string | null>(["SET", "mig:tiktok-off-20261203", "1", "NX"]).catch(() => null);
+  if (first !== "OK") return;
+  const [rs, rl, rv] = await Promise.all(["settings", "landing", "videos"].map((k) => db.cmd<string | null>(["GET", k]).catch(() => null)));
+  await db.cmd(["SET", "backup:tiktok-off-20261203", JSON.stringify({ settings: rs, landing: rl, videos: rv })]).catch(() => null);
+  if (rs) { const v = JSON.parse(rs) as Settings; if (v.social?.tiktok) await write("settings", { ...v, social: { ...v.social, tiktok: "" } }); }
+  if (rl) {
+    const v = JSON.parse(rl) as Landing;
+    await write("landing", { ...v, sections: v.sections.map((x) => (x.type === "social" && (x.source === "tiktok-profile" || /tiktok/i.test(x.title)) ? { ...x, enabled: false } : x)) });
+  }
+  if (rv) {
+    const v = JSON.parse(rv) as VideoLibrary;
+    await write("videos", { ...v, items: v.items.map((x) => (x.source?.startsWith("tiktok:") || /tiktok\.com/i.test(x.url) ? { ...x, enabled: false } : x)) });
+  }
+  cache.clear();
+}
+
+export const getSettings = async () => { await tiktokOff(); return read<Settings>("settings", withDefaults(null), (v) => withDefaults(v)); };
 export const saveSettings = (v: Settings) => write("settings", v);
 
-export const getLanding = () => read<Landing>("landing", defaultLanding);
+export const getLanding = async () => { await tiktokOff(); return read<Landing>("landing", defaultLanding); };
 export const saveLanding = (v: Landing) => write("landing", v);
 
 export const getPromotions = () => read<Promotions>("promotions", defaultPromotions, (v) => ({ ...defaultPromotions, ...v }));
@@ -57,7 +80,8 @@ export const getSearchSettings = () =>
   }));
 export const saveSearchSettings = (v: SearchSettings) => write("search", v);
 
-export const getVideoLibrary = () => read<VideoLibrary>("videos", defaultVideoLibrary, (v) => ({ ...defaultVideoLibrary, ...v, show: { ...defaultVideoLibrary.show, ...v.show } }));
+export const getVideoLibrary = async () => { await tiktokOff(); return readVideos(); };
+const readVideos = () => read<VideoLibrary>("videos", defaultVideoLibrary, (v) => ({ ...defaultVideoLibrary, ...v, show: { ...defaultVideoLibrary.show, ...v.show } }));
 export const saveVideoLibrary = (v: VideoLibrary) => write("videos", v);
 
 export const getRoutine = () => read<RoutineConfig>("routine", defaultRoutine, (v) => ({ ...defaultRoutine, ...v }));

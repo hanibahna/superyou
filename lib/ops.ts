@@ -2,6 +2,7 @@
 // Client-safe (types, defaults, validation).
 
 import { z } from "zod";
+import { noTeamText } from "@/lib/shop-number";
 
 export type Courier = { id: string; name: string; trackingUrl: string; phone: string; api?: "" | "aramex" | "dhl" | "track17" };
 
@@ -27,7 +28,7 @@ export const defaultOps: Ops = {
     { id: "libanpost", name: "LibanPost", trackingUrl: "https://t.17track.net/en#nums={tracking}", phone: "", api: "track17" },
     { id: "toters", name: "Toters", trackingUrl: "", phone: "" },
   ],
-  invoice: { title: "Invoice", businessName: "", taxId: "", footer: "Thank you for shopping with SuperYou. Questions? WhatsApp us on +961 70 777 608." },
+  invoice: { title: "Invoice", businessName: "", taxId: "", footer: "Thank you for shopping with SuperYou. Questions? WhatsApp us on +961 76 628 656." },
   giftCards: { enabled: true, validMonths: 12 },
   carts: { enabled: true, afterHours: 2, maxAgeHours: 48 },
   testMode: { enabled: true },
@@ -58,7 +59,7 @@ export function withOpsDefaults(v: Partial<Ops> | null): Ops {
   return {
     stock: { ...d.stock, ...v?.stock },
     couriers: v?.couriers?.length ? v.couriers : d.couriers,
-    invoice: { ...d.invoice, ...v?.invoice },
+    invoice: (() => { const i = { ...d.invoice, ...v?.invoice }; return { ...i, footer: noTeamText(i.footer) }; })(),
     giftCards: { ...d.giftCards, ...v?.giftCards },
     carts: { ...d.carts, ...v?.carts },
     fulfil: { ...d.fulfil, ...v?.fulfil },

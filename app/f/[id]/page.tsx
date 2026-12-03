@@ -105,7 +105,7 @@ export default async function Parcel({ params, searchParams }: { params: Promise
       <section id="label" className="mt-6 rounded-xl border-2 border-ink bg-white p-4 text-ink">
         <div className="flex items-center justify-between border-b-2 border-ink pb-2">
           <p className="text-xl font-black tracking-[0.2em]">SUPERYOU</p>
-          <p className="text-right text-[11px] leading-tight">superyoulb.com<br />+961 70 777 608</p>
+          <p className="text-right text-[11px] leading-tight">superyoulb.com<br />+961 76 628 656</p>
         </div>
         <div className="mt-2 flex justify-center [&_svg]:h-auto [&_svg]:w-full [&_svg]:max-w-[320px]" dangerouslySetInnerHTML={{ __html: bar }} />
         <p className="mt-1 text-center font-mono text-2xl font-black tracking-[0.15em]">{po}</p>

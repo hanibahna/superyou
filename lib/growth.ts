@@ -3,6 +3,7 @@
 // reminders, advent calendar, skin scan, shade finder and image frames. Client-safe.
 
 import { z } from "zod";
+import { noTeamWa } from "@/lib/shop-number";
 
 export type WheelSlice = { label: string; percent: number; weight: number };
 export type AdventDoor = { day: number; title: string; text: string; code: string; href: string; image: string };
@@ -401,7 +402,7 @@ export function withGrowthDefaults(v: Partial<Growth> | null | undefined): Growt
     ...d, ...v,
     waPrice: { ...defaultWaPrice, ...v.waPrice },
     popup: { ...d.popup, ...v.popup }, samples: { ...d.samples, ...v.samples }, dedupe: { ...d.dedupe, ...v.dedupe },
-    reviews: { ...d.reviews, ...v.reviews }, club: { ...d.club, ...v.club, bonus: { ...d.club.bonus, ...v.club?.bonus }, referral: { ...d.club.referral, ...v.club?.referral }, memberPrice: { ...d.club.memberPrice, ...v.club?.memberPrice }, early: { ...d.club.early, ...v.club?.early } }, pharmacist: { ...d.pharmacist, ...v.pharmacist },
+    reviews: { ...d.reviews, ...v.reviews }, club: { ...d.club, ...v.club, bonus: { ...d.club.bonus, ...v.club?.bonus }, referral: { ...d.club.referral, ...v.club?.referral }, memberPrice: { ...d.club.memberPrice, ...v.club?.memberPrice }, early: { ...d.club.early, ...v.club?.early } }, pharmacist: (() => { const p = { ...d.pharmacist, ...v.pharmacist }; return { ...p, whatsapp: noTeamWa(p.whatsapp) }; })(),
     bundles: { ...d.bundles, ...v.bundles }, reorder: { ...d.reorder, ...v.reorder }, advent: { ...d.advent, ...v.advent },
     bulk: { ...d.bulk, ...v.bulk },
     apps: { ...d.apps, ...v.apps },

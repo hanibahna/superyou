@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { VideoWall } from "@/components/Video";
 import { liveCards } from "@/lib/listing";
-import { getVideoLibrary } from "@/lib/site-store";
+import { getSettings, getVideoLibrary } from "@/lib/site-store";
 import { getT } from "@/lib/i18n-server";
 
 // The link for the TikTok bio: the latest videos, each with its products to add to the bag.
@@ -11,6 +11,8 @@ export const metadata: Metadata = { title: "As seen on TikTok", robots: { index:
 
 export default async function TikTokPage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const sp = await searchParams;
+  // TikTok account off on the website (Settings → Social → TikTok empty): the bio page goes to the shop.
+  if (!(await getSettings()).social.tiktok) redirect("/shop/");
   if (!sp.utm_source) redirect("/tiktok/?utm_source=tiktok&utm_medium=social&utm_campaign=bio");
   const [lib, cards, t] = await Promise.all([getVideoLibrary(), liveCards(), getT()]);
   const live = new Set(cards.map((c) => c.slug));
