@@ -27,7 +27,7 @@ export function cleanReading(a: { findings?: { issue: string; severity: string; 
   };
 }
 // Not for pregnancy / breastfeeding: retinoids and hydroquinone are taken off the shortlist before the AI sees it.
-const NOT_IN_PREGNANCY = /retin(ol|al|oid|yl)|adapalene|tretinoin|hydroquinone/i;
+const NOT_IN_PREGNANCY = /retin(ol|al|oid|yl|oate|aldehyde)|adapalene|tretinoin|hydroquinone|hydroxypinacolone|granactive/i;
 type Card = ReturnType<typeof toCards>[number];
 
 const PER_STEP = 16; // candidates per step given to the AI
@@ -96,8 +96,12 @@ export async function scanRoutine(cfg: RoutineConfig, answers: RoutineAnswers, s
     const bySlug = (slug: string) => picks.find((p) => p.slug === slug) ?? mentioned.products.find((p) => p.slug === slug);
     const ordered = ai?.pick ? [bySlug(ai.pick)!, ...ai.alts.map(bySlug).filter((p): p is Card => !!p)] : picks;
     const rest = picks.filter((p) => !ordered.includes(p));
-    return { id: step.id, name: step.name, time: step.time, tip: step.tip, why: ai?.why ?? "", skipped: !!plan && !!ai && !ai.pick, keep: !!ai?.keep, picks: [...ordered, ...rest].slice(0, n) };
-  }).filter((st) => st.picks.length);
+    return { id: step.id, name: step.name, time: step.time, tip: step.tip, why: ai?.why ?? "", skipped: !!plan && !!ai && !ai.pick, keep: !!ai?.keep, picks: [...ordered, ...rest].slice(0, n), left: !!plan && !ai?.pick };
+  })
+    // When the AI planned the routine, a step it left out or skipped isn't shown at all: the default picks
+    // for it could clash with what it decided (e.g. a retinoid at night for someone pregnant).
+    .filter((st) => st.picks.length && !st.left)
+    .map(({ left: _left, ...st }) => st);
   const keep = (plan?.keep ?? []).map((k) => ({ ...k, product: mentioned.products.find((p) => p.slug === k.slug) })).filter((k) => k.note);
   return { ai: !!plan, summary: plan?.summary ?? "", notes: plan?.notes ?? [], actives: plan?.actives ?? [], phases: plan?.phases ?? [], expect: plan?.expect ?? "", steps, keep, avoid: plan?.avoid ?? [] };
 }
