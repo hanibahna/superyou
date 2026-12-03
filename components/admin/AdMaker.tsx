@@ -129,17 +129,19 @@ async function draw(c: HTMLCanvasElement, layout: Layout, format: Format, items:
       rounded(g, bx, top, colW, boxH, 28); g.fillStyle = BLUSH; g.fill();
       g.fillStyle = ROSE; g.font = `800 44px ${FONT}`; g.fillText(String(i + 1), bx + 26, top + 62);
       g.fillStyle = INK; g.font = `700 32px ${FONT}`; g.fillText(steps[i] ?? "", bx + 70, top + 60);
-      contain(g, imgs[i], bx + 20, top + 90, colW - 40, boxH * 0.55);
-      g.fillStyle = MUTED; g.font = `600 22px ${FONT}`; g.fillText(x.brand.toUpperCase(), bx + 24, top + boxH * 0.55 + 140);
+      const imgH = story ? 400 : 240;
+      contain(g, imgs[i], bx + 20, top + 90, colW - 40, imgH);
+      const ty = top + 90 + imgH + 40;
+      g.fillStyle = MUTED; g.font = `600 22px ${FONT}`; g.fillText(x.brand.toUpperCase(), bx + 24, ty);
       g.fillStyle = INK; g.font = `600 26px ${FONT}`;
-      wrap(g, x.name, colW - 48, 3).forEach((l, j) => g.fillText(l, bx + 24, top + boxH * 0.55 + 178 + j * 32));
-      g.font = `800 36px ${FONT}`; g.fillText(money(x.price), bx + 24, top + boxH - 32);
+      // Two lines of name at most, so the price below never overlaps it.
+      wrap(g, x.name, colW - 48, 2).forEach((l, j) => g.fillText(l, bx + 24, ty + 38 + j * 32));
+      g.font = `800 36px ${FONT}`; g.fillText(money(x.price), bx + 24, top + boxH - 30);
     });
     const total = three.reduce((s, x) => s + x.price, 0);
     y = top + boxH + 90;
     g.fillStyle = INK; g.font = `800 56px ${FONT}`; g.fillText(`All ${three.length} for ${money(total)}`, pad, y);
-    pill(g, pad, y + 40, "Pay on delivery", INK, "#fff");
-    g.fillStyle = MUTED; g.font = `600 26px ${FONT}`; g.fillText(footer, pad, H - pad);
+    g.fillStyle = MUTED; g.font = `600 26px ${FONT}`; g.fillText(footer, pad, y + 56);
     return;
   }
 
