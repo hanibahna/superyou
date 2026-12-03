@@ -105,7 +105,7 @@ async function draw(c: HTMLCanvasElement, layout: Layout, format: Format, items:
     let by = cy + d / 2 + 70;
     g.fillStyle = PINK; g.font = `600 30px ${FONT}`; g.fillText(p.brand.toUpperCase(), pad, by);
     g.fillStyle = "#fff"; g.font = `700 44px ${FONT}`;
-    wrap(g, `${p.name}${p.variant ? ` · ${p.variant}` : ""}`, W - pad * 2 - 260, 2).forEach((l, i) => g.fillText(l, pad, by + 58 + i * 52));
+    wrap(g, `${p.name}${p.variant ? ` · ${p.variant}` : ""}`, W - pad * 2 - 300, 2).forEach((l, i) => g.fillText(l, pad, by + 58 + i * 52));
     g.font = `800 72px ${FONT}`; g.textAlign = "right"; g.fillStyle = "#fff"; g.fillText(money(p.price), W - pad, by + 70);
     if (showWas && p.was) { g.font = `500 34px ${FONT}`; g.fillStyle = PINK; const t = money(p.was); g.fillText(t, W - pad, by + 120); const tw = g.measureText(t).width; g.fillRect(W - pad - tw, by + 108, tw, 3); }
     g.textAlign = "left";
@@ -148,14 +148,17 @@ async function draw(c: HTMLCanvasElement, layout: Layout, format: Format, items:
   g.fillStyle = BLUSH; g.fillRect(0, 0, W, H);
   logo(g, pad, pad + 30, INK);
   g.fillStyle = ROSE; g.font = `700 30px ${FONT}`; g.textAlign = "right"; g.fillText("superyoulb.com", W - pad, pad + 26); g.textAlign = "left";
-  const card = story ? 900 : 640, top = pad + (story ? 150 : 110);
+  const card = story ? 900 : 560, top = pad + (story ? 150 : 110);
   rounded(g, pad, top, W - pad * 2, card, 40); g.fillStyle = "#fff"; g.fill();
   contain(g, imgs[0], pad + 60, top + 50, W - pad * 2 - 120, card - 100);
   let y = top + card + 80;
   g.fillStyle = ROSE; g.font = `700 30px ${FONT}`; g.fillText(p.brand.toUpperCase(), pad, y);
   g.fillStyle = INK; g.font = `700 ${story ? 64 : 56}px ${FONT}`;
-  wrap(g, `${p.name}${p.variant ? ` · ${p.variant}` : ""}`, W - pad * 2, 2).forEach((l, i) => g.fillText(l, pad, y + 70 + i * (story ? 72 : 64)));
-  y += story ? 240 : 210;
+  const lh = story ? 72 : 64;
+  const names = wrap(g, `${p.name}${p.variant ? ` · ${p.variant}` : ""}`, W - pad * 2, 2);
+  names.forEach((l, i) => g.fillText(l, pad, y + 70 + i * lh));
+  // The price sits under the last line of the name, however many lines it took.
+  y += 70 + (names.length - 1) * lh + (story ? 130 : 112);
   g.font = `800 ${story ? 110 : 96}px ${FONT}`; g.fillStyle = INK; g.fillText(money(p.price), pad, y);
   const pw = g.measureText(money(p.price)).width;
   if (showWas && p.was) { g.font = `500 44px ${FONT}`; g.fillStyle = MUTED; const t = money(p.was); g.fillText(t, pad + pw + 30, y - 8); g.fillRect(pad + pw + 30, y - 24, g.measureText(t).width, 4); }
