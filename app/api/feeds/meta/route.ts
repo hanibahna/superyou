@@ -39,7 +39,9 @@ export async function GET() {
     if (metaExclusion(p, policy)) continue;
     const gpc = GPC.find(([re]) => re.test(cat))?.[1] ?? 469; // 469 = Health & Beauty
     // Photos through SuperYou's own /img/ address, so no supplier server or file name shows.
-    const own = shopImg(p.image) ?? p.image;
+    // As 1080px JPG: Meta's catalog takes JPG/PNG (many photos are WebP) and ads need 500px+.
+    const own0 = shopImg(p.image) ?? p.image;
+    const own = own0.startsWith("/img/") ? `${own0.replace(/\.(webp|png|gif)$/i, ".jpg")}?w=1080` : own0;
     const img = own.startsWith("http") ? own : `${base}${own.startsWith("/") ? "" : "/"}${own}`;
     // Size/shade group: an opaque code (the raw group key can carry the supplier's prefix).
     const grp = p.group ? `g${createHash("sha1").update(p.group).digest("hex").slice(0, 12)}` : "";
