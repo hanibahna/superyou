@@ -15,13 +15,17 @@ export async function GET(req: NextRequest) {
   after(async () => {
     const pm = await import("@/lib/price-match");
     if (!hop) {
-      // A check started less than an hour ago is still going: don't start a second one over it.
       const { running } = await pm.getReport();
-      if (running && Date.now() - Date.parse(running.startedAt) < 60 * 60_000) return;
-      await pm.startRun();
+      const resume = req.nextUrl.searchParams.has("resume");
+      if (running && !pm.stalled(running)) return; // still going: leave it
+      // A stalled run (a call was cut off) carries on from the shop and page it stopped at,
+      // unless it is from an earlier day; "resume" calls never start a new run.
+      const fresh = running && Date.now() - Date.parse(running.startedAt) < 16 * 3600_000;
+      if (!fresh) { if (resume) return; await pm.startRun(); }
+      else console.log(`[price-match] resuming run from ${running!.startedAt} at shop ${running!.site}, page ${running!.page}`);
     }
     const { more } = await pm.step().catch((e) => (console.error("[price-match step]", e), { more: false }));
-    if (more && hop < 120) // 39 shops, big ones take several steps
+    if (more && hop < 300) // 39 shops, big ones take several steps
       await fetch(`${self}/api/cron/price-match/?hop=${hop + 1}`, { headers: secret ? { authorization: `Bearer ${secret}` } : {}, cache: "no-store" }).catch((e) => console.error("[price-match chain]", e));
   });
   return NextResponse.json({ ok: true, hop });

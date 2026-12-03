@@ -26,7 +26,9 @@ const PRICES = "pm:prices"; // productId → JSON Match (what the shop uses)
 const CMP = "pm:cmp"; // productId → JSON Cmp: a shop sells it for the same or more (we are the best price)
 const VER = "pm:ver";
 const REPORT = "pm:report";
-const BUDGET_MS = 230_000;
+// Stop starting new pages well before the 5-minute limit: a call cut off mid-shop used to lose
+// the shop's progress and stall the whole run (no price check from 28 Nov to 3 Dec 2026).
+const BUDGET_MS = 150_000;
 // Competitor benchmark, refreshed with every price check (admin only, never shown to shoppers).
 const STAT = (d: string) => `pm:stat:${d}`; // products, variants, inStock, supplements, protein, priceSum, priceN
 const BRANDS = (d: string) => `pm:brands:${d}`; // set of brand names
@@ -138,7 +140,7 @@ export type Flag = { id: string; name: string; ours: number; theirs: number; flo
 export type Matched = { id: string; name: string; ours: number; theirs: number; superPrice: number; cost: number; margin: number; est: boolean; site: string };
 export type Report = { at: string; sites: SiteReport[]; matched: number; cheaper: number; matchedNow: number; flags: Flag[]; superPrices?: Matched[]; avgMargin?: { before: number; after: number }; estimated?: number };
 
-type State = { run: string; site: number; page: number; startedAt: string; sites: SiteReport[]; error?: string; tries?: number };
+type State = { run: string; site: number; page: number; startedAt: string; updatedAt?: string; sites: SiteReport[]; error?: string; tries?: number };
 
 const r2 = (n: number) => Math.round(n * 100) / 100;
 const digits = (s?: string | null) => (s ?? "").replace(/\D/g, "").replace(/^0+/, "");
@@ -150,10 +152,10 @@ async function fetchPage(domain: string, page: number, tries = 0): Promise<Sourc
   const res = await fetch(`https://${domain}/products.json?limit=250&page=${page}`, {
     headers: { "User-Agent": "Mozilla/5.0 (compatible; SuperYou-PriceCheck/1.0)", Accept: "application/json" },
     cache: "no-store",
-    signal: AbortSignal.timeout(25_000),
+    signal: AbortSignal.timeout(20_000),
   });
-  if (res.status === 429 && tries < 4) {
-    await new Promise((ok) => setTimeout(ok, 4000 * (tries + 1)));
+  if (res.status === 429 && tries < 2) {
+    await new Promise((ok) => setTimeout(ok, 3000 * (tries + 1)));
     return fetchPage(domain, page, tries + 1);
   }
   if (!res.ok) throw new Error(`answered ${res.status}`);
@@ -309,7 +311,14 @@ async function readState(): Promise<State | null> {
   const raw = await db.cmd<string | null>(["GET", STATE]);
   return raw ? (JSON.parse(raw) as State) : null;
 }
-const writeState = (s: State | null) => (s ? db.cmd(["SET", STATE, JSON.stringify(s), "EX", 6 * 3600]) : db.cmd(["DEL", STATE]));
+const writeState = (s: State | null) => (s ? db.cmd(["SET", STATE, JSON.stringify({ ...s, updatedAt: new Date().toISOString() }), "EX", 20 * 3600]) : db.cmd(["DEL", STATE]));
+
+/** A run whose last saved step is older than this has stopped (a cut-off call) and can be resumed. */
+export const STALL_MS = 8 * 60_000;
+export function stalled(s: State | null) {
+  if (!s) return false;
+  return Date.now() - Date.parse(s.updatedAt ?? s.startedAt) > STALL_MS;
+}
 
 /** Start a new run (nightly, or "Check now" in the admin). */
 export async function startRun(): Promise<State> {
@@ -342,6 +351,7 @@ export async function step(t0 = Date.now()): Promise<{ more: boolean; state: Sta
       const book = bookOf(idx.all, site.domain);
       const [yes, no] = await Promise.all([db.cmd<string[]>(["SMEMBERS", YES]), db.cmd<string[]>(["SMEMBERS", NO])]).then(([a, b]) => [new Set(a ?? []), new Set(b ?? [])]);
       while (Date.now() - t0 < BUDGET_MS) {
+        const tp = Date.now();
         const page = await fetchPage(site.domain, st.page);
         await statPage(site.domain, page).catch(() => {});
         // productId → [price, url, how, confidence, their "was" price]
@@ -396,20 +406,23 @@ export async function step(t0 = Date.now()): Promise<{ more: boolean; state: Sta
             await saveRecs(site.domain, flat);
           }
         }
+        console.log(`[price-match] ${site.label} p${st.page}: ${page.length} items, ${Date.now() - tp}ms`);
         if (page.length < 250 || st.page >= 400) {
           st = { ...st, site: st.site + 1, page: 1 };
           break;
         }
         st.page++;
+        await writeState(st); // keep this shop's progress even if the call is cut off
       }
     } catch (e) {
+      console.error(`[price-match] ${site.label}`, e);
       rep.error = (e as Error).message.slice(0, 120);
       st = { ...st, site: st.site + 1, page: 1 };
     }
     await writeState(st);
     // Time left in this call: go on with the next shop (or the final step) right here.
     // The final step only takes seconds, so it nearly always fits.
-    if (st.page === 1 && Date.now() - t0 < (st.site >= sites.length ? 270_000 : BUDGET_MS - 90_000)) return step(t0);
+    if (st.page === 1 && Date.now() - t0 < (st.site >= sites.length ? 200_000 : BUDGET_MS - 60_000)) return step(t0);
     return { more: true, state: st };
   }
 

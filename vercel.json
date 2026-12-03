@@ -31,6 +31,22 @@
     {
       "path": "/api/cron/scan-map/",
       "schedule": "30 2 * * *"
+    },
+    {
+      "path": "/api/cron/price-match/?resume=1",
+      "schedule": "30 2 * * *"
+    },
+    {
+      "path": "/api/cron/price-match/?resume=1",
+      "schedule": "30 3 * * *"
+    },
+    {
+      "path": "/api/cron/price-match/?resume=1",
+      "schedule": "30 13 * * *"
+    },
+    {
+      "path": "/api/cron/price-match/?resume=1",
+      "schedule": "30 14 * * *"
     }
   ]
 }
