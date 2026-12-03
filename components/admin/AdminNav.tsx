@@ -52,7 +52,7 @@ const groups: { title: string; links: { href: string; label: string }[] }[] = [
   {
     title: "Marketing",
     links: [
-      { href: "/admin/marketing/", label: "Campaigns & ads" },
+      { href: "/admin/marketing/", label: "Campaigns & ads" }, { href: "/admin/marketing/ads/", label: "Ad maker" },
       { href: "/admin/growth/", label: "Growth & loyalty" },
       { href: "/admin/reviews/", label: "Reviews" },
       { href: "/admin/club/", label: "Club members & codes" },
