@@ -18,6 +18,7 @@ export type Settings = {
     tagline: string;
     phone: string;
     whatsapp: string; // digits only, international format
+    waChat?: boolean; // show the WhatsApp chat buttons (Admin → Settings); off = no WhatsApp buttons on the shop
     email: string;
     address: string;
     openingHours: string;
@@ -44,6 +45,7 @@ export const defaultSettings: Settings = {
     tagline: "Reveal the super in you",
     phone: "+961 76 628 656",
     whatsapp: "96176628656",
+    waChat: false,
     email: "order@shopsuperyou.com",
     address: "Beirut, Lebanon",
     openingHours: "Mon–Sat 9:00–19:00",
@@ -93,7 +95,7 @@ export const settingsSchema = z.object({
   menu: z.array(menuItem).max(30).default([]),
   footerMenu: z.array(z.object({ title: text(60), links: z.array(z.object({ label: text(80).min(1), href: text(300) })).max(40) })).max(6).default([]),
   store: z.object({
-    name: text(60).min(1), tagline: text(120), phone: text(40), whatsapp: z.string().regex(/^\d{0,15}$/, "WhatsApp: digits only, e.g. 9613123456"),
+    name: text(60).min(1), tagline: text(120), phone: text(40), whatsapp: z.string().regex(/^\d{0,15}$/, "WhatsApp: digits only, e.g. 9613123456"), waChat: z.boolean().optional(),
     email: text(120), address: text(200), openingHours: text(120),
   }),
   social: z.object({ instagram: url, facebook: url, tiktok: url, youtube: url }),
@@ -110,6 +112,9 @@ export const settingsSchema = z.object({
 });
 
 /** Fill in anything missing from a stored (possibly older) settings object. */
+/** The number the shop's WhatsApp chat buttons open, or "" while they are switched off. */
+export const chatNumber = (store: { whatsapp: string; waChat?: boolean }) => (store.waChat ? store.whatsapp : "");
+
 export function withDefaults(s: Partial<Settings> | null | undefined): Settings {
   const d = defaultSettings;
   if (!s) return d;

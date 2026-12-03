@@ -1,6 +1,6 @@
 "use client";
 
-import { useT } from "@/lib/site-context";
+import { useT, useSettings } from "@/lib/site-context";
 
 import { useState } from "react";
 
@@ -29,7 +29,7 @@ export function NewsletterForm({ dark = false }: { dark?: boolean }) {
         <button disabled={state === "busy"} className="shrink-0 rounded-lg bg-brand-500 px-4 text-sm font-semibold text-white disabled:opacity-60">{tx("Join")}</button>
       </div>
       <p className={`text-[11px] ${dark ? "text-white/50" : "text-muted"}`}>{tx("Offers by email and/or WhatsApp. Unsubscribe anytime (reply STOP on WhatsApp).")}</p>
-      <a href={`https://wa.me/${WA_OPTIN}?text=START`} target="_blank" rel="noopener" className={`text-xs font-semibold underline ${dark ? "text-white/80" : "text-brand-700"}`}>{tx("Or send START on WhatsApp to get offers")}</a>
+      {useSettings().store.waChat && <a href={`https://wa.me/${WA_OPTIN}?text=START`} target="_blank" rel="noopener" className={`text-xs font-semibold underline ${dark ? "text-white/80" : "text-brand-700"}`}>{tx("Or send START on WhatsApp to get offers")}</a>}
       {state === "error" && <span className="text-xs text-sale">{tx("Please enter a valid email or WhatsApp number")}</span>}
     </form>
   );

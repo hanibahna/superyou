@@ -34,7 +34,8 @@ export default async function ShopLayout({ children }: { children: React.ReactNo
   const taxonomy = shopImgDeep(await translateDeep({ ...tax, categories: tax.categories.filter((c) => nav.categories.has(c.slug)), concerns: tax.concerns.filter((c) => nav.concerns.has(c.slug)) }, lang, ["name"]));
   const ai = (await getExtras()).advisor;
   // Website WhatsApp chat: plain button, pop-up card or live chat (Admin → WhatsApp → Website chat).
-  const chatCfg = await getChatConfig().catch(() => null);
+  const waOn = !!(await getSettings()).store.waChat;
+  const chatCfg = waOn ? await getChatConfig().catch(() => null) : null;
   const chat = chatCfg && chatCfg.mode !== "button" ? await translateDeep(publicChat(chatCfg, liveReady()), lang, ["title", "greeting", "hours", "label", "text"]) : null;
   const aiCfg = ai.enabled && (await anthropicKey()) ? await translateDeep({ name: ai.name, greeting: ai.greeting, suggestions: ai.suggestions }, lang, ["greeting", "suggestions"]) : null;
   // Inside the iPhone app (its web pages say "SuperYouApp"): no site header, footer, tab bar or pop-ups; the app has its own.
@@ -60,7 +61,7 @@ export default async function ShopLayout({ children }: { children: React.ReactNo
       <TrustStrip />
       <Footer categories={taxonomy.categories} />
       <CartDrawer />
-      {chat ? <WaChat cfg={chat} stacked={!!aiCfg} /> : <FloatingWidgets />}
+      {chat ? <WaChat cfg={chat} stacked={!!aiCfg} /> : waOn ? <FloatingWidgets /> : null}
       {aiCfg && <Advisor cfg={aiCfg} />}
       <SignupPopup />
       <WaPricePopup />

@@ -81,7 +81,7 @@ export default async function InfoPage({ params, searchParams }: { params: Promi
           ),
         )}
       </div>
-      {slug === "contact" && s.store.whatsapp && (
+      {slug === "contact" && s.store.waChat && s.store.whatsapp && (
         <a href={`https://wa.me/${s.store.whatsapp}`} target="_blank" rel="noreferrer" className="mt-6 inline-block rounded-lg bg-[#25D366] px-5 py-3 font-semibold text-white">Chat on WhatsApp</a>
       )}
     </div>

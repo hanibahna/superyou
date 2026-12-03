@@ -136,7 +136,7 @@ function OrderView() {
         </div>}
       </div>
       <div className="mt-6 text-center">
-        <a href={`https://wa.me/${settings.store.whatsapp}?text=${encodeURIComponent(`Hello, I'd like an update on my order ${order.id}`)}`} target="_blank" rel="noreferrer" className="me-3 inline-block rounded-lg bg-[#25D366] px-6 py-3 font-semibold text-white">{tx("Track on WhatsApp")}</a>
+        {settings.store.waChat && <a href={`https://wa.me/${settings.store.whatsapp}?text=${encodeURIComponent(`Hello, I'd like an update on my order ${order.id}`)}`} target="_blank" rel="noreferrer" className="me-3 inline-block rounded-lg bg-[#25D366] px-6 py-3 font-semibold text-white">{tx("Track on WhatsApp")}</a>}
         <Link href="/shop/" className="inline-block rounded-lg bg-brand-500 px-6 py-3 font-semibold text-white">{tx("Continue shopping")}</Link>
         <p className="mt-4 text-xs text-muted">{tx("Bookmark this page to follow your order. You can also see all your orders in")} <Link href="/account/" className="underline">{tx("My account")}</Link> with your phone and this order number.</p>
       </div>

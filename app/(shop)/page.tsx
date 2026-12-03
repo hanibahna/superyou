@@ -144,7 +144,7 @@ export default async function HomePage() {
         if (n === firstHero && bf.fx.daily && (bf.phase === "soon" || bf.phase === "live")) extra.push(<BfDoors key="bfdoors" b={bf} />);
         if (n === firstHero) extra.push(<PromiseStrip key="promise" t={t} freeOver={settings.delivery.freeThreshold} />, <QuickJump key="jump" t={t} links={jumps} />, ...(scanOn ? [<ScanBanner key="scan" t={t} />] : []));
         // Halfway down, an invitation to ask a pharmacist.
-        if (n === bandAfter) extra.push(<PharmacistBand key="band" t={t} whatsapp={settings.store.whatsapp} scan={scanOn} />);
+        if (n === bandAfter) extra.push(<PharmacistBand key="band" t={t} whatsapp={settings.store.waChat ? settings.store.whatsapp : ""} scan={scanOn} />);
         // Product rows alternate on a soft band so the page reads as distinct chapters.
         const banded = s.type === "products" && (productIdx.get(n) ?? 0) % 2 === 1 ? <div key={s.id} className="bg-[#faf7f8]">{wrapped}</div> : wrapped;
         return extra.length ? [banded, ...extra] : banded;

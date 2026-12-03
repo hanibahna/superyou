@@ -1,3 +1,4 @@
+import { chatNumber } from "@/lib/site";
 import { getLang } from "@/lib/i18n-server";
 import { translateDeep, translateMany } from "@/lib/translate";
 import { notFound } from "next/navigation";
@@ -23,7 +24,7 @@ export default async function ServicesPage({ searchParams }: { searchParams: Pro
       daysAhead={cfg.daysAhead}
       services={cfg.services.filter((s) => s.enabled && !(cfg.videoCalls === false && s.video === "only")).map((s) => (cfg.videoCalls === false ? { ...s, video: "no" as const } : s))}
       events={events}
-      whatsapp={settings.store.whatsapp}
+      whatsapp={chatNumber(settings.store)}
       clinicOn={cfg.clinicOn ?? false}
     />
   );

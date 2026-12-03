@@ -27,7 +27,7 @@ export function AnnouncementBar() {
         {a.showContacts && store.phone ? (
           <span className="hidden gap-4 sm:flex">
             <a href={`tel:${store.phone.replace(/\s/g, "")}`} className="opacity-90 hover:opacity-100">{store.phone}</a>
-            {store.whatsapp && <a href={`https://wa.me/${store.whatsapp}`} target="_blank" rel="noreferrer" className="font-semibold opacity-90 hover:opacity-100">{tx("WhatsApp chat")}</a>}
+            {store.waChat && store.whatsapp && <a href={`https://wa.me/${store.whatsapp}`} target="_blank" rel="noreferrer" className="font-semibold opacity-90 hover:opacity-100">{tx("WhatsApp chat")}</a>}
           </span>
         ) : <span className="hidden sm:block" />}
         {a.link ? (
@@ -199,7 +199,7 @@ export function Header({ taxonomy: { categories: all, concerns } }: { taxonomy: 
                       {[[growthFlags.eventsOn === false ? "Services" : "Services & Events", "/services/"], ...(growthFlags.wholesale ? [["Wholesale", "/wholesale/"]] : []), ["SuperYou Club", "/club/"], ["Your rewards", "/rewards/"], ["My account", "/account/"], ["Wishlist", "/wishlist/"]].map(([l, h]) => (
                         <Link key={h} href={h} onClick={() => setMenuOpen(false)} className="flex min-h-[48px] items-center">{tx(l)}{h === "/wishlist/" && wishlist.length > 0 ? ` (${wishlist.length})` : ""}</Link>
                       ))}
-                      <a href={`https://wa.me/${store.whatsapp}`} target="_blank" rel="noreferrer" className="mt-2 flex min-h-[48px] items-center justify-center gap-2 rounded-full bg-[#25D366] font-semibold text-white">{tx("WhatsApp us")}</a>
+                      {store.waChat && <a href={`https://wa.me/${store.whatsapp}`} target="_blank" rel="noreferrer" className="mt-2 flex min-h-[48px] items-center justify-center gap-2 rounded-full bg-[#25D366] font-semibold text-white">{tx("WhatsApp us")}</a>}
                       <a href={`tel:${store.phone.replace(/\s/g, "")}`} className="flex min-h-[48px] items-center justify-center rounded-full border border-line font-semibold" dir="ltr">{store.phone}</a>
                     </div>
                   }

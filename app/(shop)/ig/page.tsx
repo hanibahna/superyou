@@ -18,7 +18,7 @@ const tag = (href: string) => (href.startsWith("http") ? href : `${href}${href.i
 
 export default async function InstagramLinks() {
   const [g, ops, s, nav, tax] = await Promise.all([getGrowth(), getOps(), getSettings(), liveNav(), getTaxonomy()]);
-  const wa = s.store.whatsapp ? `https://wa.me/${s.store.whatsapp}?text=${encodeURIComponent("Hello SuperYou, I found you on Instagram")}` : "";
+  const wa = s.store.waChat && s.store.whatsapp ? `https://wa.me/${s.store.whatsapp}?text=${encodeURIComponent("Hello SuperYou, I found you on Instagram")}` : "";
   const features: { title: string; text: string; href: string; on: boolean }[] = [
     { title: "Shop all products", text: "100% original, delivered in 2–5 days, pay when it arrives", href: "/shop/", on: true },
     { title: "Today's deals", text: "Everything on offer right now", href: "/shop/?sale=1", on: true },

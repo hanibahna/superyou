@@ -32,6 +32,7 @@ export function SettingsEditor({ initial, only }: { initial: Settings; only?: (t
               <Text label="Store name" value={s.store.name} onChange={(name) => up("store", { name })} />
               <Text label="Tagline" hint="Shown in the footer and as the default page description" value={s.store.tagline} onChange={(tagline) => up("store", { tagline })} />
               <Text label="Phone" value={s.store.phone} onChange={(phone) => up("store", { phone })} />
+              <Toggle label="Show WhatsApp chat buttons on the website" checked={!!s.store.waChat} onChange={(waChat) => up("store", { waChat })} />
               <Text label="WhatsApp number" hint="Digits only with country code, e.g. 9613123456. Used by the chat button." value={s.store.whatsapp} onChange={(whatsapp) => up("store", { whatsapp: whatsapp.replace(/\D/g, "") })} />
               <Text label="Email" value={s.store.email} onChange={(email) => up("store", { email })} />
               <Text label="Address" value={s.store.address} onChange={(address) => up("store", { address })} />

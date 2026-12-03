@@ -84,7 +84,7 @@ export function BookTreatment({ item, partner, onClose }: { item: ClinicItem; pa
         ) : (
           <div className="mt-5 grid gap-2">
             <div className="grid grid-cols-2 gap-2">
-              {store.whatsapp && <a href={`https://wa.me/${store.whatsapp}?text=${waText}`} target="_blank" rel="noreferrer" className="flex min-h-[48px] items-center justify-center rounded-full bg-[#25D366] text-sm font-semibold text-white">{t("Book on WhatsApp")}</a>}
+              {store.waChat && store.whatsapp && <a href={`https://wa.me/${store.whatsapp}?text=${waText}`} target="_blank" rel="noreferrer" className="flex min-h-[48px] items-center justify-center rounded-full bg-[#25D366] text-sm font-semibold text-white">{t("Book on WhatsApp")}</a>}
               {store.phone && <a href={`tel:${store.phone.replace(/\s/g, "")}`} className="flex min-h-[48px] items-center justify-center rounded-full border border-line text-sm font-semibold">{t("Call us")}</a>}
             </div>
             <p className="mt-1 text-center text-xs text-muted">{t("or pick a date here")}</p>

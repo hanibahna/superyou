@@ -27,9 +27,9 @@ export function QuickHelp({ className = "" }: { className?: string }) {
       {video ? (
         <>
           <Link href="/services/?book=video-consult" className={`${base} border-ink bg-ink text-white hover:bg-black`}><Icon d={I.video} />{t("Video call a pharmacist")}</Link>
-          <a href={`https://wa.me/${s.store.whatsapp}`} target="_blank" rel="noreferrer" className={pill}><Icon d={I.wa} />WhatsApp</a>
+          {s.store.waChat && <a href={`https://wa.me/${s.store.whatsapp}`} target="_blank" rel="noreferrer" className={pill}><Icon d={I.wa} />WhatsApp</a>}
         </>
-      ) : (
+      ) : !s.store.waChat ? null : (
         // Video calls off: the main button opens a WhatsApp chat with our pharmacist instead.
         <a href={`https://wa.me/${s.store.whatsapp}?text=${encodeURIComponent(t("Hi, I'd like advice from a pharmacist"))}`} target="_blank" rel="noreferrer" className={`${base} border-[#1ebe5b] bg-[#25D366] text-white hover:bg-[#1ebe5b]`}><Icon d={I.wa} />{t("WhatsApp a pharmacist")}</a>
       )}

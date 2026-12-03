@@ -4,7 +4,7 @@ import Link from "next/link";
 import { ShipBadge } from "./ShipBadge";
 import { shortName, cleanName, discountPct, type AnyProduct } from "@/lib/data/catalog";
 import { money } from "@/lib/format";
-import { useGrowth, useT } from "@/lib/site-context";
+import { useGrowth, useLabels, useT } from "@/lib/site-context";
 import { useShop, type ProductSnap } from "@/lib/store";
 import { Stars } from "./Stars";
 import { HeartIcon } from "./Icons";
@@ -26,13 +26,14 @@ export function ProductCard({ product }: { product: Card }) {
   const { reviews } = useGrowth();
   const labelIds = "labels" in product ? product.labels : undefined;
   const tlTaken = useLabelCorner(labelIds, pct, "tl");
+  const badgesOn = useLabels() !== undefined; // Admin → Product labels on/off also hides the Black Friday sticker
 
   return (
     <div className="pcard group relative flex h-full flex-col rounded-xl border border-line bg-white p-3 transition hover:shadow-md">
       <Link href={href} className="relative block overflow-hidden rounded-lg">
         <ProductImage product={product} width={480} className="pimg aspect-square w-full transition duration-300 group-hover:scale-105" />
         <ProductLabels ids={labelIds} pct={pct} />
-        {"bf" in product && product.bf && !tlTaken && <BfLogo variant="pill" animated={false} className="pointer-events-none absolute start-2 top-2 z-10 h-6 w-auto" />}
+        {badgesOn && "bf" in product && product.bf && !tlTaken && <BfLogo variant="pill" animated={false} className="pointer-events-none absolute start-2 top-2 z-10 h-6 w-auto" />}
       </Link>
       <div className="mt-3 flex flex-1 flex-col">
         <div className="flex items-center justify-between gap-2">

@@ -51,7 +51,7 @@ export function Footer({ categories }: { categories: Category[] }) {
           <a href={`tel:${store.phone.replace(/\s/g, "")}`} className="block text-sm hover:underline">{store.phone}</a>
           {store.email && !/example\.com$/i.test(store.email) && <p className="text-sm">{store.email}</p>}
           {store.openingHours && <p className="text-sm">{store.openingHours}</p>}
-          {store.whatsapp && <a href={`https://wa.me/${store.whatsapp}`} target="_blank" rel="noreferrer" className="mt-3 inline-flex items-center gap-2 rounded-full bg-[#25D366] px-4 py-2 text-sm font-bold text-white">{tx("WhatsApp chat")}</a>}
+          {store.waChat && store.whatsapp && <a href={`https://wa.me/${store.whatsapp}`} target="_blank" rel="noreferrer" className="mt-3 inline-flex items-center gap-2 rounded-full bg-[#25D366] px-4 py-2 text-sm font-bold text-white">{tx("WhatsApp chat")}</a>}
           <Link href="/gift-cards/" className="ms-2 mt-3 inline-flex items-center gap-2 rounded-full border border-white/30 px-4 py-2 text-sm font-bold text-white hover:bg-white/10">🎁 {tx("Gift cards")}</Link>
           <AppLinks dark className="mt-4" />
           <div className="mt-4 flex gap-3 text-sm">
@@ -111,6 +111,7 @@ export function FloatingWidgets() {
   // On product, bag and checkout pages the phone already shows a sticky buy bar and an
   // "Ask a pharmacist" button, so the floating chat button would only cover the page.
   const busy = /^\/(products|cart|checkout|pay)\//.test(path);
+  if (!store.waChat || !store.whatsapp) return null;
   return (
     <a
       href={`https://wa.me/${store.whatsapp}`}

@@ -152,7 +152,21 @@ export function inHiddenLine(p: { brand: string; name: string }, lines: string[]
 export const saveVisibility = (v: Visibility) => write("visibility", v);
 
 /** Product labels (Admin → Catalog → Product labels). */
-export const getLabels = async () => read<import("@/lib/labels").Labels>("labels", (await import("@/lib/labels")).defaultLabels, (v) => ({ enabled: v.enabled ?? true, rules: v.rules ?? [] }));
+// One-off (3 Dec 2026, owner's request): badges off the website. Product labels are switched off with
+// their own switch (Admin → Product labels turns them back on); the rules stay as they were.
+let badgesChecked = false;
+async function badgesOff() {
+  if (badgesChecked) return;
+  badgesChecked = true;
+  if ((await db.cmd<string | null>(["SET", "mig:badges-off-20261203", "1", "NX"]).catch(() => null)) !== "OK") return;
+  const raw = await db.cmd<string | null>(["GET", "labels"]).catch(() => null);
+  const { defaultLabels } = await import("@/lib/labels");
+  const cur = raw ? (JSON.parse(raw) as import("@/lib/labels").Labels) : defaultLabels;
+  await db.cmd(["SET", "backup:badges-off-20261203", raw ?? ""]).catch(() => null);
+  await write("labels", { enabled: false, rules: cur.rules ?? [] });
+  cache.delete("labels");
+}
+export const getLabels = async () => { await badgesOff(); return read<import("@/lib/labels").Labels>("labels", (await import("@/lib/labels")).defaultLabels, (v) => ({ enabled: v.enabled ?? true, rules: v.rules ?? [] })); };
 export const saveLabels = (v: import("@/lib/labels").Labels) => write("labels", v);
 
 /** For other server modules that keep their own admin document (e.g. lib/growth-store.ts). */

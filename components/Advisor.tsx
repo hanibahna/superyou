@@ -78,7 +78,7 @@ export function Advisor({ cfg }: { cfg: Cfg }) {
           <div className="flex items-center justify-between gap-3 bg-ink px-5 py-4 text-white">
             <div>
               <p className="font-semibold">{cfg.name}</p>
-              <p className="text-xs text-white/70">Suggests products we have in stock · <a href={`https://wa.me/${store.whatsapp}`} target="_blank" rel="noreferrer" className="font-semibold text-[#7ee2a8] underline">WhatsApp a pharmacist</a></p>
+              <p className="text-xs text-white/70">Suggests products we have in stock{store.waChat && <> · <a href={`https://wa.me/${store.whatsapp}`} target="_blank" rel="noreferrer" className="font-semibold text-[#7ee2a8] underline">WhatsApp a pharmacist</a></>}</p>
             </div>
             <div className="flex items-center gap-1">
               {msgs.length > 0 && <button onClick={() => { setMsgs([]); setErr(""); }} className="rounded-full px-3 py-2 text-xs text-white/80 hover:bg-white/10">New chat</button>}

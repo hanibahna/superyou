@@ -51,7 +51,7 @@ export function PharmacistButton({ product, className = "" }: { product?: string
   const g = useGrowth();
   const { store } = useSettings();
   const t = useT();
-  if (!g.pharmacist.enabled) return null;
+  if (!g.pharmacist.enabled || !store.waChat) return null;
   const phone = g.pharmacist.whatsapp || store.whatsapp;
   const text = product ? `Hello, I have a question about ${product}` : "Hello, I'd like advice from a pharmacist";
   return (
