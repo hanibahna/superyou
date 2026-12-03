@@ -15,7 +15,13 @@ import { PreviousScan, SendRoutine, ShareScan } from "./ScanExtras";
 import { ScanFollowUp } from "./ScanFollowUp";
 
 type Step = { id: string; name: string; time: string; tip: string; picks: CardItem[]; why?: string; skipped?: boolean; keep?: boolean };
-type Analysis = { skinType?: string; concerns: string[]; sensitive: boolean; observations: string[]; advice: string; zones?: { zone: string; note: string }[]; confidence?: "high" | "medium" | "low"; photoTips?: string; redFlags?: string[] };
+type Analysis = {
+  skinType?: string; concerns: string[]; sensitive: boolean; observations: string[]; advice: string; zones?: { zone: string; note: string }[]; confidence?: "high" | "medium" | "low"; photoTips?: string; redFlags?: string[];
+  findings?: { issue: string; severity: "mild" | "moderate" | "marked"; zone?: string }[]; scores?: Partial<Record<ScoreKey, number>>; barrier?: "healthy" | "stressed"; priorities?: string[];
+};
+type ScoreKey = "hydration" | "oilBalance" | "clarity" | "evenTone" | "calm" | "smoothness" | "firmness";
+const SCORE_LABEL: [ScoreKey, string][] = [["hydration", "Hydration"], ["oilBalance", "Oil balance"], ["clarity", "Clarity"], ["evenTone", "Even tone"], ["calm", "Calm"], ["smoothness", "Smoothness"], ["firmness", "Firmness"]];
+const SEV = { mild: "bg-green-50 text-green-800", moderate: "bg-amber-50 text-amber-800", marked: "bg-red-50 text-sale" } as const;
 
 /** Opens any photo the phone gives us (iPhone HEIC included), upright, as an image we can draw. */
 async function decode(file: File): Promise<{ src: CanvasImageSource; w: number; h: number }> {
@@ -123,7 +129,7 @@ export function SkinScan({ intro, ready }: { intro: string; ready: boolean }) {
   const [slow, setSlow] = useState(false);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
-  const [res, setRes] = useState<{ ai?: boolean; summary?: string; notes?: string[]; actives?: string[]; analysis: Analysis; steps: Step[]; treatments?: ClinicItem[]; clinic?: { partner: string; mock: boolean } } | null>(null);
+  const [res, setRes] = useState<{ ai?: boolean; summary?: string; notes?: string[]; actives?: string[]; phases?: { when: string; what: string }[]; expect?: string; analysis: Analysis; steps: Step[]; treatments?: ClinicItem[]; clinic?: { partner: string; mock: boolean } } | null>(null);
   const [consent, setConsent] = useState(false);
   const { addMany, setDrawerOpen } = useShop();
   const [camera, setCamera] = useState(false);
@@ -249,7 +255,32 @@ export function SkinScan({ intro, ready }: { intro: string; ready: boolean }) {
                 <p className="text-sm text-muted">{tx("Your skin today")}</p>
                 <p className="mt-1 text-2xl font-bold">{res.analysis.skinType} skin{res.analysis.sensitive ? ", easily irritated" : ""}</p>
                 {res.analysis.concerns.length > 0 && <p className="mt-1 text-sm">{tx("Focus:")} {res.analysis.concerns.join(" · ")}</p>}
+                {res.analysis.barrier === "stressed" && <p className="mt-2 inline-block rounded-full bg-amber-50 px-3 py-1 text-xs font-semibold text-amber-800">{tx("Skin barrier looks stressed: we calm it first")}</p>}
+                {!!res.analysis.scores && Object.keys(res.analysis.scores).length > 0 && (
+                  <div className="mt-4 grid gap-x-5 gap-y-2 sm:grid-cols-2">
+                    {SCORE_LABEL.filter(([k]) => res.analysis.scores?.[k] != null).map(([k, l]) => {
+                      const v = res.analysis.scores![k]!;
+                      return (
+                        <div key={k}>
+                          <div className="flex justify-between text-xs"><span>{tx(l)}</span><b className="tabular-nums">{v}</b></div>
+                          <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-line"><div className={`h-full rounded-full ${v >= 75 ? "bg-green-500" : v >= 55 ? "bg-amber-400" : "bg-rose-400"}`} style={{ width: `${v}%` }} /></div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+                {!!res.analysis.findings?.length && (
+                  <div className="mt-4 flex flex-wrap gap-1.5">
+                    {res.analysis.findings.map((f) => <span key={f.issue} className={`rounded-full px-3 py-1 text-xs font-semibold ${SEV[f.severity]}`}>{f.issue} · {tx(f.severity)}</span>)}
+                  </div>
+                )}
                 <ul className="mt-3 list-disc space-y-1 ps-5 text-sm text-muted">{res.analysis.observations.map((o) => <li key={o}>{o}</li>)}</ul>
+                {!!res.analysis.priorities?.length && (
+                  <div className="mt-4 rounded-xl border border-line p-3">
+                    <p className="text-xs font-bold uppercase tracking-[0.15em] text-brand-700">{tx("What a dermatologist would tackle first")}</p>
+                    <ol className="mt-2 space-y-1 text-sm">{res.analysis.priorities.map((x, i) => <li key={x} className="flex gap-2"><span className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-ink text-[11px] font-bold text-white">{i + 1}</span>{x}</li>)}</ol>
+                  </div>
+                )}
                 {!!res.analysis.zones?.length && (
                   <div className="mt-4 grid gap-2 sm:grid-cols-2">
                     {res.analysis.zones.map((z) => <p key={z.zone} className="rounded-xl bg-[#f6f1f3] px-3 py-2 text-sm"><b className="capitalize">{z.zone}</b>: {z.note}</p>)}
@@ -273,6 +304,13 @@ export function SkinScan({ intro, ready }: { intro: string; ready: boolean }) {
                       {res.actives.map((x) => <span key={x} className="rounded-full bg-white px-3 py-1 font-semibold">{x}</span>)}
                     </div>
                   )}
+                  {!!res.phases?.length && (
+                    <div className="mt-4">
+                      <p className="text-sm font-semibold">{tx("How to start")}</p>
+                      <ol className="mt-2 space-y-2">{res.phases.map((ph) => <li key={ph.when} className="rounded-xl bg-white px-3 py-2 text-sm"><b className="text-brand-700">{ph.when}</b> · {ph.what}</li>)}</ol>
+                    </div>
+                  )}
+                  {res.expect && <p className="mt-3 text-sm"><b>{tx("What to expect")}:</b> {res.expect}</p>}
                   {!!res.notes?.length && <ul className="mt-3 list-disc space-y-1 ps-5 text-xs text-muted">{res.notes.map((x) => <li key={x}>{x}</li>)}</ul>}
                 </div>
               )}
@@ -283,7 +321,7 @@ export function SkinScan({ intro, ready }: { intro: string; ready: boolean }) {
                   {videoOn && <Link href="/services/?book=video-consult" className="mt-2 inline-block font-semibold underline">{tx("Book a free video call with our pharmacist")}</Link>}
                 </div>
               )}
-              <ScanFollowUp analysis={res.analysis} onResult={(r) => setRes((x) => (x ? { ...x, ai: r.ai || x.ai, summary: r.summary || x.summary, notes: r.notes.length ? r.notes : x.notes, actives: r.actives.length ? r.actives : x.actives, steps: r.steps.length ? r.steps : x.steps } : x))} />
+              <ScanFollowUp analysis={res.analysis} onResult={(r) => setRes((x) => (x ? { ...x, ai: r.ai || x.ai, summary: r.summary || x.summary, notes: r.notes.length ? r.notes : x.notes, actives: r.actives.length ? r.actives : x.actives, phases: r.phases?.length ? r.phases : x.phases, expect: r.expect || x.expect, steps: r.steps.length ? r.steps : x.steps } : x))} />
               <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
                 <h2 className="text-xl font-semibold">{tx("Your routine")}</h2>
                 {firstPicks.length > 0 && <button onClick={() => (addMany(firstPicks), setDrawerOpen(true))} className="tap rounded-full bg-ink px-5 text-sm font-semibold text-white">Add the whole routine ({firstPicks.length})</button>}

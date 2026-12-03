@@ -12,7 +12,22 @@ import { buildRoutine, type RoutineAnswers, type RoutineConfig } from "@/lib/rou
 import { getStepMap } from "@/lib/scan-map";
 import type { ScanSeen } from "@/lib/routine-ai";
 
-export type ScanExtra = { using?: string; hopes?: string; budget?: RoutineAnswers["budget"] };
+export type ScanExtra = { using?: string; hopes?: string; budget?: RoutineAnswers["budget"]; profile?: string[]; noRetinoids?: boolean };
+
+const SCORE_KEYS = ["hydration", "oilBalance", "clarity", "evenTone", "calm", "smoothness", "firmness"] as const;
+/** The graded part of the AI reading, checked and trimmed (scores 0–100, known severities only). */
+export function cleanReading(a: { findings?: { issue: string; severity: string; zone?: string }[]; scores?: Record<string, number>; barrier?: string; priorities?: string[] }) {
+  const sev = ["mild", "moderate", "marked"] as const;
+  const scores = Object.fromEntries(SCORE_KEYS.flatMap((k) => { const v = Number(a.scores?.[k]); return Number.isFinite(v) ? [[k, Math.max(0, Math.min(100, Math.round(v)))]] : []; })) as Partial<Record<(typeof SCORE_KEYS)[number], number>>;
+  return {
+    findings: (a.findings ?? []).filter((x) => x?.issue && sev.includes(x.severity as never)).slice(0, 6).map((x) => ({ issue: String(x.issue).slice(0, 80), severity: x.severity as (typeof sev)[number], zone: x.zone ? String(x.zone).slice(0, 30) : undefined })),
+    scores,
+    barrier: a.barrier === "stressed" ? ("stressed" as const) : a.barrier === "healthy" ? ("healthy" as const) : undefined,
+    priorities: (a.priorities ?? []).map(String).filter(Boolean).slice(0, 3).map((x) => x.slice(0, 120)),
+  };
+}
+// Not for pregnancy / breastfeeding: retinoids and hydroquinone are taken off the shortlist before the AI sees it.
+const NOT_IN_PREGNANCY = /retin(ol|al|oid|yl)|adapalene|tretinoin|hydroquinone/i;
 type Card = ReturnType<typeof toCards>[number];
 
 const PER_STEP = 16; // candidates per step given to the AI
@@ -58,8 +73,13 @@ export async function scanRoutine(cfg: RoutineConfig, answers: RoutineAnswers, s
   const cards = toCards(live.list);
   const mentioned = extra.using ? findMentioned(extra.using, cards) : { brands: [] as string[], products: [] as Card[] };
   const prefer = new Set(mentioned.brands.map((b) => b.toLowerCase()));
-  const wide = buildRoutine({ ...cfg, alternatives: 80 }, answers, cards, (p) => (p.id ? stepMap.get(p.id) : undefined)).map(({ step, picks }) => ({ step, picks: diversify(picks, prefer) }));
   const { getProductsDetailed } = await import("@/lib/catalog");
+  let built = buildRoutine({ ...cfg, alternatives: 80 }, answers, cards, (p) => (p.id ? stepMap.get(p.id) : undefined));
+  if (extra.noRetinoids) {
+    const inci = new Map((await getProductsDetailed([...new Set(built.flatMap((b) => b.picks.map((p) => p.id)))]).catch(() => [])).map((d) => [d.id, d.ingredients ?? ""]));
+    built = built.map(({ step, picks }) => ({ step, picks: picks.filter((p) => !NOT_IN_PREGNANCY.test(`${p.name} ${inci.get(p.id) ?? ""}`)) }));
+  }
+  const wide = built.map(({ step, picks }) => ({ step, picks: diversify(picks, prefer) }));
   const ids = [...new Set([...wide.flatMap((w) => w.picks.map((p) => p.id)), ...mentioned.products.map((p) => p.id)])];
   const details = new Map((await getProductsDetailed(ids).catch(() => [])).map((d) => [d.id, d]));
   const { aiScanPlan } = await import("@/lib/routine-ai");
@@ -67,7 +87,7 @@ export async function scanRoutine(cfg: RoutineConfig, answers: RoutineAnswers, s
     id: step.id, name: step.name, time: step.time,
     cands: picks.map((p) => ({ slug: p.slug, name: p.name, brand: p.brand, price: p.price, ingredients: details.get(p.id)?.ingredients, about: details.get(p.id)?.description?.replace(/<[^>]+>/g, " ") })),
   })), {
-    using: extra.using, hopes: extra.hopes, budget: extra.budget,
+    using: extra.using, hopes: extra.hopes, budget: extra.budget, profile: extra.profile,
     current: mentioned.products.map((p) => ({ slug: p.slug, name: `${p.brand} ${p.name}`, ingredients: details.get(p.id)?.ingredients })),
   }).catch((e) => (console.error("skin-scan: AI picks failed", e), null));
   const n = cfg.alternatives + 1;
@@ -79,5 +99,5 @@ export async function scanRoutine(cfg: RoutineConfig, answers: RoutineAnswers, s
     return { id: step.id, name: step.name, time: step.time, tip: step.tip, why: ai?.why ?? "", skipped: !!plan && !!ai && !ai.pick, keep: !!ai?.keep, picks: [...ordered, ...rest].slice(0, n) };
   }).filter((st) => st.picks.length);
   const keep = (plan?.keep ?? []).map((k) => ({ ...k, product: mentioned.products.find((p) => p.slug === k.slug) })).filter((k) => k.note);
-  return { ai: !!plan, summary: plan?.summary ?? "", notes: plan?.notes ?? [], actives: plan?.actives ?? [], steps, keep, avoid: plan?.avoid ?? [] };
+  return { ai: !!plan, summary: plan?.summary ?? "", notes: plan?.notes ?? [], actives: plan?.actives ?? [], phases: plan?.phases ?? [], expect: plan?.expect ?? "", steps, keep, avoid: plan?.avoid ?? [] };
 }

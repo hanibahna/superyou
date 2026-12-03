@@ -31,13 +31,23 @@ export async function POST(req: NextRequest) {
   const concerns = cfg.concernOptions.map((c) => c.label);
   const prompt = `You are a cosmetic skin assessor working alongside pharmacists in a beauty and parapharmacy shop. Assess this selfie${extra.length ? ` (photo 1 is the front of the face; the other ${extra.length} photo${extra.length > 1 ? "s are" : " is"} the same face from a guided 3D scan, turned to each side and with the chin up and down: use them for the cheeks, jawline, sides of the nose, forehead and under the chin, which a front photo shows poorly)` : ""} the way a cosmetic dermatologist does a visual skin exam, but stay strictly cosmetic: no diagnoses, no medical treatment, never guess age, ethnicity, gender or identity.${depthNote}
 
-Method (think through it, but output only the JSON):
+Method, the way a dermatologist examines skin (think through it, but output only the JSON):
 1. Photo quality first: is a face clearly visible, in focus, evenly lit, without heavy make-up or beauty filters? If not usable, return {"ok":false,"reason":"short tip to retake"}.
-2. Look zone by zone: forehead, nose, cheeks, chin/jaw, under-eyes.
-3. For each zone note only what is visible: shine/oil, dry or flaky patches, redness or flushing, visible pores, blackheads/whiteheads, inflamed spots, post-blemish marks, uneven tone or dark spots, fine lines, dullness.
-4. Classify the overall skin type from the pattern (e.g. shine only on the T-zone = combination).
-5. Rate how confident you are, given the photo (lighting, angle, resolution, make-up).
-6. Red flags: anything that should be seen by a doctor rather than treated with cosmetics (a mole or spot that looks irregular, bleeding, very inflamed or widespread deep spots, open sores, swelling, signs of infection, a rash with blisters). If present, list them plainly and gently.
+2. Look zone by zone: forehead, nose, cheeks, chin/jaw, under-eyes, using every angle you were given.
+3. Describe each finding precisely, as a dermatologist would note it, but in plain words:
+   - Blemishes: comedones (blackheads/whiteheads) vs inflamed red spots vs deeper painful-looking ones; roughly how many and where (jaw/chin pattern vs forehead vs cheeks).
+   - Marks: flat brown or red marks left by old spots, vs sun-type spots, vs larger symmetric patches on cheeks/forehead/upper lip.
+   - Redness: around spots only, vs diffuse on cheeks/nose, vs visible small vessels, vs flaky red patches.
+   - Barrier: dehydration (fine crisscross lines, dull, tight-looking), flaking, shine with dryness underneath.
+   - Oil and pores: where the shine is, how visible the pores are.
+   - Ageing: expression lines only vs lines at rest, loss of firmness, texture.
+   - Under-eyes: brown shadows vs bluish/purple vs hollowness vs puffiness.
+4. Grade each finding mild, moderate or marked. Don't exaggerate: most people have mostly mild findings.
+5. Classify the overall skin type from the pattern (e.g. shine only on the T-zone = combination). Note when skin looks oily but dehydrated.
+6. Decide the barrier state: "stressed" if there is diffuse redness, flaking, dehydration or signs of over-use of actives; else "healthy". A stressed barrier must be calmed before strong actives.
+7. Decide treatment priorities in the order a dermatologist would: anything for a doctor first, then a stressed barrier, then the most visible concern, then the rest. Sunscreen is always part of the plan.
+8. Rate how confident you are, given the photo (lighting, angle, resolution, make-up).
+9. Red flags: anything that should be seen by a doctor rather than treated with cosmetics (a mole or spot that looks irregular, bleeding, very inflamed or widespread deep spots, possible scarring acne, open sores, swelling, signs of infection, a rash with blisters). If present, list them plainly and gently.
 
 Return only JSON:
 {"ok":true,
@@ -45,6 +55,10 @@ Return only JSON:
  "concerns": up to 3 of ${JSON.stringify(concerns)}, most important first,
  "sensitive": true|false (visible redness or irritation),
  "zones": [{"zone":"forehead|nose|cheeks|chin|under-eyes","note":"short visible finding"}] (only zones with something worth saying, max 5),
+ "findings": [{"issue":"short name, e.g. 'Inflamed spots on the jaw'","severity":"mild"|"moderate"|"marked","zone":"where"}] (max 6, most important first),
+ "scores": {"hydration":0-100,"oilBalance":0-100,"clarity":0-100,"evenTone":0-100,"calm":0-100,"smoothness":0-100,"firmness":0-100} (100 = no visible issue; most healthy skin scores 60-90; be realistic, not harsh),
+ "barrier": "healthy"|"stressed",
+ "priorities": ["1 to 3 short items in the order to tackle them, e.g. 'Calm and repair the barrier first'"],
  "observations": ["3 to 5 short plain-English observations, e.g. 'some shine on the forehead and nose'"],
  "confidence": "high"|"medium"|"low",
  "photoTips": "one short tip to get a better reading next time, or empty",
@@ -56,7 +70,7 @@ Return only JSON:
     headers: { "x-api-key": key, "anthropic-version": "2023-06-01", "content-type": "application/json" },
     body: JSON.stringify({
       model: process.env.ANTHROPIC_MODEL || "claude-sonnet-5-5",
-      max_tokens: 1200,
+      max_tokens: 2200,
       messages: [{ role: "user", content: [{ type: "image", source: { type: "base64", media_type: mediaType, data } }, ...extra, { type: "text", text: prompt }] }],
     }),
     signal: AbortSignal.timeout(55_000),
@@ -69,7 +83,7 @@ Return only JSON:
   }
   const out = (await res.json()) as { content?: { type: string; text?: string }[] };
   const text = out.content?.find((c) => c.type === "text")?.text ?? "";
-  let a: { ok: boolean; reason?: string; skinType?: string; concerns?: string[]; sensitive?: boolean; observations?: string[]; advice?: string; zones?: { zone: string; note: string }[]; confidence?: string; photoTips?: string; redFlags?: string[] };
+  let a: { ok: boolean; reason?: string; skinType?: string; concerns?: string[]; sensitive?: boolean; observations?: string[]; advice?: string; zones?: { zone: string; note: string }[]; confidence?: string; photoTips?: string; redFlags?: string[]; findings?: { issue: string; severity: string; zone?: string }[]; scores?: Record<string, number>; barrier?: string; priorities?: string[] };
   try {
     a = JSON.parse(text.slice(text.indexOf("{"), text.lastIndexOf("}") + 1));
   } catch {
@@ -82,12 +96,14 @@ Return only JSON:
     concerns: (a.concerns ?? []).filter((c) => concerns.includes(c)).slice(0, 3),
     goals: [], sensitive: !!a.sensitive, budget: "any" as const, length: "full" as const,
   };
-  const analysisFor = { skinType: cfg.skinTypes.find((s) => s.id === answers.skinType)?.label ?? answers.skinType, concerns: answers.concerns, sensitive: answers.sensitive, observations: (a.observations ?? []).slice(0, 5), zones: (a.zones ?? []).slice(0, 5), redFlags: (a.redFlags ?? []).slice(0, 4) };
+  const { cleanReading } = await import("@/lib/scan-routine");
+  const extraReading = cleanReading(a);
+  const analysisFor = { skinType: cfg.skinTypes.find((s) => s.id === answers.skinType)?.label ?? answers.skinType, concerns: answers.concerns, sensitive: answers.sensitive || extraReading.barrier === "stressed", observations: (a.observations ?? []).slice(0, 5), zones: (a.zones ?? []).slice(0, 5), redFlags: (a.redFlags ?? []).slice(0, 4), ...extraReading };
   const { scanRoutine } = await import("@/lib/scan-routine");
   const r = await scanRoutine(cfg, answers, analysisFor);
   const { CLINIC, publicProcedure, treatmentsFor } = await import("@/lib/clinic");
   // Clinic treatments are pending (Admin › Services): nothing is suggested while they are off.
   const clinicOn = (await (await import("@/lib/site-store")).getServices()).clinicOn === true;
   const treatments = !clinicOn || a.redFlags?.length ? [] : treatmentsFor({ concerns: answers.concerns, observations: a.observations, zones: a.zones, sensitive: answers.sensitive }).map(publicProcedure);
-  return NextResponse.json({ ai: r.ai, summary: r.summary, notes: r.notes, actives: r.actives, clinic: { partner: CLINIC.partner, mock: CLINIC.mock, note: CLINIC.note }, treatments, analysis: { skinType: cfg.skinTypes.find((s) => s.id === answers.skinType)?.label, concerns: answers.concerns, sensitive: answers.sensitive, observations: (a.observations ?? []).slice(0, 5), advice: a.advice ?? "", zones: (a.zones ?? []).slice(0, 5), confidence: ["high", "medium", "low"].includes(a.confidence ?? "") ? a.confidence : "medium", photoTips: a.photoTips ?? "", redFlags: (a.redFlags ?? []).slice(0, 4) }, steps: r.steps });
+  return NextResponse.json({ ai: r.ai, summary: r.summary, notes: r.notes, actives: r.actives, phases: r.phases, expect: r.expect, clinic: { partner: CLINIC.partner, mock: CLINIC.mock, note: CLINIC.note }, treatments, analysis: { skinType: cfg.skinTypes.find((s) => s.id === answers.skinType)?.label, concerns: answers.concerns, sensitive: answers.sensitive, observations: (a.observations ?? []).slice(0, 5), advice: a.advice ?? "", zones: (a.zones ?? []).slice(0, 5), confidence: ["high", "medium", "low"].includes(a.confidence ?? "") ? a.confidence : "medium", photoTips: a.photoTips ?? "", redFlags: (a.redFlags ?? []).slice(0, 4), ...extraReading }, steps: r.steps });
 }
