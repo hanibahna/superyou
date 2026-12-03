@@ -13,9 +13,9 @@ const IG_KEY = "ig:token";
 export const PAGE_ID = () => process.env.META_PAGE_ID?.trim() || "1554637411056624"; // SuperYou Facebook Page (public id)
 const IG_USER = () => process.env.IG_USER_ID?.trim() || "17841430991571018"; // @superyoulb
 const BUSINESS = "1778658399909190"; // superyoulb business portfolio (public id)
-export const ADS_CONFIG_ID = () => process.env.META_ADS_CONFIG_ID?.trim() || "";
+export const ADS_CONFIG_ID = () => process.env.META_ADS_CONFIG_ID?.trim() || "3090244751329812"; // "SuperYou Ads (Ad maker)" login configuration (public)
 
-export const NEEDED = ["ads_management", "pages_read_engagement", "pages_show_list", "business_management"];
+export const NEEDED = ["ads_management"];
 
 const appSecret = () => [process.env.WHATSAPP_APP_SECRET, process.env.META_APP_SECRET].map((v) => v?.trim()).find((v) => v && /^[a-f0-9]{32}$/i.test(v));
 

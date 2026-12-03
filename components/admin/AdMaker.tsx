@@ -282,7 +282,7 @@ function SendToMeta({ canvas, product, label }: { canvas: React.RefObject<HTMLCa
   if (!st.connected) return (
     <div className={box}>
       <b>Send to Ads Manager</b>
-      <p className="mt-1 text-xs text-muted">Meta ads aren&apos;t connected yet{st.missing.length ? ` (missing: ${st.missing.join(", ")})` : ""}.</p>
+      <p className="mt-1 text-xs text-muted">Meta ads aren&apos;t connected yet. Connect once with the superyoulb business portfolio and tick the SuperYou Page, the superyoulb ad account and @superyoulb.</p>
       {st.canConnect ? <a href="/api/admin/instagram/connect/?for=ads" className="tap mt-2 inline-flex rounded-full bg-ink px-4 text-white">Connect Meta ads</a> : <p className="mt-1 text-xs text-muted">The ads login configuration isn&apos;t set up in the Meta app yet.</p>}
     </div>
   );
