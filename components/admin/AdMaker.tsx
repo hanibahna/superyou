@@ -241,7 +241,67 @@ export function AdMaker() {
         <canvas ref={canvas} className="w-full rounded-xl shadow-md" />
         <button onClick={download} className="tap mt-3 w-full rounded-full bg-ink text-sm font-semibold text-white">Download PNG ({SIZE[format].join("×")})</button>
         <p className="mt-2 text-xs text-muted">The price is today&apos;s live shop price. Prices change: for always-current prices in ads, use catalog ads from the product feed in Ads Manager.</p>
+        {picked[0] && <SendToMeta canvas={canvas} product={picked[0]} label={`${layout === "routine" ? "Routine" : picked[0].brand + " " + picked[0].name} (${format})`} />}
       </div>
+    </div>
+  );
+}
+
+type AdsStatus = { connected: boolean; missing: string[]; canConnect: boolean; account: { id: string; name: string; currency: string; active: boolean; hasPayment: boolean } | null; page: { name?: string; error?: string } | null; error?: string };
+
+/** Sends the ad on the canvas to Meta Ads Manager as a PAUSED campaign (Facebook + Instagram, Lebanon). */
+function SendToMeta({ canvas, product, label }: { canvas: React.RefObject<HTMLCanvasElement | null>; product: P; label: string }) {
+  const [st, setSt] = useState<AdsStatus | null>(null);
+  const [daily, setDaily] = useState(5);
+  const [days, setDays] = useState(7);
+  const [text, setText] = useState("");
+  const [title, setTitle] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [res, setRes] = useState<{ link?: string; error?: string; hasPayment?: boolean } | null>(null);
+
+  useEffect(() => { fetch("/api/admin/meta-ads/", { cache: "no-store" }).then((r) => r.json()).then(setSt).catch(() => setSt(null)); }, []);
+  useEffect(() => {
+    setTitle(`${product.brand} ${product.name}`.slice(0, 80));
+    setText(`${product.brand} ${product.name}${product.variant ? ` (${product.variant})` : ""}: 100% original and sealed. Delivered across Lebanon, pay when it arrives. Free delivery over $100.`);
+    setRes(null);
+  }, [product.slug]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const send = async () => {
+    const c = canvas.current; if (!c) return;
+    let png = "";
+    try { png = c.toDataURL("image/png"); } catch { return setRes({ error: "This product's photo can't be exported: pick another product" }); }
+    setBusy(true); setRes(null);
+    const link = `https://www.superyoulb.com/products/${product.slug}/?utm_source=meta&utm_medium=paid&utm_campaign=${encodeURIComponent(product.slug)}`;
+    const r = await fetch("/api/admin/meta-ads/", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ png, link, name: label, headline: title, text, dailyUsd: daily, days }) })
+      .then((x) => x.json()).catch(() => ({ error: "Network error" }));
+    setBusy(false); setRes(r);
+  };
+
+  const box = "mt-5 rounded-xl border border-line p-4 text-sm";
+  if (!st) return <div className={box}><b>Send to Ads Manager</b><p className="mt-1 text-xs text-muted">Checking the Meta connection…</p></div>;
+  if (!st.connected) return (
+    <div className={box}>
+      <b>Send to Ads Manager</b>
+      <p className="mt-1 text-xs text-muted">Meta ads aren&apos;t connected yet{st.missing.length ? ` (missing: ${st.missing.join(", ")})` : ""}.</p>
+      {st.canConnect ? <a href="/api/admin/instagram/connect/?for=ads" className="tap mt-2 inline-flex rounded-full bg-ink px-4 text-white">Connect Meta ads</a> : <p className="mt-1 text-xs text-muted">The ads login configuration isn&apos;t set up in the Meta app yet.</p>}
+    </div>
+  );
+  const num = "mt-1 w-full rounded-xl border border-line px-3 py-2 font-normal";
+  return (
+    <div className={box}>
+      <b>Send to Ads Manager</b>
+      <p className="mt-1 text-xs text-muted">{st.account ? `${st.account.name} (${st.account.currency})` : "No ad account"}{st.page?.name ? ` · Page: ${st.page.name}` : ""} · Facebook + Instagram, Lebanon, 18–65. Created <b>paused</b>: nothing spends until you switch it on in Ads Manager.</p>
+      {st.account && !st.account.hasPayment && <p className="mt-1 text-xs text-sale">No payment method on the ad account yet: add one in Ads Manager before switching ads on.</p>}
+      <label className="mt-3 block font-semibold">Headline<input value={title} onChange={(e) => setTitle(e.target.value)} maxLength={80} className={num} /></label>
+      <label className="mt-2 block font-semibold">Text above the picture<textarea value={text} onChange={(e) => setText(e.target.value)} rows={3} maxLength={600} className={num} /></label>
+      <div className="mt-2 grid grid-cols-2 gap-2">
+        <label className="font-semibold">Daily budget ($)<input type="number" min={1} max={200} value={daily} onChange={(e) => setDaily(Number(e.target.value))} className={num} /></label>
+        <label className="font-semibold">Days<input type="number" min={1} max={60} value={days} onChange={(e) => setDays(Number(e.target.value))} className={num} /></label>
+      </div>
+      <p className="mt-1 text-xs text-muted">Up to ${(daily * days).toFixed(0)} in total once switched on. No medical claims, no other shop names, &quot;match or cheaper&quot; never &quot;lowest&quot;.</p>
+      <button disabled={busy} onClick={send} className="tap mt-3 w-full rounded-full bg-brand-500 font-semibold text-white disabled:opacity-60">{busy ? "Creating…" : "Create paused ad"}</button>
+      {res?.error && <p className="mt-2 text-xs text-sale">{res.error}</p>}
+      {res?.link && <p className="mt-2 text-xs">Created (paused). <a href={res.link} target="_blank" rel="noreferrer" className="font-semibold underline">Review and switch it on in Ads Manager</a></p>}
     </div>
   );
 }

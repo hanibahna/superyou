@@ -150,7 +150,7 @@ const digits = (s?: string | null) => (s ?? "").replace(/\D/g, "").replace(/^0+/
 async function fetchPage(domain: string, page: number, tries = 0): Promise<SourceProduct[]> {
   if (page > 1) await new Promise((ok) => setTimeout(ok, 400)); // be gentle: some shops limit requests
   const res = await fetch(`https://${domain}/products.json?limit=250&page=${page}`, {
-    headers: { "User-Agent": "Mozilla/5.0 (compatible; SuperYou-PriceCheck/1.0)", Accept: "application/json" },
+    headers: { "User-Agent": "Mozilla/5.0 (compatible; PriceCheck/1.0)", Accept: "application/json" },
     cache: "no-store",
     signal: AbortSignal.timeout(20_000),
   });
