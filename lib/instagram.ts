@@ -17,12 +17,21 @@ const REFRESH_AFTER = 7 * 86400_000;
 
 type Stored = { token: string; at: number; from: string };
 
+export const IG_APP_ID = "1165563526123411"; // Meta app "SuperYou Shop Messages" (public)
+export const IG_CONFIG_ID = process.env.IG_CONFIG_ID?.trim() || "1875830430097499"; // its Instagram login configuration (public)
+export const igRedirect = () => "https://www.superyoulb.com/api/admin/instagram/callback/";
+
+/** Keeps a token from the Connect flow (the server swapped Meta's code for it). */
+export async function igSaveToken(t: string) {
+  await db.cmd(["SET", KEY, JSON.stringify({ token: t, at: Date.now(), from: "oauth" } satisfies Stored)]);
+}
+
 async function token(): Promise<string | null> {
   const env = process.env.IG_ACCESS_TOKEN?.trim() || "";
   const raw = await db.cmd<string | null>(["GET", KEY]).catch(() => null);
   let s: Stored | null = raw ? JSON.parse(raw) : null;
   // A newly pasted env token replaces the stored one.
-  if (env && (!s || s.from !== env.slice(-12))) s = { token: env, at: Date.now(), from: env.slice(-12) };
+  if (env && (!s || (s.from !== "oauth" && s.from !== env.slice(-12)))) s = { token: env, at: Date.now(), from: env.slice(-12) };
   if (!s) return null;
   if (isIg(s.token) && Date.now() - s.at > REFRESH_AFTER) {
     const r = await fetch(`https://graph.instagram.com/refresh_access_token?grant_type=ig_refresh_token&access_token=${encodeURIComponent(s.token)}`, { cache: "no-store" }).then((x) => x.json()).catch(() => null) as { access_token?: string } | null;
