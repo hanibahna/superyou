@@ -7,7 +7,11 @@ import "server-only";
 
 import { db } from "@/lib/db";
 
-const API = "https://graph.instagram.com/v21.0";
+// Two kinds of token work: an Instagram-login token ("IG…", graph.instagram.com, 60 days, refreshed here) or a
+// system-user token from the app's Unified login configuration ("EAA…", graph.facebook.com, never expires).
+const IG_ID = () => process.env.IG_USER_ID?.trim() || "17841430991571018"; // @superyoulb's Instagram account id (public)
+const isIg = (t: string) => t.startsWith("IG");
+const api = (t: string) => (isIg(t) ? "https://graph.instagram.com/v21.0" : "https://graph.facebook.com/v21.0");
 const KEY = "ig:token";
 const REFRESH_AFTER = 7 * 86400_000;
 
@@ -20,7 +24,7 @@ async function token(): Promise<string | null> {
   // A newly pasted env token replaces the stored one.
   if (env && (!s || s.from !== env.slice(-12))) s = { token: env, at: Date.now(), from: env.slice(-12) };
   if (!s) return null;
-  if (Date.now() - s.at > REFRESH_AFTER) {
+  if (isIg(s.token) && Date.now() - s.at > REFRESH_AFTER) {
     const r = await fetch(`https://graph.instagram.com/refresh_access_token?grant_type=ig_refresh_token&access_token=${encodeURIComponent(s.token)}`, { cache: "no-store" }).then((x) => x.json()).catch(() => null) as { access_token?: string } | null;
     if (r?.access_token) s = { token: r.access_token, at: Date.now(), from: s.from };
   }
@@ -32,7 +36,8 @@ async function call<T>(path: string, params: Record<string, string>, method: "GE
   const t = await token();
   if (!t) throw new Error("Instagram isn't connected: add IG_ACCESS_TOKEN in Vercel");
   const q = new URLSearchParams({ ...params, access_token: t });
-  const r = await fetch(method === "GET" ? `${API}/${path}?${q}` : `${API}/${path}`, { method, cache: "no-store", ...(method === "POST" ? { body: q } : {}) });
+  const base = api(t);
+  const r = await fetch(method === "GET" ? `${base}/${path}?${q}` : `${base}/${path}`, { method, cache: "no-store", ...(method === "POST" ? { body: q } : {}) });
   const j = (await r.json().catch(() => ({}))) as T & { error?: { message?: string } };
   if (!r.ok || j.error) throw new Error(j.error?.message || `Instagram error ${r.status}`);
   return j;
@@ -40,7 +45,11 @@ async function call<T>(path: string, params: Record<string, string>, method: "GE
 
 export async function igAccount() {
   if (!process.env.IG_ACCESS_TOKEN && !(await db.cmd<string | null>(["GET", KEY]).catch(() => null))) return null;
-  return call<{ user_id: string; username: string }>("me", { fields: "user_id,username" });
+  const t = await token();
+  if (!t) return null;
+  if (isIg(t)) return call<{ user_id: string; username: string }>("me", { fields: "user_id,username" });
+  const a = await call<{ id: string; username: string }>(IG_ID(), { fields: "id,username" });
+  return { user_id: a.id, username: a.username };
 }
 
 const OURS = /^https:\/\/(www\.)?superyoulb\.com\//;
@@ -48,7 +57,7 @@ const OURS = /^https:\/\/(www\.)?superyoulb\.com\//;
 /** Posts one picture with its caption; returns the post's id and link. */
 export async function igPostImage(imageUrl: string, caption: string) {
   if (!OURS.test(imageUrl)) throw new Error("Only pictures from superyoulb.com can be posted");
-  const me = await call<{ user_id: string }>("me", { fields: "user_id" });
+  const me = (await igAccount())!;
   const box = await call<{ id: string }>(`${me.user_id}/media`, { image_url: imageUrl, caption: caption.slice(0, 2200) }, "POST");
   // Instagram fetches the picture first; wait until it's ready (usually a few seconds).
   for (let i = 0; i < 15; i++) {
