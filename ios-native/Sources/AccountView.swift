@@ -54,7 +54,7 @@ struct AccountView: View {
                     NavigationLink { WishlistView() } label: { Label("Wishlist", systemImage: "heart") }
                     NavigationLink { AdvisorView() } label: { Label("Ask our AI advisor", systemImage: "sparkles") }
                     if config?.features?.videoCalls == false {
-                        Link(destination: URL(string: "https://wa.me/\(config?.store.whatsapp ?? "96170777608")")!) { Label("WhatsApp a pharmacist", systemImage: "message") }
+                        Link(destination: URL(string: "https://wa.me/\(config?.store.whatsapp ?? "96181743210")")!) { Label("WhatsApp a pharmacist", systemImage: "message") }
                         NavigationLink { ServicesView() } label: { Label("Services", systemImage: "calendar") }
                     } else {
                         NavigationLink { ServicesView() } label: { Label(config?.features?.eventsOn == false ? "Book a pharmacist video call" : "Services & events", systemImage: "video") }
@@ -93,7 +93,7 @@ struct AccountView: View {
                     }
                 }
                 Section {
-                    Link(destination: URL(string: "https://wa.me/\(config?.store.whatsapp ?? "96170777608")")!) { Label("Ask a pharmacist on WhatsApp", systemImage: "message") }
+                    Link(destination: URL(string: "https://wa.me/\(config?.store.whatsapp ?? "96181743210")")!) { Label("Ask a pharmacist on WhatsApp", systemImage: "message") }
                     Link(destination: URL(string: "https://www.superyoulb.com/pages/privacy-policy/")!) { Label("Privacy policy", systemImage: "lock") }
                 } header: { Text("Help") } footer: {
                     // Owner sign-in stays out of customers' way: tap the version line 7 times to show it.

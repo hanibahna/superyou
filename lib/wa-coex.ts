@@ -1,6 +1,6 @@
 import "server-only";
 
-// WhatsApp Business app "Coexistence": the team's WhatsApp Business app number (70 777 608) joins the
+// WhatsApp Business app "Coexistence": the team's WhatsApp Business app number (81 743 210) joins the
 // shop's Cloud API without leaving the phone. Meta's Embedded Signup (featureType
 // whatsapp_business_app_onboarding) returns a code plus the new WhatsApp Business account and phone
 // number ids; this finishes the job: token exchange, webhook subscription, and the contacts and chat

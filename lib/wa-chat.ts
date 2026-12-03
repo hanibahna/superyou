@@ -7,6 +7,7 @@ import "server-only";
 import { db } from "@/lib/db";
 import { normPhone } from "@/lib/wa";
 import { getContact, provider, sendTemplate, sendText, upsertContact } from "@/lib/whatsapp";
+import { newTeamWa, noTeamWa } from "@/lib/shop-number";
 import { defaultChatConfig, type ChatConfig, type ChatMedia, type ChatMeta, type ChatMsg } from "@/lib/wa-chat-config";
 
 const DAY = 86400;
@@ -18,7 +19,9 @@ const STOPSTART = /^\s*(stop|unsubscribe|cancel|stop all|start|subscribe|unstop|
 export async function getChatConfig(): Promise<ChatConfig> {
   const raw = await db.cmd<string | null>(["GET", "chat:config"]).catch(() => null);
   const v = raw ? (JSON.parse(raw) as Partial<ChatConfig>) : {};
-  return { ...defaultChatConfig, ...v };
+  const c = { ...defaultChatConfig, ...v };
+  // Buttons open the contact WhatsApp; the old team number in saved settings becomes the new one.
+  return { ...c, number: noTeamWa(c.number), team: (c.team ?? []).map(newTeamWa) };
 }
 export const saveChatConfig = (c: ChatConfig) => db.cmd(["SET", "chat:config", JSON.stringify(c)]);
 

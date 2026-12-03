@@ -9,6 +9,7 @@ import type { Category } from "@/lib/data/catalog";
 import { useSettings, useT } from "@/lib/site-context";
 import { NewsletterForm } from "./NewsletterForm";
 import { ChatIcon, GiftIcon, ShieldIcon, TruckIcon } from "./Icons";
+import { CONTACT_PHONE } from "@/lib/shop-number";
 
 export function TrustStrip() {
   const { trust } = useSettings();
@@ -48,7 +49,7 @@ export function Footer({ categories }: { categories: Category[] }) {
           </div>
           <p className="mt-3 text-sm">{store.tagline}</p>
           <p className="mt-4 text-sm">{store.address}</p>
-          <a href={`tel:${store.phone.replace(/\s/g, "")}`} className="block text-sm hover:underline">{store.phone}</a>
+          <a href={`tel:${CONTACT_PHONE.replace(/\s/g, "")}`} className="block text-sm hover:underline">{CONTACT_PHONE}</a>
           {store.email && !/example\.com$/i.test(store.email) && <p className="text-sm">{store.email}</p>}
           {store.openingHours && <p className="text-sm">{store.openingHours}</p>}
           {store.waChat && store.whatsapp && <a href={`https://wa.me/${store.whatsapp}`} target="_blank" rel="noreferrer" className="mt-3 inline-flex items-center gap-2 rounded-full bg-[#25D366] px-4 py-2 text-sm font-bold text-white">{tx("WhatsApp chat")}</a>}

@@ -9,14 +9,14 @@ export function normPhone(raw: string, country = "961"): string {
   if (d.startsWith("+")) d = d.slice(1);
   else if (d.startsWith("00")) d = d.slice(2);
   else if (d.startsWith("0")) d = country + d.slice(1);
-  else if (d.length <= 8) d = country + d; // local Lebanese number without the leading 0 (e.g. 70777608)
+  else if (d.length <= 8) d = country + d; // local Lebanese number without the leading 0 (e.g. 81743210)
   return /^\d{8,15}$/.test(d) ? d : "";
 }
 
 // ── Contacts ─────────────────────────────────────────────
 
 export type Contact = {
-  phone: string; // international digits, e.g. 96170777608
+  phone: string; // international digits, e.g. 96181743210
   name: string;
   email: string;
   updates: boolean; // order / booking messages
@@ -86,7 +86,7 @@ const auto = (template: string, params: string[], enabled = true): Automation =>
 
 export const defaultWaConfig: WaConfig = {
   live: false,
-  testPhone: "96170777608",
+  testPhone: "96181743210",
   automations: {
     orderPlaced: auto("order_received", ["{{first_name}}", "{{order_id}}", "{{total}}"]),
     orderConfirmed: auto("order_confirmed", ["{{first_name}}", "{{order_id}}"], false),

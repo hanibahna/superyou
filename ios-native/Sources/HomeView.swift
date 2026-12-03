@@ -120,7 +120,7 @@ struct HomeSectionView<Actions: View>: View {
         case "scan":
             Callout(icon: "faceid", title: sec.title ?? "", text: sec.text ?? "", cta: "Start SuperScan") { open("/skin-scan/", "SuperScan") }
         case "pharmacist":
-            Callout(icon: "message", title: sec.title ?? "", text: sec.text ?? "", cta: "Chat on WhatsApp") { open("https://wa.me/96170777608", "WhatsApp") }
+            Callout(icon: "message", title: sec.title ?? "", text: sec.text ?? "", cta: "Chat on WhatsApp") { open("https://wa.me/96181743210", "WhatsApp") }
         case "circles":
             VStack(alignment: .leading, spacing: 10) {
                 heading

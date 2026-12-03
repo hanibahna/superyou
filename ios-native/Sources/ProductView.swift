@@ -149,7 +149,7 @@ struct ProductView: View {
 
                     Button {
                         let msg = "Hello, I have a question about \(p.brand) \(p.name)"
-                        if let u = URL(string: "https://wa.me/96170777608?text=\(msg.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? "")") { UIApplication.shared.open(u) }
+                        if let u = URL(string: "https://wa.me/96181743210?text=\(msg.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? "")") { UIApplication.shared.open(u) }
                     } label: { Label("Ask a pharmacist on WhatsApp", systemImage: "message").frame(maxWidth: .infinity).padding(12) }
                         .buttonStyle(.bordered).padding(.horizontal)
                     ReviewsSection(product: p).padding(.horizontal).padding(.top, 8)

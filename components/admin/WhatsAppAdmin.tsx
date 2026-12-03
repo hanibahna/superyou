@@ -112,7 +112,7 @@ function Setup({ initialConfig, env, templates }: Props & { templates: { templat
           <div>
             <p className="font-semibold">360dialog (recommended)</p>
             <ol className="mt-2 list-decimal space-y-1 pl-5 text-muted">
-              <li>Sign up at 360dialog.com, connect your Meta business and +961 70 777 608 (keep using the WhatsApp Business app via “Coexistence”).</li>
+              <li>Sign up at 360dialog.com, connect your Meta business and +961 81 743 210 (keep using the WhatsApp Business app via “Coexistence”).</li>
               <li>Create an API key in the 360dialog hub.</li>
               <li>In Vercel → Settings → Environment Variables add <code>WHATSAPP_PROVIDER=360dialog</code> and <code>D360_API_KEY</code>, then redeploy.</li>
               <li>Come back here and click: <ConnectHook disabled={env.provider !== "360dialog"} /></li>

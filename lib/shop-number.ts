@@ -1,11 +1,19 @@
-// The team's own WhatsApp (+961 70 777 608) is never shown to customers (owner's request, 3 Dec 2026):
-// anything customer-facing uses the shop's WhatsApp number instead, even if an old saved setting still
-// holds the team number. Internal alerts to the team phone are not affected.
-export const SHOP_PHONE = "+961 76 628 656";
+// Customer-facing numbers (owner's request, 4 Dec 2026):
+// - +961 81 743 210 is the shop's contact number and the number behind every WhatsApp button, and the
+//   team's WhatsApp. It replaces +961 70 777 608 (old team number) and +961 76 628 656 on buttons.
+// - Old saved settings holding either earlier number show the new one instead.
+// - +961 76 628 656 stays the website's Cloud API number for automated messages (order updates,
+//   START opt-ins, WhatsApp price codes, live-chat relay); those flows answer only on that number.
+export const CONTACT_PHONE = "+961 81 743 210";
+export const CONTACT_WA = "96181743210";
+export const SHOP_PHONE = "+961 76 628 656"; // Cloud API sending number
 export const SHOP_WA = "96176628656";
-const TEAM = /(?:\+?\s*961[\s.-]*)?0?70[\s.-]*777[\s.-]*608/g;
+const OLD = /(?:\+?\s*961[\s.-]*)?0?(?:70[\s.-]*777[\s.-]*608|76[\s.-]*628[\s.-]*656)/g;
+const isOld = (d: string) => d.endsWith("70777608") || d.endsWith("76628656");
 
-/** Text with the team number replaced by the shop number. */
-export const noTeamText = (s: string) => (s ? s.replace(TEAM, SHOP_PHONE) : s);
-/** A WhatsApp number in digits: the team number becomes the shop number. */
-export const noTeamWa = (s: string) => (s && s.replace(/\D/g, "").endsWith("70777608") ? SHOP_WA : s);
+/** Text with an earlier number replaced by the contact number. */
+export const noTeamText = (s: string) => (s ? s.replace(OLD, CONTACT_PHONE) : s);
+/** A WhatsApp button number in digits: an earlier number becomes the contact WhatsApp. */
+export const noTeamWa = (s: string) => (s && isOld(s.replace(/\D/g, "")) ? CONTACT_WA : s);
+/** Team numbers that receive alerts/relayed chats: the old team number becomes the new one. */
+export const newTeamWa = (s: string) => (s && s.replace(/\D/g, "").endsWith("70777608") ? CONTACT_WA : s);
