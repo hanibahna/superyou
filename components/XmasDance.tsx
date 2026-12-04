@@ -106,7 +106,9 @@ export function dance(i: number, root?: Element | null): Promise<void> {
   const near = (el: Element) => { const b = el.getBoundingClientRect(); return b.bottom > -300 && b.top < window.innerHeight + 300 && b.height < 2200; };
   const pick = (sel: string, cls: string, max: number) => [...scope.querySelectorAll(sel)].filter(near).slice(0, max).map((el, k) => { const e = el as HTMLElement; e.classList.add(cls); e.style.setProperty("--i", String(k)); return e; });
   const secsEls = root ? pick("[data-dance=sec]", "xd-sec", 20) : pick(":scope > *, :scope > * > section", "xd-sec", 20);
-  const cards = pick(root ? "[data-dance=card]" : ".pcard", "xd-card", 30);
+  let cards = pick(root ? "[data-dance=card]" : ".pcard", "xd-card", 30);
+  // Few product cards in view (top of the homepage): buttons, chips and pictures dance too.
+  if (!root && cards.length < 6) cards = [...cards, ...[...scope.querySelectorAll("a[class*=rounded], button[class*=rounded], img")].filter((el) => near(el) && !el.closest(".xd-card")).slice(0, 18).map((el, k) => { const e = el as HTMLElement; e.classList.add("xd-card"); e.style.setProperty("--i", String(cards.length + k)); if (getComputedStyle(e).display === "inline") e.style.display = "inline-block"; return e; })];
   const heads = pick(root ? "[data-dance=head]" : "h1, h2", "xd-head", 12);
   html.style.setProperty("--beat", `${beat}s`);
   html.classList.add("xd", `xd-${r.id}`);
