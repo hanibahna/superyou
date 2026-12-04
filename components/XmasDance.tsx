@@ -20,40 +20,42 @@ export const ROUTINES = [
 ] as const;
 
 const CSS = `
+.xd{--amp:1}
+@media (min-width:768px){.xd{--amp:1.9}}
 .xd .xd-sec,.xd .xd-card,.xd .xd-head{will-change:transform}
 .xd .hdr-logo{animation:xd-pop var(--beat) ease-in-out infinite}
 .xd .site-header .xmas-lights::before,.xd .site-header .xmas-lights::after{animation-duration:calc(var(--beat)*2)}
-@keyframes xd-pop{0%,100%{transform:scale(1)}50%{transform:scale(1.07)}}
-@keyframes xd-pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.012)}}
+@keyframes xd-pop{0%,100%{transform:scale(1)}50%{transform:scale(calc(1 + .07*var(--amp)))}}
+@keyframes xd-pulse{0%,100%{transform:scale(1) translateY(0)}50%{transform:scale(calc(1 + .012*var(--amp))) translateY(calc(-6px*var(--amp)))}}
 .xd-bounce .xd-sec{animation:xd-bounce var(--beat) ease-in-out calc(var(--i)*var(--beat)/4) infinite}
-@keyframes xd-bounce{0%,100%{transform:translateY(0)}40%{transform:translateY(-14px)}60%{transform:translateY(2px)}}
+@keyframes xd-bounce{0%,100%{transform:translateY(0)}40%{transform:translateY(calc(-14px*var(--amp)))}60%{transform:translateY(calc(2px*var(--amp)))}}
 .xd-bounce .xd-card{animation:xd-hop var(--beat) cubic-bezier(.3,.6,.4,1) calc(var(--i)*var(--beat)/2) infinite}
-@keyframes xd-hop{0%,100%{transform:translateY(0) scale(1)}30%{transform:translateY(-18px) scale(1.03) rotate(-2deg)}55%{transform:translateY(0) scale(.98,1.02)}}
+@keyframes xd-hop{0%,100%{transform:translateY(0) scale(1)}30%{transform:translateY(calc(-18px*var(--amp))) scale(1.04) rotate(calc(-2deg*var(--amp)))}55%{transform:translateY(0) scale(.98,1.02)}}
 .xd-bounce .xd-head{animation:xd-pop calc(var(--beat)*2) ease-in-out infinite}
 .xd-sway .xd-sec{transform-origin:50% 100%;animation:xd-sway calc(var(--beat)*3) ease-in-out calc(var(--i)*var(--beat)*-.5) infinite}
-@keyframes xd-sway{0%,100%{transform:rotate(-1.3deg)}50%{transform:rotate(1.3deg)}}
+@keyframes xd-sway{0%,100%{transform:rotate(calc(-1.3deg*var(--amp)))}50%{transform:rotate(calc(1.3deg*var(--amp)))}}
 .xd-sway .xd-card{transform-origin:50% 90%;animation:xd-rock calc(var(--beat)*3) ease-in-out calc(var(--i)*var(--beat)*.5) infinite}
-@keyframes xd-rock{0%,100%{transform:rotate(-4deg) translateY(0)}50%{transform:rotate(4deg) translateY(-6px)}}
+@keyframes xd-rock{0%,100%{transform:rotate(calc(-4deg*var(--amp))) translateY(0)}50%{transform:rotate(calc(4deg*var(--amp))) translateY(calc(-6px*var(--amp)))}}
 .xd-sway .xd-head{animation:xd-pop calc(var(--beat)*3) ease-in-out infinite}
 .xd-spin .xd-card{animation:xd-spin calc(var(--beat)*4) cubic-bezier(.5,0,.3,1) calc(var(--i)*var(--beat)) infinite}
 @keyframes xd-spin{0%{transform:perspective(800px) rotateY(0)}35%,100%{transform:perspective(800px) rotateY(360deg)}}
 .xd-spin .xd-head{animation:xd-pop var(--beat) ease-in-out infinite}
-.xd-spin .xd-sec{animation:xd-pulse calc(var(--beat)*2) ease-in-out infinite}
+.xd-spin .xd-sec{animation:xd-pulse calc(var(--beat)*2) ease-in-out calc(var(--i)*var(--beat)/3) infinite}
 .xd-wave .xd-sec{animation:xd-wave calc(var(--beat)*2) ease-in-out calc(var(--i)*var(--beat)/3) infinite}
-@keyframes xd-wave{0%,100%{transform:translateX(0)}25%{transform:translateX(-12px)}75%{transform:translateX(12px)}}
+@keyframes xd-wave{0%,100%{transform:translateX(0)}25%{transform:translateX(calc(-12px*var(--amp)))}75%{transform:translateX(calc(12px*var(--amp)))}}
 .xd-wave .xd-card{animation:xd-ripple calc(var(--beat)*2) ease-in-out calc(var(--i)*var(--beat)/3) infinite}
-@keyframes xd-ripple{0%,100%{transform:translateY(0)}50%{transform:translateY(-16px)}}
+@keyframes xd-ripple{0%,100%{transform:translateY(0)}50%{transform:translateY(calc(-16px*var(--amp)))}}
 .xd-wave .xd-head{animation:xd-pop calc(var(--beat)*2) ease-in-out infinite}
 .xd-shake .xd-sec{animation:xd-jiggle calc(var(--beat)/2) linear calc(var(--i)*-.07s) infinite}
-@keyframes xd-jiggle{0%,100%{transform:translate(0,0) rotate(0)}25%{transform:translate(-3px,1px) rotate(-.6deg)}75%{transform:translate(3px,-1px) rotate(.6deg)}}
+@keyframes xd-jiggle{0%,100%{transform:translate(0,0) rotate(0)}25%{transform:translate(calc(-3px*var(--amp)),1px) rotate(calc(-.6deg*var(--amp)))}75%{transform:translate(calc(3px*var(--amp)),-1px) rotate(calc(.6deg*var(--amp)))}}
 .xd-shake .xd-card{animation:xd-jiggle2 calc(var(--beat)/2) linear calc(var(--i)*-.05s) infinite}
-@keyframes xd-jiggle2{0%,100%{transform:rotate(0)}25%{transform:rotate(-3deg) scale(1.02)}75%{transform:rotate(3deg) scale(1.02)}}
+@keyframes xd-jiggle2{0%,100%{transform:rotate(0)}25%{transform:rotate(calc(-3deg*var(--amp))) scale(1.03)}75%{transform:rotate(calc(3deg*var(--amp))) scale(1.03)}}
 .xd-shake .xd-head{animation:xd-jiggle2 var(--beat) linear infinite}
 .xd-glow .xd-card{animation:xd-glow calc(var(--beat)*3) ease-in-out calc(var(--i)*var(--beat)*.6) infinite}
-@keyframes xd-glow{0%,100%{transform:scale(1);box-shadow:0 0 0 rgba(232,192,106,0)}50%{transform:scale(1.03);box-shadow:0 0 34px rgba(232,192,106,.65)}}
-.xd-glow .xd-sec{animation:xd-pulse calc(var(--beat)*6) ease-in-out infinite}
+@keyframes xd-glow{0%,100%{transform:scale(1) translateY(0);box-shadow:0 0 0 rgba(232,192,106,0)}50%{transform:scale(calc(1 + .03*var(--amp))) translateY(calc(-8px*var(--amp)));box-shadow:0 0 34px rgba(232,192,106,.65)}}
+.xd-glow .xd-sec{animation:xd-pulse calc(var(--beat)*3) ease-in-out calc(var(--i)*var(--beat)/2) infinite}
 .xd-glow .xd-head{animation:xd-shimmer calc(var(--beat)*3) ease-in-out infinite}
-@keyframes xd-shimmer{0%,100%{text-shadow:none}50%{text-shadow:0 0 18px rgba(232,192,106,.9)}}
+@keyframes xd-shimmer{0%,100%{text-shadow:none;transform:scale(1)}50%{text-shadow:0 0 18px rgba(232,192,106,.9);transform:scale(calc(1 + .04*var(--amp)))}}
 .xd-settle .xd-sec,.xd-settle .xd-card,.xd-settle .xd-head{transition:transform .6s ease,box-shadow .6s ease}
 @keyframes xd-fall{from{transform:translateY(-10vh) rotate(0)}to{transform:translateY(110vh) rotate(360deg)}}
 @keyframes xd-flash{0%{opacity:0}25%{opacity:1}100%{opacity:0}}
@@ -105,9 +107,9 @@ export function dance(i: number, root?: Element | null): Promise<void> {
   const near = (el: Element) => { const b = el.getBoundingClientRect(); return b.bottom > -300 && b.top < window.innerHeight + 300 && b.height < 2200; };
   const pick = (sel: string, cls: string, max: number) => [...scope.querySelectorAll(sel)].filter(near).slice(0, max).map((el, k) => { const e = el as HTMLElement; e.classList.add(cls); e.style.setProperty("--i", String(k)); return e; });
   const secsEls = root ? pick("[data-dance=sec]", "xd-sec", 20) : pick(":scope > *, :scope > * > section", "xd-sec", 20);
-  let cards = pick(root ? "[data-dance=card]" : ".pcard", "xd-card", 30);
-  // Few product cards in view (top of the homepage): buttons, chips and pictures dance too.
-  if (!root && cards.length < 6) cards = [...cards, ...[...scope.querySelectorAll("a[class*=rounded], button[class*=rounded], img")].filter((el) => near(el) && !el.closest(".xd-card")).slice(0, 18).map((el, k) => { const e = el as HTMLElement; e.classList.add("xd-card"); e.style.setProperty("--i", String(cards.length + k)); if (getComputedStyle(e).display === "inline") e.style.display = "inline-block"; return e; })];
+  let cards = pick(root ? "[data-dance=card]" : ".pcard, .hero-card, .promo-tile", "xd-card", 36);
+  // Not many cards in view (top of the homepage): buttons, chips and pictures dance too.
+  if (!root && cards.length < 24) cards = [...cards, ...[...scope.querySelectorAll("a[class*=rounded], button[class*=rounded], img")].filter((el) => near(el) && !el.closest(".xd-card")).slice(0, 24 - cards.length).map((el, k) => { const e = el as HTMLElement; e.classList.add("xd-card"); e.style.setProperty("--i", String(cards.length + k)); if (getComputedStyle(e).display === "inline") e.style.display = "inline-block"; return e; })];
   const heads = pick(root ? "[data-dance=head]" : "h1, h2", "xd-head", 12);
   html.style.setProperty("--beat", `${beat}s`);
   html.classList.add("xd", `xd-${r.id}`);
