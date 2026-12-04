@@ -12,6 +12,8 @@ export type Xmas = {
   snow: { enabled: boolean; amount: "light" | "medium" | "heavy"; interactive: boolean; glow: boolean };
   /** Santa hat on the logo, warm fairy lights under the header, snow caps on Add to bag buttons. */
   decor: boolean;
+  /** Add to bag buttons while the theme runs: a Christmas colour with snow inside the top, or left as they are. */
+  buttons: "cranberry" | "pine" | "dark" | "plain";
   /** Cranberry & ivory colours while the theme runs (the saved theme comes back after). */
   colours: boolean;
   strip: { enabled: boolean; text: string };
@@ -44,6 +46,7 @@ export const defaultXmas: Xmas = {
   endsAt: "2027-01-07",
   snow: { enabled: true, amount: "medium", interactive: true, glow: true },
   decor: true,
+  buttons: "cranberry",
   colours: true,
   strip: { enabled: true, text: "Merry Christmas from SuperYou" },
   hunt: { enabled: true, percent: 10, minSubtotal: 30, validDays: 14 },
@@ -63,6 +66,7 @@ export const xmasSchema = z.object({
   endsAt: z.string().regex(/^(\d{4}-\d{2}-\d{2})?$/, "Use a date like 2027-01-07"),
   snow: z.object({ enabled: z.boolean(), amount: z.enum(["light", "medium", "heavy"]), interactive: z.boolean(), glow: z.boolean() }),
   decor: z.boolean(),
+  buttons: z.enum(["cranberry", "pine", "dark", "plain"]),
   colours: z.boolean(),
   strip: z.object({ enabled: z.boolean(), text: z.string().max(120) }),
   hunt: z.object({ enabled: z.boolean(), percent: z.number().min(1).max(50), minSubtotal: z.number().min(0).max(1000), validDays: z.number().int().min(1).max(60) }),
@@ -99,6 +103,7 @@ export type XmasPublic = {
   on: boolean;
   snow: Xmas["snow"] | null;
   decor: boolean;
+  buttons: Xmas["buttons"];
   colours: boolean;
   strip: string | null;
   hunt: { percent: number; minSubtotal: number; validDays: number } | null;

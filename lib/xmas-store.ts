@@ -15,7 +15,7 @@ export async function xmasPublic(now = Date.now()): Promise<XmasPublic> {
   const y = Number(day.slice(0, 4)), m = Number(day.slice(5, 7)), d = Number(day.slice(8, 10));
   const xmasDay = Date.UTC(m === 1 ? y - 1 : y, 11, 25);
   const daysToXmas = Math.round((xmasDay - Date.UTC(y, m - 1, d)) / 864e5);
-  const off: XmasPublic = { on: false, snow: null, decor: false, colours: false, strip: null, hunt: null, wheel: false, cartBurst: false, sound: false, music: "off", countdown: false, dance: null, card: null, advent: false, daysToXmas };
+  const off: XmasPublic = { on: false, snow: null, decor: false, buttons: "plain", colours: false, strip: null, hunt: null, wheel: false, cartBurst: false, sound: false, music: "off", countdown: false, dance: null, card: null, advent: false, daysToXmas };
   if (!isLive(x, now)) return off;
   let advent = false;
   if (m === 12 && d <= 24) {
@@ -26,6 +26,7 @@ export async function xmasPublic(now = Date.now()): Promise<XmasPublic> {
     on: true,
     snow: x.snow.enabled ? x.snow : null,
     decor: x.decor,
+    buttons: x.buttons ?? "cranberry",
     colours: x.colours,
     strip: x.strip.enabled ? x.strip.text || "Merry Christmas from SuperYou" : null,
     hunt: x.hunt.enabled ? { percent: x.hunt.percent, minSubtotal: x.hunt.minSubtotal, validDays: x.hunt.validDays } : null,

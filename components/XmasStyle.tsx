@@ -6,7 +6,9 @@ import { xmasTheme, type XmasPublic } from "@/lib/xmas";
 
 const svg = (s: string) => `url("data:image/svg+xml,${encodeURIComponent(s)}")`;
 const HAT = svg(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 54"><defs><linearGradient id="r" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#d23a44"/><stop offset="1" stop-color="#8f1a25"/></linearGradient></defs><path d="M8 40C14 18 30 4 46 6c8 1 12 8 10 16-3-6-8-8-12-6 4 6 6 14 6 24z" fill="url(#r)"/><rect x="2" y="36" width="54" height="12" rx="6" fill="#fffaf2" stroke="#eadfcf"/><circle cx="56" cy="22" r="7" fill="#fffaf2" stroke="#eadfcf"/></svg>`);
-const CAP = svg(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 60 10" preserveAspectRatio="none"><path d="M0 6C3 1 8 1 11 4s7 3 10 0 8-3 11 1 6 4 10 1 7-4 10-1 6 3 8 1V10H0z" fill="#fffdf8"/></svg>`);
+// Snow resting inside the top of the button and dripping down onto it (reads on any dark colour).
+const CAP = svg(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 60 10" preserveAspectRatio="none"><path d="M0 0H60V3C58 6 55 7 53 4S48 1 45 4 40 8 37 4 32 1 29 4 24 7 21 4 16 1 13 4 8 8 5 4 1 2 0 4Z" fill="#fffdf8"/></svg>`);
+const BUTTONS: Record<string, [string, string] | null> = { cranberry: ["#a32d2d", "#8a2323"], pine: ["#1f4a35", "#173a29"], dark: null };
 const FLAKES = svg(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 140 140"><g fill="none" stroke="#b8925a" stroke-width="1.1" stroke-linecap="round" opacity=".22"><g transform="translate(30 34)"><path d="M0-9V9M-8-4.5 8 4.5M-8 4.5 8-4.5M-2-7 0-5 2-7M-2 7 0 5 2 7"/></g><g transform="translate(104 92) scale(.75)"><path d="M0-9V9M-8-4.5 8 4.5M-8 4.5 8-4.5M-2-7 0-5 2-7M-2 7 0 5 2 7"/></g><g transform="translate(96 24) scale(.5)"><path d="M0-9V9M-8-4.5 8 4.5M-8 4.5 8-4.5"/></g><g transform="translate(36 114) scale(.55)"><path d="M0-9V9M-8-4.5 8 4.5M-8 4.5 8-4.5"/></g></g><g fill="#c9a15e" opacity=".18"><circle cx="70" cy="60" r="1.3"/><circle cx="14" cy="80" r="1"/><circle cx="124" cy="130" r="1.2"/></g></svg>`);
 const BAUBLES = svg(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 200"><defs><radialGradient id="a" cx=".35" cy=".35" r=".75"><stop offset="0" stop-color="#ff7d86"/><stop offset=".55" stop-color="#c8323d"/><stop offset="1" stop-color="#7d1420"/></radialGradient><radialGradient id="b" cx=".35" cy=".35" r=".75"><stop offset="0" stop-color="#fff2c4"/><stop offset=".55" stop-color="#e8c06a"/><stop offset="1" stop-color="#a8792c"/></radialGradient><radialGradient id="c" cx=".35" cy=".35" r=".75"><stop offset="0" stop-color="#8fd1ad"/><stop offset=".55" stop-color="#2f7a55"/><stop offset="1" stop-color="#16402d"/></radialGradient></defs><g stroke="#e8c06a" stroke-width="1.2" opacity=".85"><path d="M22 0V92M62 0V132M100 0V72"/></g><g><rect x="17" y="89" width="10" height="7" rx="1.5" fill="#d9b25e"/><circle cx="22" cy="112" r="17" fill="url(#a)"/><path d="M8 110q14 6 28 0" stroke="#f7dc95" stroke-width="1.6" fill="none" opacity=".8"/></g><g><rect x="56" y="129" width="12" height="8" rx="1.5" fill="#d9b25e"/><circle cx="62" cy="158" r="22" fill="url(#b)"/><path d="M45 152q17 8 34 0M44 163q18 8 36 0" stroke="#fffaf0" stroke-width="1.4" fill="none" opacity=".7"/></g><g><rect x="95" y="69" width="10" height="7" rx="1.5" fill="#d9b25e"/><circle cx="100" cy="91" r="15" fill="url(#c)"/><path d="M100 81l2.6 5.4 6 .8-4.3 4.2 1 6-5.3-2.8-5.3 2.8 1-6-4.3-4.2 6-.8z" fill="#f7dc95" opacity=".9"/></g></svg>`);
 const WIRE = svg(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 14"><path d="M0 2Q24 13 48 2" fill="none" stroke="#5b4636" stroke-width=".9" opacity=".55"/></svg>`);
@@ -71,8 +73,14 @@ export function XmasStyle({ x }: { x: XmasPublic }) {
 .wa-avatar::before{content:"";position:absolute;left:-6px;top:-10px;width:24px;height:20px;background:${HAT} no-repeat center/contain;transform:rotate(-22deg);pointer-events:none}
 .wa-body{background-color:#f6efe3!important;background-image:${FLAKES};background-size:140px 140px}
 .wa-xmas-note{display:block!important;background:#fffaf0;color:#5b3b1f;box-shadow:0 1px 1px rgba(0,0,0,.08)}
-.pcard .buy{position:relative;overflow:visible}
-.pcard .buy::before{content:"";position:absolute;left:4px;right:4px;top:-7px;height:12px;background:${CAP} no-repeat center/100% 100%;pointer-events:none;filter:drop-shadow(0 1px 1px rgba(60,30,20,.18))}
 `;
+  // Add to bag: Christmas colour + snow (Admin → Christmas mode → Add to bag buttons).
+  if (x.buttons && x.buttons !== "plain") {
+    const c = BUTTONS[x.buttons];
+    css += `:root:root .pcard .buy{position:relative;overflow:hidden;padding-top:.6rem${c ? `;background:${c[0]}!important;color:#fff!important;border-color:${c[0]}!important` : ""}}
+${c ? `:root:root .pcard .buy:hover{background:${c[1]}!important;border-color:${c[1]}!important}` : ""}
+:root:root .pcard .buy::before{content:"";position:absolute;left:0;right:0;top:0;height:9px;background:${CAP} no-repeat center/100% 100%;pointer-events:none}
+`;
+  }
   return <style id="xmas-theme" dangerouslySetInnerHTML={{ __html: css }} />;
 }
