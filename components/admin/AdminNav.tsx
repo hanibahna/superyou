@@ -72,6 +72,7 @@ const groups: { title: string; links: { href: string; label: string }[] }[] = [
       { href: "/admin/main-panel/", label: "Main panel (top of home)" },
       { href: "/admin/navigation/", label: "Navigation" },
       { href: "/admin/appearance/", label: "Themes & colours" },
+      { href: "/admin/christmas/", label: "🎄 Christmas mode" },
       { href: "/admin/search/", label: "Search & filters" },
       { href: "/admin/translations/", label: "Languages & translations" },
       { href: "/admin/settings/", label: "Settings" },

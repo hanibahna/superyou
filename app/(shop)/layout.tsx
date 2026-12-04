@@ -21,6 +21,9 @@ import { getChatConfig, liveReady } from "@/lib/wa-chat";
 import { BfStrip } from "@/components/BlackFriday";
 import { headers } from "next/headers";
 import { bfPublic } from "@/lib/bf-public";
+import { XmasFx, XmasStrip } from "@/components/Xmas";
+import { XmasStyle } from "@/components/XmasStyle";
+import { xmasPublic } from "@/lib/xmas-store";
 
 // Catalog lives in the database, so pages render on request and always show current data.
 export const dynamic = "force-dynamic";
@@ -41,6 +44,7 @@ export default async function ShopLayout({ children }: { children: React.ReactNo
   // Inside the iPhone app (its web pages say "SuperYouApp"): no site header, footer, tab bar or pop-ups; the app has its own.
   const bfNow = await bfPublic().catch(() => null);
   const bfOn = !!bfNow && bfNow.fx.strip && (bfNow.phase === "soon" || bfNow.phase === "live") && Date.parse(bfNow.endsAt) > Date.now();
+  const xmas = await xmasPublic().catch(() => null);
   const inApp = /SuperYouApp/.test((await headers()).get("user-agent") ?? "");
   if (inApp)
     return (
@@ -55,7 +59,8 @@ export default async function ShopLayout({ children }: { children: React.ReactNo
   return (
     <ShopNavProvider nav={menus}>
     <ShopProvider>
-      {bfOn ? <div className="min-h-[44px] bg-black sm:min-h-[48px]"><BfStrip /></div> : <><BfStrip /><AnnouncementBar /></>}
+      {xmas?.on && <XmasStyle x={xmas} />}
+      {bfOn ? <div className="min-h-[44px] bg-black sm:min-h-[48px]"><BfStrip /></div> : xmas?.strip ? <XmasStrip x={xmas} /> : <><BfStrip /><AnnouncementBar /></>}
       <Header taxonomy={taxonomy} />
       <main className="min-h-[60vh]">{children}</main>
       <TrustStrip />
@@ -69,6 +74,7 @@ export default async function ShopLayout({ children }: { children: React.ReactNo
       <Motion />
       <ScrollCue />
       <MobileTabBar />
+      {xmas?.on && <XmasFx x={xmas} />}
       <Presence />
     </ShopProvider>
     </ShopNavProvider>

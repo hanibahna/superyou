@@ -36,7 +36,7 @@ const site = () => siteUrl();
 
 export type Voucher = {
   code: string;
-  kind: "welcome" | "cart" | "club" | "birthday" | "referral" | "scan"; // scan: free samples on a first order (SuperScan)
+  kind: "welcome" | "cart" | "club" | "birthday" | "referral" | "scan" | "xmas"; // xmas: Christmas gift hunt. scan: free samples on a first order (SuperScan)
   note?: string; // scan: the skin type, so the team packs samples that suit it
   percent: number; // either a percentage…
   amount: number; // …or a fixed amount off the order
@@ -83,10 +83,10 @@ export function voucherRule(v: Voucher): Discount | { error: string } {
   if (v.used) return { error: "This code has already been used" };
   if (Date.parse(v.expires) < Date.now()) return { error: "This code has expired" };
   return {
-    id: `vc-${v.code}`, name: v.kind === "club" ? "Club reward" : v.kind === "birthday" ? "Birthday gift" : "Welcome offer",
+    id: `vc-${v.code}`, name: v.kind === "club" ? "Club reward" : v.kind === "birthday" ? "Birthday gift" : v.kind === "xmas" ? "Christmas gift" : "Welcome offer",
     enabled: true, type: v.percent > 0 ? "percent" : "fixed", value: v.percent > 0 ? v.percent : v.amount,
     scope: { kind: "all", values: [] }, exclude: { kind: "all", values: [] }, code: v.code, minSubtotal: v.minSubtotal,
-    startsAt: "", endsAt: v.expires, stack: v.kind !== "welcome", usageLimit: 1, used: 0,
+    startsAt: "", endsAt: v.expires, stack: v.kind !== "welcome" && v.kind !== "xmas", usageLimit: 1, used: 0,
   };
 }
 

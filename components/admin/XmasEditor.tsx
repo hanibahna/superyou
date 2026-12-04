@@ -1,0 +1,87 @@
+"use client";
+
+import { useState } from "react";
+import { HUNT_SPOTS, beirutDay, type Xmas } from "@/lib/xmas";
+import { Card, Header, Num, Select, Text, Area, Toggle, useSaver } from "./fields";
+
+export function XmasEditor({ initial, stats }: { initial: Xmas; stats: { claims: number; finds: Record<string, number> } }) {
+  const [x, setX] = useState<Xmas>(initial);
+  const saver = useSaver("/api/admin/xmas/");
+  const set = (patch: Partial<Xmas>) => { saver.touch(); setX({ ...x, ...patch }); };
+  const ended = !!x.endsAt && beirutDay() > x.endsAt;
+  const live = x.enabled && !ended;
+  return (
+    <div>
+      <Header title="Christmas mode" sub="One switch dresses the whole shop for Christmas. Each part can be turned on or off below." saver={saver} onSave={() => saver.save(x)} />
+      <div className="space-y-6">
+        <section className={`flex flex-wrap items-center justify-between gap-4 rounded-xl p-5 text-white shadow-sm ${live ? "" : "bg-[#3a3a3a]"}`} style={live ? { background: "linear-gradient(120deg,#123528,#1d4a37 55%,#7d1522)" } : undefined}>
+          <div>
+            <p className="text-lg font-semibold">{live ? "🎄 Christmas mode is ON" : ended ? "Christmas mode has ended (past the last day)" : "Christmas mode is OFF"}</p>
+            <p className="text-sm text-white/75">{live ? `Live on the shop until ${x.endsAt || "you turn it off"}. After that the shop goes back to normal by itself.` : "Turn it on and save to dress the shop."}</p>
+          </div>
+          <label className="flex cursor-pointer items-center gap-3 text-sm font-semibold">
+            <span>{x.enabled ? "On" : "Off"}</span>
+            <button type="button" role="switch" aria-checked={x.enabled} onClick={() => set({ enabled: !x.enabled })} className={`relative h-8 w-14 rounded-full transition ${x.enabled ? "bg-[#e8c06a]" : "bg-white/30"}`}>
+              <span className={`absolute top-1 h-6 w-6 rounded-full bg-white shadow transition-all ${x.enabled ? "left-7" : "left-1"}`} />
+            </button>
+          </label>
+        </section>
+
+        <Card title="Dates">
+          <div className="grid gap-4 md:grid-cols-3">
+            <Text label="Last day (Beirut)" type="date" value={x.endsAt} onChange={(endsAt) => set({ endsAt })} hint="The theme switches itself off after this day. Leave empty to keep it until you turn it off." />
+          </div>
+        </Card>
+
+        <Card title="Look & feel" sub="Snow, lights and colours across every page of the shop. Checkout stays calm: no snow while people pay.">
+          <div className="grid gap-4 md:grid-cols-2">
+            <Toggle label="Falling snow" hint="Soft warm-white flakes in three depths with golden lights behind." checked={x.snow.enabled} onChange={(enabled) => set({ snow: { ...x.snow, enabled } })} />
+            <Select label="How much snow" value={x.snow.amount} onChange={(amount) => set({ snow: { ...x.snow, amount } })} options={[["light", "Light"], ["medium", "Medium"], ["heavy", "Heavy"]]} />
+            <Toggle label="Snow reacts to the mouse, scrolling and touch" hint="Flakes part around the cursor and drift with it; scrolling rushes them past; on phones a finger pushes them and tilting blows them." checked={x.snow.interactive} onChange={(interactive) => set({ snow: { ...x.snow, interactive } })} />
+            <Toggle label="Warm golden glow" hint="Soft gold lights floating behind the snow, and a lantern glow around the mouse." checked={x.snow.glow} onChange={(glow) => set({ snow: { ...x.snow, glow } })} />
+            <Toggle label="Decorations" hint="Santa hat on the logo, warm fairy lights under the header, snow on the Add to bag buttons." checked={x.decor} onChange={(decor) => set({ decor })} />
+            <Toggle label="Christmas colours" hint="Cranberry and warm ivory while it runs. Your saved theme in Themes & colours comes back after." checked={x.colours} onChange={(colours) => set({ colours })} />
+            <Toggle label="Sparkle on Add to bag" hint="Snowflakes and gold sparkles burst from the button." checked={x.cartBurst} onChange={(cartBurst) => set({ cartBurst })} />
+            <Toggle label="Christmas sounds" hint="Sleigh bells on Add to bag, chimes in the gift hunt, Jingle Bells on the 🔔 in the strip. Only after a shopper taps (browsers block sound before that); shoppers can mute." checked={x.sound} onChange={(sound) => set({ sound })} />
+          </div>
+        </Card>
+
+        <Card title="Christmas strip & countdown" sub="Replaces the announcement bar at the top of the site while Christmas mode runs.">
+          <div className="grid gap-4 md:grid-cols-2">
+            <Toggle label="Show the Christmas strip" checked={x.strip.enabled} onChange={(enabled) => set({ strip: { ...x.strip, enabled } })} />
+            <Toggle label="Live countdown to Christmas" hint="In the strip, as a band on the homepage, and big on /christmas/." checked={x.countdown} onChange={(countdown) => set({ countdown })} />
+            <Text label="Greeting" value={x.strip.text} onChange={(text) => set({ strip: { ...x.strip, text } })} className="md:col-span-2" hint="Shown in turn with the gift hunt and today's advent door." />
+          </div>
+        </Card>
+
+        <Card title="Gift hunt (game)" sub={`${HUNT_SPOTS.length} little gift boxes hide on: ${HUNT_SPOTS.map((s) => s.label).join(", ")}. Shoppers who find all of them enter their WhatsApp number and get a one-off code (one per person, can't be combined with other discounts).`}>
+          <div className="grid gap-4 md:grid-cols-4">
+            <Toggle label="Gift hunt is on" checked={x.hunt.enabled} onChange={(enabled) => set({ hunt: { ...x.hunt, enabled } })} />
+            <Num label="Reward: % off" value={x.hunt.percent} min={1} onChange={(percent) => set({ hunt: { ...x.hunt, percent } })} />
+            <Num label="Minimum order ($)" value={x.hunt.minSubtotal} onChange={(minSubtotal) => set({ hunt: { ...x.hunt, minSubtotal } })} />
+            <Num label="Code valid (days)" value={x.hunt.validDays} min={1} onChange={(validDays) => set({ hunt: { ...x.hunt, validDays } })} hint="Never past the last day above." />
+          </div>
+          <div className="mt-4 rounded-lg bg-[#f6f7f6] p-3 text-sm">
+            <b>This season so far:</b> {stats.claims} {stats.claims === 1 ? "code" : "codes"} unwrapped · gifts found: {HUNT_SPOTS.map((s) => `${s.label} ${stats.finds[s.id] ?? 0}`).join(" · ")}
+          </div>
+        </Card>
+
+        <Card title="Games & pages">
+          <div className="grid gap-4 md:grid-cols-2">
+            <Toggle label="Christmas spin wheel" hint="The spin-to-win pop-up (Growth › Sign-up pop-up) in cranberry, pine and gold. Same prizes and odds." checked={x.wheel} onChange={(wheel) => set({ wheel })} />
+            <Toggle label="Fill empty advent doors with real offers" hint="Doors you left empty in Growth › Advent calendar show a product already on sale, a different brand each day." checked={x.adventAuto} onChange={(adventAuto) => set({ adventAuto })} />
+          </div>
+        </Card>
+
+        <Card title="Christmas page (/christmas/)" sub="Countdown, the gift hunt, the advent calendar and gift ideas. Only live while Christmas mode is on.">
+          <div className="grid gap-4 md:grid-cols-2">
+            <Text label="Title" value={x.page.title} onChange={(title) => set({ page: { ...x.page, title } })} />
+            <Text label="Gift ideas collection (slug)" value={x.page.collection} onChange={(collection) => set({ page: { ...x.page, collection } })} hint="Leave empty to show products already on sale." />
+            <Area label="Intro" value={x.page.intro} onChange={(intro) => set({ page: { ...x.page, intro } })} className="md:col-span-2" />
+          </div>
+          <a href="/christmas/" target="_blank" className="mt-4 inline-block text-sm font-semibold text-brand-600 underline">Open the Christmas page ↗</a>
+        </Card>
+      </div>
+    </div>
+  );
+}

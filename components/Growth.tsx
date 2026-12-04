@@ -214,6 +214,9 @@ function PercentBurst({ value, label }: { value: number; label: string }) {
 export function SignupPopup() {
   const tx = useT();
   const g = useGrowth().popup;
+  // Christmas mode (Admin → Christmas mode): the wheel turns cranberry, pine and gold.
+  const [xw, setXw] = useState(false);
+  useEffect(() => { const f = () => setXw(!!document.documentElement.dataset.xmas?.includes("wheel")); f(); const id = setTimeout(f, 1500); return () => clearTimeout(id); }, []);
   const waOn = !!useGrowth().waPrice?.enabled;
   const { count } = useShop();
   const t = useT();
@@ -309,13 +312,14 @@ export function SignupPopup() {
   }, [landed, res]);
   const n = g.wheel.length;
   const close = () => setOpen(null);
-  const colors = ["#111", "#c0587a", "#333", "#e8b4c4", "#555", "#f3d9e1", "#222", "#d98aa5", "#444", "#fbe9ef"];
+  const colors = xw ? ["#a3202c", "#f6ecd8", "#1d4a37", "#e8c06a", "#7d1522", "#fbf3e4", "#123528", "#d9a94e", "#b2283a", "#f6ecd8"] : ["#111", "#c0587a", "#333", "#e8b4c4", "#555", "#f3d9e1", "#222", "#d98aa5", "#444", "#fbe9ef"];
+  const rim = xw ? "#c99a3e" : "#c0587a";
 
   return (
     <>
       {g.tab && tabReady && !open && !res && (
         <button onClick={() => setOpen("popup")} className="offer-tab sp-shine fixed bottom-5 start-5 z-30 hidden rounded-full bg-ink px-4 py-3 text-xs font-bold uppercase tracking-wider text-white shadow-lg md:block">
-          {wheelOn ? `🎡 ${t("Spin to win")}${maxWin ? ` ${t("up to")} ${maxWin}%` : ""}` : g.tabLabel || t("Get 10% off")}
+          {wheelOn ? `${xw ? "🎁" : "🎡"} ${t(xw ? "Spin the Christmas wheel" : "Spin to win")}${maxWin ? ` ${t("up to")} ${maxWin}%` : ""}` : g.tabLabel || t("Get 10% off")}
         </button>
       )}
       {open && (
@@ -326,29 +330,29 @@ export function SignupPopup() {
             <div className="relative min-h-[220px] bg-ink md:min-h-[380px]">
               {wheelOn ? (
                 <div className="absolute inset-0 grid place-items-center overflow-hidden">
-                  <div className="wheel-glow absolute h-64 w-64 rounded-full bg-[#c0587a]/30 blur-3xl md:h-80 md:w-80" aria-hidden />
+                  <div className={`wheel-glow absolute h-64 w-64 rounded-full blur-3xl md:h-80 md:w-80 ${xw ? "bg-[#e8c06a]/30" : "bg-[#c0587a]/30"}`} aria-hidden />
                   <div className="relative mt-3 h-44 w-44 md:mt-0 md:h-72 md:w-72">
                     <div className={`absolute -top-3 left-1/2 z-10 -translate-x-1/2 ${spinning ? "wheel-tick" : ""}`} aria-hidden>
                       <div className="h-0 w-0 border-x-[12px] border-t-[22px] border-x-transparent border-t-white drop-shadow" />
                     </div>
                     <div className={`h-full w-full ${spinning || landed !== null || res ? "" : "wheel-idle"}`}>
                       <svg viewBox="-100 -100 200 200" className={`h-full w-full ${spinning ? "wheel-spin" : ""}`} style={{ ["--wheel-to" as string]: `${360 * 7 - (wheelTarget.current + 0.5) * (360 / n)}deg`, ...(!spinning && (landed !== null || res) ? { transform: `rotate(${360 * 7 - (wheelTarget.current + 0.5) * (360 / n)}deg)` } : {}) }}>
-                        <circle r="99" fill="#c0587a" />
+                        <circle r="99" fill={rim} />
                         {g.wheel.map((label, i) => {
                           const a0 = (i / n) * 2 * Math.PI - Math.PI / 2, a1 = ((i + 1) / n) * 2 * Math.PI - Math.PI / 2, am = (a0 + a1) / 2;
                           const win = landed === i || (res && wheelTarget.current === i);
                           return (
                             <g key={i} className={win ? "wheel-win" : ""}>
                               <path d={`M0 0L${90 * Math.cos(a0)} ${90 * Math.sin(a0)}A90 90 0 0 1 ${90 * Math.cos(a1)} ${90 * Math.sin(a1)}Z`} fill={colors[i % colors.length]} stroke="#fff" strokeWidth="1.5" />
-                              <text x={58 * Math.cos(am)} y={58 * Math.sin(am)} fill={i % 2 ? "#111" : "#fff"} fontSize="12" fontWeight="800" textAnchor="middle" dominantBaseline="middle" transform={`rotate(${(am * 180) / Math.PI + 90} ${58 * Math.cos(am)} ${58 * Math.sin(am)})`}>{label}</text>
+                              <text x={58 * Math.cos(am)} y={58 * Math.sin(am)} fill={xw ? (i % 2 ? "#3a2a1c" : "#fff") : i % 2 ? "#111" : "#fff"} fontSize="12" fontWeight="800" textAnchor="middle" dominantBaseline="middle" transform={`rotate(${(am * 180) / Math.PI + 90} ${58 * Math.cos(am)} ${58 * Math.sin(am)})`}>{label}</text>
                             </g>
                           );
                         })}
                         {Array.from({ length: 16 }, (_, i) => (
                           <circle key={i} className="wheel-bulb" style={{ animationDelay: `${(i % 2) * 0.4}s` }} cx={95 * Math.cos((i / 16) * 2 * Math.PI)} cy={95 * Math.sin((i / 16) * 2 * Math.PI)} r="2.6" fill="#fff" />
                         ))}
-                        <circle r="17" fill="#fff" stroke="#c0587a" strokeWidth="3" />
-                        <text y="1" fontSize="13" fontWeight="900" textAnchor="middle" dominantBaseline="middle" fill="#c0587a">S</text>
+                        <circle r="17" fill="#fff" stroke={rim} strokeWidth="3" />
+                        <text y="1" fontSize="13" fontWeight="900" textAnchor="middle" dominantBaseline="middle" fill={xw ? "#a3202c" : "#c0587a"}>{xw ? "★" : "S"}</text>
                       </svg>
                     </div>
                   </div>

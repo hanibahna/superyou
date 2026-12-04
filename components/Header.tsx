@@ -215,6 +215,7 @@ export function Header({ taxonomy: { categories: all, concerns } }: { taxonomy: 
           </div>
         </div>
       , document.body)}
+      <span aria-hidden className="xmas-lights" />
     </header>
   );
 }

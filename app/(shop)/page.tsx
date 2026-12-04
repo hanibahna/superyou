@@ -20,6 +20,8 @@ import { getLanding, getSettings, getVideoLibrary } from "@/lib/site-store";
 import { memo } from "@/lib/memo";
 import { BfDoors } from "@/components/BlackFriday";
 import { bfPublic } from "@/lib/bf-public";
+import { XmasBand } from "@/components/Xmas";
+import { xmasPublic } from "@/lib/xmas-store";
 import { honestTiles, soldBrands } from "@/lib/home-truth";
 import type { Section } from "@/lib/site";
 
@@ -126,7 +128,9 @@ export default async function HomePage() {
   const jumpCats = ["skincare", "makeup", "hair", "suncare", "body", "supplements", "baby"];
   const bfCount = cards.filter((c) => c.bf && c.inStock).length;
   const bf = await bfPublic(Date.now(), (await (await import("next/headers")).cookies()).get("bfcat")?.value ?? "");
+  const xmas = await xmasPublic().catch(() => null);
   const jumps = [
+    ...(xmas?.on ? [{ label: `🎄 ${t("Christmas")}`, href: "/christmas/", hot: true }] : []),
     ...(bfCount ? [{ label: t("Black Friday"), href: "/shop/?bf=1", hot: true }] : []),
     { label: t("Offers"), href: "/shop/?sale=1", hot: !bfCount },
     ...jumpCats.map((slug) => tax.categories.find((c) => c.slug === slug)).filter((c) => c && (catCount[c.slug] ?? 0) > 0).map((c) => ({ label: c!.name, href: `/shop/?category=${c!.slug}` })),
@@ -142,6 +146,7 @@ export default async function HomePage() {
         const extra = [];
         // Right under the first big banner: the promise, then one-tap jumps to the main aisles.
         if (n === firstHero && bf.fx.daily && (bf.phase === "soon" || bf.phase === "live")) extra.push(<BfDoors key="bfdoors" b={bf} />);
+        if (n === firstHero && xmas?.on && (xmas.countdown || xmas.hunt)) extra.push(<XmasBand key="xmas" x={xmas} />);
         if (n === firstHero) extra.push(<PromiseStrip key="promise" t={t} freeOver={settings.delivery.freeThreshold} />, <QuickJump key="jump" t={t} links={jumps} />, ...(scanOn ? [<ScanBanner key="scan" t={t} />] : []));
         // Halfway down, an invitation to ask a pharmacist.
         if (n === bandAfter) extra.push(<PharmacistBand key="band" t={t} whatsapp={settings.store.waChat ? settings.store.whatsapp : ""} scan={scanOn} />);
