@@ -438,16 +438,29 @@ export function HuntPanel({ x }: { x: XmasPublic }) {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
   const [won, setWon] = useState<{ code: string; percent: number; minSubtotal: number; expires: string } | null>(null);
+  const [sent, setSent] = useState<{ sent: boolean; rid: string; phoneEnd: string; waNumber: string } | null>(null);
+  const [typed, setTyped] = useState("");
   const [applied, setApplied] = useState(false);
   if (!x.hunt) return null;
   const n = found?.length ?? 0, all = n >= HUNT_SPOTS.length;
-  const claim = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const post = async (body: object) => {
     setBusy(true); setErr("");
-    const r = await fetch("/api/xmas/hunt/", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ phone }) }).catch(() => null);
+    const r = await fetch("/api/xmas/hunt/", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }).catch(() => null);
     const j = r ? await r.json().catch(() => ({})) : { error: "Network error" };
     setBusy(false);
-    if (r?.ok && j.code) { setWon(j); fanfare(); } else setErr(j.error ?? t("Could not open the gift"));
+    return { ok: !!r?.ok, j };
+  };
+  // Step 1: the WhatsApp number. The code goes only to WhatsApp (that proves the number).
+  const claim = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const { ok, j } = await post({ phone });
+    if (ok && j.rid) setSent(j); else setErr(j.error ?? t("Could not open the gift"));
+  };
+  // Step 2: the code from WhatsApp.
+  const check = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const { ok, j } = await post({ check: typed });
+    if (ok && j.code) { setWon(j); setCode(j.code); setApplied(true); fanfare(); } else setErr(j.error ?? t("That code didn't work"));
   };
   return (
     <section id="hunt" className="scroll-mt-28 overflow-hidden rounded-3xl border border-[#e8c06a]/30 text-[#fbf2df] shadow-xl" style={{ background: "radial-gradient(120% 90% at 85% 0%,#2a5a45 0%,#163a2d 45%,#0d241b 100%)" }}>
@@ -483,8 +496,21 @@ export function HuntPanel({ x }: { x: XmasPublic }) {
                 <button onClick={() => { setCode(won.code); setApplied(true); }} className="rounded-full bg-[#e8c06a] px-5 py-2 text-sm font-bold text-[#1b2a22]">{applied ? `✓ ${t("Added to your bag")}` : t("Apply to my bag")}</button>
                 <button onClick={() => navigator.clipboard?.writeText(won.code)} className="rounded-full border border-white/30 px-5 py-2 text-sm">{t("Copy code")}</button>
               </div>
-              <p className="mt-3 text-xs text-white/60">{t("Some items are already at our lowest price and get less off.")} <Link href="/christmas/terms/" className="underline underline-offset-2 hover:text-white">{t("Terms and conditions apply")}</Link></p>
+              <p className="mt-3 text-xs text-white/60">{t("One order, with the WhatsApp number we sent it to.")} {t("Some items are already at our lowest price and get less off.")} <Link href="/christmas/terms/" className="underline underline-offset-2 hover:text-white">{t("Terms and conditions apply")}</Link></p>
             </div>
+          ) : sent ? (
+            <form onSubmit={check} className="mx-auto flex max-w-md flex-col gap-3 text-center">
+              <p className="text-lg font-semibold">📲 {sent.sent ? `${t("We sent your Christmas code to your WhatsApp ending")} …${sent.phoneEnd}` : t("Get your Christmas code on WhatsApp")}</p>
+              {!sent.sent && <p className="text-sm text-white/70">{t("Tap the button: WhatsApp opens with a message ready. Send it and we reply with your code.")}</p>}
+              <a href={`https://wa.me/${sent.waNumber}?text=${encodeURIComponent(`Hi SuperYou! Please send my Christmas gift code XM-${sent.rid}`)}`} target="_blank" rel="noopener" className={`mx-auto rounded-full px-5 py-2 text-sm font-bold ${sent.sent ? "border border-white/30 text-white/85" : "bg-[#25d366] text-white"}`}>{sent.sent ? t("Didn't get it? Get it on WhatsApp") : t("Get it on WhatsApp")}</a>
+              <div className="flex gap-2">
+                <input value={typed} onChange={(e) => setTyped(e.target.value.toUpperCase())} required placeholder="XMAS-XXXXX" autoComplete="one-time-code" className="min-w-0 flex-1 rounded-full border border-white/20 bg-white/10 px-4 py-2.5 font-mono tracking-widest text-white placeholder:text-white/35 outline-none focus:border-[#e8c06a]" />
+                <button disabled={busy} className="rounded-full bg-[#e8c06a] px-5 font-bold text-[#1b2a22] disabled:opacity-60">{busy ? "…" : t("Apply to my bag")}</button>
+              </div>
+              <p className="text-xs text-white/55">{t("Your code works for one order, with this WhatsApp number.")} <Link href="/christmas/terms/" className="underline underline-offset-2">{t("Terms apply")}</Link></p>
+              {err && <p className="text-sm text-[#ffb4a8]">{err}</p>}
+              <button type="button" onClick={() => { setSent(null); setErr(""); }} className="text-xs text-white/50 underline">{t("Use another number")}</button>
+            </form>
           ) : (
             <form onSubmit={claim} className="mx-auto flex max-w-md flex-col gap-3 text-center">
               <p className="text-lg font-semibold">🎉 {t("You found them all! Enter your WhatsApp number to unwrap your gift.")}</p>
@@ -492,7 +518,7 @@ export function HuntPanel({ x }: { x: XmasPublic }) {
                 <input value={phone} onChange={(e) => setPhone(e.target.value)} inputMode="tel" required placeholder="70 123 456" className="min-w-0 flex-1 rounded-full border border-white/20 bg-white/10 px-4 py-2.5 text-white placeholder:text-white/40 outline-none focus:border-[#e8c06a]" />
                 <button disabled={busy} className="rounded-full bg-[#e8c06a] px-5 font-bold text-[#1b2a22] disabled:opacity-60">{busy ? "…" : t("Unwrap")}</button>
               </div>
-              <p className="text-xs text-white/55">{t("One gift per person. Your code works once, on any order.")}</p>
+              <p className="text-xs text-white/55">{t("We send your code to this WhatsApp number. One gift per person, one order.")}</p>
               {err && <p className="text-sm text-[#ffb4a8]">{err}</p>}
             </form>
           )}

@@ -84,6 +84,62 @@ export async function huntClaim(vid: string, phone: string) {
   return { voucher } as const;
 }
 
+/** The code goes only to WhatsApp (having it proves the number): pushed now, or sent back when the shopper
+ *  messages us "XM-XXXXXX" from the tap-to-WhatsApp button. Asking again re-sends the same code. */
+export async function huntSend(vid: string, phone: string) {
+  const r = await huntClaim(vid, phone);
+  if ("error" in r) return r;
+  const v = r.voucher;
+  const { randomBytes } = await import("node:crypto");
+  const rid = randomBytes(4).toString("hex").toUpperCase().slice(0, 6);
+  await db.cmd(["SET", `xh:rid:${rid}`, v.code, "EX", DAYS60]);
+  const wap = await import("@/lib/waprice");
+  const via = await wap.pushCode(v.owner, v.code, huntText(v), "xmas", "", `Christmas gift code ${v.code}`).catch(() => null);
+  if (via) await db.cmd(["HINCRBY", `xh:stats:${YEAR()}`, "sent", 1]).catch(() => null);
+  return { sent: !!via, rid, phoneEnd: v.owner.slice(-3), waNumber: wap.waNumber() } as const;
+}
+
+function huntText(v: { code: string; percent: number; minSubtotal: number; expires: string }) {
+  const until = new Date(v.expires).toLocaleDateString("en-GB", { day: "numeric", month: "long" });
+  return `🎁 Your SuperYou Christmas gift code: *${v.code}*\n\nUp to ${v.percent}% off${v.minSubtotal ? ` orders over $${v.minSubtotal}` : ""}. One order, until ${until}, with this WhatsApp number only.\n\nType it in your bag on superyoulb.com. Terms: superyoulb.com/christmas/terms\n\nMerry Christmas! 🎄`;
+}
+
+/** Webhook: "XM-XXXXXX" from the hunt's tap-to-WhatsApp button → we reply with the code. The code follows the
+ *  WhatsApp that asked (unless that number already has its own Christmas code). */
+export async function huntTap(from: string, text: string): Promise<boolean> {
+  const m = text.match(/\bXM-([A-Z0-9]{6})\b/i);
+  if (!m) return false;
+  const code = await db.cmd<string | null>(["GET", `xh:rid:${m[1].toUpperCase()}`]).catch(() => null);
+  const gs = await import("@/lib/growth-store");
+  const v = code ? await gs.getVoucher(code) : null;
+  if (!v || v.used) return false;
+  const { normPhone } = await import("@/lib/wa");
+  const sender = normPhone(from) || from;
+  const year = YEAR();
+  if (sender !== v.owner) {
+    const own = await db.cmd<string | null>(["GET", `vc:owner:xmas:${year}:${sender}`]).catch(() => null);
+    if (own && own !== v.code) return false; // that WhatsApp already has a Christmas code of its own
+    await db.cmd(["DEL", `vc:owner:xmas:${year}:${v.owner}`]).catch(() => null);
+    v.owner = sender;
+    await db.pipeline([["SET", `vc:${v.code}`, JSON.stringify(v)], ["SET", `vc:owner:xmas:${year}:${sender}`, v.code, "EX", DAYS60]]);
+  }
+  const { sendText } = await import("@/lib/whatsapp");
+  const r = await sendText(v.owner, huntText(v), "xmas");
+  if (!r.error) await db.cmd(["HINCRBY", `xh:stats:${year}`, "sent", 1]).catch(() => null);
+  return true;
+}
+
+/** The shopper typed the code from WhatsApp on the hunt card: it must be the code unwrapped in this browser. */
+export async function huntCheck(vid: string, raw: string) {
+  const code = raw.trim().toUpperCase();
+  const mine = await db.cmd<string | null>(["GET", `vc:owner:xmas:${YEAR()}:v:${vid}`]).catch(() => null);
+  if (!mine || mine !== code) return { error: "That isn't the code we sent you. Check WhatsApp and try again." } as const;
+  const v = await (await import("@/lib/growth-store")).getVoucher(code);
+  if (!v) return { error: "That code isn't valid" } as const;
+  if (v.used) return { error: "This Christmas gift has already been used. Merry Christmas!" } as const;
+  return { voucher: v } as const;
+}
+
 export async function huntStats() {
   const raw = await db.cmd<string[] | Record<string, string> | null>(["HGETALL", `xh:stats:${YEAR()}`]).catch(() => null);
   const h: Record<string, number> = {};

@@ -137,9 +137,20 @@ export async function serverQuote(input: QuoteInput): Promise<ServerQuote & { _l
     promos.discounts.push({ id: "app-first", name: `App welcome: ${growth.apps.firstPct}% off your first app order`, enabled: true, type: "percent", value: growth.apps.firstPct, scope: { kind: "all", values: [] }, exclude: { kind: "all", values: [] }, code: "", minSubtotal: 0.01, startsAt: "", endsAt: "", stack: false, usageLimit: 0, used: 0 });
   // Christmas card code (Admin → Christmas mode): % off over a minimum while Christmas mode runs. Works on sale
   // items too; like every discount, each item's share stops at its minimum-margin price (Admin → Margins).
+  let voucherCardError: string | undefined;
   if (input.code && !input.subscriptionId) {
     const xc = (await (await import("@/lib/xmas-store")).xmasPublic().catch(() => null))?.card;
-    if (xc && xc.code.toLowerCase() === input.code.trim().toLowerCase())
+    let cardUsed = false;
+    if (xc && xc.code.toLowerCase() === input.code.trim().toLowerCase() && input.phone) {
+      // One order per WhatsApp number with the Christmas card code.
+      const { normPhone } = await import("@/lib/wa");
+      const { getOrder } = await import("@/lib/orders");
+      const ids = await (await import("@/lib/growth-store")).orderIdsByPhone(normPhone(input.phone) || input.phone, 20).catch(() => [] as string[]);
+      const prev = await Promise.all(ids.map((id) => getOrder(id).catch(() => null)));
+      cardUsed = prev.some((o) => o && !["cancelled", "payment_failed"].includes(o.status) && (o.code || "").toLowerCase() === xc.code.toLowerCase());
+    }
+    if (cardUsed) voucherCardError = `You've already used ${xc!.code} (one order per WhatsApp number).`;
+    else if (xc && xc.code.toLowerCase() === input.code.trim().toLowerCase())
       promos.discounts.push({ id: "xmas-card", name: "Christmas card discount", enabled: true, type: "percent", value: xc.percent, scope: { kind: "all", values: [] }, exclude: { kind: "all", values: [] }, code: xc.code, minSubtotal: xc.minSubtotal, startsAt: "", endsAt: xc.endsAt ? `${xc.endsAt}T21:59:59Z` : "", stack: true, usageLimit: 0, used: 0 });
   }
   // Personal codes (welcome pop-up, club rewards, birthdays) become a one-off coupon rule.
@@ -168,6 +179,9 @@ export async function serverQuote(input: QuoteInput): Promise<ServerQuote & { _l
       else if (Date.parse(v.expires) < Date.now()) voucherError = "This code has expired";
       else if (input.phone && (await (await import("@/lib/growth-store")).orderIdsByPhone(input.phone, 1).catch(() => [] as string[])).length) voucherError = "SuperScan samples are for first orders only";
       else scanSamples = v.code;
+    } else if (v && v.kind === "xmas" && input.phone && (await import("@/lib/wa")).normPhone(input.phone) !== v.owner) {
+      // A Christmas gift code works only with the WhatsApp number it was sent to.
+      voucherError = "This Christmas code belongs to another WhatsApp number. Use the number we sent it to.";
     } else if (v) {
       const rule = voucherRule(v);
       if ("error" in rule) voucherError = rule.error;
@@ -201,7 +215,7 @@ export async function serverQuote(input: QuoteInput): Promise<ServerQuote & { _l
   });
   const ok = lines.filter((l): l is NonNullable<typeof l> => !!l && l.available);
   const q = quote(ok, promos, settings, { code: ref || scanSamples || wap.isWaCode(input.code) ? undefined : input.code, zone: input.zone });
-  if (voucherError) q.couponError = voucherError;
+  if (voucherError || voucherCardError) q.couponError = voucherError || voucherCardError;
   if (scanSamples) q.discounts.push({ name: "SuperScan: free samples", code: scanSamples, amount: 0 });
   if (waOn) {
     // Every product with a known cost goes to cost + margin; automatic cart discounts count towards it,

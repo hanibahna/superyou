@@ -76,6 +76,11 @@ export async function POST(req: NextRequest) {
             await handleInbound(m.from, m.text.body, names.get(m.from));
             continue;
           }
+          // Christmas gift hunt: "XM-XXXXXX" from the hunt's tap-to-WhatsApp button → we reply with the code.
+          if (m.text?.body && /\bXM-[A-Z0-9]{6}\b/i.test(m.text.body) && (await (await import("@/lib/xmas-store")).huntTap(m.from, m.text.body).catch((e) => (console.error("[xmas]", e), false)))) {
+            await handleInbound(m.from, m.text.body, names.get(m.from));
+            continue;
+          }
           // A team member answering a website chat with a photo, sticker, voice note, video or file.
           if (m.type === "image" || m.type === "sticker" || m.type === "audio" || m.type === "video" || m.type === "document") {
             const md = m[m.type];

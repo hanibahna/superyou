@@ -64,22 +64,31 @@ const stat = (field: string, by = 1) => db.cmd(["HINCRBY", K.stats, field, by]).
 /** Send the code to WhatsApp: the authentication template when Meta approved it, else free text (works only
  *  inside a 24-hour chat window). Returns how it went out, or null. */
 async function deliver(c: WapCode): Promise<"template" | "chat" | null> {
+  return pushCode(c.phone, c.code, codeText(c), "waprice", c.name, `WhatsApp price code ${c.code}`);
+}
+
+/** Push a code to a WhatsApp number: the authentication template (works any time once Meta approved it), else a
+ *  free-text message (only reaches people who wrote to us in the last 24 hours). Returns how it went out, or null. */
+export async function pushCode(phone: string, code: string, text: string, kind: string, name = "", logText = text): Promise<"template" | "chat" | null> {
   if (process.env.WHATSAPP_TOKEN && process.env.WHATSAPP_PHONE_NUMBER_ID) {
     const r = await fetch(`${META}/${process.env.WHATSAPP_PHONE_NUMBER_ID}/messages`, {
       method: "POST", headers: { Authorization: `Bearer ${process.env.WHATSAPP_TOKEN}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ messaging_product: "whatsapp", to: c.phone, type: "template", template: { name: AUTH_TEMPLATE, language: { code: "en" }, components: [{ type: "body", parameters: [{ type: "text", text: c.code }] }, { type: "button", sub_type: "url", index: "0", parameters: [{ type: "text", text: c.code }] }] } }),
+      body: JSON.stringify({ messaging_product: "whatsapp", to: phone, type: "template", template: { name: AUTH_TEMPLATE, language: { code: "en" }, components: [{ type: "body", parameters: [{ type: "text", text: code }] }, { type: "button", sub_type: "url", index: "0", parameters: [{ type: "text", text: code }] }] } }),
     }).catch(() => null);
     const d = r ? await r.json().catch(() => ({})) : {};
     if (r?.ok && d?.messages?.[0]?.id) {
       const { log } = await import("@/lib/whatsapp");
-      await log({ id: d.messages[0].id, to: c.phone, name: c.name, template: AUTH_TEMPLATE, text: `WhatsApp price code ${c.code}`, kind: "waprice", status: "sent", at: new Date().toISOString() }).catch(() => {});
+      await log({ id: d.messages[0].id, to: phone, name, template: AUTH_TEMPLATE, text: logText, kind, status: "sent", at: new Date().toISOString() }).catch(() => {});
       return "template";
     }
   }
   const { sendText } = await import("@/lib/whatsapp");
-  const r = await sendText(c.phone, codeText(c), "waprice");
+  const r = await sendText(phone, text, kind);
   return r.error ? null : "chat";
 }
+
+/** The number shoppers message us on (tap-to-WhatsApp links). */
+export const waNumber = () => (process.env.WHATSAPP_DISPLAY_NUMBER || "96176628656").replace(/\D/g, "");
 
 function codeText(c: WapCode) {
   return `Hi ${c.name.split(" ")[0] || "there"}! Your SuperYou WhatsApp price code: *${c.code}*\n\nIt gives your first order our WhatsApp price on every product, with free delivery over $100. One order, valid until ${c.expires.slice(0, 10)}, with this WhatsApp number.\n\nEnter it on superyoulb.com in the pop-up or at checkout.`;
@@ -111,7 +120,7 @@ export async function startOffer(input: { name: string; email: string; phone: st
   const via = await deliver(c);
   if (via) (c.sentVia = via), (c.sentAt = new Date().toISOString()), await stat("sent");
   await saveCode(c, cfg.validDays);
-  return { ok: true as const, sent: !!via, rid: c.rid, phoneEnd: phone.slice(-3), waNumber: (process.env.WHATSAPP_DISPLAY_NUMBER || "96176628656").replace(/\D/g, "") };
+  return { ok: true as const, sent: !!via, rid: c.rid, phoneEnd: phone.slice(-3), waNumber: waNumber() };
 }
 
 /** Webhook: the shopper sent us "WP-XXXXXX" from WhatsApp (when the code couldn't be pushed). Bound to the sender. */

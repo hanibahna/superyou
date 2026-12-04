@@ -31,7 +31,8 @@ export default async function ChristmasTermsPage() {
       <ul className="mt-3 list-disc space-y-2 ps-5">
         <li>Find all the hidden gifts on our website to unwrap your code.</li>
         <li>For orders over ${hunt.minSubtotal} (product total, after any sale prices).</li>
-        <li>One code per person (per phone number). The code can be used once.</li>
+        <li>We send your code to the WhatsApp number you enter. One code per person (per WhatsApp number).</li>
+        <li>The code works for one order, placed with the WhatsApp number we sent it to.</li>
         <li>Valid for {hunt.validDays} days from when you unwrap it. The date is shown next to your code.</li>
       </ul>
 
@@ -41,7 +42,7 @@ export default async function ChristmasTermsPage() {
           <ul className="mt-3 list-disc space-y-2 ps-5">
             <li>Up to {card.percent}% off, for orders over ${card.minSubtotal}.</li>
             {card.endsAt && <li>Valid until {fmtDay(card.endsAt)}.</li>}
-            <li>One code per order.</li>
+            <li>One order per WhatsApp number, and one code per order.</li>
           </ul>
         </>
       )}
