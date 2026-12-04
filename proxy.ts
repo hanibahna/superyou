@@ -15,7 +15,7 @@ export async function proxy(req: NextRequest) {
   // calls that send data (payment, WhatsApp and other webhooks that may not follow a redirect), the daily jobs and the
   // old domain's own verification files, so the old domain stays verified with Meta, TikTok and Google.
   const host = (req.headers.get("host") ?? "").toLowerCase().replace(/:\d+$/, "");
-  if (/(^|\.)shopsuperyou\.com$/.test(host) && (req.method === "GET" || req.method === "HEAD" || !path.startsWith("/api/")) && !/^\/(api\/cron\/|tiktok\w+\.txt|\.well-known\/)/.test(path)) {
+  if (/(^|\.)shopsuperyou\.com$/.test(host) && (req.method === "GET" || req.method === "HEAD" || !path.startsWith("/api/")) && !/^\/(api\/cron\/|tiktok\w+\.txt|google[0-9a-f]+\.html|BingSiteAuth\.xml|\.well-known\/)/.test(path)) {
     return NextResponse.redirect(`https://www.superyoulb.com${path}${req.nextUrl.search}`, 308);
   }
   const pw = sitePassword();
