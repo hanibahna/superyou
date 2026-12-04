@@ -42,10 +42,10 @@ export function AdventHero({ day, title, layout = "tree" }: { day: number; title
 
   let n = 0;
   const doors = tree ? (
-    <div className="flex flex-col items-center gap-1.5 md:gap-2">
-      <span aria-hidden className="advent-star text-3xl leading-none text-[#e8c06a] drop-shadow-[0_0_12px_rgba(232,192,106,.8)] md:text-4xl">★</span>
+    <div className="flex flex-col items-center gap-1 md:gap-2">
+      <span aria-hidden className="advent-star text-2xl leading-none text-[#e8c06a] drop-shadow-[0_0_12px_rgba(232,192,106,.8)] md:text-4xl">★</span>
       {TREE_ROWS.map((w, r) => (
-        <div key={r} className="flex gap-1.5 md:gap-2">{Array.from({ length: w }, () => door(++n, "h-11 w-11 text-base md:h-14 md:w-14 md:text-xl"))}</div>
+        <div key={r} className="flex gap-1 md:gap-2">{Array.from({ length: w }, () => door(++n, "h-[38px] w-[38px] text-sm md:h-14 md:w-14 md:text-xl"))}</div>
       ))}
       <span aria-hidden className="mt-0.5 h-4 w-8 rounded-sm bg-gradient-to-b from-[#7a5230] to-[#4e331c] md:h-5 md:w-10" />
     </div>
@@ -55,12 +55,19 @@ export function AdventHero({ day, title, layout = "tree" }: { day: number; title
     </div>
   );
 
+  const phoneButtons = (
+        <div className="flex justify-center gap-3 md:hidden">
+            <Link href={`/advent/?door=${day}`} className="rounded-full border border-[#e8c06a] bg-[#a32d2d] px-5 py-2.5 text-sm font-semibold">{tx("Open today's door")}</Link>
+            <Link href="/shop/?sale=1" className="rounded-full border border-white/35 px-5 py-2.5 text-sm font-semibold">{tx("Shop all offers")}</Link>
+          </div>
+  );
+
   return (
     <section className="advent-hero relative overflow-hidden text-white" style={{ background: "radial-gradient(90% 90% at 30% 0%,#2c5d47 0%,#173d2f 50%,#0c2219 100%)" }}>
       {tree && <style>{`@keyframes advent-star{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.75;transform:scale(1.12)}}.advent-star{animation:advent-star 2.4s ease-in-out infinite}@media (prefers-reduced-motion:reduce){.advent-star{animation:none}}`}</style>}
       <div className="container-x grid items-center gap-6 py-8 md:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] md:gap-10 md:py-12">
         <div className="text-center md:text-start">
-          <p className="text-[11px] uppercase tracking-[0.35em] text-[#e8c06a]">{tx("SuperYou advent calendar")} · 1–24 {tx("December")}</p>
+          <p className="text-[11px] uppercase tracking-[0.2em] text-[#e8c06a] md:tracking-[0.35em]">{tx("SuperYou advent calendar")} · 1–24 {tx("December")}</p>
           <h1 className="mt-3 font-serif text-3xl font-semibold leading-tight md:text-5xl">{tx(title)}</h1>
           <p className="mt-3 text-white/75">{tx("Door {n} is open: today's surprise is waiting.").replace("{n}", String(day))}</p>
           <div className="mt-5 hidden flex-wrap gap-3 md:flex">
@@ -68,11 +75,9 @@ export function AdventHero({ day, title, layout = "tree" }: { day: number; title
             <Link href="/shop/?sale=1" className="rounded-full border border-white/35 px-6 py-3 text-sm font-semibold hover:bg-white/10">{tx("Shop all offers")}</Link>
           </div>
         </div>
+        {tree && phoneButtons}
         {doors}
-        <div className="flex justify-center gap-3 md:hidden">
-          <Link href={`/advent/?door=${day}`} className="rounded-full border border-[#e8c06a] bg-[#a32d2d] px-5 py-2.5 text-sm font-semibold">{tx("Open today's door")}</Link>
-          <Link href="/shop/?sale=1" className="rounded-full border border-white/35 px-5 py-2.5 text-sm font-semibold">{tx("Shop all offers")}</Link>
-        </div>
+        {!tree && phoneButtons}
       </div>
     </section>
   );
