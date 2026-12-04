@@ -31,7 +31,7 @@ export async function generateMetadata(): Promise<Metadata> {
     metadataBase: new URL(siteUrl()),
     applicationName: s.store.name,
     title: { default: s.seo.title || `${s.store.name} – Original beauty & parapharmacy in Lebanon`, template: `%s – ${s.store.name}` },
-    description: s.seo.description || `${s.store.tagline.replace(/[.\s]+$/, "")}. Every product original, every question answered by a pharmacist, every order at your door, paid when it arrives.`,
+    description: s.seo.description || "Original skincare, make-up, hair and baby care in Lebanon: La Roche-Posay, Vichy, CeraVe, Avène and more. Pharmacist advice, delivery all over Lebanon, pay on delivery.",
     // Shared links (WhatsApp, Instagram, Facebook) show the SuperYou card unless a page sets its own picture.
     openGraph: { type: "website", siteName: s.store.name, locale: loc[lang], alternateLocale: (Object.keys(loc) as (keyof typeof loc)[]).filter((l) => l !== lang).map((l) => loc[l]) },
     formatDetection: { telephone: false },
