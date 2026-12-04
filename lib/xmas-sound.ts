@@ -149,11 +149,14 @@ export async function startMusic(remember = false) {
   emitMusic(true);
   await c.resume().catch(() => null);
   await audio.play().catch(() => { wanted = false; emitMusic(false); });
-  if (!wanted || !mgain) return;
+  // Before the visitor's first tap most browsers keep sound off: the audio "plays" silently. Report it.
+  if (wanted && c.state !== "running") { audio.pause(); wanted = false; emitMusic(false); return false; }
+  if (!wanted || !mgain) return false;
   const t = c.currentTime;
   mgain.gain.cancelScheduledValues(t);
   mgain.gain.setValueAtTime(mgain.gain.value, t);
   mgain.gain.linearRampToValueAtTime(0.32, t + 3);
+  return true;
 }
 
 export function stopMusic(remember = false) {

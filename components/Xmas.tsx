@@ -503,6 +503,7 @@ export function HuntPanel({ x }: { x: XmasPublic }) {
 
 // ── Everything that floats over the shop ──────────────────────────────────────
 export function XmasFx({ x }: { x: XmasPublic }) {
+  const t = useT();
   useEffect(() => {
     const el = document.documentElement;
     el.dataset.xmas = [x.wheel && "wheel", x.decor && "decor"].filter(Boolean).join(" ") || "on";
@@ -526,20 +527,33 @@ export function XmasFx({ x }: { x: XmasPublic }) {
   }, [x.card, setCode]);
   // Background carols: start softly on the shopper's first tap / click / key (browsers allow sound only then),
   // unless they turned the music off on this device before.
+  // Music is on by default: try straight away (browsers that allow it play at once), otherwise on the first
+  // tap / click / key anywhere, with a small hint until then.
+  const [hint, setHint] = useState(false);
   useEffect(() => {
     if (x.music !== "auto" || musicPref() === "off") return;
-    const go = (e: Event) => {
-      off();
-      if ((e.target as Element | null)?.closest?.("[data-xmas-music]")) return; // the ♪ button handles itself
-      if (musicPref() !== "off" && !musicPlaying()) startMusic();
-    };
-    const evs = ["pointerdown", "keydown", "touchend"] as const;
+    let done = false;
+    const evs = ["pointerdown", "pointerup", "click", "keydown", "touchend"] as const;
     const off = () => evs.forEach((ev) => window.removeEventListener(ev, go, true));
+    const go = (e: Event) => {
+      if (done) return;
+      if ((e.target as Element | null)?.closest?.("[data-xmas-music]")) { done = true; off(); setHint(false); return; } // the ♪ button handles itself
+      if (musicPref() === "off" || musicPlaying()) { done = true; off(); setHint(false); return; }
+      startMusic().then((ok) => { if (ok) { done = true; off(); setHint(false); } });
+    };
     evs.forEach((ev) => window.addEventListener(ev, go, { capture: true, passive: true }));
-    return off;
+    const t1 = setTimeout(() => startMusic().then((ok) => { if (ok) { done = true; off(); } else if (!done) setHint(true); }), 600);
+    const t2 = setTimeout(() => setHint(false), 9000);
+    return () => { off(); clearTimeout(t1); clearTimeout(t2); };
   }, [x.music]);
   return (
     <>
+      {hint && (
+        <div role="status" className="fixed left-1/2 top-[calc(env(safe-area-inset-top)+3.2rem)] z-[62] flex -translate-x-1/2 items-center gap-2 whitespace-nowrap rounded-full border border-[#e8c06a]/50 px-4 py-2 text-[13px] text-[#fbf2df] shadow-xl" style={{ background: "linear-gradient(135deg,#1d4a37,#123528)" }}>
+          <span className="xmas-note" aria-hidden>♫</span>{t("Tap anywhere for Christmas music")}
+          <button data-xmas-music onClick={() => { stopMusic(true); setHint(false); }} className="ms-1 text-white/60 underline">{t("No thanks")}</button>
+        </div>
+      )}
       {!x.strip && x.music !== "off" && <MusicButton className="fixed bottom-24 start-3 z-[37] grid h-10 w-10 place-items-center rounded-full bg-[#123528] text-lg text-[#f7dc95] shadow-lg md:bottom-5 md:start-5" />}
       {x.snow && <Snow amount={x.snow.amount} interactive={x.snow.interactive} glow={x.snow.glow} />}
       <HiddenGift x={x} />
