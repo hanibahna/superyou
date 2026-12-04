@@ -81,10 +81,11 @@ export async function igPostImage(imageUrl: string, caption: string) {
 }
 
 /** A Reel from a superyoulb.com video (MP4, H.264/AAC, 9:16). Instagram processes videos for up to a few minutes. */
-export async function igPostReel(videoUrl: string, caption: string) {
+export async function igPostReel(videoUrl: string, caption: string, cover?: string) {
   if (!OURS.test(videoUrl)) throw new Error("Only videos from superyoulb.com can be posted");
+  if (cover && !OURS.test(cover)) throw new Error("Only covers from superyoulb.com can be used");
   const me = (await igAccount())!;
-  const box = await call<{ id: string }>(`${me.user_id}/media`, { media_type: "REELS", video_url: videoUrl, caption: caption.slice(0, 2200), share_to_feed: "true" }, "POST");
+  const box = await call<{ id: string }>(`${me.user_id}/media`, { media_type: "REELS", video_url: videoUrl, caption: caption.slice(0, 2200), share_to_feed: "true", ...(cover ? { cover_url: cover } : { thumb_offset: "0" }) }, "POST");
   for (let i = 0; i < 50; i++) {
     const s = await call<{ status_code?: string; status?: string }>(box.id, { fields: "status_code,status" });
     if (s.status_code === "FINISHED") break;

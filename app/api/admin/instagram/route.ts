@@ -13,7 +13,7 @@ export async function GET() {
   catch (e) { return NextResponse.json({ account: null, error: (e as Error).message }); }
 }
 
-const body = z.object({ posts: z.array(z.object({ image: z.string().url().optional(), video: z.string().url().optional(), caption: z.string().max(2200) }).refine((x) => !!x.image !== !!x.video, "Give an image or a video")).min(1).max(10) });
+const body = z.object({ posts: z.array(z.object({ image: z.string().url().optional(), video: z.string().url().optional(), cover: z.string().url().optional(), caption: z.string().max(2200) }).refine((x) => !!x.image !== !!x.video, "Give an image or a video")).min(1).max(10) });
 
 export async function POST(req: NextRequest) {
   const denied = await adminGuard("marketing");
@@ -23,7 +23,7 @@ export async function POST(req: NextRequest) {
   const done: { media: string; id?: string; link?: string; error?: string }[] = [];
   for (const x of p.data.posts) {
     const media = (x.video ?? x.image)!;
-    try { done.push({ media, ...(x.video ? await igPostReel(x.video, x.caption) : await igPostImage(media, x.caption)) }); }
+    try { done.push({ media, ...(x.video ? await igPostReel(x.video, x.caption, x.cover) : await igPostImage(media, x.caption)) }); }
     catch (e) { done.push({ media, error: (e as Error).message }); break; } // stop at the first failure so the order stays right
   }
   return NextResponse.json({ done });
