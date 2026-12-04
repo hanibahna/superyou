@@ -193,7 +193,7 @@ export async function serverQuote(input: QuoteInput): Promise<ServerQuote & { _l
       : null;
   });
   const ok = lines.filter((l): l is NonNullable<typeof l> => !!l && l.available);
-  const q = quote(ok, promos, settings, { code: ref || wap.isWaCode(input.code) ? undefined : input.code, zone: input.zone });
+  const q = quote(ok, promos, settings, { code: ref || scanSamples || wap.isWaCode(input.code) ? undefined : input.code, zone: input.zone });
   if (voucherError) q.couponError = voucherError;
   if (scanSamples) q.discounts.push({ name: "SuperScan: free samples", code: scanSamples, amount: 0 });
   if (waOn) {
