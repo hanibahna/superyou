@@ -107,6 +107,8 @@ export function dance(i: number, root?: Element | null): Promise<void> {
   const near = (el: Element) => { const b = el.getBoundingClientRect(); return b.bottom > -300 && b.top < window.innerHeight + 300 && b.height < 2200; };
   const pick = (sel: string, cls: string, max: number) => [...scope.querySelectorAll(sel)].filter(near).slice(0, max).map((el, k) => { const e = el as HTMLElement; e.classList.add(cls); e.style.setProperty("--i", String(k)); return e; });
   const secsEls = root ? pick("[data-dance=sec]", "xd-sec", 20) : pick(":scope > *, :scope > * > section", "xd-sec", 20);
+  // The advent calendar doors on the homepage banner dance too, one after the other.
+  const doors = root ? [] : pick(".advent-door", "xd-card", 24);
   let cards = pick(root ? "[data-dance=card]" : ".pcard, .hero-card, .promo-tile", "xd-card", 36);
   // Not many cards in view (top of the homepage): buttons, chips and pictures dance too.
   if (!root && cards.length < 24) cards = [...cards, ...[...scope.querySelectorAll("a[class*=rounded], button[class*=rounded], img")].filter((el) => near(el) && !el.closest(".xd-card")).slice(0, 24 - cards.length).map((el, k) => { const e = el as HTMLElement; e.classList.add("xd-card"); e.style.setProperty("--i", String(cards.length + k)); if (getComputedStyle(e).display === "inline") e.style.display = "inline-block"; return e; })];
@@ -120,7 +122,7 @@ export function dance(i: number, root?: Element | null): Promise<void> {
     burst(window.innerWidth / 2, window.innerHeight * 0.45, 34);
     setTimeout(() => {
       html.classList.remove("xd-settle");
-      for (const e of [...secsEls, ...cards, ...heads]) { e.classList.remove("xd-sec", "xd-card", "xd-head"); e.style.removeProperty("--i"); }
+      for (const e of [...secsEls, ...cards, ...doors, ...heads]) { e.classList.remove("xd-sec", "xd-card", "xd-head"); e.style.removeProperty("--i"); }
       if (resume) startMusic();
       done();
     }, 650);

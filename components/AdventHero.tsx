@@ -32,7 +32,7 @@ export function AdventHero({ day, title }: { day: number; title: string }) {
         <div ref={row} className="-mx-4 flex snap-x gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] md:mx-0 md:grid md:grid-cols-6 md:gap-2.5 md:overflow-visible md:px-0">
           {doors.map((n) => {
             const open = n < day, today = n === day;
-            const cls = `relative aspect-square w-16 flex-none snap-center overflow-hidden rounded-xl border font-serif text-xl font-semibold md:w-auto md:text-2xl ${today ? "border-[#e8c06a] text-white shadow-[0_0_24px_rgba(232,192,106,.5)]" : open ? "border-white/20 text-white/90" : "border-white/10 text-white/40"}`;
+            const cls = `advent-door relative aspect-square w-16 flex-none snap-center overflow-hidden rounded-xl border font-serif text-xl font-semibold md:w-auto md:text-2xl ${today ? "border-[#e8c06a] text-white shadow-[0_0_24px_rgba(232,192,106,.5)]" : open ? "border-white/20 text-white/90" : "border-white/10 text-white/40"}`;
             const style = { background: open ? "rgba(255,255,255,.07)" : n % 2 ? "linear-gradient(160deg,#b2283a,#7d1522)" : "linear-gradient(160deg,#245a44,#123528)" };
             const inner = (
               <>
