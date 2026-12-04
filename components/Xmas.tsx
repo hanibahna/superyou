@@ -500,7 +500,7 @@ export function HuntPanel({ x }: { x: XmasPublic }) {
             </div>
           ) : sent ? (
             <form onSubmit={check} className="mx-auto flex max-w-md flex-col gap-3 text-center">
-              <p className="text-lg font-semibold">📲 {sent.sent ? `${t("We sent your Christmas code to your WhatsApp ending")} …${sent.phoneEnd}` : t("Get your Christmas code on WhatsApp")}</p>
+              <p className="text-lg font-semibold">📲 {sent.sent ? `${t("We sent your Christmas code to your WhatsApp ending")} …${sent.phoneEnd}` : t("One tap to get your Christmas code on WhatsApp")}</p>
               {!sent.sent && <p className="text-sm text-white/70">{t("Tap the button: WhatsApp opens with a message ready. Send it and we reply with your code.")}</p>}
               <a href={`https://wa.me/${sent.waNumber}?text=${encodeURIComponent(`Hi SuperYou! Please send my Christmas gift code XM-${sent.rid}`)}`} target="_blank" rel="noopener" className={`mx-auto rounded-full px-5 py-2 text-sm font-bold ${sent.sent ? "border border-white/30 text-white/85" : "bg-[#25d366] text-white"}`}>{sent.sent ? t("Didn't get it? Get it on WhatsApp") : t("Get it on WhatsApp")}</a>
               <div className="flex gap-2">

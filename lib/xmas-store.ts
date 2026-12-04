@@ -96,7 +96,9 @@ export async function huntSend(vid: string, phone: string) {
   const wap = await import("@/lib/waprice");
   const via = await wap.pushCode(v.owner, v.code, huntText(v), "xmas", "", `Christmas gift code ${v.code}`).catch(() => null);
   if (via) await db.cmd(["HINCRBY", `xh:stats:${YEAR()}`, "sent", 1]).catch(() => null);
-  return { sent: !!via, rid, phoneEnd: v.owner.slice(-3), waNumber: wap.waNumber() } as const;
+  // Only the code template is sure to arrive; a plain message reaches only people who wrote to us in the last 24 h,
+  // so then the card shows the tap-to-WhatsApp button (they message us, we reply with the code).
+  return { sent: via === "template", rid, phoneEnd: v.owner.slice(-3), waNumber: wap.waNumber() } as const;
 }
 
 function huntText(v: { code: string; percent: number; minSubtotal: number; expires: string }) {

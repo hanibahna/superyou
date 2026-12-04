@@ -120,7 +120,7 @@ export async function startOffer(input: { name: string; email: string; phone: st
   const via = await deliver(c);
   if (via) (c.sentVia = via), (c.sentAt = new Date().toISOString()), await stat("sent");
   await saveCode(c, cfg.validDays);
-  return { ok: true as const, sent: !!via, rid: c.rid, phoneEnd: phone.slice(-3), waNumber: waNumber() };
+  return { ok: true as const, sent: via === "template", rid: c.rid, phoneEnd: phone.slice(-3), waNumber: waNumber() };
 }
 
 /** Webhook: the shopper sent us "WP-XXXXXX" from WhatsApp (when the code couldn't be pushed). Bound to the sender. */
