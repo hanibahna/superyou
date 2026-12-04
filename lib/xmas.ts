@@ -32,6 +32,9 @@ export type Xmas = {
   countdown: boolean;
   /** Advent calendar doors left empty in Growth → Advent show a real offer from the shop that day. */
   adventAuto: boolean;
+  /** 1–24 Dec: the homepage main banner becomes the advent calendar (doors, today glowing); the usual hero comes back on the 25th. */
+  heroAdvent: boolean;
+  adventTitle: string;
   /** "Make it dance" on the homepage: a pop-up and a button; every tap is a new dance and a new jingle,
    *  and the shopper can send it as a Christmas card link (WhatsApp / email) with the card's promo code. */
   dance: { enabled: boolean; popup: boolean };
@@ -56,6 +59,8 @@ export const defaultXmas: Xmas = {
   music: "auto",
   countdown: true,
   adventAuto: true,
+  heroAdvent: true,
+  adventTitle: "Unwrap the super in you, one door a day",
   dance: { enabled: true, popup: true },
   card: { enabled: true, code: "MERRYXMAS", percent: 10, minSubtotal: 30 },
   page: { title: "Christmas at SuperYou", intro: "Gifts for everyone on your list, a door to open every day until the 24th, and five little gifts hidden around the shop.", collection: "" },
@@ -76,6 +81,8 @@ export const xmasSchema = z.object({
   music: z.enum(["auto", "button", "off"]),
   countdown: z.boolean(),
   adventAuto: z.boolean(),
+  heroAdvent: z.boolean(),
+  adventTitle: z.string().max(90),
   dance: z.object({ enabled: z.boolean(), popup: z.boolean() }),
   card: z.object({ enabled: z.boolean(), code: z.string().regex(/^[A-Za-z0-9-]{3,24}$/, "Letters, numbers and dashes"), percent: z.number().min(1).max(50), minSubtotal: z.number().min(0).max(1000) }),
   page: z.object({ title: z.string().max(80), intro: z.string().max(400), collection: z.string().max(80) }),
@@ -115,6 +122,7 @@ export type XmasPublic = {
   dance: { popup: boolean } | null;
   card: { code: string; percent: number; minSubtotal: number; endsAt: string } | null;
   advent: boolean; // a door to open today (1–24 Dec)
+  adventHero: { day: number; title: string } | null; // homepage main banner = advent calendar
   daysToXmas: number; // 0 on Christmas day, negative after
 };
 

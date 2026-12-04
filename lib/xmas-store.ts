@@ -15,7 +15,7 @@ export async function xmasPublic(now = Date.now()): Promise<XmasPublic> {
   const y = Number(day.slice(0, 4)), m = Number(day.slice(5, 7)), d = Number(day.slice(8, 10));
   const xmasDay = Date.UTC(m === 1 ? y - 1 : y, 11, 25);
   const daysToXmas = Math.round((xmasDay - Date.UTC(y, m - 1, d)) / 864e5);
-  const off: XmasPublic = { on: false, snow: null, decor: false, buttons: "plain", colours: false, strip: null, hunt: null, wheel: false, cartBurst: false, sound: false, music: "off", countdown: false, dance: null, card: null, advent: false, daysToXmas };
+  const off: XmasPublic = { on: false, snow: null, decor: false, buttons: "plain", colours: false, strip: null, hunt: null, wheel: false, cartBurst: false, sound: false, music: "off", countdown: false, dance: null, card: null, advent: false, adventHero: null, daysToXmas };
   if (!isLive(x, now)) return off;
   let advent = false;
   if (m === 12 && d <= 24) {
@@ -38,6 +38,7 @@ export async function xmasPublic(now = Date.now()): Promise<XmasPublic> {
     dance: x.dance.enabled ? { popup: x.dance.popup } : null,
     card: x.card.enabled && x.card.code ? { code: x.card.code.toUpperCase(), percent: x.card.percent, minSubtotal: x.card.minSubtotal, endsAt: x.endsAt } : null,
     advent,
+    adventHero: advent && (x.heroAdvent ?? true) ? { day: d, title: x.adventTitle?.trim() || "Unwrap the super in you, one door a day" } : null,
     daysToXmas,
   };
 }

@@ -3,13 +3,19 @@
 import { useT } from "@/lib/site-context";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 type Door = { day: number; title: string; text: string; code: string; href: string; image: string; open: boolean };
 
 export function Advent({ title, intro, doors, today, year }: { title: string; intro: string; doors: Door[]; today: number; year: number }) {
   const tx = useT();
   const [shown, setShown] = useState<Door | null>(null);
+  // ?door=5 (from the homepage banner) opens that door straight away, if it is open.
+  useEffect(() => {
+    const n = Number(new URLSearchParams(window.location.search).get("door"));
+    const d = doors.find((x) => x.day === n && x.open);
+    if (d) setShown(d);
+  }, [doors]);
   return (
     <div className="pb-16 text-white" style={{ background: "radial-gradient(90% 70% at 50% 0%,#2c5d47 0%,#173d2f 45%,#0c2219 100%)" }}>
       <div className="container-x py-12 text-center">

@@ -21,6 +21,7 @@ import { memo } from "@/lib/memo";
 import { BfDoors } from "@/components/BlackFriday";
 import { bfPublic } from "@/lib/bf-public";
 import { XmasBand } from "@/components/Xmas";
+import { AdventHero } from "@/components/AdventHero";
 import { cleanSection, cleanText } from "@/lib/promo-clean";
 import { xmasPublic } from "@/lib/xmas-store";
 import { honestTiles, soldBrands } from "@/lib/home-truth";
@@ -144,7 +145,8 @@ export default async function HomePage() {
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(org).replace(/</g, "\\u003c") }} />
       {sections.map((s, n) => {
-        const el = renderSection(s, n);
+        // 1–24 Dec (Christmas mode): the advent calendar takes the main banner's place.
+        const el = n === firstHero && xmas?.adventHero ? <AdventHero key="advent-hero" day={xmas.adventHero.day} title={xmas.adventHero.title} /> : renderSection(s, n);
         const wrapped = el && s.hideOnMobile ? <div key={s.id} className="hidden md:block">{el}</div> : el;
         if (!wrapped) return null;
         const extra = [];
