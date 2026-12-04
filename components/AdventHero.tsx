@@ -67,8 +67,10 @@ export function AdventHero({ day, title, layout = "tree" }: { day: number; title
       {tree && <style>{`@keyframes advent-star{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.75;transform:scale(1.12)}}.advent-star{animation:advent-star 2.4s ease-in-out infinite}@media (prefers-reduced-motion:reduce){.advent-star{animation:none}}`}</style>}
       <div className="container-x grid items-center gap-6 py-8 md:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] md:gap-10 md:py-12">
         <div className="text-center md:text-start">
+          {/* The page's main heading for search engines says what the shop is; the advent line is the visible title. */}
+          <h1 className="sr-only">{tx("SuperYou: original beauty and parapharmacy in Lebanon")}</h1>
           <p className="text-[11px] uppercase tracking-[0.2em] text-[#e8c06a] md:tracking-[0.35em]">{tx("SuperYou advent calendar")} · 1–24 {tx("December")}</p>
-          <h1 className="mt-3 font-serif text-3xl font-semibold leading-tight md:text-5xl">{tx(title)}</h1>
+          <h2 className="mt-3 font-serif text-3xl font-semibold leading-tight md:text-5xl">{tx(title)}</h2>
           <p className="mt-3 text-white/75">{tx("Door {n} is open: today's surprise is waiting.").replace("{n}", String(day))}</p>
           <div className="mt-5 hidden flex-wrap gap-3 md:flex">
             <Link href={`/advent/?door=${day}`} className="rounded-full border border-[#e8c06a] bg-[#a32d2d] px-6 py-3 text-sm font-semibold hover:bg-[#8a2323]">{tx("Open today's door")}</Link>

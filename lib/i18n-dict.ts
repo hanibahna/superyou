@@ -101,6 +101,7 @@ export const DICT: Record<string, [fr: string, ar: string]> = {
   "Angels We Have Heard on High": ["Les anges dans nos campagnes", "الملائكة في العُلى"],
   "O Come, All Ye Faithful": ["Peuple fidèle", "هلمّوا يا مؤمنين"],
   "Joy to the World": ["Joie au monde", "فرح للعالم"],
+  "SuperYou: original beauty and parapharmacy in Lebanon": ["SuperYou : beauté et parapharmacie originales au Liban", "SuperYou: منتجات تجميل وصيدلية أصلية في لبنان"],
   "First name": ["Prénom", "الاسم"], "Last name": ["Nom", "الشهرة"], "Mobile (e.g. 03 123 456)": ["Mobile (ex. 03 123 456)", "الخلوي (مثلاً 03 123 456)"],
   "Email (optional, for receipt)": ["E-mail (facultatif, pour le reçu)", "البريد الإلكتروني (اختياري للإيصال)"], Area: ["Région", "المنطقة"], "Town / neighbourhood": ["Ville / quartier", "البلدة / الحي"],
   "Street, building, floor, landmark": ["Rue, immeuble, étage, repère", "الشارع، المبنى، الطابق، علامة مميزة"], "Delivery notes (optional)": ["Instructions de livraison (facultatif)", "ملاحظات للتوصيل (اختياري)"],
