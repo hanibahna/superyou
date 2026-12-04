@@ -79,3 +79,21 @@ export async function igPostImage(imageUrl: string, caption: string) {
   const link = await call<{ permalink?: string }>(post.id, { fields: "permalink" }).catch(() => ({ permalink: undefined }));
   return { id: post.id, link: link.permalink };
 }
+
+/** A Reel from a superyoulb.com video (MP4, H.264/AAC, 9:16). Instagram processes videos for up to a few minutes. */
+export async function igPostReel(videoUrl: string, caption: string) {
+  if (!OURS.test(videoUrl)) throw new Error("Only videos from superyoulb.com can be posted");
+  const me = (await igAccount())!;
+  const box = await call<{ id: string }>(`${me.user_id}/media`, { media_type: "REELS", video_url: videoUrl, caption: caption.slice(0, 2200), share_to_feed: "true" }, "POST");
+  for (let i = 0; i < 50; i++) {
+    const s = await call<{ status_code?: string; status?: string }>(box.id, { fields: "status_code,status" });
+    if (s.status_code === "FINISHED") break;
+    if (s.status_code === "ERROR" || s.status_code === "EXPIRED") throw new Error(`Instagram couldn't take the video (${s.status || s.status_code})`);
+    if (i === 49) throw new Error("Instagram is still processing the video: try again in a few minutes");
+    await new Promise((ok) => setTimeout(ok, 5000));
+  }
+  const post = await call<{ id: string }>(`${me.user_id}/media_publish`, { creation_id: box.id }, "POST");
+  const link = await call<{ permalink?: string }>(post.id, { fields: "permalink" }).catch(() => ({ permalink: undefined }));
+  return { id: post.id, link: link.permalink };
+}
+
