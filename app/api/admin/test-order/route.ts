@@ -27,7 +27,7 @@ export async function POST(req: NextRequest) {
   const phone = ops.fulfil.teamWhatsapp || settings.store.whatsapp || "+96170000000";
   const order = await createOrder({
     items: pick.map((p) => ({ productId: p.id, qty: 1 })),
-    customer: { firstName: "Test", lastName: "Customer", phone, email: "", zone: "Metn", city: "Jdeideh", address: "Test address, do not deliver", notes: "TEST ORDER" },
+    customer: { firstName: "Test", lastName: "Customer", phone, email: (await import("@/lib/order-internal")).ORDERS_INBOX, zone: "Metn", city: "Jdeideh", address: "Test address, Bldg Test, Floor 1, do not deliver", notes: "TEST ORDER" },
     paymentMethod: "cod",
     waUpdates: false,
   } as unknown as Parameters<typeof createOrder>[0], { test: true });
