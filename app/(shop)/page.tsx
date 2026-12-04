@@ -21,6 +21,7 @@ import { memo } from "@/lib/memo";
 import { BfDoors } from "@/components/BlackFriday";
 import { bfPublic } from "@/lib/bf-public";
 import { XmasBand } from "@/components/Xmas";
+import { cleanSection, cleanText } from "@/lib/promo-clean";
 import { xmasPublic } from "@/lib/xmas-store";
 import { honestTiles, soldBrands } from "@/lib/home-truth";
 import type { Section } from "@/lib/site";
@@ -68,7 +69,10 @@ export default async function HomePage() {
     const brand = rest.find((s) => s.type === "hero" && s.enabled);
     landing.sections = brand ? [brand, ...rest.filter((s) => s !== brand)] : rest;
   }
-  const onSale = landing.sections.filter((s) => s.enabled).map((s) => (s.type === "hero" ? { ...s, slides: s.slides.filter(slideLive) } : s)).filter((s) => !(s.type === "hero" && !s.slides.length)).map((s) => ("items" in s && Array.isArray(s.items) && (s.type === "tiles" || s.type === "circles" || s.type === "offers") ? { ...s, items: pruneLinks(s.items, nav, auto) } : s)).map((s) => ("items" in s && Array.isArray(s.items) && (s.type === "tiles" || s.type === "offers") ? { ...s, items: honestTiles(s.items, cards) } : s)).filter((s) => !((s.type === "tiles" || s.type === "circles" || s.type === "offers") && !s.items.length)).map((s) => shopImgDeep(liveHrefsDeep(s, nav)));
+  const promo = await (await import("@/lib/promo-ctx")).promoCtx();
+  const onSale = landing.sections.filter((s) => s.enabled).map((s) => (s.type === "hero" ? { ...s, slides: s.slides.filter(slideLive) } : s)).filter((s) => !(s.type === "hero" && !s.slides.length)).map((s) => ("items" in s && Array.isArray(s.items) && (s.type === "tiles" || s.type === "circles" || s.type === "offers") ? { ...s, items: pruneLinks(s.items, nav, auto) } : s)).map((s) => ("items" in s && Array.isArray(s.items) && (s.type === "tiles" || s.type === "offers") ? { ...s, items: honestTiles(s.items, cards) } : s)).filter((s) => !((s.type === "tiles" || s.type === "circles" || s.type === "offers") && !s.items.length)).map((s) => shopImgDeep(liveHrefsDeep(s, nav)))
+    // Old campaign copy (Black Friday out of season, Christmas outside Christmas mode…) never shows.
+    .map((s) => cleanSection(s, promo)).filter((s): s is NonNullable<typeof s> => !!s);
   // The homepage always shows products: if the saved layout has no product row, add Best sellers and New in under the first banner.
   if (!onSale.some((s) => s.type === "products")) {
     const at = Math.max(0, onSale.findIndex((s) => s.type === "bfhero" || s.type === "hero")) + 1;
@@ -209,7 +213,13 @@ export default async function HomePage() {
           case "text":
             return <TextBlock key={s.id} {...s} />;
           case "newsletter":
-            return <NewsletterSection key={s.id} title={s.title} text={s.text} />;
+            {
+              // Signing up here doesn't send a welcome code (only the pop-up does), so no "% off" / "welcome code" promise.
+              const promise = /\d+\s?%|welcome\s+(code|offer|discount|gift)/i;
+              const title = promise.test(s.title) ? t("Offers, new arrivals and skincare tips") : s.title;
+              const text = cleanText(s.text, promo, [promise]) || t("Join on WhatsApp or email for new arrivals, offers and pharmacist tips.");
+              return <NewsletterSection key={s.id} title={title} text={text} />;
+            }
           case "social": {
             if (s.source === "tiktok-profile") return <TikTokProfile key={s.id} handle={s.handle} eyebrow={s.eyebrow} title={s.title} />;
             const vids = lib.items.filter((v) => v.enabled && (!s.filter.categories.length || v.categories.some((c) => s.filter.categories.includes(c))) && (!s.filter.brands.length || v.brands.some((b) => s.filter.brands.includes(b)))).slice(0, s.limit);

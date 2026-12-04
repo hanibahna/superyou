@@ -17,7 +17,7 @@ const slim = (m: MenuItem[], depth = 0): { label: string; href: string; children
 export async function GET() {
   const [s, methods, svc, g, x, theme, layout] = await Promise.all([getSettings(), checkoutMethods(), getServices(), getGrowth(), getExtras(), getTheme(), getLayout()]);
   const [nav, tax] = await Promise.all([liveNav(), getTaxonomy()]);
-  const menu0 = slim(shopNav(s, nav, tax, g.bulk.wholesale).menu);
+  const menu0 = slim(shopNav(s, nav, tax, g.bulk.wholesale, await (await import("@/lib/promo-ctx")).promoCtx()).menu);
   // Brand/range pages (/pages/vichy/) open as the app's own product list instead of a web page.
   const { pageProducts } = await import("@/lib/info-pages");
   const cache = new Map<string, string>();

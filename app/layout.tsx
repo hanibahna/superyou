@@ -43,10 +43,10 @@ export async function generateMetadata(): Promise<Metadata> {
 export const dynamic = "force-dynamic";
 
 // Page bodies stay on the server; the browser only needs the titles of footer pages.
-function publicSettings(s: Awaited<ReturnType<typeof getSettings>>, nav: Awaited<ReturnType<typeof liveNav>>, tax: Awaited<ReturnType<typeof getTaxonomy>>, wholesale: boolean) {
+function publicSettings(s: Awaited<ReturnType<typeof getSettings>>, nav: Awaited<ReturnType<typeof liveNav>>, tax: Awaited<ReturnType<typeof getTaxonomy>>, wholesale: boolean, promo: import("@/lib/promo-clean").PromoCtx) {
   const pages = Object.fromEntries(Object.entries(s.pages).filter(([, p]) => p.footer !== false).map(([k, p]) => [k, { title: p.title, body: "" }]));
   // Menus only show categories that have products on sale (see lib/live-nav.ts).
-  return { ...s, pages, ...shopNav(s, nav, tax, wholesale) };
+  return { ...s, pages, ...shopNav(s, nav, tax, wholesale, promo) };
 }
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
@@ -70,7 +70,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <meta name="geo.placename" content="Lebanon" />
       </head>
       <body>
-        <SiteProvider value={{ settings: await translateDeep(publicSettings(settings, await liveNav(), await getTaxonomy(), growth.bulk.wholesale), lang, ["label", "title", "text", "tagline", "estimate", "description"]), search: { predictive: search.predictive, popular: search.popular }, routineEnabled: routine.enabled, growth: await translateDeep(await withShopsRead(publicGrowth(growth, !!(await (await import("@/lib/extras")).anthropicKey()))), lang, ["title", "text", "tabLabel", "cartExitText", "label", "hours", "perks", "lines", "returnsSummary"]), lang, ui: lang === "en" ? undefined : await (await import("@/lib/i18n-ui")).uiExtra(lang), labels: await shopLabels(lang) }}>
+        <SiteProvider value={{ settings: await translateDeep(publicSettings(settings, await liveNav(), await getTaxonomy(), growth.bulk.wholesale, await (await import("@/lib/promo-ctx")).promoCtx()), lang, ["label", "title", "text", "tagline", "estimate", "description"]), search: { predictive: search.predictive, popular: search.popular }, routineEnabled: routine.enabled, growth: await translateDeep(await withShopsRead(publicGrowth(growth, !!(await (await import("@/lib/extras")).anthropicKey()))), lang, ["title", "text", "tabLabel", "cartExitText", "label", "hours", "perks", "lines", "returnsSummary"]), lang, ui: lang === "en" ? undefined : await (await import("@/lib/i18n-ui")).uiExtra(lang), labels: await shopLabels(lang) }}>
           {children}
         </SiteProvider>
         {lang !== "en" && <AutoTranslate lang={lang} />}

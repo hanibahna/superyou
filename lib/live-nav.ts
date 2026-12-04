@@ -1,4 +1,5 @@
 import "server-only";
+import { cleanLinks, cleanText, staleHref, staleText, type PromoCtx } from "@/lib/promo-clean";
 
 // Keeps menus and category links in step with what's actually on sale, for every catalog (current
 // or imported later). When a catalog or brand is switched off in Admin → Visibility, a menu section
@@ -242,13 +243,22 @@ export function liveHrefsDeep<T>(v: T, nav: LiveNav): T {
 }
 
 /** Menus, footer links and announcement for the shop, trimmed to what's on sale right now. */
-export function shopNav(s: Settings, nav: LiveNav, tax: Taxonomy, wholesale = false) {
+export function shopNav(s: Settings, nav: LiveNav, tax: Taxonomy, wholesale = false, promo?: PromoCtx) {
   const auto = autoCategories(tax, nav);
-  return {
+  const out = {
     // Wholesale: always in the menu (after the shop sections), unless the admin menu already has it.
     menu: ((m) => (!wholesale ? m.filter((x) => !x.href.startsWith("/wholesale")) : m.some((x) => x.href.startsWith("/wholesale")) ? m : [...m, { label: "Wholesale", href: "/wholesale/", children: [] }]))(liveMenu(noTopBrands(dropOffCategories(skinMenu(supplementsMenu(babyMom(s.menu, nav), nav), nav), nav)), nav, auto)),
     footerMenu: s.footerMenu.map((c) => ({ ...c, links: pruneLinks(c.links, nav, auto) })).filter((c) => c.links.length),
     announcement: liveHrefsDeep(s.announcement, nav),
+  };
+  if (!promo) return out;
+  // Old campaign copy (Black Friday out of season, Christmas outside Christmas mode…) is taken out.
+  const a = out.announcement;
+  const text = cleanText(a.text, promo);
+  return {
+    menu: cleanLinks(out.menu, promo),
+    footerMenu: out.footerMenu.map((c) => ({ ...c, links: cleanLinks(c.links, promo) })).filter((c) => c.links.length && !staleText(c.title, promo)),
+    announcement: { ...a, text, enabled: a.enabled && !!text, link: staleHref(a.link, promo) ? "" : a.link },
   };
 }
 

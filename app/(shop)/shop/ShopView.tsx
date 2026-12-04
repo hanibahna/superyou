@@ -1,4 +1,5 @@
 "use client";
+import { useBf } from "@/components/BlackFriday";
 
 import { babyGroup } from "@/lib/baby";
 import { suppGroup } from "@/lib/supplements";
@@ -36,6 +37,8 @@ export function ShopView({ result, query, videos = [], category, base = "/shop/"
   const [brandFilter, setBrandFilter] = useState("");
   const { items, total, page, pages, facets, taxonomy, search, priceRange } = result;
   const f = search.filters;
+  // The Black Friday filter only while Black Friday runs.
+  const bfLive = ((b) => !!b && (b.phase === "live" || b.phase === "soon"))(useBf());
   const [min, setMin] = useState(query.min !== undefined ? String(query.min) : "");
   const [max, setMax] = useState(query.max !== undefined ? String(query.max) : "");
   const applyPrice = () => {
@@ -169,7 +172,7 @@ export function ShopView({ result, query, videos = [], category, base = "/shop/"
       {(f.availability || f.onSale) && <FilterGroup title={tx("Availability & offers")}>
         {f.availability && <Check label="In stock only" checked={!!query.instock} onChange={() => set("instock", query.instock ? null : "1")} />}
         {f.onSale && <Check label={tx("On sale")} checked={!!query.sale} onChange={() => set("sale", query.sale ? null : "1")} />}
-        {f.onSale && <Check label={tx("Black Friday")} checked={!!query.bf} onChange={() => set("bf", query.bf ? null : "1")} />}
+        {f.onSale && bfLive && <Check label={tx("Black Friday")} checked={!!query.bf} onChange={() => set("bf", query.bf ? null : "1")} />}
       </FilterGroup>}
     </div>
   );
@@ -309,7 +312,7 @@ export function ShopView({ result, query, videos = [], category, base = "/shop/"
                   <SheetGroup title={tx("Availability & offers")} n={["instock", "sale", "bf"].filter((k) => dq.get(k)).length} open>
                     {f.availability && <Pill label={tx("In stock")} on={!!dq.get("instock")} onClick={() => setD("instock", dq.get("instock") ? null : "1")} />}
                     {f.onSale && <Pill label={tx("On sale")} on={!!dq.get("sale")} onClick={() => setD("sale", dq.get("sale") ? null : "1")} />}
-                    {f.onSale && <Pill label={tx("Black Friday")} on={!!dq.get("bf")} onClick={() => setD("bf", dq.get("bf") ? null : "1")} />}
+                    {f.onSale && bfLive && <Pill label={tx("Black Friday")} on={!!dq.get("bf")} onClick={() => setD("bf", dq.get("bf") ? null : "1")} />}
                   </SheetGroup>
                 )}
               </div>
