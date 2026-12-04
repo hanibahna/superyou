@@ -286,7 +286,7 @@ button:active, a.tap:active, .buy:active { transform: scale(.97); }
 
 /* Home: the campaign hero becomes a big pastel block with huge type */
 [data-preset="pop"] .bf-hero:not(.has-video) { background: var(--pop-pink) !important; color: var(--color-ink) !important; margin: 8px 12px 0; border-radius: 32px; }
-@media (min-width: 1024px) { [data-preset="pop"] .bf-hero:not(.has-video) { margin: 10px auto 0; max-width: 1400px; border-radius: 40px; } }
+@media (min-width: 1024px) { [data-preset="pop"] .bf-hero:not(.has-video) { margin: 10px auto 0; max-width: calc(min(1280px, 100%) - 2 * var(--gutter)); border-radius: 40px; } [data-preset="pop"] .bf-hero:not(.has-video) > .container-x { padding-inline: 44px; } }
 [data-preset="pop"] .bf-hero.has-video { margin: 8px 12px 0; border-radius: 32px; }
 /* Pink runs to both page edges at the bottom (rounded top corners only), so no white shows beside the black ticker. */
 @media (max-width: 1023px) { [data-preset="pop"] .bf-hero:not(.has-video) { margin: 8px 0 0; border-radius: 32px 32px 0 0; } }
@@ -305,7 +305,7 @@ button:active, a.tap:active, .buy:active { transform: scale(.97); }
   [data-preset="pop"] .bf-trust::-webkit-scrollbar { display: none; }
   [data-preset="pop"] .bf-trust > span { white-space: nowrap; padding: 5px 11px; font-size: 12px; }
 }
-@media (min-width: 1024px) { [data-preset="pop"] .bf-hero:not(.has-video) { border-bottom-left-radius: 0; border-bottom-right-radius: 0; } }
+/* desktop: the hero is a card the width of the page content, rounded all round (the ticker sits inside it) */
 [data-preset="pop"] .bf-title { text-transform: none; font-family: var(--font-heading); font-weight: 700; font-size: clamp(3.2rem, 5.4vw, 5.25rem); line-height: .95; letter-spacing: -0.04em; }
 [data-preset="pop"] .bf-hero:not(.has-video) .bf-eyebrow { background: var(--color-ink); color: #fff; border: 0; border-radius: 9999px; letter-spacing: .08em; padding: 8px 14px; }
 [data-preset="pop"] .bf-hero:not(.has-video) .bf-text { color: var(--color-ink); opacity: .85; font-size: 1.2rem; }
