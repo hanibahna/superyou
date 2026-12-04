@@ -34,7 +34,8 @@ export const checkoutSchema = z.object({
   paymentMethod: z.enum(["cod", "card", "whish"]),
   code: z.string().max(40).optional(),
   waUpdates: z.boolean().optional(), // order updates on WhatsApp
-  waOffers: z.boolean().optional(), // marketing opt-in
+  waOffers: z.boolean().optional(), // marketing opt-in (WhatsApp)
+  emailOffers: z.boolean().optional(), // marketing opt-in (email list, Admin → Subscribers)
   gifts: z.array(z.object({ tierId: z.string().max(40), productIds: z.array(z.string().max(60)).max(10) })).max(20).optional(),
   joinClub: z.boolean().optional(), // SuperYou Club loyalty
   prime: z.enum(["trial", "join", "year"]).optional(), // SuperPrime: start the free trial, or pay a month
@@ -170,7 +171,6 @@ export async function priceOrder(input: CheckoutInput) {
   }
   if (input.code && q.couponError) throw new Error(q.couponError);
   // Website orders need an email (receipt and updates); app and subscription orders may not have one.
-  if (!input.subscriptionId && input.channel !== "app" && !input.customer.email?.trim()) throw new Error("Please add your email address.");
   // WhatsApp price: one order per client (phone checked in the quote; the email too here).
   if (input.code && (await import("@/lib/waprice")).isWaCode(input.code) && input.customer.email && (await (await import("@/lib/waprice")).alreadyUsed("", input.customer.email))) throw new Error("This email already ordered with the WhatsApp price (one order per customer).");
   // Referral codes only work on a customer's first order, and not on your own code.
@@ -325,6 +325,7 @@ async function onOrderCreated(order: Order, input: CheckoutInput) {
     offers: input.waOffers === true ? true : undefined,
     order: { total: order.total, brands: paid.map((l) => l.brand), categories: paid.map((l) => idx.byId.get(l.productId)?.category ?? "").filter(Boolean) },
   });
+  if (input.emailOffers && order.customer.email?.trim()) await db.cmd(["ZADD", "subscribers", Date.now(), order.customer.email.trim().toLowerCase()]).catch(() => {});
   const gs = await import("@/lib/growth-store");
   await gs.indexOrderByPhone(order.customer.phone, order.id).catch(() => {});
   if (input.joinClub) await gs.joinClub({ phone: order.customer.phone, name: `${order.customer.firstName} ${order.customer.lastName}`, email: order.customer.email || undefined, birthday: input.birthday || undefined }).catch(() => {});

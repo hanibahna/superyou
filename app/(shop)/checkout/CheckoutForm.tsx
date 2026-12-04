@@ -80,6 +80,7 @@ export function CheckoutForm({ methods }: { methods: Method[] }) {
       paymentMethod: method,
       waUpdates: f.waUpdates === "on",
       waOffers: f.waOffers === "on",
+      emailOffers: f.emailOffers === "on" && !!f.email?.trim(),
       joinClub: growth.club.enabled && f.joinClub === "on",
       ...(primeChoice && quote?.prime?.choice === primeChoice ? { prime: primeChoice } : {}),
       birthday: f.bdMonth && f.bdDay ? `${f.bdMonth.padStart(2, "0")}-${f.bdDay.padStart(2, "0")}` : "",
@@ -132,9 +133,8 @@ export function CheckoutForm({ methods }: { methods: Method[] }) {
             <div className="grid gap-3 sm:grid-cols-2">
               <input name="firstName" required placeholder={tx("First name")} aria-label={tx("First name")} autoComplete="given-name" className={input} />
               <input name="lastName" required placeholder={tx("Last name")} aria-label={tx("Last name")} autoComplete="family-name" className={input} />
-              <input name="phone" required type="tel" placeholder={tx("Mobile (e.g. 03 123 456)")} aria-label={tx("Mobile (e.g. 03 123 456)")} autoComplete="tel" className={input} />
-              <input name="email" required type="email" placeholder={tx("Email (for your receipt)")} aria-label={tx("Email (for your receipt)")} autoComplete="email" className={input} />
-              <input name="whatsapp" type="tel" placeholder={tx("WhatsApp number, if different (optional)")} aria-label={tx("WhatsApp number, if different (optional)")} className={`${input} sm:col-span-2`} />
+              <input name="phone" required type="tel" placeholder={tx("WhatsApp number (e.g. 03 123 456)")} aria-label={tx("WhatsApp number (e.g. 03 123 456)")} autoComplete="tel" className={input} />
+              <input name="email" type="email" placeholder={tx("Email (optional, for your receipt)")} aria-label={tx("Email (optional, for your receipt)")} autoComplete="email" className={input} />
             </div>
           </fieldset>
 
@@ -154,7 +154,8 @@ export function CheckoutForm({ methods }: { methods: Method[] }) {
               <textarea name="notes" placeholder={tx("Delivery notes (optional)")} aria-label={tx("Delivery notes (optional)")} rows={2} className={`${input} sm:col-span-2`} />
               <div className="space-y-2 text-sm sm:col-span-2">
                 <label className="flex items-start gap-2"><input type="checkbox" name="waUpdates" defaultChecked className="mt-0.5" /> {tx("Send me order updates on WhatsApp")}</label>
-                <label className="flex items-start gap-2"><input type="checkbox" name="waOffers" className="mt-0.5" /> {tx("Send me offers and new arrivals on WhatsApp (reply STOP anytime)")}</label>
+                <label className="flex items-start gap-2"><input type="checkbox" name="waOffers" className="mt-0.5" /> {tx("Yes, add me to SuperYou offers and new arrivals on WhatsApp (reply STOP anytime)")}</label>
+                <label className="flex items-start gap-2"><input type="checkbox" name="emailOffers" className="mt-0.5" /> {tx("Yes, add me to SuperYou offers by email (unsubscribe anytime)")}</label>
                 {growth.club.enabled && (
                   <div className="rounded-xl border border-line p-3">
                     <label className="flex items-start gap-2 font-medium">

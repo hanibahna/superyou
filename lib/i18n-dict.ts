@@ -70,6 +70,10 @@ export const DICT: Record<string, [fr: string, ar: string]> = {
   Discount: ["Remise", "خصم"], "Sale savings": ["Économies promo", "توفير التخفيضات"],
   // ── checkout ──
   "1. Contact": ["1. Coordonnées", "1. معلومات التواصل"], "2. Delivery address": ["2. Adresse de livraison", "2. عنوان التوصيل"], "3. Payment": ["3. Paiement", "3. الدفع"],
+  "WhatsApp number (e.g. 03 123 456)": ["Numéro WhatsApp (ex. 03 123 456)", "رقم واتساب (مثال 03 123 456)"],
+  "Email (optional, for your receipt)": ["E-mail (facultatif, pour votre reçu)", "البريد الإلكتروني (اختياري، للإيصال)"],
+  "Yes, add me to SuperYou offers and new arrivals on WhatsApp (reply STOP anytime)": ["Oui, ajoutez-moi aux offres et nouveautés SuperYou sur WhatsApp (répondez STOP à tout moment)", "نعم، أضفني إلى عروض SuperYou والمنتجات الجديدة على واتساب (أرسل STOP للإلغاء في أي وقت)"],
+  "Yes, add me to SuperYou offers by email (unsubscribe anytime)": ["Oui, ajoutez-moi aux offres SuperYou par e-mail (désabonnement à tout moment)", "نعم، أضفني إلى عروض SuperYou عبر البريد الإلكتروني (يمكنك إلغاء الاشتراك في أي وقت)"],
   "First name": ["Prénom", "الاسم"], "Last name": ["Nom", "الشهرة"], "Mobile (e.g. 03 123 456)": ["Mobile (ex. 03 123 456)", "الخلوي (مثلاً 03 123 456)"],
   "Email (optional, for receipt)": ["E-mail (facultatif, pour le reçu)", "البريد الإلكتروني (اختياري للإيصال)"], Area: ["Région", "المنطقة"], "Town / neighbourhood": ["Ville / quartier", "البلدة / الحي"],
   "Street, building, floor, landmark": ["Rue, immeuble, étage, repère", "الشارع، المبنى، الطابق، علامة مميزة"], "Delivery notes (optional)": ["Instructions de livraison (facultatif)", "ملاحظات للتوصيل (اختياري)"],
