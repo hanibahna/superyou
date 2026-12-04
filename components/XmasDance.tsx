@@ -5,6 +5,7 @@ import { usePathname, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { useT } from "@/lib/site-context";
 import { musicPlaying, playTune, startMusic, stopMusic } from "@/lib/xmas-sound";
+import { openCarolPlayer } from "@/components/CarolPlayer";
 import type { XmasPublic } from "@/lib/xmas";
 
 // "Make it dance": the homepage (or a Christmas card) dances to a Christmas jingle. Every tap is a new dance,
@@ -17,6 +18,11 @@ export const ROUTINES = [
   { id: "wave", name: "Joyful wave", tune: 3, intro: "sparkle" },
   { id: "shake", name: "Sleigh-bell shake", tune: 4, intro: "snow" },
   { id: "glow", name: "Silent Night glow", tune: 5, intro: "gold" },
+  { id: "bounce", name: "Herald angels hop", tune: 6, intro: "gold" },
+  { id: "wave", name: "Good King Wenceslas march", tune: 7, intro: "snow" },
+  { id: "spin", name: "Gloria spin", tune: 8, intro: "sparkle" },
+  { id: "sway", name: "First Noel waltz", tune: 9, intro: "gold" },
+  { id: "shake", name: "Good tidings shimmy", tune: 10, intro: "sparkle" },
 ] as const;
 
 const CSS = `
@@ -226,6 +232,9 @@ export function DanceLauncher({ x }: { x: XmasPublic }) {
               <h2 className="mt-3 font-serif text-3xl font-semibold">{t("Make our page dance?")}</h2>
               <p className="mt-2 text-sm text-white/75">{t("Tap and the whole page dances to a Christmas jingle. Every tap is a new dance and a new tune. Then send it to someone as a Christmas card.")}</p>
               <button onClick={go} className="mt-5 w-full rounded-full bg-[#e8c06a] py-3 font-bold text-[#1b2a22]">{t("Make it dance!")} ✨</button>
+              {x.music !== "off" && (
+                <button onClick={() => { closePopup(); startMusic(true); openCarolPlayer(); }} className="mt-2 w-full rounded-full border border-[#e8c06a]/60 py-3 text-sm font-semibold text-[#f7dc95] hover:bg-white/5">🎶 {t("Play our Christmas playlist")}</button>
+              )}
               <button onClick={closePopup} className="mt-2 w-full rounded-full py-2 text-sm text-white/70">{t("Not now")}</button>
               <label className="mt-2 flex cursor-pointer items-center justify-center gap-2 text-xs text-white/60">
                 <input type="checkbox" checked={never} onChange={(e) => setNever(e.target.checked)} className="accent-[#e8c06a]" />{t("Don't show this again")}

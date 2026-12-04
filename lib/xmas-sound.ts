@@ -111,65 +111,125 @@ export function jingleBells() {
   for (let i = 0; i < 16; i++) shake(c, c.currentTime + 0.05 + i * beat, i % 2 ? 0.18 : 0.3);
 }
 
-// ── Background carols ─────────────────────────────────────────────────────────
-// Gentle instrumental carols on a loop (public/audio/xmas-carols.m4a, made for us). Soft volume, slow fade in/out.
+// ── Christmas playlist ───────────────────────────────────────────────────────
+// Full-length instrumental carols (public/audio/carols/*.m4a, arranged and made for us; the melodies are
+// public domain). One track after another, on a plain <audio> element so it can keep playing with the screen
+// locked or in another tab (if the shopper chooses), with lock-screen / media-key controls.
+export const PLAYLIST = [
+  { id: "jingle-bells", title: "Jingle Bells" },
+  { id: "silent-night", title: "Silent Night" },
+  { id: "deck-the-halls", title: "Deck the Halls" },
+  { id: "hark-the-herald", title: "Hark! The Herald Angels Sing" },
+  { id: "we-wish-you", title: "We Wish You a Merry Christmas" },
+  { id: "the-first-noel", title: "The First Noel" },
+  { id: "good-king-wenceslas", title: "Good King Wenceslas" },
+  { id: "angels-we-have-heard", title: "Angels We Have Heard on High" },
+  { id: "o-come-all-ye-faithful", title: "O Come, All Ye Faithful" },
+  { id: "joy-to-the-world", title: "Joy to the World" },
+] as const;
 const MKEY = "xmas-music";
-const SRC = "/audio/xmas-carols.m4a";
+const TKEY = "xmas-music-track";
+const BGKEY = "xmas-music-bg";
+const VOL = 0.55;
 let audio: HTMLAudioElement | null = null;
-let mgain: GainNode | null = null;
 let wanted = false; // playing, or should be once the tab is visible again
+let track = 0;
+let fadeTimer: ReturnType<typeof setInterval> | null = null;
 
 /** "on" / "off" once the shopper has chosen; null before. */
 export const musicPref = (): "on" | "off" | null => { try { const v = localStorage.getItem(MKEY); return v === "on" || v === "off" ? v : null; } catch { return null; } };
-const emitMusic = (on: boolean) => window.dispatchEvent(new CustomEvent("xmas-music", { detail: on }));
+/** Keep playing when the tab is hidden / the phone is locked (the shopper's choice, off by default). */
+export const musicBackground = () => { try { return localStorage.getItem(BGKEY) === "on"; } catch { return false; } };
+export function setMusicBackground(on: boolean) {
+  try { localStorage.setItem(BGKEY, on ? "on" : "off"); } catch { /* private mode */ }
+  emit();
+}
 export const musicPlaying = () => wanted;
+export const currentTrack = () => track;
+export type MusicState = { on: boolean; track: number; background: boolean };
+const state = (): MusicState => ({ on: wanted, track, background: musicBackground() });
+function emit() {
+  window.dispatchEvent(new CustomEvent("xmas-music", { detail: wanted }));
+  window.dispatchEvent(new CustomEvent("xmas-music-state", { detail: state() }));
+}
+export const musicState = state;
+
+function fadeTo(v: number, ms: number, then?: () => void) {
+  if (!audio) return;
+  if (fadeTimer) clearInterval(fadeTimer);
+  const a = audio, from = a.volume, steps = Math.max(1, Math.round(ms / 50));
+  let k = 0;
+  fadeTimer = setInterval(() => {
+    k++;
+    try { a.volume = Math.min(1, Math.max(0, from + (v - from) * (k / steps))); } catch { /* iOS: volume is read-only */ }
+    if (k >= steps) { clearInterval(fadeTimer!); fadeTimer = null; then?.(); }
+  }, 50);
+}
+
+function mediaSession() {
+  const ms = typeof navigator !== "undefined" ? navigator.mediaSession : undefined;
+  if (!ms) return;
+  try {
+    ms.metadata = new MediaMetadata({ title: PLAYLIST[track].title, artist: "SuperYou Christmas", album: "Christmas instrumentals", artwork: [{ src: "/apple-icon.png", sizes: "180x180", type: "image/png" }] });
+    ms.setActionHandler("play", () => { startMusic(true); });
+    ms.setActionHandler("pause", () => { stopMusic(true); });
+    ms.setActionHandler("nexttrack", () => { playTrack(track + 1); });
+    ms.setActionHandler("previoustrack", () => { playTrack(track - 1); });
+  } catch { /* older browsers */ }
+}
+
+function ensureAudio() {
+  if (typeof window === "undefined") return null;
+  if (!audio) {
+    try { track = Math.min(PLAYLIST.length - 1, Math.max(0, Number(localStorage.getItem(TKEY)) || 0)); } catch { /* private mode */ }
+    audio = new Audio(`/audio/carols/${PLAYLIST[track].id}.m4a`);
+    audio.preload = "auto";
+    audio.volume = 0;
+    audio.addEventListener("ended", () => { if (wanted) playTrack(track + 1); });
+    document.addEventListener("visibilitychange", () => {
+      if (!audio) return;
+      if (document.hidden && !musicBackground()) audio.pause();
+      else if (!document.hidden && wanted && audio.paused) audio.play().catch(() => null);
+    });
+  }
+  return audio;
+}
 
 export async function startMusic(remember = false) {
   if (remember) try { localStorage.setItem(MKEY, "on"); } catch { /* private mode */ }
-  const c = rawCtx();
-  if (!c) return;
-  if (!audio) {
-    audio = new Audio(SRC);
-    audio.loop = true;
-    audio.preload = "auto";
-    const node = c.createMediaElementSource(audio);
-    mgain = c.createGain();
-    mgain.gain.value = 0;
-    node.connect(mgain).connect(c.destination);
-    if (!document.documentElement.dataset.xmasMusicVis) {
-      document.documentElement.dataset.xmasMusicVis = "1";
-      document.addEventListener("visibilitychange", () => {
-        if (!audio) return;
-        if (document.hidden) audio.pause();
-        else if (wanted) audio.play().catch(() => null);
-      });
-    }
-  }
+  const a = ensureAudio();
+  if (!a) return false;
   wanted = true;
-  emitMusic(true);
-  await c.resume().catch(() => null);
-  await audio.play().catch(() => { wanted = false; emitMusic(false); });
-  // Before the visitor's first tap most browsers keep sound off: the audio "plays" silently. Report it.
-  if (wanted && c.state !== "running") { audio.pause(); wanted = false; emitMusic(false); return false; }
-  if (!wanted || !mgain) return false;
-  const t = c.currentTime;
-  mgain.gain.cancelScheduledValues(t);
-  mgain.gain.setValueAtTime(mgain.gain.value, t);
-  mgain.gain.linearRampToValueAtTime(0.32, t + 3);
+  emit();
+  try { await a.play(); } catch { wanted = false; emit(); return false; } // before the first tap most browsers say no
+  if (!wanted) return false;
+  mediaSession();
+  if (navigator.mediaSession) navigator.mediaSession.playbackState = "playing";
+  fadeTo(VOL, 2500);
   return true;
 }
 
 export function stopMusic(remember = false) {
   if (remember) try { localStorage.setItem(MKEY, "off"); } catch { /* private mode */ }
   wanted = false;
-  emitMusic(false);
-  if (!audio || !mgain || !ctx) return;
-  const t = ctx.currentTime;
-  mgain.gain.cancelScheduledValues(t);
-  mgain.gain.setValueAtTime(mgain.gain.value, t);
-  mgain.gain.linearRampToValueAtTime(0, t + 0.9);
+  emit();
+  if (!audio) return;
+  if (navigator.mediaSession) navigator.mediaSession.playbackState = "paused";
   const a = audio;
-  setTimeout(() => { if (!wanted) a.pause(); }, 1000);
+  fadeTo(0, 800, () => { if (!wanted) a.pause(); });
+  setTimeout(() => { if (!wanted) a.pause(); }, 1000); // iOS ignores volume: pause anyway
+}
+
+/** Jump to a track (wraps around) and play it. */
+export function playTrack(i: number) {
+  const a = ensureAudio();
+  if (!a) return;
+  track = (i + PLAYLIST.length) % PLAYLIST.length;
+  try { localStorage.setItem(TKEY, String(track)); } catch { /* private mode */ }
+  a.src = `/audio/carols/${PLAYLIST[track].id}.m4a`;
+  try { a.volume = 0; } catch { /* iOS */ }
+  startMusic(true);
+  emit();
 }
 
 // ── Dance jingles ────────────────────────────────────────────────────────────
@@ -191,6 +251,16 @@ export const TUNES: Tune[] = [
   { beat: 0.22, bar: 4, mel: "E5:1 E5:1 E5:2 E5:1 E5:1 E5:2 E5:1 G5:1 C5:1.5 D5:.5 E5:4 F5:1 F5:1 F5:1.5 F5:.5 F5:1 E5:1 E5:1 E5:.5 E5:.5 E5:1 D5:1 D5:1 E5:1 D5:2 G5:2", bass: "C3 C3 C3 C3 F2 C3 G2 G2" },
   // 5 Silent Night (gentle)
   { beat: 0.3, bar: 6, mel: "G4:1.5 A4:.5 G4:1 E4:3 G4:1.5 A4:.5 G4:1 E4:3 D5:2 D5:1 B4:3 C5:2 C5:1 G4:3", bass: "C3 C3 G2 C3" },
+  // 6 Hark! The Herald Angels Sing
+  { beat: 0.26, bar: 4, mel: "D4:1 G4:1 G4:1.5 F#4:.5 G4:1 B4:1 B4:1 A4:1 D5:1 D5:1 D5:1.5 C5:.5 B4:1 A4:1 B4:2 D4:1 G4:1 G4:1.5 F#4:.5 G4:1 B4:1 B4:1 A4:1 D5:1 A4:1 A4:1.5 F#4:.5 F#4:1 E4:1 D4:2", bass: "G2 G2 D3 G2 G2 G2 D3 D3" },
+  // 7 Good King Wenceslas (a march)
+  { beat: 0.24, bar: 4, mel: "G4:1 G4:1 G4:1 A4:1 G4:1 G4:1 D4:2 E4:1 D4:1 E4:1 F#4:1 G4:2 G4:2 D5:1 C5:1 B4:1 A4:1 B4:1 A4:1 G4:2 E4:1 D4:1 E4:1 F#4:1 G4:2 G4:2", bass: "G2 G2 C3 G2 G2 G2 C3 G2" },
+  // 8 Angels We Have Heard on High: the Gloria
+  { beat: 0.22, bar: 4, mel: "C5:2 D5:.5 C5:.5 A#4:.5 A4:.5 A#4:2 C5:.5 A#4:.5 A4:.5 G4:.5 A4:2 A#4:.5 A4:.5 G4:.5 F4:.5 G4:1.5 C4:.5 C4:2 F4:1 G4:1 A4:1 A#4:1 A4:2 G4:2 F4:4", bass: "F2 A#2 F2 C3 F2 C3 F2" },
+  // 9 The First Noel: the refrain (a waltz)
+  { beat: 0.26, bar: 3, mel: "F#4:.5 E4:.5 D4:1.5 E4:.5 F#4:.5 G4:.5 A4:2 D5:.5 C#5:.5 B4:2 B4:1 A4:3 D5:1 C#5:1 B4:1 A4:1 B4:1 C#5:1 D5:1 A4:1 G4:1 F#4:3", bass: "D3 D3 G2 D3 D3 G2 D3 A2 D3" },
+  // 10 We Wish You a Merry Christmas: "Good tidings" (bright and quick)
+  { beat: 0.26, bar: 3, mel: "D4:1 G4:1 G4:1 G4:1 F#4:2 F#4:1 G4:1 F#4:1 E4:1 D4:2 A4:1 B4:1 A4:1 G4:1 D5:1 D4:1 D4:.5 D4:.5 E4:1 A4:1 F#4:1 G4:3", bass: "D3 G2 D3 C3 D3 G2 D3 C3 G2" },
 ];
 
 function bellAt(c: AudioContext, out: AudioNode, f: number, at: number, vol: number, len: number) {

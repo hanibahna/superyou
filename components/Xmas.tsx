@@ -6,6 +6,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useT } from "@/lib/site-context";
 import { useShop } from "@/lib/store";
 import { HUNT_SPOTS, type SpotId, type XmasPublic } from "@/lib/xmas";
+import { CarolPlayer, openCarolPlayer } from "@/components/CarolPlayer";
 import { chime, fanfare, jingle, musicPlaying, musicPref, setSound, soundOn, startMusic, stopMusic } from "@/lib/xmas-sound";
 
 // Christmas mode on the shop: warm interactive snow, the Christmas strip, the gift hunt and add-to-bag sparkle.
@@ -274,9 +275,10 @@ function useMusicOn() {
 export function MusicButton({ className = "", label = false }: { className?: string; label?: boolean }) {
   const t = useT();
   const on = useMusicOn();
-  const txt = on ? t("Turn off Christmas music") : t("Play Christmas music");
+  const txt = on ? t("Christmas playlist") : t("Play Christmas music");
+  // Starts the carols (if off) and opens the playlist: pause, skip, pick a carol, keep playing in the background.
   return (
-    <button data-xmas-music onClick={() => (on ? stopMusic(true) : startMusic(true))} aria-pressed={on} aria-label={txt} title={txt} className={className}>
+    <button data-xmas-music onClick={() => { if (!on) startMusic(true); openCarolPlayer(); }} aria-pressed={on} aria-label={txt} title={txt} className={className}>
       <span className={`inline-block ${on ? "xmas-note" : "opacity-60"}`} aria-hidden>{on ? "♫" : "♪"}</span>
       {label && <span className="ms-2">{on ? t("Music on") : t("Play Christmas music")}</span>}
       {!label && !on && <span aria-hidden className="pointer-events-none absolute inset-0 m-auto h-[2px] w-4 rotate-45 rounded bg-current opacity-60" />}
@@ -578,10 +580,12 @@ export function XmasFx({ x }: { x: XmasPublic }) {
       {hint && (
         <div role="status" className="fixed left-1/2 top-[calc(env(safe-area-inset-top)+3.2rem)] z-[62] flex -translate-x-1/2 items-center gap-2 whitespace-nowrap rounded-full border border-[#e8c06a]/50 px-4 py-2 text-[13px] text-[#fbf2df] shadow-xl" style={{ background: "linear-gradient(135deg,#1d4a37,#123528)" }}>
           <span className="xmas-note" aria-hidden>♫</span>{t("Tap anywhere for Christmas music")}
+          <button data-xmas-music onClick={() => { startMusic(true); openCarolPlayer(); setHint(false); }} className="ms-1 font-semibold text-[#f7dc95] underline">{t("Playlist")}</button>
           <button data-xmas-music onClick={() => { stopMusic(true); setHint(false); }} className="ms-1 text-white/60 underline">{t("No thanks")}</button>
         </div>
       )}
       {!x.strip && x.music !== "off" && <MusicButton className="fixed bottom-24 start-3 z-[37] grid h-10 w-10 place-items-center rounded-full bg-[#123528] text-lg text-[#f7dc95] shadow-lg md:bottom-5 md:start-5" />}
+      {x.music !== "off" && <CarolPlayer />}
       {x.snow && <Snow amount={x.snow.amount} interactive={x.snow.interactive} glow={x.snow.glow} />}
       <HiddenGift x={x} />
     </>
