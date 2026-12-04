@@ -1,12 +1,13 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { shopImg } from "@/lib/img-server";
-import { cartByToken } from "@/lib/carts";
+import { cartByToken, cartClicked } from "@/lib/carts";
 import { liveProducts } from "@/lib/pricing";
 
 // The link in the "you left something" message: returns the saved bag so the cart page can refill it.
 export async function GET(req: NextRequest) {
   const c = await cartByToken(req.nextUrl.searchParams.get("t") ?? "");
   if (!c) return NextResponse.json({ items: [] });
+  await cartClicked(c).catch(() => {}); // tracked in Admin → Abandoned carts
   const live = await liveProducts();
   const items = c.items
     .map((i) => ({ qty: i.qty, p: live.byId.get(i.productId) }))
