@@ -94,7 +94,12 @@ export async function huntSend(vid: string, phone: string) {
   const rid = randomBytes(4).toString("hex").toUpperCase().slice(0, 6);
   await db.cmd(["SET", `xh:rid:${rid}`, v.code, "EX", DAYS60]);
   const wap = await import("@/lib/waprice");
-  const via = await wap.pushCode(v.owner, v.code, huntText(v), "xmas", "", `Christmas gift code ${v.code}`).catch(() => null);
+  // The approved "personal_offer" template reaches any number (no 24 h window); a dedicated code template needs a
+  // verified Meta business. Fall back to the code template / plain message if it fails.
+  const until = new Date(v.expires).toLocaleDateString("en-GB", { day: "numeric", month: "long" });
+  const wa = await import("@/lib/whatsapp");
+  const t = await wa.sendTemplate({ to: v.owner, template: "personal_offer", language: "en", params: ["there", v.code, `up to ${v.percent}% extra`, until], kind: "xmas" }).catch(() => null);
+  const via = t?.status === "sent" ? "template" : await wap.pushCode(v.owner, v.code, huntText(v), "xmas", "", `Christmas gift code ${v.code}`).catch(() => null);
   if (via) await db.cmd(["HINCRBY", `xh:stats:${YEAR()}`, "sent", 1]).catch(() => null);
   // Only the code template is sure to arrive; a plain message reaches only people who wrote to us in the last 24 h,
   // so then the card shows the tap-to-WhatsApp button (they message us, we reply with the code).
