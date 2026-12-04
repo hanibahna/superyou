@@ -39,7 +39,9 @@ export function Snow({ amount, interactive, glow }: { amount: "light" | "medium"
   const quiet = QUIET.test(path);
   useEffect(() => {
     const cv = ref.current;
-    if (!cv || quiet || reduced()) return;
+    if (!cv || quiet) return;
+    // Visitors who ask for less motion still get snow, but fewer, slower flakes that don't chase the mouse.
+    const calm = reduced();
     const ctx = cv.getContext("2d", { alpha: true });
     if (!ctx) return;
     const dpr = Math.min(1.5, window.devicePixelRatio || 1);
@@ -56,10 +58,10 @@ export function Snow({ amount, interactive, glow }: { amount: "light" | "medium"
     const bokehImg = sprite(128, [[0, "rgba(255,214,150,.9)"], [0.55, "rgba(255,190,120,.35)"], [1, "rgba(255,180,110,0)"]]);
     const area = (W * H) / (1280 * 800);
     const base = amount === "light" ? 55 : amount === "heavy" ? 170 : 105;
-    const N = Math.round(base * Math.min(1.4, Math.max(0.45, area)) * (fine ? 1 : 0.7));
+    const N = Math.round(base * Math.min(1.4, Math.max(0.45, area)) * (fine ? 1 : 0.7) * (calm ? 0.45 : 1));
     const mk = (anyY: boolean): Flake => {
       const z = Math.random() ** 1.6 * 0.85 + 0.15; // most flakes far away, a few close
-      return { x: Math.random() * W, y: anyY ? Math.random() * H : -10 - Math.random() * 40, z, r: 0.8 + z * 3.1, vx: 0, vy: 14 + z * 46, ph: Math.random() * 6.28, sw: 0.4 + Math.random() * 0.9 };
+      return { x: Math.random() * W, y: anyY ? Math.random() * H : -10 - Math.random() * 40, z, r: 0.8 + z * 3.1, vx: 0, vy: (14 + z * 46) * (calm ? 0.4 : 1), ph: Math.random() * 6.28, sw: 0.4 + Math.random() * 0.9 };
     };
     const flakes: Flake[] = Array.from({ length: N }, () => mk(true));
     const bokeh: Bokeh[] = glow ? Array.from({ length: fine ? 7 : 4 }, () => ({ x: Math.random() * W, y: Math.random() * H, r: 40 + Math.random() * 80, a: 0.05 + Math.random() * 0.07, vy: -(3 + Math.random() * 6), ph: Math.random() * 6.28, hue: Math.random() })) : [];
@@ -84,7 +86,7 @@ export function Snow({ amount, interactive, glow }: { amount: "light" | "medium"
     const onTouchEnd = () => { ptr.on = false; };
     const onScroll = () => { const y = window.scrollY; scrollKick += y - lastScroll; lastScroll = y; };
     const onTilt = (e: DeviceOrientationEvent) => { if (typeof e.gamma === "number") tilt = Math.max(-35, Math.min(35, e.gamma)) * 1.4; };
-    if (interactive) {
+    if (interactive && !calm) {
       window.addEventListener("pointermove", onMove, { passive: true });
       document.addEventListener("pointerleave", onLeave);
       window.addEventListener("touchstart", onTouch, { passive: true });
@@ -103,7 +105,7 @@ export function Snow({ amount, interactive, glow }: { amount: "light" | "medium"
       windTarget *= 0.94;
       wind += (windTarget + tilt - wind) * Math.min(1, dt * 2.2);
       // Scroll: the page moves through the snow; near flakes move more (parallax).
-      const sk = scrollKick; scrollKick = 0;
+      const sk = calm ? 0 : scrollKick; scrollKick = 0;
       ptr.glow += ((ptr.on && fine && glow ? 1 : 0) - ptr.glow) * Math.min(1, dt * 3);
       ctx.clearRect(0, 0, W, H);
 
