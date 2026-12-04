@@ -16,4 +16,6 @@ export const noTeamText = (s: string) => (s ? s.replace(OLD, CONTACT_PHONE) : s)
 /** A WhatsApp button number in digits: an earlier number becomes the contact WhatsApp. */
 export const noTeamWa = (s: string) => (s && isOld(s.replace(/\D/g, "")) ? CONTACT_WA : s);
 /** Team numbers that receive alerts/relayed chats: the old team number becomes the new one. */
-export const newTeamWa = (s: string) => (s && s.replace(/\D/g, "").endsWith("70777608") ? CONTACT_WA : s);
+// The shop's own sending number (76 628 656) can't be a team number either: messages to it never reach
+// a phone (that is what stopped chats reaching 81 743 210 on 4 Dec 2026).
+export const newTeamWa = (s: string) => (s && isOld(s.replace(/\D/g, "")) ? CONTACT_WA : s);
