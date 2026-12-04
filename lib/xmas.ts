@@ -34,6 +34,8 @@ export type Xmas = {
   adventAuto: boolean;
   /** 1–24 Dec: the homepage main banner becomes the advent calendar (doors, today glowing); the usual hero comes back on the 25th. */
   heroAdvent: boolean;
+  /** How the doors sit on that banner: a Christmas tree (star on top) or a grid like /advent/. */
+  adventLayout: "tree" | "grid";
   adventTitle: string;
   /** "Make it dance" on the homepage: a pop-up and a button; every tap is a new dance and a new jingle,
    *  and the shopper can send it as a Christmas card link (WhatsApp / email) with the card's promo code. */
@@ -60,6 +62,7 @@ export const defaultXmas: Xmas = {
   countdown: true,
   adventAuto: true,
   heroAdvent: true,
+  adventLayout: "tree",
   adventTitle: "Unwrap the super in you, one door a day",
   dance: { enabled: true, popup: true },
   card: { enabled: true, code: "MERRYXMAS", percent: 10, minSubtotal: 30 },
@@ -82,6 +85,7 @@ export const xmasSchema = z.object({
   countdown: z.boolean(),
   adventAuto: z.boolean(),
   heroAdvent: z.boolean(),
+  adventLayout: z.enum(["tree", "grid"]),
   adventTitle: z.string().max(90),
   dance: z.object({ enabled: z.boolean(), popup: z.boolean() }),
   card: z.object({ enabled: z.boolean(), code: z.string().regex(/^[A-Za-z0-9-]{3,24}$/, "Letters, numbers and dashes"), percent: z.number().min(1).max(50), minSubtotal: z.number().min(0).max(1000) }),
@@ -122,7 +126,7 @@ export type XmasPublic = {
   dance: { popup: boolean } | null;
   card: { code: string; percent: number; minSubtotal: number; endsAt: string } | null;
   advent: boolean; // a door to open today (1–24 Dec)
-  adventHero: { day: number; title: string } | null; // homepage main banner = advent calendar
+  adventHero: { day: number; title: string; layout: "tree" | "grid" } | null; // homepage main banner = advent calendar
   daysToXmas: number; // 0 on Christmas day, negative after
 };
 

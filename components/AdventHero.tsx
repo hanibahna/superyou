@@ -1,24 +1,63 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, type CSSProperties, type ReactNode } from "react";
 import { useT } from "@/lib/site-context";
 
 // 1–24 December: the homepage main banner becomes the advent calendar, in the same look as /advent/
 // (deep green, gold lettering, red and green doors with gold ribbon, today's door glowing).
 // Opened doors and today's door open that door on /advent/; future doors stay wrapped.
-export function AdventHero({ day, title }: { day: number; title: string }) {
+// Layout "tree": the 24 doors stacked as a Christmas tree with a star on top. "grid": 6 × 4 like /advent/.
+const TREE_ROWS = [1, 2, 3, 5, 6, 7]; // 24 doors
+
+export function AdventHero({ day, title, layout = "tree" }: { day: number; title: string; layout?: "tree" | "grid" }) {
   const tx = useT();
   const row = useRef<HTMLDivElement>(null);
-  // On phones the doors scroll sideways: bring today's door to the middle.
+  // Grid on phones scrolls sideways: bring today's door to the middle.
   useEffect(() => {
     const el = row.current?.querySelector<HTMLElement>("[data-today]");
     const box = row.current;
     if (el && box && box.scrollWidth > box.clientWidth) box.scrollLeft = el.offsetLeft - box.clientWidth / 2 + el.clientWidth / 2;
   }, []);
-  const doors = Array.from({ length: 24 }, (_, i) => i + 1);
+  const tree = layout === "tree";
+
+  const door = (n: number, size: string) => {
+    const open = n < day, today = n === day;
+    const cls = `advent-door relative flex-none overflow-hidden rounded-xl border font-serif font-semibold ${size} ${today ? "border-[#e8c06a] text-white shadow-[0_0_24px_rgba(232,192,106,.55)]" : open ? "border-white/20 text-white/90" : "border-white/10 text-white/40"}`;
+    const style: CSSProperties = { background: open ? "rgba(255,255,255,.07)" : n % 2 ? "linear-gradient(160deg,#b2283a,#7d1522)" : "linear-gradient(160deg,#245a44,#123528)" };
+    const inner: ReactNode = (
+      <>
+        {!open && <span aria-hidden className="absolute inset-y-0 left-1/2 w-1 -translate-x-1/2 bg-gradient-to-b from-[#f7dc95] to-[#c99a3e] opacity-80 md:w-1.5" />}
+        {!open && <span aria-hidden className="absolute inset-x-0 top-1/2 h-1 -translate-y-1/2 bg-gradient-to-r from-[#f7dc95] to-[#c99a3e] opacity-80 md:h-1.5" />}
+        <span className="relative grid h-full place-items-center"><span className={`rounded-full px-1.5 ${!open ? "bg-black/30" : ""}`}>{n}</span></span>
+        {today && <span className={`absolute bottom-0.5 left-0 right-0 text-center font-sans text-[7px] font-semibold uppercase tracking-widest md:text-[9px] ${tree ? "hidden md:block" : ""}`}>{tx("Today")}</span>}
+      </>
+    );
+    return n <= day ? (
+      <Link key={n} href={`/advent/?door=${n}`} data-today={today ? "" : undefined} aria-label={`${tx("Door")} ${n}`} className={`${cls} snap-center transition hover:-translate-y-0.5`} style={style}>{inner}</Link>
+    ) : (
+      <span key={n} aria-label={`${tx("Door")} ${n}: ${tx("Locked")}`} className={cls} style={style}>{inner}</span>
+    );
+  };
+
+  let n = 0;
+  const doors = tree ? (
+    <div className="flex flex-col items-center gap-1.5 md:gap-2">
+      <span aria-hidden className="advent-star text-3xl leading-none text-[#e8c06a] drop-shadow-[0_0_12px_rgba(232,192,106,.8)] md:text-4xl">★</span>
+      {TREE_ROWS.map((w, r) => (
+        <div key={r} className="flex gap-1.5 md:gap-2">{Array.from({ length: w }, () => door(++n, "h-11 w-11 text-base md:h-14 md:w-14 md:text-xl"))}</div>
+      ))}
+      <span aria-hidden className="mt-0.5 h-4 w-8 rounded-sm bg-gradient-to-b from-[#7a5230] to-[#4e331c] md:h-5 md:w-10" />
+    </div>
+  ) : (
+    <div ref={row} className="-mx-4 flex snap-x gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] md:mx-0 md:grid md:grid-cols-6 md:gap-2.5 md:overflow-visible md:px-0">
+      {Array.from({ length: 24 }, (_, i) => door(i + 1, "aspect-square w-16 text-xl md:w-auto md:text-2xl"))}
+    </div>
+  );
+
   return (
     <section className="advent-hero relative overflow-hidden text-white" style={{ background: "radial-gradient(90% 90% at 30% 0%,#2c5d47 0%,#173d2f 50%,#0c2219 100%)" }}>
+      {tree && <style>{`@keyframes advent-star{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.75;transform:scale(1.12)}}.advent-star{animation:advent-star 2.4s ease-in-out infinite}@media (prefers-reduced-motion:reduce){.advent-star{animation:none}}`}</style>}
       <div className="container-x grid items-center gap-6 py-8 md:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] md:gap-10 md:py-12">
         <div className="text-center md:text-start">
           <p className="text-[11px] uppercase tracking-[0.35em] text-[#e8c06a]">{tx("SuperYou advent calendar")} · 1–24 {tx("December")}</p>
@@ -29,26 +68,7 @@ export function AdventHero({ day, title }: { day: number; title: string }) {
             <Link href="/shop/?sale=1" className="rounded-full border border-white/35 px-6 py-3 text-sm font-semibold hover:bg-white/10">{tx("Shop all offers")}</Link>
           </div>
         </div>
-        <div ref={row} className="-mx-4 flex snap-x gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] md:mx-0 md:grid md:grid-cols-6 md:gap-2.5 md:overflow-visible md:px-0">
-          {doors.map((n) => {
-            const open = n < day, today = n === day;
-            const cls = `advent-door relative aspect-square w-16 flex-none snap-center overflow-hidden rounded-xl border font-serif text-xl font-semibold md:w-auto md:text-2xl ${today ? "border-[#e8c06a] text-white shadow-[0_0_24px_rgba(232,192,106,.5)]" : open ? "border-white/20 text-white/90" : "border-white/10 text-white/40"}`;
-            const style = { background: open ? "rgba(255,255,255,.07)" : n % 2 ? "linear-gradient(160deg,#b2283a,#7d1522)" : "linear-gradient(160deg,#245a44,#123528)" };
-            const inner = (
-              <>
-                {!open && <span aria-hidden className="absolute inset-y-0 left-1/2 w-1.5 -translate-x-1/2 bg-gradient-to-b from-[#f7dc95] to-[#c99a3e] opacity-80" />}
-                {!open && <span aria-hidden className="absolute inset-x-0 top-1/2 h-1.5 -translate-y-1/2 bg-gradient-to-r from-[#f7dc95] to-[#c99a3e] opacity-80" />}
-                <span className="relative grid h-full place-items-center"><span className={`rounded-full px-1.5 ${!open ? "bg-black/30" : ""}`}>{n}</span></span>
-                {today && <span className="absolute bottom-1 left-0 right-0 text-center font-sans text-[8px] font-semibold uppercase tracking-widest md:text-[9px]">{tx("Today")}</span>}
-              </>
-            );
-            return n <= day ? (
-              <Link key={n} href={`/advent/?door=${n}`} data-today={today ? "" : undefined} aria-label={`${tx("Door")} ${n}`} className={`${cls} transition hover:-translate-y-0.5`} style={style}>{inner}</Link>
-            ) : (
-              <span key={n} aria-label={`${tx("Door")} ${n}: ${tx("Locked")}`} className={cls} style={style}>{inner}</span>
-            );
-          })}
-        </div>
+        {doors}
         <div className="flex justify-center gap-3 md:hidden">
           <Link href={`/advent/?door=${day}`} className="rounded-full border border-[#e8c06a] bg-[#a32d2d] px-5 py-2.5 text-sm font-semibold">{tx("Open today's door")}</Link>
           <Link href="/shop/?sale=1" className="rounded-full border border-white/35 px-5 py-2.5 text-sm font-semibold">{tx("Shop all offers")}</Link>

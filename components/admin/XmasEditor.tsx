@@ -73,6 +73,7 @@ export function XmasEditor({ initial, stats }: { initial: Xmas; stats: { claims:
             <Toggle label="Christmas spin wheel" hint="The spin-to-win pop-up (Growth › Sign-up pop-up) in cranberry, pine and gold. Same prizes and odds." checked={x.wheel} onChange={(wheel) => set({ wheel })} />
             <Toggle label="Fill empty advent doors with real offers" hint="Doors you left empty in Growth › Advent calendar show a product already on sale, a different brand each day." checked={x.adventAuto} onChange={(adventAuto) => set({ adventAuto })} />
             <Select label="Homepage main banner (1–24 Dec)" value={x.heroAdvent ?? true ? "advent" : "hero"} onChange={(v) => set({ heroAdvent: v === "advent" })} options={[["advent", "Advent calendar (doors, today glowing)"], ["hero", "Usual Christmas banner"]]} />
+            <Select label="Advent banner doors" value={x.adventLayout ?? "tree"} onChange={(adventLayout) => set({ adventLayout })} options={[["tree", "Christmas tree (star on top)"], ["grid", "Grid, like the calendar page"]]} />
             <Text label="Advent banner heading" value={x.adventTitle ?? "Unwrap the super in you, one door a day"} onChange={(adventTitle) => set({ adventTitle })} hint="The line under it shows today's door by itself. From 25 December the usual banner comes back." />
           </div>
         </Card>

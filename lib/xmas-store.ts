@@ -38,7 +38,7 @@ export async function xmasPublic(now = Date.now()): Promise<XmasPublic> {
     dance: x.dance.enabled ? { popup: x.dance.popup } : null,
     card: x.card.enabled && x.card.code ? { code: x.card.code.toUpperCase(), percent: x.card.percent, minSubtotal: x.card.minSubtotal, endsAt: x.endsAt } : null,
     advent,
-    adventHero: advent && (x.heroAdvent ?? true) ? { day: d, title: x.adventTitle?.trim() || "Unwrap the super in you, one door a day" } : null,
+    adventHero: advent && (x.heroAdvent ?? true) ? { day: d, title: x.adventTitle?.trim() || "Unwrap the super in you, one door a day", layout: x.adventLayout ?? "tree" } : null,
     daysToXmas,
   };
 }
