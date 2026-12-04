@@ -11,12 +11,12 @@ const LOCK_FREE = /^\/(admin|api\/admin|api\/webhooks|api\/cron|api\/payments|ap
 export async function proxy(req: NextRequest) {
   const path = req.nextUrl.pathname;
   // The shop moved from shopsuperyou.com to superyoulb.com: every page, feed, sitemap and file on the old
-  // address forwards (308, same path) to the new one. A few things still answer on the old address:
+  // address forwards (301, same path; Google's change-of-address tool wants a 301) to the new one. A few things still answer on the old address:
   // calls that send data (payment, WhatsApp and other webhooks that may not follow a redirect), the daily jobs and the
   // old domain's own verification files, so the old domain stays verified with Meta, TikTok and Google.
   const host = (req.headers.get("host") ?? "").toLowerCase().replace(/:\d+$/, "");
   if (/(^|\.)shopsuperyou\.com$/.test(host) && (req.method === "GET" || req.method === "HEAD" || !path.startsWith("/api/")) && !/^\/(api\/cron\/|tiktok\w+\.txt|google[0-9a-f]+\.html|BingSiteAuth\.xml|\.well-known\/)/.test(path)) {
-    return NextResponse.redirect(`https://www.superyoulb.com${path}${req.nextUrl.search}`, 308);
+    return NextResponse.redirect(`https://www.superyoulb.com${path}${req.nextUrl.search}`, 301);
   }
   const pw = sitePassword();
   if (pw && !LOCK_FREE.test(path) && req.cookies.get("site_lock")?.value !== lockToken(pw)) {
