@@ -22,6 +22,7 @@ export const checkoutSchema = z.object({
     firstName: z.string().min(1).max(60),
     lastName: z.string().min(1).max(60),
     phone: z.string().min(6).max(20),
+    whatsapp: z.string().max(20).optional().or(z.literal("")), // only when different from the mobile
     email: z.string().email().optional().or(z.literal("")),
     zone: z.string().min(1),
     city: z.string().min(1).max(80),
@@ -46,6 +47,8 @@ export const checkoutSchema = z.object({
 
 export type CheckoutInput = z.infer<typeof checkoutSchema>;
 const c0 = (o: { customer: { phone: string } }) => o.customer.phone;
+/** Where WhatsApp messages go: the WhatsApp number given at checkout, else the mobile. */
+export const waTo = (o: { customer: { phone: string; whatsapp?: string } }) => (o.customer.whatsapp && normPhone(o.customer.whatsapp)) || o.customer.phone;
 
 export const ORDER_STATUSES = [
   "pending_cod",
@@ -123,7 +126,7 @@ const spDay = () => new Date(Date.now() + 2 * 3600_000).toISOString().slice(0, 1
 const spUsedKey = (phone: string) => `sp:used:${normPhone(phone)}:${spDay()}`;
 
 export async function priceOrder(input: CheckoutInput) {
-  const base = { items: input.items, code: input.code, zone: input.customer.zone, subscriptionId: input.subscriptionId, phone: input.customer.phone, prime: input.prime, channel: input.channel };
+  const base = { items: input.items, code: input.code, zone: input.customer.zone, subscriptionId: input.subscriptionId, phone: input.customer.phone, whatsapp: input.customer.whatsapp || undefined, prime: input.prime, channel: input.channel };
   let q = await serverQuote(base);
   // SuperPrice: one order per customer (phone number) per day. The first try explains it;
   // placing the order again within 10 minutes buys those items at the regular price.
@@ -166,6 +169,8 @@ export async function priceOrder(input: CheckoutInput) {
     if (p?.stock !== undefined && i.qty > p.stock) throw new Error(p.stock > 0 ? `Only ${p.stock} left of ${p.name}. Please lower the quantity.` : `${p.name} just sold out.`);
   }
   if (input.code && q.couponError) throw new Error(q.couponError);
+  // Website orders need an email (receipt and updates); app and subscription orders may not have one.
+  if (!input.subscriptionId && input.channel !== "app" && !input.customer.email?.trim()) throw new Error("Please add your email address.");
   // WhatsApp price: one order per client (phone checked in the quote; the email too here).
   if (input.code && (await import("@/lib/waprice")).isWaCode(input.code) && input.customer.email && (await (await import("@/lib/waprice")).alreadyUsed("", input.customer.email))) throw new Error("This email already ordered with the WhatsApp price (one order per customer).");
   // Referral codes only work on a customer's first order, and not on your own code.
@@ -277,6 +282,8 @@ export async function createOrder(input: CheckoutInput, opts: { test?: boolean }
   await onOrderCreated(order, input).catch((e) => console.error("[whatsapp] order", e));
   // Internal sheet (cost, supplier, profit) to the orders inbox; never shown to the customer.
   await (await import("@/lib/order-internal")).sendOrderSheet(order).catch((e) => console.error("[order sheet]", e));
+  // Every new order to the team's WhatsApp (+961 81 743 210 by default).
+  await (await import("@/lib/order-internal")).alertTeamWhatsApp(order).catch((e) => console.error("[order alert]", e));
   // Supplier's products: barcode label + pick list to the supplier (Admin › Operations › Fulfilment).
   if (order.status !== "awaiting_payment") await (await import("@/lib/fulfil")).sendToSupplier(order).catch((e) => console.error("[fulfil]", e));
   if (test) return order;
@@ -303,14 +310,14 @@ async function onOrderCreated(order: Order, input: CheckoutInput) {
   // Test order: only the "order received" message (to the number typed), no contact list, club or offers.
   if (order.test) {
     const v = orderVars(order);
-    const ok = await wa.trigger("orderPlaced", order.customer.phone, v);
+    const ok = await wa.trigger("orderPlaced", waTo(order), v);
     await (await import("@/lib/sms")).smsForOrder("orderPlaced", order.customer.phone, v, ok).catch(() => {});
     return;
   }
   const idx = await getIndex();
   const paid = order.lines.filter((l) => !l.gift);
   const res = await wa.upsertContact({
-    phone: order.customer.phone,
+    phone: waTo(order),
     name: `${order.customer.firstName} ${order.customer.lastName}`,
     email: order.customer.email,
     source: "checkout",
@@ -322,9 +329,9 @@ async function onOrderCreated(order: Order, input: CheckoutInput) {
   await gs.indexOrderByPhone(order.customer.phone, order.id).catch(() => {});
   if (input.joinClub) await gs.joinClub({ phone: order.customer.phone, name: `${order.customer.firstName} ${order.customer.lastName}`, email: order.customer.email || undefined, birthday: input.birthday || undefined }).catch(() => {});
   const vars = orderVars(order);
-  const sent = await wa.trigger("orderPlaced", order.customer.phone, vars);
+  const sent = await wa.trigger("orderPlaced", waTo(order), vars);
   await (await import("@/lib/sms")).smsForOrder("orderPlaced", order.customer.phone, vars, sent).catch((e) => console.error("[sms]", e));
-  if (res?.newOptIn) await wa.trigger("welcomeOptIn", order.customer.phone, vars);
+  if (res?.newOptIn) await wa.trigger("welcomeOptIn", waTo(order), vars);
 }
 
 function orderVars(o: Order): Record<string, string> {
@@ -469,7 +476,7 @@ export async function notifyOrderStatus(order: Order) {
   const key = ({ confirmed: "orderConfirmed", shipped: "orderShipped", delivered: "orderDelivered" } as const)[order.status as "confirmed" | "shipped" | "delivered"];
   if (key) {
     const vars = orderVars(order);
-    const sent = await (await import("@/lib/whatsapp")).trigger(key, order.customer.phone, vars);
+    const sent = await (await import("@/lib/whatsapp")).trigger(key, waTo(order), vars);
     await (await import("@/lib/sms")).smsForOrder(key, order.customer.phone, vars, sent).catch((e) => console.error("[sms]", e));
   }
   if (order.giftCardPurchase && !order.giftCardPurchase.code && (order.status === "paid" || order.status === "delivered")) {

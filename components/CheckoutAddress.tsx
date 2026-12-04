@@ -22,6 +22,8 @@ export function CheckoutAddress({ form, setZone }: { form: RefObject<HTMLFormEle
     if (a.zone) setZone(a.zone);
     put("city", a.city);
     put("address", a.address);
+    // A saved address already includes the building and floor.
+    for (const n of ["building", "floor"]) { const el = field(n); if (el) { el.required = false; el.value = ""; el.placeholder = "In your saved address"; } }
     put("notes", a.notes ?? "");
     put("addressLabel", a.label);
     setPin(a.lat && a.lng ? { lat: a.lat, lng: a.lng } : undefined);

@@ -288,7 +288,7 @@ export function CardView({ to, from, msg, d, promo }: { to: string; from: string
           {promo ? (
             <div className="rounded-2xl border border-[#a3202c]/20 bg-[#fbf3ee] p-5">
               <p className="text-xs uppercase tracking-[0.3em] text-[#a3202c]">{t("A gift from SuperYou")}</p>
-              <p className="mt-1 font-serif text-2xl font-semibold text-ink">{t("Up to")} {promo.percent}% {t("off with code")} <span className="font-mono tracking-widest">{promo.code}</span></p>
+              <p className="mt-1 font-serif text-2xl font-semibold text-ink">{t("Up to")} {promo.percent}% {t("extra off with code")} <span className="font-mono tracking-widest">{promo.code}</span></p>
               <p className="mt-1 text-xs text-muted">{promo.minSubtotal ? `${t("On orders over")} $${promo.minSubtotal}. ` : ""}{promo.endsAt ? `${t("Until")} ${new Date(`${promo.endsAt}T12:00:00`).toLocaleDateString("en-GB", { day: "numeric", month: "long" })}. ` : ""}{t("Discounts stop at our minimum prices, so some items get less. One code per order.")} <Link href="/christmas/terms/" className="underline underline-offset-2">{t("Terms and conditions apply")}</Link></p>
               <Link href={`/christmas/?code=${promo.code}&utm_source=xmas-card&utm_medium=card`} className="mt-4 inline-block rounded-full bg-[#a3202c] px-6 py-3 text-sm font-bold text-white">{t("Shop Christmas gifts")} →</Link>
             </div>

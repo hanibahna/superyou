@@ -10,6 +10,53 @@ import { landed } from "@/lib/sourcing";
 import type { Order } from "@/lib/orders";
 
 export const ORDERS_INBOX = process.env.ORDERS_EMAIL || "order@shopsuperyou.com";
+/** The team's WhatsApp for new-order alerts (server-only). */
+export const ORDERS_WHATSAPP = (process.env.ORDERS_WHATSAPP || "96181743210").replace(/\D/g, "");
+
+const pm = (o: Order) => (o.paymentMethod === "cod" ? "Cash on delivery" : o.paymentMethod === "whish" ? "Whish" : "Card");
+/** The full order as the team needs it: customer, address, items, codes, money to collect. */
+export function orderText(o: Order) {
+  const c = o.customer;
+  const goods = o.lines.filter((l) => !l.gift);
+  const free = o.lines.filter((l) => l.gift);
+  return [
+    `CUSTOMER`,
+    `${c.firstName} ${c.lastName}`,
+    `Mobile: +${c.phone.replace(/\D/g, "")}${c.whatsapp ? ` · WhatsApp: +${c.whatsapp.replace(/\D/g, "")}` : ""}`,
+    `Email: ${c.email || "—"}`,
+    "",
+    `DELIVERY`,
+    `${c.zone}, ${c.city}`,
+    c.address,
+    ...(c.notes ? [`Notes: ${c.notes}`] : []),
+    ...(c.lat && c.lng ? [`Map: https://maps.google.com/?q=${c.lat},${c.lng}`] : []),
+    "",
+    `ITEMS`,
+    ...goods.map((l) => `${l.qty} × ${l.brand} ${l.name} — $${l.lineTotal.toFixed(2)}`),
+    ...free.map((l) => `${l.qty} × ${l.name} — free`),
+    "",
+    `Subtotal: $${o.subtotal.toFixed(2)}`,
+    ...(o.discounts ?? []).filter((d) => d.amount > 0).map((d) => `${d.name}${d.code ? ` (${d.code})` : ""}: −$${d.amount.toFixed(2)}`),
+    `Delivery: $${o.delivery.toFixed(2)}`,
+    ...(o.giftCard ? [`Gift card ${o.giftCard.code}: −$${o.giftCard.amount.toFixed(2)}`] : []),
+    `TOTAL: $${o.total.toFixed(2)} · ${pm(o)}${o.paymentMethod === "cod" ? ` (collect $${o.total.toFixed(2)})` : ""}`,
+    "",
+    `Add free samples to the bag.`,
+  ].join("\n");
+}
+
+/** WhatsApp alert to the team for every new order ("Order update to our team" template, SMS if WhatsApp fails). */
+export async function alertTeamWhatsApp(o: Order) {
+  if (!ORDERS_WHATSAPP) return false;
+  const c = o.customer;
+  const items = o.lines.filter((l) => !l.gift).map((l) => `${l.qty}× ${l.brand} ${l.name}`).join(", ");
+  const update = `${o.test ? "TEST " : ""}NEW ORDER $${o.total.toFixed(2)} ${pm(o)}${o.paymentMethod === "cod" ? " (collect cash)" : ""}. ${c.firstName} ${c.lastName}, +${c.phone.replace(/\D/g, "")}, ${c.zone}, ${c.city}, ${c.address}. Items: ${items}`.replace(/\s+/g, " ").slice(0, 900);
+  const link = `https://www.superyoulb.com/admin/orders/${o.id}/`;
+  const ok = await (await import("@/lib/whatsapp")).trigger("opsUpdate", ORDERS_WHATSAPP, { order_id: o.id, update, link }).catch(() => false);
+  if (!ok) await (await import("@/lib/sms")).sendSms(ORDERS_WHATSAPP, `New order ${o.id} $${o.total.toFixed(2)}: ${link}`).catch(() => null);
+  await db.cmd(["SET", `order:internal:${o.id}:wa`, ok ? "sent" : "not sent"]).catch(() => null);
+  return ok;
+}
 
 export type InternalLine = { name: string; brand: string; qty: number; unitPrice: number; lineTotal: number; unitCost: number; costEstimated: boolean; source: string; supplier: string; sku: string; margin: number };
 export type InternalSheet = {
@@ -90,7 +137,7 @@ export async function sendOrderSheet(o: Order) {
   const s = await buildSheet(o);
   await db.cmd(["SET", `order:internal:${o.id}`, JSON.stringify(s)]);
   const { sendEmail } = await import("@/lib/email");
-  const sent = await sendEmail(ORDERS_INBOX, `${o.test ? "[TEST] " : ""}New order ${o.id} · ${m(o.total)} · profit ${m(s.profit)}`, sheetText(s));
+  const sent = await sendEmail(ORDERS_INBOX, `${o.test ? "[TEST] " : ""}New order ${o.id} · ${m(o.total)} · ${o.customer.firstName} ${o.customer.lastName} · ${o.customer.city} · profit ${m(s.profit)}`, `${orderText(o)}\n\n────────────────────────\nINTERNAL (team only)\n\n${sheetText(s)}`);
   await db.cmd(["SET", `order:internal:${o.id}:mail`, sent ? "sent" : "not sent (email not set up)"]);
   return { sheet: s, sent };
 }

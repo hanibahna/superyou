@@ -249,7 +249,7 @@ export function XmasBand({ x }: { x: XmasPublic }) {
         <div className="text-center md:text-start">
           <p className="text-[11px] uppercase tracking-[0.3em] text-[#e8c06a]">{t("Christmas is coming")}</p>
           <p className="mt-1 font-serif text-2xl font-semibold">{t("Gifts for everyone on your list")}</p>
-          {x.hunt && <p className="mt-1 text-sm text-white/70">🎁 {t("Find the")} {HUNT_SPOTS.length} {t("hidden gifts on our site and unwrap up to")} {x.hunt.percent}% {t("off")}</p>}
+          {x.hunt && <p className="mt-1 text-sm text-white/70">🎁 {t("Find the")} {HUNT_SPOTS.length} {t("hidden gifts on our site and unwrap up to")} {x.hunt.percent}% {t("extra off, on top of our sale prices")}</p>}
         </div>
         {x.countdown && <XmasCountdown variant="band" />}
         <span className="rounded-full bg-[#e8c06a] px-5 py-2 text-sm font-bold text-[#1b2a22]">{t("Shop Christmas")} →</span>
@@ -307,7 +307,7 @@ export function XmasStrip({ x }: { x: XmasPublic }) {
   const msgs = [
     `✦ ${t(x.strip || "Merry Christmas from SuperYou")} ✦`,
     ...(!x.countdown && x.daysToXmas > 1 ? [`${x.daysToXmas} ${t("days to Christmas")}`] : []),
-    ...(x.hunt ? [`🎁 ${t("Find the")} ${HUNT_SPOTS.length} ${t("hidden gifts on our site and unwrap up to")} ${x.hunt.percent}% ${t("off")}`] : []),
+    ...(x.hunt ? [`🎁 ${t("Find the")} ${HUNT_SPOTS.length} ${t("hidden gifts on our site and unwrap up to")} ${x.hunt.percent}% ${t("extra off our sale prices")}`] : []),
     ...(x.advent ? [`${t("Open today's door in our advent calendar")} →`] : []),
   ];
   useEffect(() => {
@@ -468,7 +468,7 @@ export function HuntPanel({ x }: { x: XmasPublic }) {
         <div>
           <p className="text-xs uppercase tracking-[0.3em] text-[#e8c06a]">{t("Christmas gift hunt")}</p>
           <h2 className="mt-2 font-serif text-3xl font-semibold md:text-4xl">{t("Five gifts are hidden on our site")}</h2>
-          <p className="mt-3 text-white/75">{t("Browse the pages below and keep an eye out for a little red gift box. Tap each one you find. Find all five to unwrap")} <b className="text-white">{t("up to")} {x.hunt.percent}% {t("off")}</b>{x.hunt.minSubtotal ? ` ${t("orders over")} $${x.hunt.minSubtotal}` : ""}.</p>
+          <p className="mt-3 text-white/75">{t("Browse the pages below and keep an eye out for a little red gift box. Tap each one you find. Find all five to unwrap")} <b className="text-white">{t("up to")} {x.hunt.percent}% {t("extra off, on top of our sale prices")}</b>{x.hunt.minSubtotal ? `, ${t("on orders over")} $${x.hunt.minSubtotal}` : ""}. {t("Each item stops at its minimum price.")}</p>
           <div className="mt-5 h-2 overflow-hidden rounded-full bg-white/10"><div className="h-full rounded-full bg-gradient-to-r from-[#c99a3e] to-[#f7dc95] transition-all duration-700" style={{ width: `${(n / HUNT_SPOTS.length) * 100}%` }} /></div>
           <p className="mt-2 text-sm text-white/70">{found ? `${n} ${t("of")} ${HUNT_SPOTS.length} ${t("found")}` : "…"}</p>
         </div>
@@ -490,7 +490,7 @@ export function HuntPanel({ x }: { x: XmasPublic }) {
         <div className="border-t border-white/10 bg-black/15 p-6 md:px-10">
           {won ? (
             <div className="text-center">
-              <p className="text-sm text-white/75">{t("Your Christmas gift")}: {t("up to")} {won.percent}% {t("off")}{won.minSubtotal ? ` ${t("orders over")} $${won.minSubtotal}` : ""}, {t("one use, until")} {new Date(won.expires).toLocaleDateString("en-GB", { day: "numeric", month: "long" })}</p>
+              <p className="text-sm text-white/75">{t("Your Christmas gift")}: {t("up to")} {won.percent}% {t("extra off, on top of our sale prices")}{won.minSubtotal ? ` ${t("orders over")} $${won.minSubtotal}` : ""}, {t("one use, until")} {new Date(won.expires).toLocaleDateString("en-GB", { day: "numeric", month: "long" })}</p>
               <p className="mx-auto mt-3 max-w-xs rounded-xl border-2 border-dashed border-[#e8c06a] py-3 font-mono text-2xl font-bold tracking-[0.2em] text-[#f7dc95]">{won.code}</p>
               <div className="mt-4 flex flex-wrap justify-center gap-3">
                 <button onClick={() => { setCode(won.code); setApplied(true); }} className="rounded-full bg-[#e8c06a] px-5 py-2 text-sm font-bold text-[#1b2a22]">{applied ? `✓ ${t("Added to your bag")}` : t("Apply to my bag")}</button>

@@ -126,7 +126,7 @@ export async function appOrdered(phone: string) {
   return !!(await db.cmd<number>(["SISMEMBER", "app:ordered", normPhone(phone)]).catch(() => 0));
 }
 
-export type QuoteInput = { items: { productId: string; qty: number; every?: Every }[]; code?: string; zone?: string; giftCard?: string; subscriptionId?: string; noSuperPrice?: boolean; phone?: string; prime?: "trial" | "join" | "year"; channel?: "app" };
+export type QuoteInput = { items: { productId: string; qty: number; every?: Every }[]; code?: string; zone?: string; giftCard?: string; subscriptionId?: string; noSuperPrice?: boolean; phone?: string; whatsapp?: string; prime?: "trial" | "join" | "year"; channel?: "app" };
 
 export async function serverQuote(input: QuoteInput): Promise<ServerQuote & { _lines: (QuoteLine & { available: boolean })[]; _promos: Promotions; _settings: Settings }> {
   const [live, basePromos, settings, idx, growth, routine, margins] = await Promise.all([liveProducts(), getPromotions(), getSettings(), getIndex(), getGrowth(), getRoutine(), getMargins()]);
@@ -179,7 +179,7 @@ export async function serverQuote(input: QuoteInput): Promise<ServerQuote & { _l
       else if (Date.parse(v.expires) < Date.now()) voucherError = "This code has expired";
       else if (input.phone && (await (await import("@/lib/growth-store")).orderIdsByPhone(input.phone, 1).catch(() => [] as string[])).length) voucherError = "SuperScan samples are for first orders only";
       else scanSamples = v.code;
-    } else if (v && v.kind === "xmas" && input.phone && (await import("@/lib/wa")).normPhone(input.phone) !== v.owner) {
+    } else if (v && v.kind === "xmas" && input.phone && !(await (async () => { const { normPhone } = await import("@/lib/wa"); return [input.phone, input.whatsapp].some((n) => !!n && normPhone(n) === v.owner); })())) {
       // A Christmas gift code works only with the WhatsApp number it was sent to.
       voucherError = "This Christmas code belongs to another WhatsApp number. Use the number we sent it to.";
     } else if (v) {

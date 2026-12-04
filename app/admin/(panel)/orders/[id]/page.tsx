@@ -117,7 +117,7 @@ export default async function OrderDetail({ params }: { params: Promise<{ id: st
           <div className="rounded-xl bg-white p-5 text-sm shadow-sm">
             <h2 className="mb-2 font-semibold">Customer</h2>
             <p>{c.firstName} {c.lastName}</p>
-            <p><a href={`tel:${c.phone}`} className="text-brand-700">{c.phone}</a> · <a href={`https://wa.me/${normPhone(c.phone)}`} target="_blank" className="text-brand-700">WhatsApp</a></p>
+            <p><a href={`tel:${c.phone}`} className="text-brand-700">{c.phone}</a> · <a href={`https://wa.me/${normPhone(c.whatsapp || c.phone)}`} target="_blank" className="text-brand-700">WhatsApp</a>{c.whatsapp ? <span className="text-muted"> ({c.whatsapp})</span> : null}</p>
             {c.email && <p>{c.email}</p>}
             <h3 className="mt-3 font-semibold">Delivery</h3>
             <p>{c.address}</p>

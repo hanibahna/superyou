@@ -67,11 +67,13 @@ export function CheckoutForm({ methods }: { methods: Method[] }) {
     setBusy(true);
     setError("");
     const f = Object.fromEntries(new FormData(e.currentTarget)) as Record<string, string>;
+    // Full address for the driver: street, building, floor/apartment, landmark (a saved address already holds them all).
+    f.address = [f.address?.trim(), f.building?.trim() && `Bldg ${f.building.trim()}`, f.floor?.trim() && `Floor ${f.floor.trim()}`, f.landmark?.trim() && `near ${f.landmark.trim()}`].filter(Boolean).join(", ");
     const payload = {
       attribution: readAttribution(),
       items: detailed.map((l) => ({ productId: l.productId, qty: l.qty, ...(l.every ? { every: l.every, ...(l.start ? { start: l.start } : {}), ...(l.forMonths ? { forMonths: l.forMonths } : {}) } : {}) })),
       customer: {
-        firstName: f.firstName, lastName: f.lastName, phone: f.phone, email: f.email,
+        firstName: f.firstName, lastName: f.lastName, phone: f.phone, email: f.email, ...(f.whatsapp?.replace(/\D/g, "").length >= 7 ? { whatsapp: f.whatsapp } : {}),
         zone: f.zone, city: f.city, address: f.address, notes: f.notes,
         ...(f.lat && f.lng ? { lat: Number(f.lat), lng: Number(f.lng) } : {}),
       },
@@ -131,7 +133,8 @@ export function CheckoutForm({ methods }: { methods: Method[] }) {
               <input name="firstName" required placeholder={tx("First name")} aria-label={tx("First name")} autoComplete="given-name" className={input} />
               <input name="lastName" required placeholder={tx("Last name")} aria-label={tx("Last name")} autoComplete="family-name" className={input} />
               <input name="phone" required type="tel" placeholder={tx("Mobile (e.g. 03 123 456)")} aria-label={tx("Mobile (e.g. 03 123 456)")} autoComplete="tel" className={input} />
-              <input name="email" type="email" placeholder={tx("Email (optional, for receipt)")} aria-label={tx("Email (optional, for receipt)")} autoComplete="email" className={input} />
+              <input name="email" required type="email" placeholder={tx("Email (for your receipt)")} aria-label={tx("Email (for your receipt)")} autoComplete="email" className={input} />
+              <input name="whatsapp" type="tel" placeholder={tx("WhatsApp number, if different (optional)")} aria-label={tx("WhatsApp number, if different (optional)")} className={`${input} sm:col-span-2`} />
             </div>
           </fieldset>
 
@@ -144,7 +147,10 @@ export function CheckoutForm({ methods }: { methods: Method[] }) {
                 {settings.delivery.zones.map((z) => <option key={z.name} value={z.name}>{z.name}{z.fee !== undefined ? ` (delivery $${z.fee})` : ""}</option>)}
               </select>
               <input name="city" required placeholder={tx("Town / neighbourhood")} aria-label={tx("Town / neighbourhood")} className={input} />
-              <input name="address" required placeholder={tx("Street, building, floor, landmark")} aria-label={tx("Street, building, floor, landmark")} className={`${input} sm:col-span-2`} />
+              <input name="address" required placeholder={tx("Street / road")} aria-label={tx("Street / road")} autoComplete="address-line1" className={`${input} sm:col-span-2`} />
+              <input name="building" required placeholder={tx("Building (name or number)")} aria-label={tx("Building (name or number)")} className={input} />
+              <input name="floor" required placeholder={tx("Floor & apartment")} aria-label={tx("Floor & apartment")} className={input} />
+              <input name="landmark" placeholder={tx("Nearby landmark (optional)")} aria-label={tx("Nearby landmark (optional)")} className={`${input} sm:col-span-2`} />
               <textarea name="notes" placeholder={tx("Delivery notes (optional)")} aria-label={tx("Delivery notes (optional)")} rows={2} className={`${input} sm:col-span-2`} />
               <div className="space-y-2 text-sm sm:col-span-2">
                 <label className="flex items-start gap-2"><input type="checkbox" name="waUpdates" defaultChecked className="mt-0.5" /> {tx("Send me order updates on WhatsApp")}</label>
@@ -217,7 +223,7 @@ export function CheckoutForm({ methods }: { methods: Method[] }) {
           )}
           <DeliverySplit items={detailed.map((l) => l.product)} className="mt-4" />
           <PriceGuaranteeNote items={detailed.map((l) => ({ ...l.product, qty: l.qty }))} className="mt-3" />
-          <div className="mt-4 border-t border-line pt-4"><CouponBox /></div>
+          <div className="mt-4 border-t border-line pt-4"><CouponBox checkout /></div>
           <div className="mt-4"><Totals /></div>
           {error && <p className="mt-4 rounded-lg bg-sale/10 p-3 text-sm text-sale">{error}</p>}
           <button disabled={busy || (settings.checkout.minOrder > 0 && subtotal < settings.checkout.minOrder)} className="mt-5 w-full rounded-lg bg-brand-500 py-3 font-semibold text-white hover:bg-brand-600 disabled:opacity-60">

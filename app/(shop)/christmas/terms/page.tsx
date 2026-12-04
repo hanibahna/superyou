@@ -21,7 +21,7 @@ export default async function ChristmasTermsPage() {
 
       <h2 className="mt-8 text-xl font-bold">How the discount works</h2>
       <ul className="mt-3 list-disc space-y-2 ps-5">
-        <li>The code takes <strong>up to {hunt.percent}%</strong> off each item in your bag.</li>
+        <li>The code takes <strong>up to {hunt.percent}% extra</strong> off each item, on top of our already discounted prices (sale prices).</li>
         <li>Every product has a minimum price that we cannot go below. If an item is already close to its minimum price (for example, it is already on sale), the code takes less off that item, or nothing. Your bag shows exactly how much the code takes off before you order.</li>
         <li>Items with a SuperPrice are already at our best price, so codes don&apos;t take anything off them.</li>
         <li>The code is taken off the products, not the delivery fee.</li>
@@ -40,7 +40,7 @@ export default async function ChristmasTermsPage() {
         <>
           <h2 className="mt-8 text-xl font-bold">Christmas card code ({card.code})</h2>
           <ul className="mt-3 list-disc space-y-2 ps-5">
-            <li>Up to {card.percent}% off, for orders over ${card.minSubtotal}.</li>
+            <li>Up to {card.percent}% extra off, on top of our already discounted prices, for orders over ${card.minSubtotal}.</li>
             {card.endsAt && <li>Valid until {fmtDay(card.endsAt)}.</li>}
             <li>One order per WhatsApp number, and one code per order.</li>
           </ul>

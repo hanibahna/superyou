@@ -83,6 +83,7 @@ export function SavingsPopup({ onClose }: { onClose: () => void }) {
         <div className="p-6 text-center text-white" style={{ background: xmas ? "radial-gradient(120% 90% at 50% 0%,#2c5d47 0%,#173d2f 55%,#0c2219 100%)" : "var(--color-ink)" }}>
           <p className="text-xs font-bold uppercase tracking-[0.25em] text-[#e8c06a]">{tx("Code")} {code} {tx("applied")}</p>
           <p className="mt-2 text-3xl font-bold">{tx("You save")} {money(total)}</p>
+          <p className="mt-1 text-sm font-semibold text-[#f7dc95]">{tx("Your code saves you an extra")} {money(codeOff)} {tx("on top of our sale prices")}</p>
           {normal > 0 && <p className="mt-1 text-sm text-white/75">{money(normal)} → {money(quote.subtotal - quote.discountTotal)} {tx("for your items")}</p>}
         </div>
         <div className="space-y-3 p-6 text-sm">
@@ -95,7 +96,7 @@ export function SavingsPopup({ onClose }: { onClose: () => void }) {
           </dl>
           <div className="rounded-xl bg-brand-50 p-3 text-xs leading-relaxed text-ink/80">
             <p className="font-semibold text-ink">{tx("How your code works with our offers")}</p>
-            <p className="mt-1">{tx("The code comes on top of our sale prices. Each item stops at its minimum price, so items already on a deep sale get less off, and items with a SuperPrice (already our best price) keep that price.")}</p>
+            <p className="mt-1">{xmas ? tx("The Christmas code is up to 10% extra off, on top of our already discounted prices.") : tx("The code comes on top of our sale prices.")} {tx("Every product has a minimum price we can't go below, so items already on a deep sale get less off, and items with a SuperPrice (already our best price) keep that price.")}</p>
             {quote.couponNote && <p className="mt-1">{tx(quote.couponNote)}</p>}
           </div>
           <p className="rounded-xl border border-[#e8c06a]/60 bg-[#fff8e6] p-3 text-center font-semibold">🎁 {tx("We'll add some free samples to your bag.")}</p>
@@ -110,7 +111,7 @@ export function SavingsPopup({ onClose }: { onClose: () => void }) {
 }
 
 /** Opens the savings pop-up once per code, the first time the code is accepted (bag drawer, cart page or checkout). */
-export function useSavingsPopup() {
+export function useSavingsPopup(always = false) {
   const { code, quote } = useShop();
   const [open, setOpen] = useState(false);
   const shown = useRef<string>("");
@@ -118,19 +119,20 @@ export function useSavingsPopup() {
   useEffect(() => {
     if (!applied) return;
     const k = code.toUpperCase();
+    // At checkout it always shows once per visit; elsewhere once per code per session.
     let seen = shown.current === k;
-    try { seen = seen || sessionStorage.getItem(`savings:${k}`) === "1"; sessionStorage.setItem(`savings:${k}`, "1"); } catch { /* private mode */ }
+    if (!always) try { seen = seen || sessionStorage.getItem(`savings:${k}`) === "1"; sessionStorage.setItem(`savings:${k}`, "1"); } catch { /* private mode */ }
     shown.current = k;
     if (!seen) setOpen(true);
-  }, [applied, code]);
-  return { open, close: () => setOpen(false) };
+  }, [applied, code, always]);
+  return { open, close: () => setOpen(false), reopen: () => setOpen(true) };
 }
 
-export function CouponBox() {
+export function CouponBox({ checkout = false }: { checkout?: boolean }) {
   const tx = useT();
   const { code, setCode, quote, giftCard, setGiftCard } = useShop();
   const [v, setV] = useState(code);
-  const pop = useSavingsPopup();
+  const pop = useSavingsPopup(checkout);
   useEffect(() => setV(code), [code]); // a code applied elsewhere (gift hunt, Christmas card) shows here too
   const applied = code && quote && !quote.couponError && quote.discounts.some((d) => d.code?.toLowerCase() === code.toLowerCase());
   // Gift card codes (GC-…) go in the same box and sit alongside a discount code.
@@ -148,7 +150,7 @@ export function CouponBox() {
       {code && quote?.couponError && <p className="mt-1 text-xs text-sale">{tx(quote.couponError)}</p>}
       {pop.open && <SavingsPopup onClose={pop.close} />}
       {applied && <p className="mt-1 text-xs font-semibold text-brand-700">{tx("Code")} {code} {tx("applied")}</p>}
-      {applied && quote?.couponNote && <p className="mt-0.5 text-xs text-muted">{tx(quote.couponNote)}</p>}
+      {applied && <p className="mt-0.5 text-xs text-muted">{/^(XMAS-|MERRYXMAS$)/i.test(code) ? tx("Up to 10% extra off, on top of our sale prices.") : ""} {tx("Each item stops at its minimum price.")} {quote?.couponNote ? tx(quote.couponNote) : ""} <button type="button" onClick={pop.reopen} className="underline">{tx("See your savings")}</button></p>}
       {code && /^(XMAS-|MERRYXMAS$)/i.test(code) && <p className="mt-0.5 text-[11px] text-muted"><a href="/christmas/terms/" target="_blank" className="underline underline-offset-2 hover:text-ink">{tx("Terms and conditions apply")}</a></p>}
       {giftCard && (
         <p className={`mt-1 flex items-center justify-between gap-2 text-xs ${quote?.giftCardError ? "text-sale" : "font-semibold text-brand-700"}`}>

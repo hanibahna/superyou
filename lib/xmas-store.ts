@@ -101,7 +101,7 @@ export async function huntSend(vid: string, phone: string) {
 
 function huntText(v: { code: string; percent: number; minSubtotal: number; expires: string }) {
   const until = new Date(v.expires).toLocaleDateString("en-GB", { day: "numeric", month: "long" });
-  return `🎁 Your SuperYou Christmas gift code: *${v.code}*\n\nUp to ${v.percent}% off${v.minSubtotal ? ` orders over $${v.minSubtotal}` : ""}. One order, until ${until}, with this WhatsApp number only.\n\nType it in your bag on superyoulb.com. Terms: superyoulb.com/christmas/terms\n\nMerry Christmas! 🎄`;
+  return `🎁 Your SuperYou Christmas gift code: *${v.code}*\n\nUp to ${v.percent}% extra off, on top of our sale prices${v.minSubtotal ? ` orders over $${v.minSubtotal}` : ""}. One order, until ${until}, with this WhatsApp number only.\n\nType it in your bag on superyoulb.com. Terms: superyoulb.com/christmas/terms\n\nMerry Christmas! 🎄`;
 }
 
 /** Webhook: "XM-XXXXXX" from the hunt's tap-to-WhatsApp button → we reply with the code. The code follows the
