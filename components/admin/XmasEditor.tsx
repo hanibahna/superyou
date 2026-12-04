@@ -42,7 +42,8 @@ export function XmasEditor({ initial, stats }: { initial: Xmas; stats: { claims:
             <Toggle label="Decorations" hint="Santa hat on the logo, warm fairy lights under the header, snow on the Add to bag buttons." checked={x.decor} onChange={(decor) => set({ decor })} />
             <Toggle label="Christmas colours" hint="Cranberry and warm ivory while it runs. Your saved theme in Themes & colours comes back after." checked={x.colours} onChange={(colours) => set({ colours })} />
             <Toggle label="Sparkle on Add to bag" hint="Snowflakes and gold sparkles burst from the button." checked={x.cartBurst} onChange={(cartBurst) => set({ cartBurst })} />
-            <Toggle label="Christmas sounds" hint="Sleigh bells on Add to bag, chimes in the gift hunt, Jingle Bells on the 🔔 in the strip. Only after a shopper taps (browsers block sound before that); shoppers can mute." checked={x.sound} onChange={(sound) => set({ sound })} />
+            <Select label="Background Christmas music" hint="Gentle instrumental carols (Jingle Bells, Silent Night, Deck the Halls…), soft volume. Browsers only allow sound after a first tap. Shoppers can always turn it off with ♪ in the strip." value={x.music} onChange={(music) => set({ music })} options={[["auto", "Starts on the shopper's first tap (soft)"], ["button", "Only when they press ♪"], ["off", "Off"]]} />
+            <Toggle label="Christmas sounds" hint="Sleigh bells on Add to bag, chimes in the gift hunt. Only after a shopper taps; shoppers can mute with 🔔 in the strip." checked={x.sound} onChange={(sound) => set({ sound })} />
           </div>
         </Card>
 

@@ -79,7 +79,7 @@ export function WaChat({ cfg, stacked }: { cfg: PublicChat; stacked: boolean /* 
         <button
           onClick={() => setOpen(true)}
           aria-label={t("Chat with us on WhatsApp")}
-          className={`fixed ${stacked ? "bottom-[calc(9.5rem+env(safe-area-inset-bottom))]" : "bottom-[calc(5.75rem+env(safe-area-inset-bottom))]"} end-3 z-40 h-12 w-12 place-items-center rounded-full bg-[#25D366] text-white shadow-lg transition hover:scale-105 md:bottom-5 md:end-5 md:grid md:h-14 md:w-14 ${busyPage ? "hidden" : "grid"}`}
+          className={`fixed ${stacked ? "bottom-[calc(9.5rem+env(safe-area-inset-bottom))]" : "bottom-[calc(5.75rem+env(safe-area-inset-bottom))]"} end-3 z-40 h-12 w-12 place-items-center rounded-full bg-[#25D366] text-white shadow-lg transition hover:scale-105 wa-launch md:bottom-5 md:end-5 md:grid md:h-14 md:w-14 ${busyPage ? "hidden" : "grid"}`}
         >
           <WaIcon />
           {unread > 0 && <span className="absolute -end-0.5 -top-0.5 grid h-5 min-w-5 place-items-center rounded-full bg-red-600 px-1 text-[11px] font-bold">{unread}</span>}
@@ -137,11 +137,11 @@ function Panel({ cfg, onClose, children, footer }: { cfg: PublicChat; onClose: (
       data-kb={vp?.kb ? "true" : "false"}
       style={vp ? { top: vp.top, height: vp.h } : undefined}
       className={vp
-        ? "group/chat fixed inset-x-0 z-[60] flex flex-col overflow-hidden bg-white"
-        : "group/chat fixed inset-x-2 bottom-[calc(0.5rem+env(safe-area-inset-bottom))] z-[60] flex max-h-[min(560px,calc(100dvh-5rem))] flex-col overflow-hidden rounded-3xl bg-white shadow-2xl ring-1 ring-black/5 md:inset-x-auto md:bottom-5 md:end-5 md:w-[370px]"}
+        ? "wa-panel group/chat fixed inset-x-0 z-[60] flex flex-col overflow-hidden bg-white"
+        : "wa-panel group/chat fixed inset-x-2 bottom-[calc(0.5rem+env(safe-area-inset-bottom))] z-[60] flex max-h-[min(560px,calc(100dvh-5rem))] flex-col overflow-hidden rounded-3xl bg-white shadow-2xl ring-1 ring-black/5 md:inset-x-auto md:bottom-5 md:end-5 md:w-[370px]"}
     >
-      <div className={`flex items-center gap-3 bg-[#075E54] px-4 py-3 text-white ${vp && !vp.kb ? "pt-[calc(0.75rem+env(safe-area-inset-top))]" : ""}`}>
-        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[#25D366]"><WaIcon size={22} /></span>
+      <div className={`wa-head relative flex items-center gap-3 bg-[#075E54] px-4 py-3 text-white ${vp && !vp.kb ? "pt-[calc(0.75rem+env(safe-area-inset-top))]" : ""}`}>
+        <span className="wa-avatar relative grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[#25D366]"><WaIcon size={22} /></span>
         <div className="min-w-0 flex-1">
           <p className="truncate font-semibold">{cfg.title}</p>
           {cfg.hours && <p className="truncate text-xs text-white/80">{cfg.hours}</p>}
@@ -150,7 +150,7 @@ function Panel({ cfg, onClose, children, footer }: { cfg: PublicChat; onClose: (
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden><path d="M6 6l12 12M18 6L6 18" /></svg>
         </button>
       </div>
-      <div ref={body} className="min-h-0 flex-1 overflow-y-auto overscroll-contain bg-[#ECE5DD] px-3 py-4">{children}</div>
+      <div ref={body} className="wa-body min-h-0 flex-1 overflow-y-auto overscroll-contain bg-[#ECE5DD] px-3 py-4"><p className="wa-xmas-note mx-auto mb-3 hidden w-fit max-w-[90%] rounded-lg px-3 py-1.5 text-center text-[12.5px]">🎄 {t("Season's greetings! Ask us about Christmas gifts for anyone on your list.")}</p>{children}</div>
       {footer}
     </div>
   );

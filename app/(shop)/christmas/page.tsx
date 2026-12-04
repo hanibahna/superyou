@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ProductCard } from "@/components/ProductCard";
-import { HuntPanel, XmasCountdown } from "@/components/Xmas";
+import { HuntPanel, MusicButton, XmasCountdown } from "@/components/Xmas";
 import { getGrowth } from "@/lib/growth-store";
 import { getT } from "@/lib/i18n-server";
 import { cardsFor } from "@/lib/listing";
@@ -17,7 +17,12 @@ export default async function ChristmasPage() {
   const [x, cfg, g, t] = await Promise.all([xmasPublic(), getXmas(), getGrowth(), getT()]);
   if (!x.on) redirect("/shop/");
   const col = cfg.page.collection.trim();
-  const gifts = (await cardsFor(col ? { kind: "collection", value: col } : { kind: "sale", value: "" }, 16, "discount").catch(() => [])).filter((c) => c.image);
+  // Gift ideas: brands taken in turn (best offer of each first), so the grid isn't one brand.
+  const pool = (await cardsFor(col ? { kind: "collection", value: col } : { kind: "sale", value: "" }, 400, "discount").catch(() => [])).filter((c) => c.image);
+  const byBrand = new Map<string, typeof pool>();
+  for (const c of pool) byBrand.set(c.brand, [...(byBrand.get(c.brand) ?? []), c]);
+  const gifts: typeof pool = [];
+  for (let round = 0; gifts.length < 16 && round < 4; round++) for (const l of byBrand.values()) if (l[round] && gifts.length < 16) gifts.push(l[round]);
   const now = new Date(Date.now() + 2 * 3600e3);
   const adventOn = g.advent.enabled && now.getUTCMonth() === 11 && now.getUTCDate() <= 24;
   return (
@@ -34,6 +39,7 @@ export default async function ChristmasPage() {
             {x.hunt && <a href="#hunt" className="rounded-full border border-white/30 px-6 py-3 text-sm font-semibold">🎁 {t("Gift hunt")}</a>}
             {adventOn && <Link href="/advent/" className="rounded-full border border-white/30 px-6 py-3 text-sm font-semibold">{t("Advent calendar")}</Link>}
           </div>
+          {x.music !== "off" && <MusicButton label className="mt-5 inline-flex items-center rounded-full px-4 py-2 text-sm text-[#f7dc95] hover:bg-white/10" />}
         </div>
       </section>
 

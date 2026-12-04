@@ -23,6 +23,9 @@ export type Xmas = {
   cartBurst: boolean;
   /** Sleigh bells on add to bag, chimes in the gift hunt, Jingle Bells on the strip's bell (only after a tap; shoppers can mute). */
   sound: boolean;
+  /** Gentle instrumental carols in the background. auto: start on the shopper's first tap/click (browsers don't
+   *  allow sound before that), button: only when they press ♪, off: no music. Shoppers can always turn it off. */
+  music: "auto" | "button" | "off";
   /** Live countdown to Christmas in the strip, on the homepage and on /christmas/. */
   countdown: boolean;
   /** Advent calendar doors left empty in Growth → Advent show a real offer from the shop that day. */
@@ -42,6 +45,7 @@ export const defaultXmas: Xmas = {
   wheel: true,
   cartBurst: true,
   sound: true,
+  music: "auto",
   countdown: true,
   adventAuto: true,
   page: { title: "Christmas at SuperYou", intro: "Gifts for everyone on your list, a door to open every day until the 24th, and five little gifts hidden around the shop.", collection: "" },
@@ -58,6 +62,7 @@ export const xmasSchema = z.object({
   wheel: z.boolean(),
   cartBurst: z.boolean(),
   sound: z.boolean(),
+  music: z.enum(["auto", "button", "off"]),
   countdown: z.boolean(),
   adventAuto: z.boolean(),
   page: z.object({ title: z.string().max(80), intro: z.string().max(400), collection: z.string().max(80) }),
@@ -91,6 +96,7 @@ export type XmasPublic = {
   wheel: boolean;
   cartBurst: boolean;
   sound: boolean;
+  music: "auto" | "button" | "off";
   countdown: boolean;
   advent: boolean; // a door to open today (1–24 Dec)
   daysToXmas: number; // 0 on Christmas day, negative after

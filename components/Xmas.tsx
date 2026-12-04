@@ -6,7 +6,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useT } from "@/lib/site-context";
 import { useShop } from "@/lib/store";
 import { HUNT_SPOTS, type SpotId, type XmasPublic } from "@/lib/xmas";
-import { chime, fanfare, jingle, jingleBells, setSound, soundOn } from "@/lib/xmas-sound";
+import { chime, fanfare, jingle, musicPlaying, musicPref, setSound, soundOn, startMusic, stopMusic } from "@/lib/xmas-sound";
 
 // Christmas mode on the shop: warm interactive snow, the Christmas strip, the gift hunt and add-to-bag sparkle.
 // Everything here is off unless Admin → Christmas mode is on.
@@ -224,14 +224,14 @@ export function XmasCountdown({ variant = "big" }: { variant?: "strip" | "big" |
   const big = variant === "big";
   if (p?.today) return <p className={`font-serif ${big ? "text-4xl md:text-5xl" : "text-2xl"} font-semibold text-[#f7dc95]`}>{t("Merry Christmas!")} 🎄</p>;
   return (
-    <div className={`flex items-start justify-center ${big ? "gap-3 md:gap-5" : "gap-2 md:gap-3"}`} role="timer" aria-label={p ? `${p.d} ${t("days to Christmas")}` : undefined}>
+    <div className={`flex items-start justify-center ${big ? "gap-3 pb-7 md:gap-5" : "gap-2 pb-5 md:gap-3"}`} role="timer" aria-label={p ? `${p.d} ${t("days to Christmas")}` : undefined}>
       {cells.map(([v, label], i) => (
         <div key={label} className="flex items-start">
-          <div className="text-center">
+          <div className="relative text-center">
             <div className={`xmas-digit grid place-items-center rounded-xl border border-[#e8c06a]/35 bg-white/[0.06] font-serif font-semibold tabular-nums text-[#fbf2df] shadow-inner ${big ? "h-16 w-14 text-3xl md:h-24 md:w-20 md:text-5xl" : "h-11 w-11 text-xl md:h-12 md:w-12 md:text-2xl"}`}>
               <span key={v ?? -1} className="xmas-tick">{v === null ? "··" : pad(v)}</span>
             </div>
-            <p className={`mt-1.5 uppercase tracking-[0.2em] text-[#e8c06a]/85 ${big ? "text-[10px] md:text-xs" : "text-[9px]"}`}>{label}</p>
+            <p className={`absolute left-1/2 top-full mt-1.5 -translate-x-1/2 whitespace-nowrap uppercase tracking-[0.2em] text-[#e8c06a]/85 ${big ? "text-[10px] md:text-xs" : "text-[9px]"}`}>{label}</p>
           </div>
           {i < 3 && <span className={`px-0.5 font-serif text-[#e8c06a]/60 ${big ? "pt-4 text-2xl md:pt-6 md:text-4xl" : "pt-2 text-lg"}`}>:</span>}
         </div>
@@ -259,7 +259,32 @@ export function XmasBand({ x }: { x: XmasPublic }) {
 }
 
 // ── Strip ────────────────────────────────────────────────────────────────────
-function SoundButtons() {
+function useMusicOn() {
+  const [on, setOn] = useState(false);
+  useEffect(() => {
+    setOn(musicPlaying());
+    const f = (e: Event) => setOn((e as CustomEvent<boolean>).detail);
+    window.addEventListener("xmas-music", f);
+    return () => window.removeEventListener("xmas-music", f);
+  }, []);
+  return on;
+}
+
+/** ♪ Christmas music on/off (remembered on this device). */
+export function MusicButton({ className = "", label = false }: { className?: string; label?: boolean }) {
+  const t = useT();
+  const on = useMusicOn();
+  const txt = on ? t("Turn off Christmas music") : t("Play Christmas music");
+  return (
+    <button data-xmas-music onClick={() => (on ? stopMusic(true) : startMusic(true))} aria-pressed={on} aria-label={txt} title={txt} className={className}>
+      <span className={`inline-block ${on ? "xmas-note" : "opacity-60"}`} aria-hidden>{on ? "♫" : "♪"}</span>
+      {label && <span className="ms-2">{on ? t("Music on") : t("Play Christmas music")}</span>}
+      {!label && !on && <span aria-hidden className="pointer-events-none absolute inset-0 m-auto h-[2px] w-4 rotate-45 rounded bg-current opacity-60" />}
+    </button>
+  );
+}
+
+function SoundButtons({ music, sound }: { music: boolean; sound: boolean }) {
   const t = useT();
   const [on, setOn] = useState(true);
   useEffect(() => {
@@ -270,8 +295,8 @@ function SoundButtons() {
   }, []);
   return (
     <span className="flex shrink-0 items-center gap-1">
-      <button onClick={() => { if (!on) setSound(true); setTimeout(jingleBells, 0); }} className="xmas-bell grid h-7 w-7 place-items-center rounded-full hover:bg-white/10" aria-label={t("Play Jingle Bells")} title={t("Play Jingle Bells")}>🔔</button>
-      <button onClick={() => setSound(!on)} className="grid h-7 w-7 place-items-center rounded-full text-[13px] opacity-80 hover:bg-white/10" aria-label={on ? t("Mute Christmas sounds") : t("Turn Christmas sounds on")} title={on ? t("Mute Christmas sounds") : t("Turn Christmas sounds on")}>{on ? "🔊" : "🔇"}</button>
+      {music && <MusicButton className="relative grid h-7 w-7 place-items-center rounded-full text-[15px] hover:bg-white/10" />}
+      {sound && <button onClick={() => setSound(!on)} className="grid h-7 w-7 place-items-center rounded-full text-[13px] hover:bg-white/10" aria-label={on ? t("Mute Christmas sound effects") : t("Turn Christmas sound effects on")} title={on ? t("Mute Christmas sound effects") : t("Turn Christmas sound effects on")}>{on ? "🔔" : "🔕"}</button>}
     </span>
   );
 }
@@ -298,7 +323,7 @@ export function XmasStrip({ x }: { x: XmasPublic }) {
         {x.countdown && <Link href="/christmas/" className="shrink-0 text-[#f7dc95]"><XmasCountdown variant="strip" /></Link>}
         <Link href={href} className={`min-w-0 flex-1 text-center ${x.countdown ? "hidden sm:block" : ""}`}><span key={i} className="xmas-fade block truncate">{m}</span></Link>
         {x.countdown && <Link href={href} className="min-w-0 flex-1 truncate text-center sm:hidden"><span key={i} className="xmas-fade">{x.hunt ? `🎁 ${t("Gift hunt")}` : t("Christmas gifts")} →</span></Link>}
-        {x.sound ? <SoundButtons /> : <span className="w-7" />}
+        {x.sound || x.music !== "off" ? <SoundButtons music={x.music !== "off"} sound={x.sound} /> : <span className="w-7" />}
       </div>
     </div>
   );
@@ -493,8 +518,23 @@ export function XmasFx({ x }: { x: XmasPublic }) {
     document.addEventListener("click", onClick);
     return () => document.removeEventListener("click", onClick);
   }, [x.cartBurst, x.sound]);
+  // Background carols: start softly on the shopper's first tap / click / key (browsers allow sound only then),
+  // unless they turned the music off on this device before.
+  useEffect(() => {
+    if (x.music !== "auto" || musicPref() === "off") return;
+    const go = (e: Event) => {
+      off();
+      if ((e.target as Element | null)?.closest?.("[data-xmas-music]")) return; // the ♪ button handles itself
+      if (musicPref() !== "off" && !musicPlaying()) startMusic();
+    };
+    const evs = ["pointerdown", "keydown", "touchend"] as const;
+    const off = () => evs.forEach((ev) => window.removeEventListener(ev, go, true));
+    evs.forEach((ev) => window.addEventListener(ev, go, { capture: true, passive: true }));
+    return off;
+  }, [x.music]);
   return (
     <>
+      {!x.strip && x.music !== "off" && <MusicButton className="fixed bottom-24 start-3 z-[37] grid h-10 w-10 place-items-center rounded-full bg-[#123528] text-lg text-[#f7dc95] shadow-lg md:bottom-5 md:start-5" />}
       {x.snow && <Snow amount={x.snow.amount} interactive={x.snow.interactive} glow={x.snow.glow} />}
       <HiddenGift x={x} />
     </>

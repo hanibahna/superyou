@@ -13,8 +13,8 @@ export function setSound(on: boolean) {
   window.dispatchEvent(new CustomEvent("xmas-sound", { detail: on }));
 }
 
-function ac() {
-  if (typeof window === "undefined" || !soundOn() || document.documentElement.dataset.xmasSound !== "1") return null;
+function rawCtx() {
+  if (typeof window === "undefined") return null;
   if (!ctx) {
     const C = window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
     if (!C) return null;
@@ -26,6 +26,10 @@ function ac() {
   }
   if (ctx.state === "suspended") ctx.resume().catch(() => null);
   return ctx;
+}
+function ac() {
+  if (typeof window === "undefined" || !soundOn() || document.documentElement.dataset.xmasSound !== "1") return null;
+  return rawCtx();
 }
 
 /** A bell note: a few inharmonic partials that ring and fade, like a small glass/brass bell. */
@@ -105,4 +109,62 @@ export function jingleBells() {
   let t = c.currentTime + 0.05;
   for (const [f, b] of notes) { bell(c, f, t, 0.4, Math.max(0.7, b * beat * 2.2)); t += b * beat; }
   for (let i = 0; i < 16; i++) shake(c, c.currentTime + 0.05 + i * beat, i % 2 ? 0.18 : 0.3);
+}
+
+// ── Background carols ─────────────────────────────────────────────────────────
+// Gentle instrumental carols on a loop (public/audio/xmas-carols.m4a, made for us). Soft volume, slow fade in/out.
+const MKEY = "xmas-music";
+const SRC = "/audio/xmas-carols.m4a";
+let audio: HTMLAudioElement | null = null;
+let mgain: GainNode | null = null;
+let wanted = false; // playing, or should be once the tab is visible again
+
+/** "on" / "off" once the shopper has chosen; null before. */
+export const musicPref = (): "on" | "off" | null => { try { const v = localStorage.getItem(MKEY); return v === "on" || v === "off" ? v : null; } catch { return null; } };
+const emitMusic = (on: boolean) => window.dispatchEvent(new CustomEvent("xmas-music", { detail: on }));
+export const musicPlaying = () => wanted;
+
+export async function startMusic(remember = false) {
+  if (remember) try { localStorage.setItem(MKEY, "on"); } catch { /* private mode */ }
+  const c = rawCtx();
+  if (!c) return;
+  if (!audio) {
+    audio = new Audio(SRC);
+    audio.loop = true;
+    audio.preload = "auto";
+    const node = c.createMediaElementSource(audio);
+    mgain = c.createGain();
+    mgain.gain.value = 0;
+    node.connect(mgain).connect(c.destination);
+    if (!document.documentElement.dataset.xmasMusicVis) {
+      document.documentElement.dataset.xmasMusicVis = "1";
+      document.addEventListener("visibilitychange", () => {
+        if (!audio) return;
+        if (document.hidden) audio.pause();
+        else if (wanted) audio.play().catch(() => null);
+      });
+    }
+  }
+  wanted = true;
+  emitMusic(true);
+  await c.resume().catch(() => null);
+  await audio.play().catch(() => { wanted = false; emitMusic(false); });
+  if (!wanted || !mgain) return;
+  const t = c.currentTime;
+  mgain.gain.cancelScheduledValues(t);
+  mgain.gain.setValueAtTime(mgain.gain.value, t);
+  mgain.gain.linearRampToValueAtTime(0.32, t + 3);
+}
+
+export function stopMusic(remember = false) {
+  if (remember) try { localStorage.setItem(MKEY, "off"); } catch { /* private mode */ }
+  wanted = false;
+  emitMusic(false);
+  if (!audio || !mgain || !ctx) return;
+  const t = ctx.currentTime;
+  mgain.gain.cancelScheduledValues(t);
+  mgain.gain.setValueAtTime(mgain.gain.value, t);
+  mgain.gain.linearRampToValueAtTime(0, t + 0.9);
+  const a = audio;
+  setTimeout(() => { if (!wanted) a.pause(); }, 1000);
 }
