@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { money } from "@/lib/format";
 import { useSettings, useT } from "@/lib/site-context";
 import { useShop } from "@/lib/store";
@@ -62,10 +62,76 @@ export function GiftPicker({ compact = false }: { compact?: boolean }) {
   );
 }
 
+/** When a code is applied: what the shopper saves, how the code sits on top of our other offers, and the freebies. */
+export function SavingsPopup({ onClose }: { onClose: () => void }) {
+  const tx = useT();
+  const { code, quote, lines } = useShop();
+  if (!quote) return null;
+  const qty = new Map(lines.map((l) => [l.productId, l.qty]));
+  const live = quote.lines.filter((l) => l.available);
+  const normal = live.reduce((s, l) => s + Math.max(l.compareAt ?? 0, l.matchWas ?? 0, l.price) * (qty.get(l.productId) ?? 0), 0);
+  const offers = Math.max(0, normal - quote.subtotal);
+  const mine = quote.discounts.filter((d) => d.code && d.code.toLowerCase() === code.toLowerCase());
+  const others = quote.discounts.filter((d) => !(d.code && d.code.toLowerCase() === code.toLowerCase()) && d.amount > 0);
+  const codeOff = mine.reduce((s, d) => s + d.amount, 0);
+  const total = offers + quote.discountTotal;
+  const xmas = /^(XMAS-|MERRYXMAS$)/i.test(code);
+  return (
+    <div className="fixed inset-0 z-[80] grid place-items-center p-4" role="dialog" aria-modal="true" aria-label={tx("Your savings")}>
+      <div className="absolute inset-0 bg-black/55" onClick={onClose} />
+      <div className="relative w-full max-w-md overflow-hidden rounded-3xl bg-white text-ink shadow-2xl">
+        <div className="p-6 text-center text-white" style={{ background: xmas ? "radial-gradient(120% 90% at 50% 0%,#2c5d47 0%,#173d2f 55%,#0c2219 100%)" : "var(--color-ink)" }}>
+          <p className="text-xs font-bold uppercase tracking-[0.25em] text-[#e8c06a]">{tx("Code")} {code} {tx("applied")}</p>
+          <p className="mt-2 text-3xl font-bold">{tx("You save")} {money(total)}</p>
+          {normal > 0 && <p className="mt-1 text-sm text-white/75">{money(normal)} → {money(quote.subtotal - quote.discountTotal)} {tx("for your items")}</p>}
+        </div>
+        <div className="space-y-3 p-6 text-sm">
+          <dl className="space-y-1.5">
+            <div className="flex justify-between"><dt className="text-muted">{tx("Normal price of your items")}</dt><dd>{money(normal)}</dd></div>
+            {offers > 0.004 && <div className="flex justify-between"><dt className="text-muted">{tx("Our sale prices and SuperPrice")}</dt><dd className="text-brand-700">−{money(offers)}</dd></div>}
+            {others.map((d) => <div key={d.name} className="flex justify-between"><dt className="text-muted">{d.name}</dt><dd className="text-brand-700">−{money(d.amount)}</dd></div>)}
+            <div className="flex justify-between font-semibold"><dt>{tx("Your code")} {code}</dt><dd className="text-brand-700">−{money(codeOff)}</dd></div>
+            <div className="flex justify-between border-t border-line pt-1.5 font-bold"><dt>{tx("Total you save")}</dt><dd className="text-brand-700">{money(total)}</dd></div>
+          </dl>
+          <div className="rounded-xl bg-brand-50 p-3 text-xs leading-relaxed text-ink/80">
+            <p className="font-semibold text-ink">{tx("How your code works with our offers")}</p>
+            <p className="mt-1">{tx("The code comes on top of our sale prices. Each item stops at its minimum price, so items already on a deep sale get less off, and items with a SuperPrice (already our best price) keep that price.")}</p>
+            {quote.couponNote && <p className="mt-1">{tx(quote.couponNote)}</p>}
+          </div>
+          <p className="rounded-xl border border-[#e8c06a]/60 bg-[#fff8e6] p-3 text-center font-semibold">🎁 {tx("We'll add some free samples to your bag.")}</p>
+          <div className="flex items-center justify-between gap-3 pt-1">
+            {xmas ? <a href="/christmas/terms/" target="_blank" className="text-xs text-muted underline">{tx("Terms and conditions apply")}</a> : <span />}
+            <button onClick={onClose} className="rounded-full bg-ink px-6 py-2.5 text-sm font-bold text-white">{tx("Continue")}</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** Opens the savings pop-up once per code, the first time the code is accepted (bag drawer, cart page or checkout). */
+export function useSavingsPopup() {
+  const { code, quote } = useShop();
+  const [open, setOpen] = useState(false);
+  const shown = useRef<string>("");
+  const applied = !!code && !!quote && !quote.couponError && quote.discounts.some((d) => d.code?.toLowerCase() === code.toLowerCase() && d.amount > 0);
+  useEffect(() => {
+    if (!applied) return;
+    const k = code.toUpperCase();
+    let seen = shown.current === k;
+    try { seen = seen || sessionStorage.getItem(`savings:${k}`) === "1"; sessionStorage.setItem(`savings:${k}`, "1"); } catch { /* private mode */ }
+    shown.current = k;
+    if (!seen) setOpen(true);
+  }, [applied, code]);
+  return { open, close: () => setOpen(false) };
+}
+
 export function CouponBox() {
   const tx = useT();
   const { code, setCode, quote, giftCard, setGiftCard } = useShop();
   const [v, setV] = useState(code);
+  const pop = useSavingsPopup();
+  useEffect(() => setV(code), [code]); // a code applied elsewhere (gift hunt, Christmas card) shows here too
   const applied = code && quote && !quote.couponError && quote.discounts.some((d) => d.code?.toLowerCase() === code.toLowerCase());
   // Gift card codes (GC-…) go in the same box and sit alongside a discount code.
   const apply = (raw: string) => (/^GC-/i.test(raw) ? (setGiftCard(raw), setV(code)) : setCode(raw));
@@ -80,6 +146,7 @@ export function CouponBox() {
         )}
       </form>
       {code && quote?.couponError && <p className="mt-1 text-xs text-sale">{tx(quote.couponError)}</p>}
+      {pop.open && <SavingsPopup onClose={pop.close} />}
       {applied && <p className="mt-1 text-xs font-semibold text-brand-700">{tx("Code")} {code} {tx("applied")}</p>}
       {applied && quote?.couponNote && <p className="mt-0.5 text-xs text-muted">{tx(quote.couponNote)}</p>}
       {code && /^(XMAS-|MERRYXMAS$)/i.test(code) && <p className="mt-0.5 text-[11px] text-muted"><a href="/christmas/terms/" target="_blank" className="underline underline-offset-2 hover:text-ink">{tx("Terms and conditions apply")}</a></p>}
