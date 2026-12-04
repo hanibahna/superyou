@@ -10,6 +10,10 @@ import { getSettings } from "@/lib/site-store";
 export const dynamic = "force-dynamic";
 export const maxDuration = 120;
 
+// Google Shopping doesn't allow contraception or sexual-wellness products in Lebanon; they stay on the site.
+const NOT_FOR_GOOGLE_BRAND = /^(durex|pasante|skyn|manix|trojan|sico|control)$/i;
+const NOT_FOR_GOOGLE_NAME = /\bcondoms?\b|lubricant|lubricating gel|pleasure gel|intimate pleasure|contracepti/i;
+
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&apos;" })[c]!).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, "");
 
 // Streamed in batches (the full feed is ~50 MB), so it never has to sit in memory at once.
@@ -28,6 +32,8 @@ export async function GET() {
     const chunk = live.list.slice(i, i + 500);
     const details = new Map((await getProductsDetailed(chunk.map((p) => p.id))).map((d) => [d.id, d]));
     for (const p of chunk) {
+      if (!(p.price > 0)) continue; // sold-out items with no price yet
+      if (NOT_FOR_GOOGLE_BRAND.test(p.brand) || NOT_FOR_GOOGLE_NAME.test(`${p.name} ${p.variant ?? ""}`)) continue;
       const d = details.get(p.id);
       const abs = (x?: string) => { const s = shopImg(x); return s?.startsWith("/") ? base + s : s; };
       const image = abs(p.image ?? d?.images?.[0]);
@@ -43,7 +49,7 @@ ${(d?.images ?? []).slice(1, 6).map((u) => `<g:additional_image_link>${esc(abs(u
 <g:price>${(sale ? p.compareAt! : p.price).toFixed(2)} USD</g:price>${sale ? `<g:sale_price>${p.price.toFixed(2)} USD</g:sale_price>` : ""}
 <g:brand>${esc(p.brand)}</g:brand>${p.barcode ? `<g:gtin>${esc(p.barcode)}</g:gtin>` : "<g:identifier_exists>no</g:identifier_exists>"}
 <g:item_group_id>${esc(p.slug)}</g:item_group_id><g:google_product_category>469</g:google_product_category><g:product_type>${esc(p.category)}</g:product_type>
-<g:shipping><g:country>LB</g:country><g:price>${settings.delivery.fee.toFixed(2)} USD</g:price></g:shipping>
+<g:shipping><g:country>LB</g:country><g:price>${(settings.delivery.freeThreshold > 0 && p.price >= settings.delivery.freeThreshold ? 0 : settings.delivery.fee).toFixed(2)} USD</g:price></g:shipping>
 </item>`);
     }
     ctl.enqueue(enc.encode(items.join("\n") + "\n"));
