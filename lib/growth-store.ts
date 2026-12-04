@@ -86,7 +86,7 @@ export function voucherRule(v: Voucher): Discount | { error: string } {
     id: `vc-${v.code}`, name: v.kind === "club" ? "Club reward" : v.kind === "birthday" ? "Birthday gift" : v.kind === "xmas" ? "Christmas gift" : "Welcome offer",
     enabled: true, type: v.percent > 0 ? "percent" : "fixed", value: v.percent > 0 ? v.percent : v.amount,
     scope: { kind: "all", values: [] }, exclude: { kind: "all", values: [] }, code: v.code, minSubtotal: v.minSubtotal,
-    startsAt: "", endsAt: v.expires, stack: v.kind !== "welcome" && v.kind !== "xmas", usageLimit: 1, used: 0,
+    startsAt: "", endsAt: v.expires, stack: v.kind !== "welcome", usageLimit: 1, used: 0,
   };
 }
 

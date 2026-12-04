@@ -55,7 +55,7 @@ export function XmasEditor({ initial, stats }: { initial: Xmas; stats: { claims:
           </div>
         </Card>
 
-        <Card title="Gift hunt (game)" sub={`${HUNT_SPOTS.length} little gift boxes hide on: ${HUNT_SPOTS.map((s) => s.label).join(", ")}. Shoppers who find all of them enter their WhatsApp number and get a one-off code (one per person, can't be combined with other discounts).`}>
+        <Card title="Gift hunt (game)" sub={`${HUNT_SPOTS.length} little gift boxes hide on: ${HUNT_SPOTS.map((s) => s.label).join(", ")}. Shoppers who find all of them enter their WhatsApp number and get a one-off code (one per person; works on sale items too, never below your minimum-margin prices).`}>
           <div className="grid gap-4 md:grid-cols-4">
             <Toggle label="Gift hunt is on" checked={x.hunt.enabled} onChange={(enabled) => set({ hunt: { ...x.hunt, enabled } })} />
             <Num label="Reward: % off" value={x.hunt.percent} min={1} onChange={(percent) => set({ hunt: { ...x.hunt, percent } })} />
@@ -85,7 +85,7 @@ export function XmasEditor({ initial, stats }: { initial: Xmas; stats: { claims:
             <Num label="% off" value={x.card.percent} min={1} onChange={(percent) => set({ card: { ...x.card, percent } })} />
             <Num label="Minimum order ($)" value={x.card.minSubtotal} onChange={(minSubtotal) => set({ card: { ...x.card, minSubtotal } })} />
           </div>
-          <p className="mt-2 text-xs text-muted">The code works in the cart while Christmas mode runs (until the last day above), can be used by anyone who receives a card, and isn't combined with other discounts.</p>
+          <p className="mt-2 text-xs text-muted">The code works in the cart while Christmas mode runs (until the last day above), can be used by anyone who receives a card, and works on sale items too (each item's discount still stops at its minimum-margin price, Admin → Margins).</p>
           <a href="/card/?to=Rana&from=SuperYou&m=0&d=0" target="_blank" className="mt-3 inline-block text-sm font-semibold text-brand-600 underline">Preview a card ↗</a>
         </Card>
 

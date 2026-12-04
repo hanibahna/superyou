@@ -135,11 +135,12 @@ export async function serverQuote(input: QuoteInput): Promise<ServerQuote & { _l
   // Known by phone; items already on sale and SuperPrice items are not discounted again.
   if (input.channel === "app" && growth.apps.firstPct > 0 && input.phone && !input.subscriptionId && !(await appOrdered(input.phone)))
     promos.discounts.push({ id: "app-first", name: `App welcome: ${growth.apps.firstPct}% off your first app order`, enabled: true, type: "percent", value: growth.apps.firstPct, scope: { kind: "all", values: [] }, exclude: { kind: "all", values: [] }, code: "", minSubtotal: 0.01, startsAt: "", endsAt: "", stack: false, usageLimit: 0, used: 0 });
-  // Christmas card code (Admin → Christmas mode): % off over a minimum, while Christmas mode runs; not combined.
+  // Christmas card code (Admin → Christmas mode): % off over a minimum while Christmas mode runs. Works on sale
+  // items too; like every discount, each item's share stops at its minimum-margin price (Admin → Margins).
   if (input.code && !input.subscriptionId) {
     const xc = (await (await import("@/lib/xmas-store")).xmasPublic().catch(() => null))?.card;
     if (xc && xc.code.toLowerCase() === input.code.trim().toLowerCase())
-      promos.discounts.push({ id: "xmas-card", name: `Christmas card: ${xc.percent}% off`, enabled: true, type: "percent", value: xc.percent, scope: { kind: "all", values: [] }, exclude: { kind: "all", values: [] }, code: xc.code, minSubtotal: xc.minSubtotal, startsAt: "", endsAt: xc.endsAt ? `${xc.endsAt}T21:59:59Z` : "", stack: false, usageLimit: 0, used: 0 });
+      promos.discounts.push({ id: "xmas-card", name: `Christmas card: ${xc.percent}% off`, enabled: true, type: "percent", value: xc.percent, scope: { kind: "all", values: [] }, exclude: { kind: "all", values: [] }, code: xc.code, minSubtotal: xc.minSubtotal, startsAt: "", endsAt: xc.endsAt ? `${xc.endsAt}T21:59:59Z` : "", stack: true, usageLimit: 0, used: 0 });
   }
   // Personal codes (welcome pop-up, club rewards, birthdays) become a one-off coupon rule.
   let voucherError: string | undefined;
