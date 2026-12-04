@@ -46,7 +46,7 @@ export function XmasStyle({ x }: { x: XmasPublic }) {
 .wa-body{background-color:#f6efe3!important;background-image:${FLAKES};background-size:140px 140px}
 .wa-xmas-note{display:block!important;background:#fffaf0;color:#5b3b1f;box-shadow:0 1px 1px rgba(0,0,0,.08)}
 .pcard .buy{position:relative;overflow:visible}
-.pcard .buy::before{content:"";position:absolute;left:5px;right:5px;top:-5px;height:8px;background:${CAP} no-repeat center/100% 100%;pointer-events:none;filter:drop-shadow(0 1px 1px rgba(60,30,20,.18))}
+.pcard .buy::before{content:"";position:absolute;left:4px;right:4px;top:-7px;height:12px;background:${CAP} no-repeat center/100% 100%;pointer-events:none;filter:drop-shadow(0 1px 1px rgba(60,30,20,.18))}
 `;
   return <style id="xmas-theme" dangerouslySetInnerHTML={{ __html: css }} />;
 }

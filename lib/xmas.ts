@@ -30,6 +30,11 @@ export type Xmas = {
   countdown: boolean;
   /** Advent calendar doors left empty in Growth → Advent show a real offer from the shop that day. */
   adventAuto: boolean;
+  /** "Make it dance" on the homepage: a pop-up and a button; every tap is a new dance and a new jingle,
+   *  and the shopper can send it as a Christmas card link (WhatsApp / email) with the card's promo code. */
+  dance: { enabled: boolean; popup: boolean };
+  /** Promo code printed on the Christmas cards people send (works in the cart while Christmas mode runs). */
+  card: { enabled: boolean; code: string; percent: number; minSubtotal: number };
   /** /christmas/ page. */
   page: { title: string; intro: string; collection: string };
 };
@@ -48,6 +53,8 @@ export const defaultXmas: Xmas = {
   music: "auto",
   countdown: true,
   adventAuto: true,
+  dance: { enabled: true, popup: true },
+  card: { enabled: true, code: "MERRYXMAS", percent: 10, minSubtotal: 30 },
   page: { title: "Christmas at SuperYou", intro: "Gifts for everyone on your list, a door to open every day until the 24th, and five little gifts hidden around the shop.", collection: "" },
 };
 
@@ -65,13 +72,15 @@ export const xmasSchema = z.object({
   music: z.enum(["auto", "button", "off"]),
   countdown: z.boolean(),
   adventAuto: z.boolean(),
+  dance: z.object({ enabled: z.boolean(), popup: z.boolean() }),
+  card: z.object({ enabled: z.boolean(), code: z.string().regex(/^[A-Za-z0-9-]{3,24}$/, "Letters, numbers and dashes"), percent: z.number().min(1).max(50), minSubtotal: z.number().min(0).max(1000) }),
   page: z.object({ title: z.string().max(80), intro: z.string().max(400), collection: z.string().max(80) }),
 });
 
 export function withXmasDefaults(v: Partial<Xmas> | null): Xmas {
   const d = defaultXmas;
   if (!v) return d;
-  return { ...d, ...v, snow: { ...d.snow, ...v.snow }, strip: { ...d.strip, ...v.strip }, hunt: { ...d.hunt, ...v.hunt }, page: { ...d.page, ...v.page } };
+  return { ...d, ...v, snow: { ...d.snow, ...v.snow }, strip: { ...d.strip, ...v.strip }, hunt: { ...d.hunt, ...v.hunt }, dance: { ...d.dance, ...v.dance }, card: { ...d.card, ...v.card }, page: { ...d.page, ...v.page } };
 }
 
 /** Where the gifts hide. One per page type; the gift shows up once the shopper has looked around a little. */
@@ -98,6 +107,8 @@ export type XmasPublic = {
   sound: boolean;
   music: "auto" | "button" | "off";
   countdown: boolean;
+  dance: { popup: boolean } | null;
+  card: { code: string; percent: number; minSubtotal: number; endsAt: string } | null;
   advent: boolean; // a door to open today (1–24 Dec)
   daysToXmas: number; // 0 on Christmas day, negative after
 };

@@ -333,9 +333,9 @@ export function XmasStrip({ x }: { x: XmasPublic }) {
 const SPOT_POS: Record<SpotId, React.CSSProperties> = {
   home: { insetInlineEnd: "7%", top: "58%" },
   shop: { insetInlineStart: "4%", top: "62%" },
-  product: { insetInlineEnd: "4%", top: "40%" },
+  product: { insetInlineStart: "4%", top: "42%" },
   scan: { insetInlineStart: "6%", top: "48%" },
-  christmas: { insetInlineEnd: "9%", top: "66%" },
+  christmas: { insetInlineStart: "5%", top: "34%" },
 };
 
 function GiftBox({ size = 46 }: { size?: number }) {
@@ -518,6 +518,12 @@ export function XmasFx({ x }: { x: XmasPublic }) {
     document.addEventListener("click", onClick);
     return () => document.removeEventListener("click", onClick);
   }, [x.cartBurst, x.sound]);
+  // A Christmas card link (?code=MERRYXMAS): the card's code goes straight into the bag.
+  const { setCode } = useShop();
+  useEffect(() => {
+    const c = new URLSearchParams(location.search).get("code")?.trim().toUpperCase();
+    if (c && x.card && c === x.card.code) setCode(c);
+  }, [x.card, setCode]);
   // Background carols: start softly on the shopper's first tap / click / key (browsers allow sound only then),
   // unless they turned the music off on this device before.
   useEffect(() => {

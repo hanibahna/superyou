@@ -22,6 +22,8 @@ import { BfStrip } from "@/components/BlackFriday";
 import { headers } from "next/headers";
 import { bfPublic } from "@/lib/bf-public";
 import { XmasFx, XmasStrip } from "@/components/Xmas";
+import { DanceLauncher } from "@/components/XmasDance";
+import { Suspense } from "react";
 import { XmasStyle } from "@/components/XmasStyle";
 import { xmasPublic } from "@/lib/xmas-store";
 
@@ -75,6 +77,7 @@ export default async function ShopLayout({ children }: { children: React.ReactNo
       <ScrollCue />
       <MobileTabBar />
       {xmas?.on && <XmasFx x={xmas} />}
+      {xmas?.dance && <Suspense fallback={null}><DanceLauncher x={xmas} /></Suspense>}
       <Presence />
     </ShopProvider>
     </ShopNavProvider>

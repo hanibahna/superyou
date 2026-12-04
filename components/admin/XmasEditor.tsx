@@ -74,6 +74,21 @@ export function XmasEditor({ initial, stats }: { initial: Xmas; stats: { claims:
           </div>
         </Card>
 
+        <Card title="Make it dance & Christmas cards" sub="Homepage button and pop-up: the page dances to a Christmas jingle, a different dance and tune on every tap. Shoppers can then send it as a dancing Christmas card link by WhatsApp or email.">
+          <div className="grid gap-4 md:grid-cols-2">
+            <Toggle label="“Make it dance” button" checked={x.dance.enabled} onChange={(enabled) => set({ dance: { ...x.dance, enabled } })} />
+            <Toggle label="Pop-up on the homepage" hint="Shows once per visit after a few seconds, with “Don't show again”." checked={x.dance.popup} onChange={(popup) => set({ dance: { ...x.dance, popup } })} />
+          </div>
+          <div className="mt-4 grid gap-4 md:grid-cols-4">
+            <Toggle label="Promo code on the cards" checked={x.card.enabled} onChange={(enabled) => set({ card: { ...x.card, enabled } })} />
+            <Text label="Code" value={x.card.code} onChange={(code) => set({ card: { ...x.card, code: code.toUpperCase().replace(/[^A-Z0-9-]/g, "") } })} />
+            <Num label="% off" value={x.card.percent} min={1} onChange={(percent) => set({ card: { ...x.card, percent } })} />
+            <Num label="Minimum order ($)" value={x.card.minSubtotal} onChange={(minSubtotal) => set({ card: { ...x.card, minSubtotal } })} />
+          </div>
+          <p className="mt-2 text-xs text-muted">The code works in the cart while Christmas mode runs (until the last day above), can be used by anyone who receives a card, and isn't combined with other discounts.</p>
+          <a href="/card/?to=Rana&from=SuperYou&m=0&d=0" target="_blank" className="mt-3 inline-block text-sm font-semibold text-brand-600 underline">Preview a card ↗</a>
+        </Card>
+
         <Card title="Christmas page (/christmas/)" sub="Countdown, the gift hunt, the advent calendar and gift ideas. Only live while Christmas mode is on.">
           <div className="grid gap-4 md:grid-cols-2">
             <Text label="Title" value={x.page.title} onChange={(title) => set({ page: { ...x.page, title } })} />

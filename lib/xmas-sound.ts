@@ -168,3 +168,69 @@ export function stopMusic(remember = false) {
   const a = audio;
   setTimeout(() => { if (!wanted) a.pause(); }, 1000);
 }
+
+// ── Dance jingles ────────────────────────────────────────────────────────────
+// Short, upbeat versions of public-domain carols for "Make it dance". Played on bells with sleigh bells on
+// the beat and a soft bass. Returns how long the tune lasts (seconds) so the dance can follow it.
+const PC: Record<string, number> = { C: 0, "C#": 1, D: 2, "D#": 3, E: 4, F: 5, "F#": 6, G: 7, "G#": 8, A: 9, "A#": 10, B: 11 };
+const fq = (n: string) => 440 * 2 ** ((PC[n.slice(0, -1)] + 12 * (Number(n.slice(-1)) + 1) - 69) / 12);
+type Tune = { beat: number; bar: number; mel: string; bass: string };
+export const TUNES: Tune[] = [
+  // 0 Jingle Bells
+  { beat: 0.25, bar: 4, mel: "B4:1 B4:1 B4:2 B4:1 B4:1 B4:2 B4:1 D5:1 G4:1.5 A4:.5 B4:4 C5:1 C5:1 C5:1.5 C5:.5 C5:1 B4:1 B4:1 B4:.5 B4:.5 D5:1 D5:1 C5:1 A4:1 G4:4", bass: "G2 G2 G2 G2 C3 G2 D3 G2" },
+  // 1 We Wish You a Merry Christmas
+  { beat: 0.3, bar: 3, mel: "D4:1 G4:1 G4:.5 A4:.5 G4:.5 F#4:.5 E4:1 E4:1 E4:1 A4:1 A4:.5 B4:.5 A4:.5 G4:.5 F#4:1 D4:1 D4:1 B4:1 B4:.5 C5:.5 B4:.5 A4:.5 G4:1 E4:1 D4:.5 D4:.5 E4:1 A4:1 F#4:1 G4:3", bass: "D3 G2 C3 D3 D3 E3 C3 D3 G2" },
+  // 2 Deck the Halls
+  { beat: 0.24, bar: 4, mel: "G4:1.5 F4:.5 E4:1 D4:1 C4:1 D4:1 E4:1 C4:1 D4:.5 E4:.5 F4:.5 D4:.5 E4:1.5 D4:.5 C4:1 B3:1 C4:2 R:2 G4:1.5 F4:.5 E4:1 D4:1 C4:1 D4:1 E4:1 C4:1 A4:.5 A4:.5 A4:.5 A4:.5 G4:1.5 F4:.5 E4:1 D4:1 C4:4", bass: "C3 C3 G2 C3 C3 C3 F2 G2 C3" },
+  // 3 Joy to the World
+  { beat: 0.34, bar: 2, mel: "C5:1 B4:.75 A4:.25 G4:1.5 F4:.5 E4:1 D4:1 C4:1.5 G4:.5 A4:1.5 A4:.5 B4:1.5 B4:.5 C5:4", bass: "C3 E3 G2 C3 F2 G2 C3 C3" },
+  // 4 Jingle Bells, the chorus up a fourth, quicker
+  { beat: 0.22, bar: 4, mel: "E5:1 E5:1 E5:2 E5:1 E5:1 E5:2 E5:1 G5:1 C5:1.5 D5:.5 E5:4 F5:1 F5:1 F5:1.5 F5:.5 F5:1 E5:1 E5:1 E5:.5 E5:.5 E5:1 D5:1 D5:1 E5:1 D5:2 G5:2", bass: "C3 C3 C3 C3 F2 C3 G2 G2" },
+  // 5 Silent Night (gentle)
+  { beat: 0.3, bar: 6, mel: "G4:1.5 A4:.5 G4:1 E4:3 G4:1.5 A4:.5 G4:1 E4:3 D5:2 D5:1 B4:3 C5:2 C5:1 G4:3", bass: "C3 C3 G2 C3" },
+];
+
+function bellAt(c: AudioContext, out: AudioNode, f: number, at: number, vol: number, len: number) {
+  for (const [r, g, d] of [[1, 1, len], [2, 0.4, len * 0.6], [2.76, 0.25, len * 0.4], [5.4, 0.1, len * 0.25]] as const) {
+    const o = c.createOscillator(), v = c.createGain();
+    o.frequency.value = f * r;
+    v.gain.setValueAtTime(0, at);
+    v.gain.linearRampToValueAtTime(vol * g, at + 0.004);
+    v.gain.exponentialRampToValueAtTime(0.0001, at + d);
+    o.connect(v).connect(out); o.start(at); o.stop(at + d + 0.05);
+  }
+}
+
+/** Play tune i; returns its length in seconds (0 if sound can't play). Plays even when effects are muted: the shopper asked for it. */
+export function playTune(i: number): { secs: number; beat: number } {
+  const tn = TUNES[i % TUNES.length];
+  const c = rawCtx();
+  let beats = 0;
+  const notes = tn.mel.split(" ").map((tok) => { const [n, d] = tok.split(":"); const at = beats; beats += Number(d); return { n, d: Number(d), at }; });
+  const secs = beats * tn.beat;
+  if (!c || !master) return { secs, beat: tn.beat };
+  const out = c.createGain();
+  out.gain.value = 1.4;
+  out.connect(master);
+  const t0 = c.currentTime + 0.08;
+  for (const { n, d, at } of notes) if (n !== "R") bellAt(c, out, fq(n), t0 + at * tn.beat, 0.4, Math.max(0.6, d * tn.beat * 2));
+  // sleigh bells on every beat, bass on each bar
+  const n = c.createBuffer(1, Math.floor(c.sampleRate * 0.2), c.sampleRate);
+  const data = n.getChannelData(0);
+  for (let k = 0; k < data.length; k++) data[k] = (Math.random() * 2 - 1) * Math.exp(-k / (c.sampleRate * 0.035));
+  for (let b = 0; b < Math.ceil(beats); b++) {
+    const src = c.createBufferSource(); src.buffer = n;
+    const bp = c.createBiquadFilter(); bp.type = "bandpass"; bp.frequency.value = 7000; bp.Q.value = 1.3;
+    const g = c.createGain(); g.gain.value = b % tn.bar === 0 ? 0.4 : 0.22;
+    src.connect(bp).connect(g).connect(out); src.start(t0 + b * tn.beat);
+  }
+  tn.bass.split(" ").forEach((note, k) => {
+    const at = t0 + k * tn.bar * tn.beat;
+    if (k * tn.bar >= beats) return;
+    const o = c.createOscillator(), v = c.createGain();
+    o.type = "triangle"; o.frequency.value = fq(note);
+    v.gain.setValueAtTime(0, at); v.gain.linearRampToValueAtTime(0.35, at + 0.01); v.gain.exponentialRampToValueAtTime(0.001, at + tn.bar * tn.beat * 0.95);
+    o.connect(v).connect(out); o.start(at); o.stop(at + tn.bar * tn.beat);
+  });
+  return { secs, beat: tn.beat };
+}
