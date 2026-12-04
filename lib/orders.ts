@@ -390,6 +390,31 @@ export async function updateOrder(id: string, patch: Partial<Order>, by = "syste
   return next;
 }
 
+/** Honour a discount on an order already placed (e.g. a Christmas code that didn't apply at checkout).
+ *  Only before the money is collected: cash-on-delivery orders that aren't delivered yet. A card order needs a refund instead. */
+export async function honourDiscount(id: string, d: { percent?: number; amount?: number; name: string; code?: string }, by: string) {
+  const order = await getOrder(id);
+  if (!order) return { error: "Order not found" };
+  if (order.paymentMethod !== "cod") return { error: "This order was paid by card: give the money back with a refund instead" };
+  if (["delivered", "cancelled", "returned", "payment_failed"].includes(order.status)) return { error: `The order is ${statusLabels[order.status].toLowerCase()}, so its total can't change: use a refund` };
+  const goods = +order.lines.filter((l) => !l.gift).reduce((s, l) => s + l.lineTotal, 0).toFixed(2);
+  const already = +(order.discounts ?? []).reduce((s, x) => s + x.amount, 0).toFixed(2);
+  const amount = +Math.min(Math.max(0, goods - already), d.amount ?? (goods * (d.percent ?? 0)) / 100).toFixed(2);
+  if (amount <= 0) return { error: "Nothing to take off" };
+  const note = `${d.name}${d.code ? ` (${d.code})` : ""} honoured: -$${amount.toFixed(2)}`;
+  const next: Order = {
+    ...order,
+    discounts: [...(order.discounts ?? []), { name: d.name, code: d.code, amount }],
+    discount: +((order.discount ?? 0) + amount).toFixed(2),
+    code: order.code || d.code,
+    total: +Math.max(0, order.total - amount).toFixed(2),
+    history: [...(order.history ?? []), { at: new Date().toISOString(), status: order.status, by, note }],
+  };
+  await saveOrder(next);
+  if (d.code) await (await import("@/lib/growth-store")).useVoucher(d.code).catch(() => {});
+  return { order: next, amount };
+}
+
 /** Hand an order to a courier: saves the tracking number and sets it to Shipped (sends "on its way"). */
 export async function shipOrder(id: string, courierId: string, tracking: string, by: string) {
   const { getOps } = await import("@/lib/ops-store");

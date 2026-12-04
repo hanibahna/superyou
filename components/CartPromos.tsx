@@ -79,8 +79,10 @@ export function CouponBox() {
           <button className="rounded-lg border border-line px-4 text-sm font-semibold hover:bg-brand-50">{tx("Apply")}</button>
         )}
       </form>
-      {code && quote?.couponError && <p className="mt-1 text-xs text-sale">{quote.couponError}</p>}
-      {applied && <p className="mt-1 text-xs font-semibold text-brand-700">Code {code} applied</p>}
+      {code && quote?.couponError && <p className="mt-1 text-xs text-sale">{tx(quote.couponError)}</p>}
+      {applied && <p className="mt-1 text-xs font-semibold text-brand-700">{tx("Code")} {code} {tx("applied")}</p>}
+      {applied && quote?.couponNote && <p className="mt-0.5 text-xs text-muted">{tx(quote.couponNote)}</p>}
+      {code && /^(XMAS-|MERRYXMAS$)/i.test(code) && <p className="mt-0.5 text-[11px] text-muted"><a href="/christmas/terms/" target="_blank" className="underline underline-offset-2 hover:text-ink">{tx("Terms and conditions apply")}</a></p>}
       {giftCard && (
         <p className={`mt-1 flex items-center justify-between gap-2 text-xs ${quote?.giftCardError ? "text-sale" : "font-semibold text-brand-700"}`}>
           <span>{quote?.giftCardError ?? (quote?.giftCard ? `Gift card ${giftCard} · ${money(quote.giftCard.balance)} balance` : `Gift card ${giftCard}`)}</span>

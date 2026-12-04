@@ -43,6 +43,7 @@ export type ServerQuote = {
   delivery: number;
   total: number;
   couponError?: string;
+  couponNote?: string;
   giftCard?: { code: string; amount: number; balance: number };
   giftCardError?: string;
   minOrder: number;

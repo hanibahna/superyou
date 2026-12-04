@@ -483,6 +483,7 @@ export function HuntPanel({ x }: { x: XmasPublic }) {
                 <button onClick={() => { setCode(won.code); setApplied(true); }} className="rounded-full bg-[#e8c06a] px-5 py-2 text-sm font-bold text-[#1b2a22]">{applied ? `✓ ${t("Added to your bag")}` : t("Apply to my bag")}</button>
                 <button onClick={() => navigator.clipboard?.writeText(won.code)} className="rounded-full border border-white/30 px-5 py-2 text-sm">{t("Copy code")}</button>
               </div>
+              <p className="mt-3 text-xs text-white/60">{t("Some items are already at our lowest price and get less off.")} <Link href="/christmas/terms/" className="underline underline-offset-2 hover:text-white">{t("Terms and conditions apply")}</Link></p>
             </div>
           ) : (
             <form onSubmit={claim} className="mx-auto flex max-w-md flex-col gap-3 text-center">

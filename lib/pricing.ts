@@ -405,6 +405,7 @@ export async function serverQuote(input: QuoteInput): Promise<ServerQuote & { _l
     delivery: q.delivery,
     total: q.total,
     couponError: q.couponError,
+    couponNote: q.couponError ? undefined : q.couponNote,
     minOrder: settings.checkout.minOrder,
     prime,
     // Gamification: routine completion meter and the double-points step of the reward ladder.

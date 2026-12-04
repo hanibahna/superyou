@@ -554,6 +554,8 @@ export type Quote = {
   delivery: number;
   total: number;
   couponError?: string;
+  /** The code worked, but some items couldn't take it (already at their lowest price, or SuperPrice). */
+  couponNote?: string;
   gifts: { tier: GiftTier; unlocked: boolean; remaining: number }[];
 };
 
@@ -566,6 +568,7 @@ export function quote(lines: QuoteLine[], promos: Promotions, settings: Settings
   // Automatic cart-level discounts (with a minimum spend) and an optional coupon.
   const cartRules = promos.discounts.filter((d) => isLive(d, now) && !d.code && d.minSubtotal > 0);
   let couponError: string | undefined;
+  let couponNote: string | undefined;
   const code = opts.code?.trim().toLowerCase();
   if (code) {
     const c = promos.discounts.find((d) => d.code && d.code.toLowerCase() === code);
@@ -587,7 +590,9 @@ export function quote(lines: QuoteLine[], promos: Promotions, settings: Settings
       continue;
     }
     if (!eligible.length) {
-      if (d.code) couponError = "This code doesn't apply to the items in your cart";
+      if (d.code) couponError = lines.some((l) => l.superPrice && inScope(l, d.scope) && !excluded(l, d.exclude))
+        ? "Your items have a SuperPrice, which is already our best price, so codes can't take more off. The code works on other items."
+        : "This code doesn't apply to the items in your cart";
       continue;
     }
     // Each item's share stops at its minimum-margin price (Admin → Margins), counting earlier rules.
@@ -599,6 +604,12 @@ export function quote(lines: QuoteLine[], promos: Promotions, settings: Settings
       return s + take * l.qty;
     }, 0);
     if (amount > 0) discounts.push({ name: d.name, code: d.code || undefined, amount: +amount.toFixed(2) });
+    else if (d.code) couponError = "These items are already at our lowest price, so this code can't take more off them. It works on other items.";
+    if (d.code && amount > 0) {
+      // Some items couldn't take the full % (already at their lowest price, or SuperPrice): say so instead of looking broken.
+      const full = d.type === "percent" ? lines.filter((l) => inScope(l, d.scope) && !excluded(l, d.exclude)).reduce((s2, l) => s2 + (l.price * d.value / 100) * l.qty, 0) : 0;
+      if (d.type === "percent" && amount < full - 0.01) couponNote = "Some items are already at our lowest price or have a SuperPrice, so they get less or nothing off.";
+    }
   }
   const discountTotal = +Math.min(subtotal, discounts.reduce((s, d) => s + d.amount, 0)).toFixed(2);
   const after = subtotal - discountTotal;
@@ -609,7 +620,7 @@ export function quote(lines: QuoteLine[], promos: Promotions, settings: Settings
     return { tier, unlocked: spend >= tier.minSubtotal && spend > 0, remaining: +Math.max(0, tier.minSubtotal - spend).toFixed(2) };
   });
 
-  return { subtotal, discounts, discountTotal, delivery, total: +(after + delivery).toFixed(2), couponError, gifts };
+  return { subtotal, discounts, discountTotal, delivery, total: +(after + delivery).toFixed(2), couponError, couponNote, gifts };
 }
 
 // ── Collections (curated product groups, e.g. imported from Skin Society's menus) ──
