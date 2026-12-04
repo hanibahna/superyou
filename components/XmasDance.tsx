@@ -55,7 +55,6 @@ const CSS = `
 .xd-glow .xd-head{animation:xd-shimmer calc(var(--beat)*3) ease-in-out infinite}
 @keyframes xd-shimmer{0%,100%{text-shadow:none}50%{text-shadow:0 0 18px rgba(232,192,106,.9)}}
 .xd-settle .xd-sec,.xd-settle .xd-card,.xd-settle .xd-head{transition:transform .6s ease,box-shadow .6s ease}
-@media (prefers-reduced-motion:reduce){.xd .xd-sec,.xd .xd-card,.xd .xd-head,.xd .hdr-logo{animation:xd-shimmer calc(var(--beat)*3) ease-in-out infinite!important;transform:none!important}}
 @keyframes xd-fall{from{transform:translateY(-10vh) rotate(0)}to{transform:translateY(110vh) rotate(360deg)}}
 @keyframes xd-flash{0%{opacity:0}25%{opacity:1}100%{opacity:0}}
 @keyframes xd-in{from{opacity:0;transform:translateY(16px) scale(.98)}to{opacity:1;transform:none}}
