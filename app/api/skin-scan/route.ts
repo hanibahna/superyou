@@ -101,6 +101,7 @@ Return only JSON:
   const analysisFor = { skinType: cfg.skinTypes.find((s) => s.id === answers.skinType)?.label ?? answers.skinType, concerns: answers.concerns, sensitive: answers.sensitive || extraReading.barrier === "stressed", observations: (a.observations ?? []).slice(0, 5), zones: (a.zones ?? []).slice(0, 5), redFlags: (a.redFlags ?? []).slice(0, 4), ...extraReading };
   const { scanRoutine } = await import("@/lib/scan-routine");
   const r = await scanRoutine(cfg, answers, analysisFor);
+  await (await import("@/lib/scan-stats")).countScan().catch(() => {});
   const { CLINIC, publicProcedure, treatmentsFor } = await import("@/lib/clinic");
   // Clinic treatments are pending (Admin › Services): nothing is suggested while they are off.
   const clinicOn = (await (await import("@/lib/site-store")).getServices()).clinicOn === true;

@@ -237,6 +237,14 @@ export function GrowthEditor({ initial, aiReady, emailReady, only }: { initial: 
             <Toggle label="Skin scan page is on" checked={g.skinScan.enabled} onChange={(enabled) => up("skinScan", { enabled })} />
             <Toggle label="Show the 3D face mesh (points and lines) during the scan. Off = clean camera picture, like Face ID setup" checked={g.skinScan.mesh !== false} onChange={(mesh) => up("skinScan", { mesh })} />
             <div className="mt-3"><Area label="Intro" value={g.skinScan.intro} onChange={(intro) => up("skinScan", { intro })} /></div>
+            <div className="mt-4 rounded-xl bg-brand-50 p-3">
+              <Toggle label="Free samples offer: after the scan, a personal code for free samples on the first order, sent to WhatsApp with the results" checked={g.skinScan.samples !== false} onChange={(samples) => up("skinScan", { samples })} />
+              <div className="mt-2 grid gap-3 sm:grid-cols-2">
+                <Num label="Code valid for (days)" value={g.skinScan.samplesDays ?? 30} onChange={(samplesDays) => up("skinScan", { samplesDays: Math.max(1, Math.round(samplesDays)) })} />
+                <Num label="Show the public scan counter from (0 = never)" value={g.skinScan.showCount ?? 100} onChange={(showCount) => up("skinScan", { showCount: Math.max(0, Math.round(showCount)) })} />
+              </div>
+              <ScanCounter />
+            </div>
             <p className={`mt-3 text-sm ${aiReady ? "text-green-700" : "text-sale"}`}>{aiReady ? "✓ AI key found — the scan works." : "Not connected: paste a Claude API key in Admin → Sections & AI. Until then the page offers the quiz."}</p>
           </Card>
           <Card title="Mobile apps" sub="Paste the App Store and Google Play links when the apps are live: 'Get the app' buttons then show in the footer and the account page. Empty = hidden.">
@@ -479,3 +487,20 @@ function WaPriceCard({ g, up }: { g: Growth; up: (p: Partial<WaPrice>) => void }
     </Card>
   );
 }
+
+/** SuperScan numbers: scans so far and free-samples codes handed out (last 30 days). */
+function ScanCounter() {
+  const [d, setD] = useState<{ total: number; claims: number; today: number; last30: number; days: { day: string; scans: number; claims: number }[] } | null>(null);
+  useEffect(() => { fetch("/api/admin/scan-stats/", { cache: "no-store" }).then((r) => r.json()).then(setD).catch(() => {}); }, []);
+  if (!d) return <p className="mt-3 text-sm text-muted">Loading scan numbers…</p>;
+  const max = Math.max(1, ...d.days.map((x) => x.scans));
+  return (
+    <div className="mt-3 text-sm">
+      <p><b>{d.total.toLocaleString("en-US")}</b> scans so far · <b>{d.today}</b> today · <b>{d.last30}</b> in 30 days · <b>{d.claims}</b> free-samples codes</p>
+      <div className="mt-2 flex h-16 items-end gap-[3px]" aria-label="Scans per day, last 30 days">
+        {d.days.map((x) => <div key={x.day} title={`${x.day}: ${x.scans} scans, ${x.claims} codes`} className="flex-1 rounded-t bg-brand-500" style={{ height: `${Math.max(2, (x.scans / max) * 100)}%` }} />)}
+      </div>
+    </div>
+  );
+}
+

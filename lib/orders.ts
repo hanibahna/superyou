@@ -179,6 +179,13 @@ export async function priceOrder(input: CheckoutInput) {
   }
   if (q._settings.checkout.minOrder > 0 && q.subtotal < q._settings.checkout.minOrder) throw new Error(`The minimum order is $${q._settings.checkout.minOrder}.`);
   const lines: Order["lines"] = q._lines.map((l) => ({ productId: l.productId, name: l.name, brand: l.brand, unitPrice: l.price, qty: l.qty, lineTotal: +(l.price * l.qty).toFixed(2), ...(everyOf(l.productId) ? { every: everyOf(l.productId), ...(input.items.find((i) => i.productId === l.productId)?.start ? { start: input.items.find((i) => i.productId === l.productId)!.start } : {}), ...(input.items.find((i) => i.productId === l.productId)?.forMonths ? { forMonths: input.items.find((i) => i.productId === l.productId)!.forMonths } : {}) } : {}) }));
+  // SuperScan code: free samples suited to the scanned skin type, first order only.
+  const scanCode = q.discounts.find((d) => d.code && d.amount === 0 && /^SCAN-/i.test(d.code))?.code;
+  if (scanCode) {
+    if ((await (await import("@/lib/growth-store")).orderIdsByPhone(input.customer.phone, 1)).length) throw new Error("SuperScan samples are for first orders only. Remove the code to continue.");
+    const sv = await (await import("@/lib/growth-store")).getVoucher(scanCode);
+    lines.push({ productId: "superscan-samples", name: `FREE SAMPLES · SuperScan${sv?.note ? ` (${sv.note} skin)` : ""}: team picks samples to match`, brand: "SuperYou", unitPrice: 0, qty: 1, lineTotal: 0, gift: true });
+  }
   for (const g of allowedGifts(q, input.gifts ?? []))
     lines.push({ productId: g.id, name: `FREE GIFT: ${g.name}`, brand: g.brand, unitPrice: 0, qty: 1, lineTotal: 0, gift: true });
   // Club members-only price: an extra % off (a collection or everything), recognised by phone number.

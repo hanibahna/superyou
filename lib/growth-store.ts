@@ -36,7 +36,8 @@ const site = () => siteUrl();
 
 export type Voucher = {
   code: string;
-  kind: "welcome" | "cart" | "club" | "birthday" | "referral";
+  kind: "welcome" | "cart" | "club" | "birthday" | "referral" | "scan"; // scan: free samples on a first order (SuperScan)
+  note?: string; // scan: the skin type, so the team packs samples that suit it
   percent: number; // either a percentage…
   amount: number; // …or a fixed amount off the order
   minSubtotal: number;
@@ -451,3 +452,18 @@ export async function sendBirthdays() {
 
 export const indexOrderByPhone = (phone: string, orderId: string) => db.cmd(["ZADD", `orders:by:${normPhone(phone)}`, Date.now(), orderId]);
 export const orderIdsByPhone = (phone: string, limit = 20) => db.cmd<string[]>(["ZREVRANGE", `orders:by:${normPhone(phone)}`, 0, limit - 1]);
+
+/** SuperScan: one free-samples code per WhatsApp number (first order only), reused if still unused. */
+export async function scanSamplesCode(phone: string, skinType: string, days: number) {
+  const key = `vc:owner:scan:${phone}`;
+  const existing = await db.cmd<string | null>(["GET", key]);
+  if (existing) {
+    const v = await getVoucher(existing);
+    if (v && !v.used && Date.parse(v.expires) > Date.now()) return { voucher: v, isNew: false };
+    if (v?.used) return { voucher: null, isNew: false };
+  }
+  const voucher = await createVoucher({ prefix: "SCAN", kind: "scan", percent: 0, amount: 0, minSubtotal: 0, expires: new Date(Date.now() + days * 864e5).toISOString(), owner: phone, note: skinType });
+  await db.cmd(["SET", key, voucher.code]);
+  return { voucher, isNew: true };
+}
+

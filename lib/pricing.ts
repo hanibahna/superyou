@@ -137,6 +137,7 @@ export async function serverQuote(input: QuoteInput): Promise<ServerQuote & { _l
     promos.discounts.push({ id: "app-first", name: `App welcome: ${growth.apps.firstPct}% off your first app order`, enabled: true, type: "percent", value: growth.apps.firstPct, scope: { kind: "all", values: [] }, exclude: { kind: "all", values: [] }, code: "", minSubtotal: 0.01, startsAt: "", endsAt: "", stack: false, usageLimit: 0, used: 0 });
   // Personal codes (welcome pop-up, club rewards, birthdays) become a one-off coupon rule.
   let voucherError: string | undefined;
+  let scanSamples: string | undefined; // SuperScan free-samples code
   let ref: Awaited<ReturnType<typeof import("@/lib/growth-store").memberByRef>> = null;
   // WhatsApp price launch offer: one order at cost + margin on every product (code sent to WhatsApp).
   const wap = await import("@/lib/waprice");
@@ -154,7 +155,13 @@ export async function serverQuote(input: QuoteInput): Promise<ServerQuote & { _l
       // Influencer code: a one-off % off rule, recognised like any coupon.
       promos.discounts.push({ id: `inf-${inf.code}`, name: `${inf.code}: ${inf.percentOff}% off (with ${inf.name.split(" ")[0]})`, enabled: true, type: "percent", value: inf.percentOff, scope: { kind: "all", values: [] }, exclude: { kind: "all", values: [] }, code: inf.code, minSubtotal: inf.minSubtotal, startsAt: "", endsAt: "", stack: true, usageLimit: 0, used: 0 });
     } else if (inf && !inf.active) voucherError = "This code has ended";
-    if (v) {
+    if (v && v.kind === "scan") {
+      // SuperScan free samples: nothing off the price, a samples line added to a first order.
+      if (v.used) voucherError = "This code has already been used";
+      else if (Date.parse(v.expires) < Date.now()) voucherError = "This code has expired";
+      else if (input.phone && (await (await import("@/lib/growth-store")).orderIdsByPhone(input.phone, 1).catch(() => [] as string[])).length) voucherError = "SuperScan samples are for first orders only";
+      else scanSamples = v.code;
+    } else if (v) {
       const rule = voucherRule(v);
       if ("error" in rule) voucherError = rule.error;
       else promos.discounts.push(rule);
@@ -188,6 +195,7 @@ export async function serverQuote(input: QuoteInput): Promise<ServerQuote & { _l
   const ok = lines.filter((l): l is NonNullable<typeof l> => !!l && l.available);
   const q = quote(ok, promos, settings, { code: ref || wap.isWaCode(input.code) ? undefined : input.code, zone: input.zone });
   if (voucherError) q.couponError = voucherError;
+  if (scanSamples) q.discounts.push({ name: "SuperScan: free samples", code: scanSamples, amount: 0 });
   if (waOn) {
     // Every product with a known cost goes to cost + margin; automatic cart discounts count towards it,
     // so the order never goes under the margin. Products without a known cost keep their price.

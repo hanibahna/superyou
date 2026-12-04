@@ -37,7 +37,7 @@ export type Contact = {
 
 // ── Automations ─────────────────────────────────────────
 
-export type AutomationKey = "orderPlaced" | "orderConfirmed" | "orderShipped" | "orderDelivered" | "bookingReceived" | "bookingConfirmed" | "bookingReminder" | "welcomeOptIn" | "welcomeCode" | "reviewRequest" | "reorderReminder" | "clubReward" | "birthday" | "cartReminder" | "giftCardSent" | "subscriptionStarted" | "subscriptionReminder" | "subscriptionUnlocked" | "skinScanResult" | "skinScanFollowUp" | "backInStock" | "supplierOrder" | "pickupRequest" | "opsUpdate" | "courierDetails" | "welcomeWeek" | "priceDrop";
+export type AutomationKey = "orderPlaced" | "orderConfirmed" | "orderShipped" | "orderDelivered" | "bookingReceived" | "bookingConfirmed" | "bookingReminder" | "welcomeOptIn" | "welcomeCode" | "reviewRequest" | "reorderReminder" | "clubReward" | "birthday" | "cartReminder" | "giftCardSent" | "subscriptionStarted" | "subscriptionReminder" | "subscriptionUnlocked" | "skinScanResult" | "skinScanSamples" | "skinScanFollowUp" | "backInStock" | "supplierOrder" | "pickupRequest" | "opsUpdate" | "courierDetails" | "welcomeWeek" | "priceDrop";
 
 export type Automation = {
   enabled: boolean;
@@ -70,6 +70,7 @@ export const automationInfo: Record<AutomationKey, { label: string; when: string
   subscriptionReminder: { label: "Subscription delivery coming", when: "3 days before the next subscription order is placed", tokens: ["first_name", "items", "next_date", "total", "link"], category: "UTILITY" },
   subscriptionUnlocked: { label: "Subscription discount unlocked", when: "When a subscriber completes the deliveries that unlock their discount", tokens: ["first_name", "deliveries", "percent", "rebate", "next_date", "link"], category: "UTILITY" },
   skinScanResult: { label: "SuperScan results", when: "When a customer asks to get their AI skin scan routine on WhatsApp", tokens: ["first_name", "skin_type", "routine", "link"], category: "UTILITY" },
+  skinScanSamples: { label: "SuperScan results + free samples code", when: "When a customer asks for their SuperScan results on WhatsApp and gets a free-samples code for their first order", tokens: ["first_name", "skin_type", "link", "code", "until"], category: "MARKETING" },
   skinScanFollowUp: { label: "Rescan your skin (6 weeks)", when: "6 weeks after a skin scan, inviting the customer to rescan and compare", tokens: ["first_name", "link"], category: "MARKETING" },
   welcomeWeek: { label: "Double points week ending", when: "A few days after a Club member's first order, before their double points week ends", tokens: ["first_name", "days_left", "link"], category: "MARKETING" },
   priceDrop: { label: "Price drop alert", when: "When a product a shopper asked us to watch gets cheaper", tokens: ["first_name", "product", "price", "link"], category: "UTILITY" },
@@ -111,6 +112,7 @@ export const defaultWaConfig: WaConfig = {
     priceDrop: auto("price_drop_alert", ["{{first_name}}", "{{product}}", "{{price}}", "{{link}}"]),
     giftCardSent: auto("gift_card_received", ["{{first_name}}", "{{from}}", "{{amount}}", "{{code}}"]),
     skinScanResult: auto("skin_scan_result", ["{{first_name}}", "{{skin_type}}", "{{link}}"]),
+    skinScanSamples: auto("skin_scan_samples", ["{{first_name}}", "{{skin_type}}", "{{link}}", "{{code}}", "{{until}}"]),
     skinScanFollowUp: auto("skin_scan_follow_up", ["{{first_name}}", "{{link}}"]),
     subscriptionStarted: auto("subscription_started", ["{{first_name}}", "{{every}}", "{{next_date}}", "{{link}}"]),
     subscriptionReminder: auto("subscription_reminder", ["{{first_name}}", "{{next_date}}", "{{total}}", "{{link}}"]),
@@ -128,6 +130,7 @@ export const waConfigSchema = z.object({
 /** Ready-to-submit templates (create them in one click from the admin, then wait for Meta's approval). */
 export const templatePresets: { name: string; category: "UTILITY" | "MARKETING"; body: string; example: string[]; header?: "IMAGE"; buttons?: string[] }[] = [
   { name: "skin_scan_result", category: "UTILITY", body: "Hi {{1}}, here are your SuperScan results: {{2}} skin. Your morning and evening routine, with the products we picked for you: {{3}}\n\nThe SuperYou team", example: ["Rana", "combination", "https://shopsuperyou.com/skin-scan/r/SC-1/?t=x"] },
+  { name: "skin_scan_samples", category: "MARKETING", body: "Hi {{1}}, thanks for trying SuperScan! Your {{2}} skin results and routine: {{3}}\n\nYour free samples code for your first order: {{4}} (valid until {{5}}). Type it in the discount box at checkout and we'll add samples that suit your skin.\n\nReply STOP to unsubscribe.", example: ["Rana", "combination", "https://superyoulb.com/skin-scan/r/SC-1/?t=x", "SCAN-7KQ2M", "3 January"] },
   { name: "skin_scan_follow_up", category: "MARKETING", body: "Hi {{1}}, it's been 6 weeks since your SuperScan. Do a new SuperScan to see how your skin has changed and update your routine: {{2}}\n\nThe SuperYou team", example: ["Rana", "https://shopsuperyou.com/skin-scan/?from=SC-1&t=x"] },
   { name: "subscription_started", category: "UTILITY", body: "Hi {{1}}, your SuperYou subscription is set: delivered {{2}}, next order on {{3}}. Your Subscribe & save discount unlocks once your first deliveries are completed, and you'll get it back on those orders too. Track your progress, skip, change or cancel any time: {{4}}\n\nThe SuperYou team", example: ["Rana", "every month", "22 Dec", "https://shopsuperyou.com/subscription/?id=SUB-1&t=x"] },
   { name: "subscription_unlocked", category: "UTILITY", body: "Hi {{1}}, you've completed {{2}} subscription deliveries with SuperYou, so {{3}}% off is now unlocked on every subscription order. Your rebate of {{4}} on the orders you've already received comes off your next delivery on {{5}}. Details: {{6}}\n\nThe SuperYou team", example: ["Rana", "3", "10", "$11.40", "22 Feb", "https://shopsuperyou.com/subscription/?id=SUB-1&t=x"] },

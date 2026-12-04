@@ -101,7 +101,7 @@ export function Totals({ big = false }: { big?: boolean }) {
     <dl className={`space-y-2 text-sm ${big ? "" : ""}`}>
       <div className="flex justify-between"><dt>{tx("Subtotal")}</dt><dd>{money(subtotal)}</dd></div>
       {quote?.discounts.map((d) => (
-        <div key={d.name + d.code} className="flex justify-between text-brand-700"><dt>{d.name}{d.code ? ` (${d.code})` : ""}</dt><dd>−{money(d.amount)}</dd></div>
+        <div key={d.name + d.code} className="flex justify-between text-brand-700"><dt>{d.name}{d.code ? ` (${d.code})` : ""}</dt><dd>{d.amount > 0 ? `−${money(d.amount)}` : tx("Free")}</dd></div>
       ))}
       <div className="flex justify-between"><dt>{tx("Delivery")}</dt><dd>{delivery === 0 ? (quote?.prime?.free ? `${tx("Free")} · SuperPrime` : tx("Free")) : money(delivery)}</dd></div>
       {!!quote?.prime?.fee && <div className="flex justify-between"><dt>SuperPrime ({quote.prime.choice === "year" ? tx("1 year") : tx("30 days")})</dt><dd>{money(quote.prime.fee)}</dd></div>}

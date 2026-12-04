@@ -11,7 +11,7 @@ import { ProductCard } from "@/components/ProductCard";
 import type { CardItem } from "@/lib/listing";
 import { useShop } from "@/lib/store";
 import { FaceScan3D } from "./FaceScan3D";
-import { PreviousScan, SendRoutine, ShareScan } from "./ScanExtras";
+import { PreviousScan, ScanPerks, SendRoutine, ShareScan } from "./ScanExtras";
 import { ScanFollowUp } from "./ScanFollowUp";
 
 type Step = { id: string; name: string; time: string; tip: string; picks: CardItem[]; why?: string; skipped?: boolean; keep?: boolean };
@@ -224,6 +224,7 @@ export function SkinScan({ intro, ready }: { intro: string; ready: boolean }) {
             <FaceIdGlyph size={20} />
             {busy ? (slow ? tx("Matching with our full catalog…") : tx("Reading your skin…")) : preview ? tx("Scan again") : tx("Start SuperScan")}
           </button>
+          {!preview && !busy && <ScanPerks />}
           {ask && <ConsentSheet onClose={() => setAsk(false)} onAgree={() => { setAsk(false); setConsent(true); start(); }} />}
           {!live && <p className="mt-2 rounded-xl bg-amber-50 p-3 text-xs">{tx("SuperScan needs a camera. Open this page on your phone, or allow camera access in your browser.")}</p>}
           {live && !consent && <p className="mt-2 text-center text-xs text-muted">{tx("We ask for your OK before the camera opens.")}</p>}
