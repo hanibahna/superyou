@@ -140,7 +140,7 @@ export async function serverQuote(input: QuoteInput): Promise<ServerQuote & { _l
   if (input.code && !input.subscriptionId) {
     const xc = (await (await import("@/lib/xmas-store")).xmasPublic().catch(() => null))?.card;
     if (xc && xc.code.toLowerCase() === input.code.trim().toLowerCase())
-      promos.discounts.push({ id: "xmas-card", name: `Christmas card: ${xc.percent}% off`, enabled: true, type: "percent", value: xc.percent, scope: { kind: "all", values: [] }, exclude: { kind: "all", values: [] }, code: xc.code, minSubtotal: xc.minSubtotal, startsAt: "", endsAt: xc.endsAt ? `${xc.endsAt}T21:59:59Z` : "", stack: true, usageLimit: 0, used: 0 });
+      promos.discounts.push({ id: "xmas-card", name: "Christmas card discount", enabled: true, type: "percent", value: xc.percent, scope: { kind: "all", values: [] }, exclude: { kind: "all", values: [] }, code: xc.code, minSubtotal: xc.minSubtotal, startsAt: "", endsAt: xc.endsAt ? `${xc.endsAt}T21:59:59Z` : "", stack: true, usageLimit: 0, used: 0 });
   }
   // Personal codes (welcome pop-up, club rewards, birthdays) become a one-off coupon rule.
   let voucherError: string | undefined;
