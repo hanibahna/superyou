@@ -92,3 +92,10 @@ export async function fbDelete(id: string) {
   if (!r.ok || j.error) throw new Error(j.error?.message || `Meta error ${r.status}`);
   return { deleted: j.success !== false };
 }
+
+/** The Page's current Stories (post ids, for checking and removing). */
+export async function fbStories() {
+  const pt = await pageToken();
+  const r = await call<{ data?: { post_id?: string; media_id?: string; status?: string; creation_time?: string; url?: string }[] }>(pt, `${PAGE_ID()}/stories`);
+  return r.data ?? [];
+}

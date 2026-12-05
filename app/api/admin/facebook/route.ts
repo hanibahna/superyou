@@ -1,14 +1,18 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
 import { adminGuard } from "@/lib/admin-auth";
-import { fbDelete, fbPost, fbStatus } from "@/lib/facebook";
+import { fbDelete, fbPost, fbStatus, fbStories } from "@/lib/facebook";
 
 export const maxDuration = 300;
 
 // Admin → post to the Facebook Page. GET = can we post (and as which Page); POST = publish one video.
-export async function GET() {
+export async function GET(req: NextRequest) {
   const denied = await adminGuard("marketing");
   if (denied) return denied;
+  if (req.nextUrl.searchParams.get("stories")) {
+    try { return NextResponse.json({ ok: true, stories: await fbStories() }); }
+    catch (e) { return NextResponse.json({ ok: false, error: (e as Error).message }); }
+  }
   return NextResponse.json(await fbStatus());
 }
 
