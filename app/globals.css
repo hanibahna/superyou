@@ -762,3 +762,13 @@ button.sp-roll.is-sp, [data-preset] button.sp-roll.is-sp { background-color: #9b
 .wap-tab-gift { display: inline-block; animation: wap-bounce 1.8s ease-in-out infinite; }
 @media (prefers-reduced-motion: reduce) { .wap-bounce, .wap-glow, .wap-pulse, .wap-hint, .wap-tab-gift { animation: none; } }
 html[data-motion="off"] .wap-bounce, html[data-motion="off"] .wap-glow, html[data-motion="off"] .wap-pulse, html[data-motion="off"] .wap-hint, html[data-motion="off"] .wap-tab-gift { animation: none; }
+
+/* A campaign banner lower on the homepage (e.g. Christmas gift kits): about half the height of the main one. */
+.bf-hero.bf-second > .container-x { padding-top: 1.75rem !important; padding-bottom: 1.75rem !important; gap: 1.5rem; }
+.bf-hero.bf-second .bf-eyebrow { font-size: 11px; }
+.bf-hero.bf-second .bf-title { font-size: clamp(2rem, 3.6vw, 3.25rem) !important; line-height: 1 !important; margin-top: .75rem !important; }
+.bf-hero.bf-second .bf-text { margin-top: .6rem !important; font-size: 1rem !important; }
+.bf-hero.bf-second div:has(> .bf-cta1) { margin-top: 1.1rem !important; }
+.bf-hero.bf-second .bf-cta1 { padding: .7rem 1.6rem !important; }
+.bf-hero.bf-second .bf-trust { display: none !important; }
+@media (min-width: 768px) { .bf-hero.bf-second .hero-card { width: 10.5rem !important; } }

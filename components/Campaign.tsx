@@ -87,7 +87,7 @@ export function CampaignHero(p: { eyebrow: string; title: string; text: string; 
           </p>
         </div>
         {p.slider?.enabled && (p.products?.length ?? 0) >= 4 ? (
-          <HeroMarquee products={p.products!} seconds={p.slider.interval} />
+          <HeroMarquee products={p.products!} seconds={p.slider.interval} compact={p.heading === "h2"} />
         ) : imgs.length > 0 && (
           <HeroMarquee tiles={imgs} seconds={p.slider?.interval ?? 3.5} />
         )}
@@ -149,7 +149,7 @@ function HeroVideo({ src, poster, overlay }: { src: string; poster?: string; ove
 
 /** Two rows of products gliding slowly in opposite directions (top row to the left, bottom row to the right).
  *  A row pauses under the mouse; hovering a product shows "View" and "Add to bag" right on the picture. */
-function HeroMarquee({ products, tiles, seconds }: { products?: HeroProduct[]; tiles?: Tile[]; seconds: number }) {
+function HeroMarquee({ products, tiles, seconds, compact = false }: { products?: HeroProduct[]; tiles?: Tile[]; seconds: number; compact?: boolean }) {
   const { add } = useShop();
   const tx = useT();
   const saleWord = tx("Sale");
@@ -163,7 +163,8 @@ function HeroMarquee({ products, tiles, seconds }: { products?: HeroProduct[]; t
   if (!items.length) return null;
   const half = Math.ceil(items.length / 2);
   // Computers: two rows. Phones: one row with every product (the second row has no room there).
-  const split = items.length >= 6;
+  // A banner lower on the page stays short: one row on computers too.
+  const split = !compact && items.length >= 6;
   const rows: { list: typeof items; cls: string; start: number; reverse?: boolean }[] = split
     ? [{ list: items, cls: "md:hidden", start: 0 }, { list: items.slice(0, half), cls: "max-md:hidden", start: 0 }, { list: items.slice(half), cls: "mt-3 max-md:hidden", start: 0.5, reverse: true }]
     : [{ list: items, cls: "", start: 0 }];
