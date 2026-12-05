@@ -74,6 +74,21 @@ const CSS = `
 /* ── the Christmas show ── */
 .xs-layer{position:fixed;inset:0;z-index:9990;pointer-events:none;overflow:hidden}
 .xs-canvas{position:absolute;inset:0;width:100%;height:100%}
+.xs-cap{position:absolute;left:50%;bottom:calc(92px + env(safe-area-inset-bottom));max-width:88vw;text-align:center;font-family:var(--font-heading,inherit);font-weight:700;font-size:clamp(17px,2.6vw,26px);line-height:1.2;color:#fbf2df;background:rgba(18,53,40,.92);border:1px solid #e8c06a;border-radius:999px;padding:.5em 1.1em;box-shadow:0 8px 24px rgba(0,0,0,.3);white-space:nowrap}
+.xs-dark{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 30%,rgba(8,20,40,.75),rgba(3,8,20,.98));opacity:0;transition:opacity 2.2s ease}
+.xs-swag{position:absolute;inset-inline:-10px;display:flex;justify-content:space-between;font-size:44px;line-height:1;filter:drop-shadow(0 3px 4px rgba(0,0,0,.3))}
+.xs-swag svg:nth-child(odd){transform:translateY(7px) rotate(8deg)}.xs-swag svg:nth-child(even){transform:rotate(-8deg)}
+.xs-bow{position:absolute;top:2px;inset-inline-end:2px;z-index:3;font-size:30px;line-height:1;pointer-events:none;filter:drop-shadow(0 2px 3px rgba(0,0,0,.35));animation:xs-bowin .5s cubic-bezier(.2,1.6,.4,1) both}
+@keyframes xs-bowin{from{transform:scale(0) rotate(-40deg)}to{transform:scale(1) rotate(0)}}
+.xs-paper{position:absolute;inset:0;background:radial-gradient(circle,rgba(247,220,149,.5) 1.6px,transparent 2px) 0 0/26px 26px,rgba(184,50,61,.2)}
+.xs-rib{position:absolute;background:linear-gradient(90deg,#c99a3e,#f7dc95 45%,#e8c06a 55%,#c99a3e);box-shadow:0 2px 10px rgba(0,0,0,.25);opacity:.92}
+.xs-rib.h{inset-inline:0;top:50%;height:34px;margin-top:-17px;background:linear-gradient(180deg,#c99a3e,#f7dc95 45%,#e8c06a 55%,#c99a3e)}
+.xs-rib.v{top:0;bottom:0;left:50%;width:34px;margin-left:-17px}
+.xs-knot{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:clamp(90px,16vw,150px);line-height:1;filter:drop-shadow(0 6px 10px rgba(0,0,0,.35))}
+.xs-candle{position:absolute;left:50%;top:30%;transform:translate(-50%,-50%);font-size:clamp(80px,14vw,130px);line-height:1;filter:drop-shadow(0 0 40px rgba(255,214,120,.95)) drop-shadow(0 0 90px rgba(255,200,100,.6))}
+.xs-ride main{animation:xs-ride calc(var(--beat)*4) ease-in-out infinite;transform-origin:50% 100%}
+.xs-ride2 main{animation-duration:calc(var(--beat)*2)}
+@keyframes xs-ride{0%,100%{transform:rotate(-.55deg) translateY(0)}50%{transform:rotate(.55deg) translateY(-5px)}}
 .xs-tree{position:absolute;inset-inline-end:max(8px,2vw);bottom:calc(8px + env(safe-area-inset-bottom));height:min(34vh,270px);aspect-ratio:120/200;transform-origin:50% 100%;filter:drop-shadow(0 6px 14px rgba(0,0,0,.35));opacity:0;transition:opacity 1s;animation:xt-sway calc(var(--beat)*2) ease-in-out infinite}
 .xs-on .xs-tree{opacity:1}.xs-tree.calm{animation:none}
 .xt-svg{width:100%;height:100%;overflow:visible}
@@ -272,7 +287,7 @@ function mark(scope: Element, small: boolean) {
 function unmark(els: HTMLElement[]) { for (const e of els) { e.classList.remove("xd-sec", "xd-card", "xd-head"); e.style.removeProperty("--i"); } }
 
 /** Run the show on playlist track i. Resolves when it ends or is stopped. */
-export function show(i: number, mode: ShowMode, parts: ShowParts = ALL_PARTS, words: { title?: string; merry?: string; conducts?: string; tap?: string } = {}, calm = false): Promise<ShowResult> {
+export function show(i: number, mode: ShowMode, parts: ShowParts = ALL_PARTS, words: { title?: string; merry?: string; conducts?: string; tap?: string; say?: (s: string) => string } = {}, calm = false): Promise<ShowResult> {
   endShow();
   const html = document.documentElement;
   let main = document.querySelector("main") ?? document.body;
@@ -285,6 +300,8 @@ export function show(i: number, mode: ShowMode, parts: ShowParts = ALL_PARTS, wo
   const small = W() < 768;
   const rnd = (a: number, b: number) => a + Math.random() * (b - a);
   const one = <T,>(a: readonly T[]) => a[Math.floor(Math.random() * a.length)];
+  // what the carol's story can change as it goes: wind in the snow, how many bells fly and how often
+  const fx = { wind: 0, bellCap: small ? 2 : 3, bellEvery: 2 };
   const layer = document.createElement("div");
   layer.className = "xs-layer";
   layer.setAttribute("aria-hidden", "true");
@@ -325,6 +342,7 @@ export function show(i: number, mode: ShowMode, parts: ShowParts = ALL_PARTS, wo
       for (const f of flakes) {
         f.y += f.v * dt; f.ph += dt * 1.3;
         if (f.y > 1.03) { f.y = -0.03; f.x = Math.random(); }
+        if (fx.wind) { f.x += fx.wind * dt * 0.22; if (f.x > 1.05) f.x = -0.05; }
         const x = f.x * W() + Math.sin(f.ph) * f.sw, y = f.y * H();
         ctx.globalAlpha = 0.55 + 0.45 * (f.r / 4.2);
         ctx.beginPath(); ctx.arc(x, y, f.r, 0, 6.2832); ctx.fill(); ctx.stroke();
@@ -407,7 +425,7 @@ export function show(i: number, mode: ShowMode, parts: ShowParts = ALL_PARTS, wo
   let bells = 0, total = 0;
   const score = () => window.dispatchEvent(new CustomEvent("xmas-bells", { detail: { bells, total } }));
   const throwBell = () => {
-    if (!parts.game || layer.querySelectorAll(".xs-bell").length >= (small ? 2 : 3)) return;
+    if (!parts.game || layer.querySelectorAll(".xs-bell").length >= fx.bellCap) return;
     const sr = starEl.getBoundingClientRect();
     const x0 = sr.left + sr.width / 2, y0 = sr.top + sr.height / 2;
     const x1 = W() * rnd(0.14, 0.86), y1 = H() * rnd(0.2, 0.62);
@@ -456,6 +474,92 @@ export function show(i: number, mode: ShowMode, parts: ShowParts = ALL_PARTS, wo
   window.addEventListener("keydown", key);
   window.addEventListener("scroll", scroll, { passive: true });
 
+
+  // ── each carol tells its own story, in a few steps placed along the show ──
+  type Stage = { at: number; cap?: string; run: () => void };
+  const say = (text: string) => {
+    layer.querySelectorAll(".xs-cap").forEach((c) => c.remove());
+    const c = document.createElement("div");
+    c.className = "xs-cap"; c.textContent = words.say ? words.say(text) : text;
+    layer.appendChild(c);
+    c.animate([{ opacity: 0, transform: "translate(-50%,12px)" }, { opacity: 1, transform: "translate(-50%,0)", offset: 0.12 }, { opacity: 1, transform: "translate(-50%,0)", offset: 0.85 }, { opacity: 0, transform: "translate(-50%,-8px)" }], { duration: 3600, easing: "ease-out", fill: "forwards" }).onfinish = () => c.remove();
+  };
+  const ROWS = [0, 1, 1, 2, 2, 2, 3, 3, 3, 3, 4, 4, 4, 4, 4];
+  const treeRows = (n: number) => orns.forEach((o, k) => { const was = o.style.visibility === "hidden"; o.style.visibility = ROWS[k] < n ? "" : "hidden"; if (was && ROWS[k] < n) { o.classList.remove("lit"); void o.getBoundingClientRect(); o.classList.add("lit"); } });
+  const star = (on: boolean) => { starEl.style.visibility = on ? "" : "hidden"; if (on) { const r = starEl.getBoundingClientRect(); burst(r.left + r.width / 2, r.top + r.height / 2, 30); } };
+  const garland = (on: boolean) => layer.querySelectorAll<HTMLElement>(".xs-bulbs").forEach((g) => { g.style.transition = "opacity 1.2s"; g.style.opacity = on ? "1" : "0"; });
+  const add = (cls: string, html0 = "") => { const e = document.createElement("div"); e.className = cls; e.innerHTML = html0; layer.insertBefore(e, layer.querySelector(".xs-tree")); return e; };
+  const dark = document.createElement("div"); dark.className = "xs-dark"; layer.insertBefore(dark, layer.children[1] ?? null); // under the snow, the lights and the tree
+  const darkness = (v: number) => { dark.style.opacity = String(v); };
+  const swag = () => {
+    const hb = document.querySelector("header")?.getBoundingClientRect();
+    const e = add("xs-swag", Array.from({ length: Math.ceil(W() / 46) + 1 }, () => art("holly")).join(""));
+    e.style.top = `${Math.max(0, Math.min(H() * 0.3, (hb?.bottom ?? 60) - 14))}px`;
+    e.animate([{ clipPath: "inset(0 100% 0 0)" }, { clipPath: "inset(0 0 0 0)" }], { duration: 2400, easing: "ease-out", fill: "forwards" });
+  };
+  const bowed: HTMLElement[] = [];
+  const bows = () => {
+    const cards = els.filter((e) => e.isConnected && e.classList.contains("xd-card") && e.tagName !== "IMG" && !e.querySelector(".xs-bow")).filter((e) => { const r = e.getBoundingClientRect(); return r.top < H() && r.bottom > 0 && r.width > 70 && r.height > 50; }).slice(0, small ? 8 : 16);
+    cards.forEach((e, k) => setTimeout(() => {
+      if (!e.isConnected || over0()) return;
+      if (getComputedStyle(e).position === "static") { e.style.position = "relative"; e.dataset.xsPos = "1"; }
+      const b = document.createElement("span");
+      b.className = "xs-bow"; b.setAttribute("aria-hidden", "true"); b.innerHTML = art("bow");
+      e.appendChild(b); bowed.push(e);
+    }, k * 260));
+  };
+  let ended = false;
+  const over0 = () => ended;
+  const wrap = { paper: null as HTMLElement | null, h: null as HTMLElement | null, v: null as HTMLElement | null, knot: null as HTMLElement | null };
+  const slide = (e: HTMLElement | null, to: string) => e?.animate([{ transform: "none", opacity: 1 }, { transform: to, opacity: 0 }], { duration: 1400, easing: "cubic-bezier(.5,0,.8,.4)", fill: "forwards" });
+  const STORY: Record<string, Stage[]> = {
+    // The shop decorates itself: bare, then holly, bows, the tree, the lights, the star.
+    "deck-the-halls": [
+      { at: 0, cap: "The shop is bare", run: () => { treeRows(0); star(false); garland(false); } },
+      { at: 0.14, cap: "Hang the holly", run: swag },
+      { at: 0.32, cap: "Tie the bows", run: bows },
+      { at: 0.5, cap: "Trim the tree", run: () => { [1, 2, 3, 4, 5].forEach((n, k) => setTimeout(() => !ended && treeRows(n), k * 700)); } },
+      { at: 0.7, cap: "Switch on the lights", run: () => garland(true) },
+      { at: 0.86, cap: "And the star on top", run: () => { star(true); firework(); } },
+    ],
+    // The sleigh ride: the whole shop rocks along, the snow blows past, the bells come faster.
+    "jingle-bells": [
+      { at: 0, cap: "All aboard the sleigh", run: () => { html.classList.add("xs-ride"); santa(); } },
+      { at: 0.3, cap: "Faster!", run: () => { fx.wind = 1; santa(); } },
+      { at: 0.58, cap: "Hold on tight", run: () => { fx.wind = 2.2; fx.bellEvery = 1; html.classList.add("xs-ride2"); santa(); } },
+      { at: 0.88, cap: "Home again", run: () => { fx.wind = 0; html.classList.remove("xs-ride", "xs-ride2"); } },
+    ],
+    // The gift: the shop is wrapped; pull the ribbons, then open it on the wish.
+    "we-wish-you": [
+      { at: 0, cap: "A gift for you", run: () => { wrap.paper = add("xs-paper"); wrap.h = add("xs-rib h"); wrap.v = add("xs-rib v"); wrap.knot = add("xs-knot", art("bow")); } },
+      { at: 0.3, cap: "Pull the first ribbon", run: () => slide(wrap.h, "translateX(110vw)") },
+      { at: 0.55, cap: "And the second", run: () => slide(wrap.v, "translateY(-110vh)") },
+      { at: 0.8, cap: "Open it!", run: () => { wrap.paper?.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 1200, fill: "forwards" }); slide(wrap.knot, "translate(-50%,-50%) scale(2.4) rotate(40deg)"); burst(W() / 2, H() / 2, 60); firework(W() / 2, H() * 0.4); } },
+    ],
+    // Lights on: one candle in the dark, then the tree, the garlands, the whole shop.
+    "joy-to-the-world": [
+      { at: 0, cap: "One candle in the dark", run: () => { darkness(0.62); treeRows(0); star(false); garland(false); add("xs-candle", art("candle")); } },
+      { at: 0.22, cap: "Light the tree", run: () => { darkness(0.46); [1, 2, 3, 4, 5].forEach((n, k) => setTimeout(() => !ended && treeRows(n), k * 600)); } },
+      { at: 0.45, cap: "Light the garlands", run: () => { darkness(0.3); garland(true); } },
+      { at: 0.66, cap: "Light the whole shop", run: () => { darkness(0.12); star(true); layer.querySelector(".xs-candle")?.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 1500, fill: "forwards" }); } },
+      { at: 0.86, cap: "Joy to the world", run: () => { darkness(0); firework(); firework(); } },
+    ],
+    // Midnight bells: a cold night, one bell, then two, then four, then all of them.
+    "carol-of-the-bells": [
+      { at: 0, cap: "Midnight. One bell", run: () => { darkness(0.38); fx.bellCap = 1; fx.bellEvery = 3; } },
+      { at: 0.25, cap: "Two bells", run: () => { fx.bellCap = 2; fx.bellEvery = 2; } },
+      { at: 0.5, cap: "Four bells", run: () => { fx.bellCap = 4; fx.bellEvery = 1; darkness(0.26); } },
+      { at: 0.78, cap: "Every bell in town", run: () => { fx.bellCap = small ? 5 : 7; darkness(0.12); firework(); } },
+    ],
+  };
+  const stages = calm ? [] : STORY[tr.id] ?? [];
+  let si = 0;
+  const storyOff = () => {
+    ended = true;
+    html.classList.remove("xs-ride", "xs-ride2");
+    for (const e of bowed) { e.querySelector(".xs-bow")?.remove(); if (e.dataset.xsPos) { e.style.position = ""; delete e.dataset.xsPos; } }
+  };
+
   return new Promise<ShowResult>((done) => {
     let map: BeatMap | null = null, raf = 0, over = false, broke = false, lastBeat = -1, reseek = false;
     const wall0 = performance.now();
@@ -471,7 +575,7 @@ export function show(i: number, mode: ShowMode, parts: ShowParts = ALL_PARTS, wo
       window.removeEventListener("keydown", key);
       window.removeEventListener("scroll", scroll);
       html.classList.add("xd-settle");
-      html.classList.remove("xd", "xs", ...DANCES.map((d) => `xd-${d}`));
+      html.classList.remove("xd", "xs", "xs-ride", "xs-ride2", ...DANCES.map((d) => `xd-${d}`));
       endShowMix(); // ends on the last note; the playlist then stays paused until the shopper opens it again
       if (natural) {
         // the last note: fireworks, and a wish
@@ -486,7 +590,7 @@ export function show(i: number, mode: ShowMode, parts: ShowParts = ALL_PARTS, wo
       }
       const hold = natural ? 2600 : 0;
       setTimeout(() => { layer.classList.remove("xs-on"); layer.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 900, fill: "forwards" }).onfinish = () => layer.remove(); }, hold);
-      setTimeout(() => { html.classList.remove("xd-settle"); unmark(els); done(result); }, hold + 700);
+      setTimeout(() => { html.classList.remove("xd-settle"); storyOff(); unmark(els); done(result); }, hold + 700);
     };
     stopShow = finish;
 
@@ -541,7 +645,7 @@ export function show(i: number, mode: ShowMode, parts: ShowParts = ALL_PARTS, wo
         requestAnimationFrame(() => { tint.style.transition = ""; tint.style.opacity = "0.04"; });
         starEl.animate([{ transform: "scale(1)" }, { transform: "scale(1.28)" }, { transform: "scale(1)" }], { duration: 420, easing: "ease-out" });
         if (style === "intro") return;
-        if (bars % 2 === 0 && !broke) throwBell();
+        if (bars % fx.bellEvery === 0 && !broke) throwBell();
         const big = style === "lift", mid = style === "bells";
         // a few things at a time: the dancing page is the show, these only dress it
         if (bars % (big ? 2 : mid ? 4 : 8) === 0) instrument();
@@ -577,6 +681,7 @@ export function show(i: number, mode: ShowMode, parts: ShowParts = ALL_PARTS, wo
       window.dispatchEvent(new CustomEvent("xmas-show", { detail: { el, limit } }));
       if (startT > 1 && t > 0.4 && t < startT - 1 && !reseek) { reseek = true; seekMusic(startT); } // the jump to the big verse didn't take: do it now
       if (t >= startT - 0.3 && t > 0.01) {
+        { const pr = limit > 0 ? el / limit : 0; while (si < stages.length && pr >= stages[si].at) { const st = stages[si++]; st.run(); if (st.cap) say(st.cap); } }
         if (bank && !bank.style.height) { bank.style.transitionDuration = `${Math.max(5, limit)}s`; bank.style.height = "5vh"; }
         // the finale: the whole page flies apart, hangs in the air, then puts itself back together on the last note
         if (parts.shatter && !broke && limit >= 14 && limit - el <= 6.0) shatter();
@@ -705,7 +810,7 @@ export function DanceLauncher({ x }: { x: XmasPublic }) {
     setProg(0); setScore({ bells: 0, total: 0 }); setBusy(true);
     const carol = PLAYLIST[tr].id;
     trackEvent("xmas_show_start", { carol, length: mode, calm });
-    const res = await show(tr, mode, calm ? CALM_PARTS : autoParts(tr), { title: t(PLAYLIST[tr].title), merry: t("Merry Christmas"), conducts: t("Conducted by the SuperYou tree"), tap: t("Tap the bell!") }, calm);
+    const res = await show(tr, mode, calm ? CALM_PARTS : autoParts(tr), { title: t(PLAYLIST[tr].title), merry: t("Merry Christmas"), conducts: t("Conducted by the SuperYou tree"), tap: t("Tap the bell!"), say: t }, calm);
     trackEvent(res.completed ? "xmas_show_complete" : "xmas_show_stopped", { carol, length: mode, seconds: res.seconds, bells: res.bells, bells_total: res.total });
     try { sessionStorage.setItem("xs-seen", "1"); } catch { /* private mode */ }
     setBusy(false);
@@ -828,7 +933,7 @@ export function CardView({ to, from, msg, d, c, promo }: { to: string; from: str
     const tr = c && UPBEAT.includes(c) ? PLAYLIST.findIndex((p0) => p0.id === c) : -1;
     trackEvent("xmas_card_opened", { carol: c ?? "classic" });
     // cards made after a show play that show, to the sender's carol; older links keep the short dance
-    if (tr >= 0) { const calm = wantsCalm(); await show(tr, "short", calm ? CALM_PARTS : { ...autoParts(tr), shatter: false }, { title: t(PLAYLIST[tr].title), merry: to ? `${t("Merry Christmas")}, ${to}` : t("Merry Christmas"), tap: t("Tap the bell!") }, calm); }
+    if (tr >= 0) { const calm = wantsCalm(); await show(tr, "short", calm ? CALM_PARTS : { ...autoParts(tr), shatter: false }, { title: t(PLAYLIST[tr].title), merry: to ? `${t("Merry Christmas")}, ${to}` : t("Merry Christmas"), tap: t("Tap the bell!"), say: t }, calm); }
     else { await new Promise((r) => setTimeout(r, 50)); await dance(d, ref.current); }
     setState("done");
   };
