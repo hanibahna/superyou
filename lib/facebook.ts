@@ -15,7 +15,7 @@ async function storedTokens(): Promise<string[]> {
   const out: string[] = [];
   const env = process.env.META_PAGE_TOKEN?.trim();
   if (env) out.push(env);
-  for (const k of ["meta:ads:token", "ig:token"]) {
+  for (const k of ["meta:page:token", "meta:ads:token", "ig:token"]) {
     const raw = await db.cmd<string | null>(["GET", k]).catch(() => null);
     const t = raw ? (JSON.parse(raw) as { token?: string }).token : undefined;
     if (t && t.startsWith("EAA") && !out.includes(t)) out.push(t);

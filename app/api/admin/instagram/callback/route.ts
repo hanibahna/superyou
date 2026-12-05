@@ -20,6 +20,7 @@ export async function GET(req: NextRequest) {
   const j = (await r.json().catch(() => ({}))) as { access_token?: string; error?: { message?: string } };
   if (!j.access_token) { console.error("[instagram connect]", j.error?.message); return back("failed"); }
   if (kind === "ads") { await adsSaveToken(j.access_token); return back("ads-connected"); }
+  if (kind === "page") { await db.cmd(["SET", "meta:page:token", JSON.stringify({ token: j.access_token, at: Date.now() })]); return back("page-connected"); }
   await igSaveToken(j.access_token);
   return back("connected");
 }
