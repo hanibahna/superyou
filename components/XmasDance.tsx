@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { useT } from "@/lib/site-context";
-import { musicPlaying, playTune, startMusic, stopMusic } from "@/lib/xmas-sound";
+import { PLAYLIST, currentTrack, jingle, musicLength, musicPlaying, musicTime, playTrack, playTune, startMusic, stopMusic } from "@/lib/xmas-sound";
 import { openCarolPlayer } from "@/components/CarolPlayer";
 import type { XmasPublic } from "@/lib/xmas";
 
@@ -68,6 +68,34 @@ const CSS = `
 @keyframes xd-in{from{opacity:0;transform:translateY(16px) scale(.98)}to{opacity:1;transform:none}}
 .xd-modal{animation:xd-in .35s cubic-bezier(.2,.8,.3,1) both}
 @keyframes xd-bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+/* ── the Christmas show ── */
+.xs-layer{position:fixed;inset:0;z-index:9990;pointer-events:none;overflow:hidden}
+.xs-snow{position:absolute;top:-6vh;color:#fffaf0;text-shadow:0 0 6px rgba(120,160,200,.55);animation:xs-snow linear infinite}
+@keyframes xs-snow{0%{transform:translate3d(0,-6vh,0) rotate(0)}50%{transform:translate3d(var(--sx),52vh,0) rotate(180deg)}100%{transform:translate3d(calc(var(--sx)*-1),112vh,0) rotate(360deg)}}
+.xs-bulbs{position:absolute;inset-inline:0;top:0;display:flex;justify-content:space-around;padding-top:2px}
+.xs-bulbs.b{top:auto;bottom:0;padding:0 0 2px}
+.xs-bulb{width:14px;height:18px;border-radius:50% 50% 50% 50%/40% 40% 60% 60%;background:var(--c);opacity:.25;transition:opacity .12s,box-shadow .12s,transform .12s}
+.xs-bulb.on{opacity:1;box-shadow:0 0 14px 5px var(--c),0 0 40px 12px var(--c);transform:scale(1.25)}
+.xs-beam{position:absolute;top:-10vh;width:38vmax;height:130vh;transform-origin:50% 0;background:linear-gradient(180deg,var(--c),transparent 75%);opacity:.16;filter:blur(14px);mix-blend-mode:screen;clip-path:polygon(44% 0,56% 0,100% 100%,0 100%);animation:xs-beam calc(var(--beat)*8) ease-in-out infinite alternate}
+@keyframes xs-beam{from{transform:rotate(-28deg)}to{transform:rotate(28deg)}}
+.xs-tint{position:absolute;inset:0;background:radial-gradient(circle at var(--tx,50%) var(--ty,40%),var(--c,#e8c06a),transparent 60%);opacity:0;mix-blend-mode:screen;transition:opacity .5s ease}
+.xs-fly{position:absolute;left:0;top:0;white-space:nowrap;will-change:transform;filter:drop-shadow(0 6px 10px rgba(0,0,0,.35))}
+.xs-inst{position:absolute;left:0;top:0;will-change:transform;filter:drop-shadow(0 4px 8px rgba(0,0,0,.35))}
+.xs-inst>span{display:inline-block;animation:xs-play var(--beat) ease-in-out infinite}
+@keyframes xs-play{0%,100%{transform:rotate(-14deg) scale(1)}50%{transform:rotate(14deg) scale(1.22)}}
+.xs-note{position:absolute;color:#f7dc95;text-shadow:0 0 8px rgba(232,192,106,.9);pointer-events:none}
+.xs-moon{position:absolute;top:7vh;inset-inline-end:8vw;width:13vmin;height:13vmin;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fffbe8,#f3e3a8 60%,#d9c57a);box-shadow:0 0 60px 20px rgba(255,240,180,.45);opacity:0;transition:opacity 1.5s}
+.xs-night{position:absolute;inset:0;background:linear-gradient(180deg,rgba(6,18,32,.42),rgba(10,30,24,.18) 60%,transparent);opacity:0;transition:opacity 1.5s}
+.xs-on .xs-moon,.xs-on .xs-night{opacity:1}
+.xs body{animation:xs-bg calc(var(--beat)*16) ease-in-out infinite}
+@keyframes xs-bg{0%,100%{background-color:#f4faf6}25%{background-color:#fbf1f0}50%{background-color:#fdf8e6}75%{background-color:#eef5fb}}
+.xs .site-header{animation:xd-pop calc(var(--beat)*2) ease-in-out infinite;transform-origin:50% 0}
+.xs footer>*{animation:xd-wave calc(var(--beat)*4) ease-in-out infinite}
+.xs main img{animation:xs-img calc(var(--beat)*4) ease-in-out infinite}
+@keyframes xs-img{0%,100%{filter:none}50%{filter:saturate(1.35) brightness(1.08)}}
+.xs-bar{position:fixed;inset-inline:0;bottom:calc(1rem + env(safe-area-inset-bottom));z-index:9995;display:flex;justify-content:center;pointer-events:none}
+.xs-bar>div{pointer-events:auto}
+@media (prefers-reduced-motion:reduce){.xs body,.xs main img,.xs-beam{animation:none}}
 .xd-launch{animation:xd-bob 2.4s ease-in-out infinite}
 `;
 
@@ -135,6 +163,157 @@ export function dance(i: number, root?: Element | null): Promise<void> {
   }, Math.max(3000, secs * 1000 + 200)));
 }
 
+// ── The Christmas show ───────────────────────────────────────────────────────
+// A chosen carol from the playlist, for as long as the shopper picked (up to the whole carol): the page dances
+// (a new routine every few bars), snow falls, Santa and his reindeer cross the sky, instruments fly by playing,
+// and the lights pulse on the beat. Taps and the pointer throw sparkles. Nothing flashes faster than twice a second.
+const DANCES = ["bounce", "sway", "spin", "wave", "shake", "glow"] as const;
+const LIGHTS = ["#ff4d4d", "#ffd24d", "#4dd27a", "#4da3ff", "#ff7ad1", "#fff3c4"];
+const INSTR = ["🎺", "🎻", "🥁", "🎷", "🎸", "🪗", "🎹", "🔔", "🪈", "📯"];
+let stopShow: (() => void) | null = null;
+export const showRunning = () => !!stopShow;
+export function endShow() { stopShow?.(); }
+
+function mark(scope: Element) {
+  const near = (el: Element) => { const b = el.getBoundingClientRect(); return b.bottom > -300 && b.top < window.innerHeight + 300 && b.height < 2200; };
+  const els: HTMLElement[] = [];
+  const pick = (sel: string, cls: string, max: number) => [...scope.querySelectorAll(sel)].filter((el) => near(el) && !el.closest(".xs-layer,.xs-bar")).slice(0, max).forEach((el, k) => { const e = el as HTMLElement; if (e.classList.contains("xd-sec") || e.classList.contains("xd-card") || e.classList.contains("xd-head")) return; e.classList.add(cls); e.style.setProperty("--i", String(k)); if (cls === "xd-card" && getComputedStyle(e).display === "inline") e.style.display = "inline-block"; els.push(e); });
+  pick(":scope > *, :scope > * > section", "xd-sec", 24);
+  pick(".advent-door, .pcard, .hero-card, .promo-tile", "xd-card", 60);
+  pick("a[class*=rounded], button[class*=rounded], img", "xd-card", 40);
+  pick("h1, h2, h3", "xd-head", 20);
+  return els;
+}
+function unmark(els: HTMLElement[]) { for (const e of els) { e.classList.remove("xd-sec", "xd-card", "xd-head"); e.style.removeProperty("--i"); } }
+
+/** Run the show on track i of the playlist for `seconds` (0 = the whole carol). Resolves when it ends or is stopped. */
+export function show(i: number, seconds: number): Promise<void> {
+  endShow();
+  const html = document.documentElement;
+  const main = document.querySelector("main") ?? document.body;
+  const was = { on: musicPlaying(), track: currentTrack() };
+  const tr = PLAYLIST[(i + PLAYLIST.length) % PLAYLIST.length];
+  const beat = tr.beat;
+  playTrack(i);
+  const W = () => window.innerWidth, H = () => window.innerHeight;
+  const layer = document.createElement("div");
+  layer.className = "xs-layer";
+  layer.setAttribute("aria-hidden", "true");
+  const small = W() < 768;
+  let h = `<div class="xs-night"></div><div class="xs-moon"></div><div class="xs-tint"></div>`;
+  LIGHTS.slice(0, small ? 3 : 5).forEach((c, k, a) => { h += `<div class="xs-beam" style="--c:${c};left:${(k + 0.5) * (100 / a.length) - 19}vw;animation-delay:${-k * 1.3}s"></div>`; });
+  for (const cls of ["xs-bulbs", "xs-bulbs b"]) { h += `<div class="${cls}">`; for (let k = 0; k < (small ? 14 : 30); k++) h += `<span class="xs-bulb" style="--c:${LIGHTS[k % LIGHTS.length]}"></span>`; h += "</div>"; }
+  for (let k = 0; k < (small ? 45 : 90); k++) h += `<span class="xs-snow" style="left:${Math.random() * 100}vw;font-size:${8 + Math.random() * 20}px;opacity:${0.5 + Math.random() * 0.5};--sx:${(Math.random() * 16 - 8).toFixed(1)}vw;animation-duration:${5 + Math.random() * 7}s;animation-delay:${-Math.random() * 12}s">${k % 4 ? "❄" : k % 8 ? "❅" : "✦"}</span>`;
+  layer.innerHTML = h;
+  document.body.appendChild(layer);
+  const bulbs = [...layer.querySelectorAll<HTMLElement>(".xs-bulb")];
+  const tint = layer.querySelector<HTMLElement>(".xs-tint")!;
+  html.style.setProperty("--beat", `${beat}s`);
+  let routine = Math.floor(Math.random() * DANCES.length);
+  html.classList.add("xd", "xs", `xd-${DANCES[routine]}`);
+  requestAnimationFrame(() => layer.classList.add("xs-on"));
+  let els = mark(main);
+  for (const sel of ["header", "footer"]) { const e = document.querySelector(sel); if (e) els = els.concat(mark(e)); }
+  intro("sparkle");
+
+  const fly = (html0: string, size: number, secs: number, y0: number, y1: number, rtl: boolean, cls = "xs-fly") => {
+    const el = document.createElement("div");
+    el.className = cls; el.innerHTML = html0; el.style.fontSize = `${size}px`;
+    layer.appendChild(el);
+    const w = el.offsetWidth + 40;
+    const from = rtl ? W() + 20 : -w, to = rtl ? -w : W() + 20;
+    const mid = (y0 + y1) / 2 - H() * 0.08;
+    el.animate([{ transform: `translate(${from}px,${y0}px)` }, { transform: `translate(${(from + to) / 2}px,${mid}px)` }, { transform: `translate(${to}px,${y1}px)` }], { duration: secs * 1000, easing: "linear" }).onfinish = () => el.remove();
+    return el;
+  };
+  const santa = () => {
+    const s = small ? 30 : 54;
+    // reindeer lead, then the sleigh; a trail of stars behind
+    const el = fly(`<span style="letter-spacing:-.12em">🦌🦌🦌🦌</span><span style="margin-inline-start:.1em">🛷</span><span style="margin-inline-start:-.55em;position:relative;top:-.35em">🎅</span><span style="font-size:.5em;opacity:.9"> ✨⭐✨</span>`, s, small ? 7 : 10, H() * (0.12 + Math.random() * 0.2), H() * (0.08 + Math.random() * 0.2), true);
+    el.style.direction = "ltr";
+  };
+  const instrument = () => {
+    const g = INSTR[Math.floor(Math.random() * INSTR.length)];
+    const y = H() * (0.18 + Math.random() * 0.62);
+    const el = fly(`<span>${g}</span>`, small ? 34 : 52, 6 + Math.random() * 5, y, y + (Math.random() * 160 - 80), Math.random() < 0.5, "xs-inst");
+    // it "plays": notes float up from it
+    let n = 0;
+    const id = setInterval(() => {
+      if (!el.isConnected || ++n > 14) { clearInterval(id); return; }
+      const b = el.getBoundingClientRect();
+      const nt = document.createElement("span");
+      nt.className = "xs-note"; nt.textContent = ["♪", "♫", "♬", "♩"][n % 4];
+      nt.style.cssText = `left:${b.left + b.width / 2}px;top:${b.top}px;font-size:${14 + Math.random() * 14}px`;
+      layer.appendChild(nt);
+      nt.animate([{ transform: "translate(0,0) scale(.6)", opacity: 1 }, { transform: `translate(${Math.random() * 80 - 40}px,-${70 + Math.random() * 70}px) scale(1.2) rotate(${Math.random() * 60 - 30}deg)`, opacity: 0 }], { duration: 1500, easing: "ease-out" }).onfinish = () => nt.remove();
+    }, beat * 2000);
+  };
+
+  // taps and the pointer join in
+  const tap = (e: PointerEvent) => { if ((e.target as Element | null)?.closest?.(".xs-bar")) return; burst(e.clientX, e.clientY, 16); jingle(); };
+  let lastMove = 0;
+  const move = (e: PointerEvent) => {
+    const now = performance.now();
+    if (now - lastMove < 70) return;
+    lastMove = now;
+    tint.style.setProperty("--tx", `${e.clientX}px`); tint.style.setProperty("--ty", `${e.clientY}px`);
+    const sp = document.createElement("span");
+    sp.className = "xs-note"; sp.textContent = "✦"; sp.style.cssText = `left:${e.clientX}px;top:${e.clientY}px;font-size:${8 + Math.random() * 10}px`;
+    layer.appendChild(sp);
+    sp.animate([{ transform: "translate(-50%,-50%) scale(1)", opacity: 1 }, { transform: `translate(-50%,${20 + Math.random() * 30}px) scale(.2)`, opacity: 0 }], { duration: 700 }).onfinish = () => sp.remove();
+  };
+  window.addEventListener("pointerdown", tap, true);
+  window.addEventListener("pointermove", move, { passive: true });
+  const onScroll = () => { els = els.concat(mark(main)); };
+  let scrollT: ReturnType<typeof setTimeout> | null = null;
+  const scroll = () => { if (scrollT) clearTimeout(scrollT); scrollT = setTimeout(onScroll, 250); };
+  window.addEventListener("scroll", scroll, { passive: true });
+
+  return new Promise((done) => {
+    const t0 = performance.now();
+    let lastBeat = -1, raf = 0, over = false;
+    const finish = () => {
+      if (over) return;
+      over = true; stopShow = null;
+      cancelAnimationFrame(raf);
+      window.removeEventListener("pointerdown", tap, true);
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("scroll", scroll);
+      html.classList.add("xd-settle");
+      html.classList.remove("xd", "xs", ...DANCES.map((d) => `xd-${d}`));
+      layer.classList.remove("xs-on");
+      layer.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 900, fill: "forwards" }).onfinish = () => layer.remove();
+      burst(W() / 2, H() * 0.45, 40);
+      if (was.on) { if (was.track !== currentTrack()) playTrack(was.track); } else stopMusic();
+      setTimeout(() => { html.classList.remove("xd-settle"); unmark(els); done(); }, 700);
+    };
+    stopShow = finish;
+    const tick = () => {
+      if (over) return;
+      const el = (performance.now() - t0) / 1000;
+      const len = musicLength();
+      const limit = seconds > 0 ? seconds : len > 0 ? len - 1.5 : 240;
+      if (el >= limit || (len > 0 && el > 3 && currentTrack() !== i % PLAYLIST.length)) { finish(); return; }
+      window.dispatchEvent(new CustomEvent("xmas-show", { detail: { el, limit } }));
+      const b = Math.floor(Math.max(0, musicTime() - 0.6) / beat);
+      if (b !== lastBeat) {
+        lastBeat = b;
+        // chase lights on every beat; the soft colour wash changes every second beat (never faster than ~2 a second)
+        bulbs.forEach((x, k) => x.classList.toggle("on", (k + b) % 3 === 0));
+        if (b % 2 === 0) { tint.style.setProperty("--c", LIGHTS[(b / 2) % LIGHTS.length]); tint.style.opacity = b % 4 === 0 ? "0.22" : "0.1"; }
+        if (b % 32 === 0 && b > 0) { html.classList.remove(`xd-${DANCES[routine]}`); routine = (routine + 1 + Math.floor(Math.random() * (DANCES.length - 1))) % DANCES.length; html.classList.add(`xd-${DANCES[routine]}`); burst(W() * (0.2 + Math.random() * 0.6), H() * (0.25 + Math.random() * 0.4), 22); }
+        if (b % 8 === 4) instrument();
+        if (b % 48 === 6) santa();
+        if (b % 16 === 12) burst(W() * Math.random(), H() * (0.15 + Math.random() * 0.3), 14);
+      }
+      raf = requestAnimationFrame(tick);
+    };
+    setTimeout(santa, 1200);
+    setTimeout(instrument, 400); setTimeout(instrument, 1500);
+    raf = requestAnimationFrame(tick);
+  });
+}
+
 export function DanceStyles() { return <style dangerouslySetInnerHTML={{ __html: CSS }} />; }
 
 const NEVER = "xd-popup";
@@ -192,7 +371,16 @@ export function DanceLauncher({ x }: { x: XmasPublic }) {
   const [busy, setBusy] = useState(false);
   const [after, setAfter] = useState<number | null>(null);
   const [card, setCard] = useState<number | null>(null);
+  const [choose, setChoose] = useState(false);
+  const [pickT, setPickT] = useState(-1); // -1 = surprise me
+  const [dur, setDur] = useState(60); // seconds; 0 = the whole carol
+  const [prog, setProg] = useState(0);
   const last = useRef(-1);
+  useEffect(() => {
+    const f = (e: Event) => { const d = (e as CustomEvent<{ el: number; limit: number }>).detail; setProg(Math.min(1, d.el / d.limit)); };
+    window.addEventListener("xmas-show", f);
+    return () => { window.removeEventListener("xmas-show", f); endShow(); };
+  }, []);
   useEffect(() => {
     if (!here || !x.dance) return;
     if (sp.get("dance") === "1") { setPopup(true); return; }
@@ -206,20 +394,58 @@ export function DanceLauncher({ x }: { x: XmasPublic }) {
     setPopup(false);
     try { sessionStorage.setItem(NEVER, "1"); if (never) localStorage.setItem(NEVER, "never"); } catch { /* private mode */ }
   };
-  const go = async () => {
+  // "Make it dance" opens the chooser: which carol and for how long. Then the show runs.
+  const go = () => { if (busy) return; closePopup(); setAfter(null); setChoose(true); };
+  const start = async () => {
     if (busy) return;
-    closePopup(); setAfter(null);
-    let i = Math.floor(Math.random() * ROUTINES.length);
-    if (i === last.current) i = (i + 1 + Math.floor(Math.random() * (ROUTINES.length - 1))) % ROUTINES.length;
-    last.current = i;
-    setBusy(true);
-    await dance(i);
+    setChoose(false);
+    let tr = pickT;
+    if (tr < 0) { tr = Math.floor(Math.random() * PLAYLIST.length); if (tr === last.current) tr = (tr + 1) % PLAYLIST.length; }
+    last.current = tr;
+    setProg(0); setBusy(true);
+    await show(tr, dur);
     setBusy(false);
-    setAfter(i);
+    setAfter(Math.floor(Math.random() * ROUTINES.length));
   };
   return (
     <>
       <DanceStyles />
+      {busy && (
+        <div className="xs-bar">
+          <div className="flex items-center gap-3 rounded-full border border-[#e8c06a]/60 py-2 pe-2 ps-4 text-sm text-[#fbf2df] shadow-2xl" style={{ background: "linear-gradient(135deg,#1d4a37,#123528)" }}>
+            <span className="xmas-note" aria-hidden>♫</span>
+            <span className="max-w-[40vw] truncate font-semibold">{t(PLAYLIST[last.current]?.title ?? "")}</span>
+            <span className="h-1.5 w-16 overflow-hidden rounded-full bg-white/20" aria-hidden><span className="block h-full bg-[#e8c06a]" style={{ width: `${prog * 100}%` }} /></span>
+            <button onClick={endShow} className="rounded-full bg-[#a32d2d] px-4 py-2 text-sm font-bold text-white">■ {t("Stop the show")}</button>
+          </div>
+        </div>
+      )}
+      {choose && (
+        <div className="fixed inset-0 z-[70] grid place-items-center p-4" role="dialog" aria-modal="true" aria-label={t("Choose your Christmas show")}>
+          <div className="absolute inset-0 bg-black/55" onClick={() => setChoose(false)} />
+          <div className="xd-modal relative w-full max-w-sm overflow-hidden rounded-3xl text-[#fbf2df] shadow-2xl" style={{ background: "radial-gradient(120% 90% at 50% 0%,#2c5d47 0%,#173d2f 50%,#0c2219 100%)" }}>
+            <div className="p-6">
+              <p className="text-center text-4xl" aria-hidden>🎅🦌🎄</p>
+              <h2 className="mt-2 text-center font-serif text-2xl font-semibold">{t("Choose your Christmas show")}</h2>
+              <p className="mt-1 text-center text-sm text-white/70">{t("Snow, Santa and his reindeer, flying instruments and a light show, all dancing to your carol.")}</p>
+              <label className="mt-4 block text-xs uppercase tracking-[0.2em] text-[#e8c06a]">{t("Carol")}
+                <select value={pickT} onChange={(e) => setPickT(Number(e.target.value))} className="mt-1 w-full rounded-xl border border-white/20 bg-[#123528] px-3 py-2.5 text-sm normal-case tracking-normal text-white outline-none focus:border-[#e8c06a]">
+                  <option value={-1}>✨ {t("Surprise me")}</option>
+                  {PLAYLIST.map((c, k) => <option key={c.id} value={k}>{t(c.title)}</option>)}
+                </select>
+              </label>
+              <p className="mt-4 text-xs uppercase tracking-[0.2em] text-[#e8c06a]">{t("How long")}</p>
+              <div className="mt-1 grid grid-cols-4 gap-1.5">
+                {([[30, "30 sec"], [60, "1 min"], [120, "2 min"], [0, "Full carol"]] as const).map(([v, l]) => (
+                  <button key={v} onClick={() => setDur(v)} className={`rounded-xl border px-1 py-2 text-xs font-semibold ${dur === v ? "border-[#e8c06a] bg-[#e8c06a]/20 text-[#f7dc95]" : "border-white/15 bg-white/5 text-white/80"}`}>{t(l)}</button>
+                ))}
+              </div>
+              <button onClick={start} className="mt-5 w-full rounded-full bg-[#e8c06a] py-3 font-bold text-[#1b2a22]">{t("Start the show")} ✨</button>
+              <button onClick={() => setChoose(false)} className="mt-2 w-full rounded-full py-2 text-sm text-white/70">{t("Not now")}</button>
+            </div>
+          </div>
+        </div>
+      )}
       <button onClick={go} disabled={busy} className="xd-launch fixed bottom-[calc(5.5rem+env(safe-area-inset-bottom))] start-3 z-[38] flex items-center gap-2 rounded-full border border-[#e8c06a]/60 px-4 py-2.5 text-sm font-bold text-[#f7dc95] shadow-xl md:bottom-20 md:start-6" style={{ background: "linear-gradient(135deg,#1d4a37,#123528)" }} aria-label={t("Make the page dance to a Christmas jingle")}>
         <span aria-hidden>{busy ? "🎶" : "🎄"}</span>{busy ? t("Dancing…") : t("Make it dance")}
       </button>
@@ -230,7 +456,7 @@ export function DanceLauncher({ x }: { x: XmasPublic }) {
             <div className="p-7">
               <div className="text-5xl" aria-hidden>🎄🎶</div>
               <h2 className="mt-3 font-serif text-3xl font-semibold">{t("Make our page dance?")}</h2>
-              <p className="mt-2 text-sm text-white/75">{t("Tap and the whole page dances to a Christmas jingle. Every tap is a new dance and a new tune. Then send it to someone as a Christmas card.")}</p>
+              <p className="mt-2 text-sm text-white/75">{t("Pick a carol and the whole page puts on a Christmas show: snow, Santa and his reindeer, flying instruments and a light show. Then send it to someone as a Christmas card.")}</p>
               <button onClick={go} className="mt-5 w-full rounded-full bg-[#e8c06a] py-3 font-bold text-[#1b2a22]">{t("Make it dance!")} ✨</button>
               {x.music !== "off" && (
                 <button onClick={() => { closePopup(); startMusic(true); openCarolPlayer(); }} className="mt-2 w-full rounded-full border border-[#e8c06a]/60 py-3 text-sm font-semibold text-[#f7dc95] hover:bg-white/5">🎶 {t("Play our Christmas playlist")}</button>
@@ -246,11 +472,11 @@ export function DanceLauncher({ x }: { x: XmasPublic }) {
       {after !== null && card === null && (
         <div className="xd-modal fixed inset-x-3 bottom-[calc(9rem+env(safe-area-inset-bottom))] z-[61] mx-auto max-w-sm rounded-2xl border border-[#e8c06a]/40 p-4 text-center text-[#fbf2df] shadow-2xl md:bottom-24" style={{ background: "linear-gradient(160deg,#1b4434,#0f2a20)" }}>
           <button onClick={() => setAfter(null)} aria-label={t("Close")} className="absolute end-2 top-2 grid h-8 w-8 place-items-center rounded-full text-white/60 hover:bg-white/10">✕</button>
-          <p className="text-xs uppercase tracking-[0.25em] text-[#e8c06a]">{t(ROUTINES[after].name)}</p>
+          <p className="text-xs uppercase tracking-[0.25em] text-[#e8c06a]">{t("That was the show")} 🎄</p>
           <p className="mt-1 font-serif text-xl font-semibold">{t("Send this dance as a Christmas card?")}</p>
           <div className="mt-3 flex justify-center gap-2">
             <button onClick={() => setCard(after)} className="rounded-full bg-[#e8c06a] px-4 py-2 text-sm font-bold text-[#1b2a22]">💌 {t("Make a card")}</button>
-            <button onClick={go} className="rounded-full border border-white/30 px-4 py-2 text-sm font-semibold">{t("New dance")} 🎶</button>
+            <button onClick={go} className="rounded-full border border-white/30 px-4 py-2 text-sm font-semibold">{t("Another show")} 🎶</button>
           </div>
         </div>
       )}

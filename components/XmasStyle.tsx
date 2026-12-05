@@ -23,6 +23,11 @@ export function XmasStyle({ x }: { x: XmasPublic }) {
 @keyframes xmas-bell{0%,100%{transform:rotate(0)}20%{transform:rotate(14deg)}40%{transform:rotate(-12deg)}60%{transform:rotate(8deg)}80%{transform:rotate(-4deg)}}
 @keyframes xmas-note{0%,100%{transform:translateY(0) rotate(-6deg)}50%{transform:translateY(-2px) rotate(6deg)}}
 .xmas-note{animation:xmas-note 1.6s ease-in-out infinite;color:#f7dc95}
+@keyframes xmas-flip-a{0%,40%{opacity:1;transform:rotateY(0)}50%,90%{opacity:0;transform:rotateY(180deg)}100%{opacity:1;transform:rotateY(360deg)}}
+@keyframes xmas-flip-b{0%,40%{opacity:0;transform:rotateY(-180deg)}50%,90%{opacity:1;transform:rotateY(0)}100%{opacity:0;transform:rotateY(180deg)}}
+.xmas-flip-a{animation:xmas-flip-a 4s ease-in-out infinite;color:#f7dc95}
+.xmas-flip-b{animation:xmas-flip-b 4s ease-in-out infinite;font-size:.9em}
+@media (prefers-reduced-motion:reduce){.xmas-flip-a{animation:none}.xmas-flip-b{display:none}}
 @keyframes xmas-twinkle{0%,100%{opacity:1}50%{opacity:.35}}
 .xmas-fade{animation:xmas-fade .5s ease both}
 .xmas-bob{display:block;animation:xmas-bob 2.4s ease-in-out infinite;filter:drop-shadow(0 4px 6px rgba(80,20,20,.35))}

@@ -116,16 +116,36 @@ export function jingleBells() {
 // public domain). One track after another, on a plain <audio> element so it can keep playing with the screen
 // locked or in another tab (if the shopper chooses), with lock-screen / media-key controls.
 export const PLAYLIST = [
-  { id: "jingle-bells", title: "Jingle Bells" },
-  { id: "silent-night", title: "Silent Night" },
-  { id: "deck-the-halls", title: "Deck the Halls" },
-  { id: "hark-the-herald", title: "Hark! The Herald Angels Sing" },
-  { id: "we-wish-you", title: "We Wish You a Merry Christmas" },
-  { id: "the-first-noel", title: "The First Noel" },
-  { id: "good-king-wenceslas", title: "Good King Wenceslas" },
-  { id: "angels-we-have-heard", title: "Angels We Have Heard on High" },
-  { id: "o-come-all-ye-faithful", title: "O Come, All Ye Faithful" },
-  { id: "joy-to-the-world", title: "Joy to the World" },
+  { id: "jingle-bells", title: "Jingle Bells", beat: 0.29 },
+  { id: "silent-night", title: "Silent Night", beat: 0.4 },
+  { id: "deck-the-halls", title: "Deck the Halls", beat: 0.28 },
+  { id: "hark-the-herald", title: "Hark! The Herald Angels Sing", beat: 0.4 },
+  { id: "we-wish-you", title: "We Wish You a Merry Christmas", beat: 0.36 },
+  { id: "the-first-noel", title: "The First Noel", beat: 0.34 },
+  { id: "good-king-wenceslas", title: "Good King Wenceslas", beat: 0.32 },
+  { id: "angels-we-have-heard", title: "Angels We Have Heard on High", beat: 0.34 },
+  { id: "o-come-all-ye-faithful", title: "O Come, All Ye Faithful", beat: 0.4 },
+  { id: "joy-to-the-world", title: "Joy to the World", beat: 0.4 },
+  { id: "god-rest-ye", title: "God Rest Ye Merry, Gentlemen", beat: 0.36 },
+  { id: "o-christmas-tree", title: "O Christmas Tree", beat: 0.46 },
+  { id: "carol-of-the-bells", title: "Carol of the Bells", beat: 0.3 },
+  { id: "o-little-town", title: "O Little Town of Bethlehem", beat: 0.46 },
+  { id: "ding-dong", title: "Ding Dong Merrily on High", beat: 0.36 },
+  { id: "away-in-a-manger", title: "Away in a Manger", beat: 0.46 },
+  { id: "we-three-kings", title: "We Three Kings", beat: 0.4 },
+  { id: "jolly-old-st-nick", title: "Jolly Old Saint Nicholas", beat: 0.36 },
+  { id: "it-came-upon", title: "It Came Upon the Midnight Clear", beat: 0.44 },
+  { id: "three-ships", title: "I Saw Three Ships", beat: 0.34 },
+  { id: "what-child", title: "What Child Is This", beat: 0.4 },
+  { id: "holly-and-ivy", title: "The Holly and the Ivy", beat: 0.38 },
+  { id: "o-come-emmanuel", title: "O Come, O Come, Emmanuel", beat: 0.46 },
+  { id: "wassailing", title: "Here We Come A-wassailing", beat: 0.34 },
+  { id: "royal-davids-city", title: "Once in Royal David's City", beat: 0.44 },
+  { id: "good-christian-men", title: "Good Christian Men, Rejoice", beat: 0.36 },
+  { id: "coventry-carol", title: "Coventry Carol", beat: 0.48 },
+  { id: "pat-a-pan", title: "Pat-a-Pan", beat: 0.3 },
+  { id: "angels-from-realms", title: "Angels from the Realms of Glory", beat: 0.38 },
+  { id: "auld-lang-syne", title: "Auld Lang Syne", beat: 0.42 },
 ] as const;
 const MKEY = "xmas-music";
 const TKEY = "xmas-music-track";
@@ -146,8 +166,19 @@ export function setMusicBackground(on: boolean) {
 }
 export const musicPlaying = () => wanted;
 export const currentTrack = () => track;
-export type MusicState = { on: boolean; track: number; background: boolean };
-const state = (): MusicState => ({ on: wanted, track, background: musicBackground() });
+const MUTEKEY = "xmas-music-mute";
+/** Muted: the playlist keeps its place and carries on silently (not the same as pause). */
+export const musicMuted = () => { try { return localStorage.getItem(MUTEKEY) === "on"; } catch { return false; } };
+export function setMusicMuted(on: boolean) {
+  try { localStorage.setItem(MUTEKEY, on ? "on" : "off"); } catch { /* private mode */ }
+  if (audio) audio.muted = on;
+  emit();
+}
+/** Where the current carol is (seconds), for the dance show. */
+export const musicTime = () => audio?.currentTime ?? 0;
+export const musicLength = () => (audio && isFinite(audio.duration) ? audio.duration : 0);
+export type MusicState = { on: boolean; track: number; background: boolean; muted: boolean };
+const state = (): MusicState => ({ on: wanted, track, background: musicBackground(), muted: musicMuted() });
 function emit() {
   window.dispatchEvent(new CustomEvent("xmas-music", { detail: wanted }));
   window.dispatchEvent(new CustomEvent("xmas-music-state", { detail: state() }));
@@ -185,6 +216,7 @@ function ensureAudio() {
     audio = new Audio(`/audio/carols/${PLAYLIST[track].id}.m4a`);
     audio.preload = "auto";
     audio.volume = 0;
+    audio.muted = musicMuted();
     audio.addEventListener("ended", () => { if (wanted) playTrack(track + 1); });
     document.addEventListener("visibilitychange", () => {
       if (!audio) return;

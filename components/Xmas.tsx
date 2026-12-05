@@ -6,7 +6,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useT } from "@/lib/site-context";
 import { useShop } from "@/lib/store";
 import { HUNT_SPOTS, huntOffer, type SpotId, type XmasPublic } from "@/lib/xmas";
-import { CarolPlayer, openCarolPlayer } from "@/components/CarolPlayer";
+import { CarolPlayer, autoOpenCarolPlayer, openCarolPlayer } from "@/components/CarolPlayer";
 import { chime, fanfare, jingle, musicPlaying, musicPref, setSound, soundOn, startMusic, stopMusic } from "@/lib/xmas-sound";
 
 // Christmas mode on the shop: warm interactive snow, the Christmas strip, the gift hunt and add-to-bag sparkle.
@@ -279,9 +279,12 @@ export function MusicButton({ className = "", label = false }: { className?: str
   // Starts the carols (if off) and opens the playlist: pause, skip, pick a carol, keep playing in the background.
   return (
     <button data-xmas-music onClick={() => { if (!on) startMusic(true); openCarolPlayer(); }} aria-pressed={on} aria-label={txt} title={txt} className={className}>
-      <span className={`inline-block ${on ? "xmas-note" : "opacity-60"}`} aria-hidden>{on ? "♫" : "♪"}</span>
+      {/* flips between a music note and a Christmas tree: this is the Christmas playlist */}
+      <span className="xmas-flip relative inline-grid h-[1.2em] w-[1.2em] place-items-center" aria-hidden>
+        <span className={`xmas-flip-a absolute ${on ? "" : "opacity-70"}`}>{on ? "♫" : "♪"}</span>
+        <span className="xmas-flip-b absolute">🎄</span>
+      </span>
       {label && <span className="ms-2">{on ? t("Music on") : t("Play Christmas music")}</span>}
-      {!label && !on && <span aria-hidden className="pointer-events-none absolute inset-0 m-auto h-[2px] w-4 rotate-45 rounded bg-current opacity-60" />}
     </button>
   );
 }
@@ -559,6 +562,13 @@ export function XmasFx({ x }: { x: XmasPublic }) {
   // Music is on by default: try straight away (browsers that allow it play at once), otherwise on the first
   // tap / click / key anywhere, with a small hint until then.
   const [hint, setHint] = useState(false);
+  // The playlist opens by itself once per visit (unless "Don't show this again"); a shared ?playlist=1 link always opens it.
+  useEffect(() => {
+    if (x.music === "off") return;
+    const shared = new URLSearchParams(location.search).get("playlist") === "1";
+    const id = setTimeout(() => autoOpenCarolPlayer(shared), shared ? 400 : 1800);
+    return () => clearTimeout(id);
+  }, [x.music]);
   useEffect(() => {
     if (x.music !== "auto" || musicPref() === "off") return;
     let done = false;
