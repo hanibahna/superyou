@@ -63,14 +63,17 @@ export function CarolPlayer() {
         </div>
       </div>
       <div className="mt-3 flex items-center justify-center gap-2 px-5">
-        <button onClick={() => setMusicMuted(!s.muted)} aria-pressed={s.muted} aria-label={s.muted ? t("Unmute") : t("Mute")} title={s.muted ? t("Unmute") : t("Mute")} className={`grid h-10 w-10 place-items-center rounded-full text-lg hover:bg-white/10 ${s.muted ? "bg-white/10" : ""}`}>{s.muted ? "🔇" : "🔊"}</button>
         <button onClick={() => playTrack(s.track - 1)} aria-label={t("Previous carol")} className="grid h-10 w-10 place-items-center rounded-full text-lg hover:bg-white/10">⏮</button>
         <button onClick={() => (s.on ? stopMusic(true) : startMusic(true))} aria-label={s.on ? t("Pause") : t("Play")} className="grid h-14 w-14 place-items-center rounded-full border border-[#e8c06a] bg-[#a32d2d] text-2xl text-white shadow-lg hover:bg-[#8a2323]">
           <span className={s.on ? "" : "ps-1"}>{s.on ? "❚❚" : "▶"}</span>
         </button>
         <button onClick={() => playTrack(s.track + 1)} aria-label={t("Next carol")} className="grid h-10 w-10 place-items-center rounded-full text-lg hover:bg-white/10">⏭</button>
-        <span className="grid h-10 w-10 place-items-center text-base text-[#e8c06a]" title={t("Plays every carol in order, then starts again")} aria-label={t("Plays every carol in order, then starts again")}>🔁</span>
       </div>
+      <div className="mt-3 flex items-center justify-center gap-2 px-5">
+        <button onClick={() => setMusicMuted(!s.muted)} aria-pressed={s.muted} className={`rounded-full border px-4 py-1.5 text-xs font-semibold ${s.muted ? "border-[#e8c06a] bg-[#e8c06a]/20 text-[#f7dc95]" : "border-white/25 text-white/85 hover:bg-white/10"}`}>{s.muted ? `🔇 ${t("Muted: tap for sound")}` : `🔊 ${t("Mute")}`}</button>
+        {s.on && <button onClick={() => stopMusic(true)} className="rounded-full border border-white/25 px-4 py-1.5 text-xs font-semibold text-white/85 hover:bg-white/10">■ {t("Stop the music")}</button>}
+      </div>
+      <p className="mt-2 px-5 text-center text-[11px] text-white/55">{s.on ? t("To stop: pause, Stop the music, or close with ×.") : t("The music is off. Press play to start it.")}</p>
       <ol className="mt-3 max-h-36 overflow-y-auto px-3 [scrollbar-width:thin]">
         {PLAYLIST.map((c, i) => (
           <li key={c.id}>

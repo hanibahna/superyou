@@ -217,7 +217,7 @@ function ensureAudio() {
     audio.preload = "auto";
     audio.volume = 0;
     audio.muted = musicMuted();
-    audio.addEventListener("ended", () => { if (wanted) playTrack(track + 1); });
+    audio.addEventListener("ended", () => { if (wanted && audio!.src.includes("/audio/carols/")) playTrack(track + 1); });
     document.addEventListener("visibilitychange", () => {
       if (!audio) return;
       if (document.hidden && !musicBackground()) audio.pause();
@@ -285,6 +285,24 @@ export function playTrackFrom(i: number, at: number, rate: number) {
 }
 /** Back to normal speed and pitch (after the show). */
 export function resetMusicRate() { if (audio) setRate(audio, 1); }
+/** The dance show's own mix (fast, high and bright), on the same player so mute and the lock-screen controls still work. */
+export function playShowMix(src: string, at: number) {
+  const a = ensureAudio();
+  if (!a) return;
+  setRate(a, 1);
+  a.src = src;
+  if (at > 0) a.addEventListener("loadedmetadata", () => { try { a.currentTime = at; } catch { /* not seekable yet */ } }, { once: true });
+  try { a.volume = 0; } catch { /* iOS */ }
+  startMusic(false, 300);
+}
+/** After the show: the player goes back to the playlist carol it was on, paused. */
+export function endShowMix() {
+  wanted = false; emit();
+  const a = audio;
+  if (!a) return;
+  fadeTo(0, 500, () => { a.pause(); a.src = `/audio/carols/${PLAYLIST[track].id}.m4a`; });
+  setTimeout(() => { if (!wanted && !a.src.includes("/audio/carols/")) { a.pause(); a.src = `/audio/carols/${PLAYLIST[track].id}.m4a`; } }, 800);
+}
 
 // ── Dance jingles ────────────────────────────────────────────────────────────
 // Short, upbeat versions of public-domain carols for "Make it dance". Played on bells with sleigh bells on

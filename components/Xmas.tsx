@@ -570,7 +570,8 @@ export function XmasFx({ x }: { x: XmasPublic }) {
     return () => clearTimeout(id);
   }, [x.music]);
   useEffect(() => {
-    if (x.music !== "auto" || musicPref() === "off") return;
+    // Music is off until the shopper presses play. Only someone who chose to play it before gets it back on the next visit.
+    if (x.music === "off" || musicPref() !== "on") return;
     let done = false;
     const evs = ["pointerdown", "pointerup", "click", "keydown", "touchend"] as const;
     const off = () => evs.forEach((ev) => window.removeEventListener(ev, go, true));
@@ -581,7 +582,7 @@ export function XmasFx({ x }: { x: XmasPublic }) {
       startMusic().then((ok) => { if (ok) { done = true; off(); setHint(false); } });
     };
     evs.forEach((ev) => window.addEventListener(ev, go, { capture: true, passive: true }));
-    const t1 = setTimeout(() => startMusic().then((ok) => { if (ok) { done = true; off(); } else if (!done) setHint(true); }), 600);
+    const t1 = setTimeout(() => startMusic().then((ok) => { if (ok) { done = true; off(); } }), 600);
     const t2 = setTimeout(() => setHint(false), 9000);
     return () => { off(); clearTimeout(t1); clearTimeout(t2); };
   }, [x.music]);

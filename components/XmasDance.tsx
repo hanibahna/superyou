@@ -4,8 +4,8 @@ import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { useT } from "@/lib/site-context";
-import { PLAYLIST, currentTrack, jingle, musicLength, musicPlaying, musicTime, playTrackFrom, playTune, resetMusicRate, startMusic, stopMusic } from "@/lib/xmas-sound";
-import cues from "@/lib/carol-cues.json";
+import { PLAYLIST, currentTrack, endShowMix, jingle, musicLength, musicPlaying, musicTime, playShowMix, playTune, startMusic, stopMusic } from "@/lib/xmas-sound";
+import cues from "@/lib/dance-cues.json";
 import { openCarolPlayer } from "@/components/CarolPlayer";
 import type { XmasPublic } from "@/lib/xmas";
 
@@ -176,13 +176,13 @@ export function dance(i: number, root?: Element | null): Promise<void> {
 // ── The Christmas show ───────────────────────────────────────────────────────
 // A chosen upbeat carol from the playlist, short / medium / full. Short and medium never repeat a passage: they
 // play the carol's biggest verse (short) or the verse before it and then the biggest (medium), and end on that
-// verse's last note. The music is pitched up and a little quicker for the show. Each carol has its own look
+// verse's last note. The show has its own mixes of the carols: fast, an octave up, bright, over drums (public/audio/dance). Each carol has its own look
 // (colours, what flies and falls, which dances). Everything follows the carol's exact beats, bars, melody notes
 // and verses. Nothing flashes faster than about twice a second.
 const DANCES = ["bounce", "sway", "spin", "wave", "shake", "glow"] as const;
 const LIGHTS = ["#ff4d4d", "#ffd24d", "#4dd27a", "#4da3ff", "#ff7ad1", "#fff3c4"];
 const INSTR = ["🎺", "🎻", "🥁", "🎷", "🎸", "🪗", "🎹", "🔔", "🪈", "📯"];
-const RATE = 1.12; // about two semitones higher, 12% quicker
+const RATE = 1; // the dance mixes are already fast and high
 const CUES = cues as unknown as Record<string, [number, number, number, number]>;
 export type ShowMode = "short" | "medium" | "full";
 /** [start, end] of the show in the carol's own time. */
@@ -275,7 +275,7 @@ export function show(i: number, mode: ShowMode, parts: ShowParts = ALL_PARTS, wo
   const bulbs = [...layer.querySelectorAll<HTMLElement>(".xs-bulb")];
   const tint = layer.querySelector<HTMLElement>(".xs-tint")!;
   const bank = layer.querySelector<HTMLElement>(".xs-bank");
-  html.style.setProperty("--beat", `${tr.beat / RATE}s`);
+  html.style.setProperty("--beat", `${tr.beat * 1.4}s`);
   html.classList.add("xs");
   layer.dataset.mood = "intro";
   requestAnimationFrame(() => layer.classList.add("xs-on"));
@@ -320,7 +320,7 @@ export function show(i: number, mode: ShowMode, parts: ShowParts = ALL_PARTS, wo
       nt.style.cssText = `left:${b.left + b.width / 2}px;top:${b.top}px;font-size:${rnd(14, 28)}px`;
       layer.appendChild(nt);
       nt.animate([{ transform: "translate(0,0) scale(.6)", opacity: 1 }, { transform: `translate(${rnd(-40, 40)}px,-${rnd(70, 140)}px) scale(1.2) rotate(${rnd(-30, 30)}deg)`, opacity: 0 }], { duration: 1500, easing: "ease-out" }).onfinish = () => nt.remove();
-    }, (tr.beat / RATE) * 2000);
+    }, 420);
   };
   const flyer = () => { if (!parts.extras || crowded(".xs-inst", 4)) return; const y = H() * rnd(0.12, 0.7); fly(`<span>${one(th.flyers)}</span>`, small ? 40 : 60, rnd(7, 12), y, y + rnd(-60, 60), Math.random() < 0.5, "xs-inst xs-plain"); };
   const drop = () => {
@@ -378,8 +378,7 @@ export function show(i: number, mode: ShowMode, parts: ShowParts = ALL_PARTS, wo
       window.removeEventListener("scroll", scroll);
       html.classList.add("xd-settle");
       html.classList.remove("xd", "xs", ...DANCES.map((d) => `xd-${d}`));
-      stopMusic(false, 650); // ends on the verse's last note; the playlist then stays paused until the shopper opens it again
-      setTimeout(resetMusicRate, 1000);
+      endShowMix(); // ends on the last note; the playlist then stays paused until the shopper opens it again
       if (natural) {
         // the last note: fireworks, and a wish
         for (let k = 0; k < 3; k++) setTimeout(() => firework(), k * 200);
@@ -417,7 +416,7 @@ export function show(i: number, mode: ShowMode, parts: ShowParts = ALL_PARTS, wo
           const [, , style, bt] = m.s[k];
           verse++;
           layer.dataset.mood = style;
-          html.style.setProperty("--beat", `${bt / RATE}s`);
+          html.style.setProperty("--beat", `${bt * 2}s`); // the page dances in half-time: the mixes are very quick
           if (style === "lift" || style === "bells") santa();
           if (style === "lift") firework();
           if (verse > 1) burst(W() / 2, H() * 0.35, style === "lift" ? 40 : 20);
@@ -426,8 +425,9 @@ export function show(i: number, mode: ShowMode, parts: ShowParts = ALL_PARTS, wo
       // the dance starts on the verse's first bar, at that verse's tempo, with this carol's own moves
       if (k >= 0 && !started && !broke && t >= m.s[k][4]) { started = true; html.classList.remove("xd-settle"); setMove(moveFor(m.s[k][2])); }
       // melody notes: the garland steps along and the newest bulbs flare
-      let hit = false;
-      while (ni < m.n.length && m.n[ni] <= t) { ni++; hit = true; }
+      while (ni < m.n.length && m.n[ni] <= t) ni++;
+      // the garland steps on every second beat (about twice a second: quick, but never a flicker)
+      const hit = bi < m.b.length && m.b[bi] <= t && bi % 2 === 0;
       if (hit && k >= 0) {
         step++;
         bulbs.forEach((x, j) => { const on = (j + step) % 3 === 0; x.classList.toggle("on", on); x.classList.toggle("hit", on && (j + step) % 6 === 0); });
@@ -484,7 +484,7 @@ export function show(i: number, mode: ShowMode, parts: ShowParts = ALL_PARTS, wo
         else if (wall > 1.5) {
           // no timing map (offline?): steady beat from the carol's tempo
           if (parts.dance && !broke && !html.classList.contains("xd")) html.classList.add("xd", `xd-${th.lively[0]}`);
-          const b = Math.floor(Math.max(0, t - 0.6) / tr.beat);
+          const b = Math.floor(Math.max(0, t - 0.3) / (tr.beat * 1.4));
           if (b !== lastBeat && !broke) {
             lastBeat = b;
             bulbs.forEach((x, k) => x.classList.toggle("on", (k + b) % 3 === 0));
@@ -499,10 +499,10 @@ export function show(i: number, mode: ShowMode, parts: ShowParts = ALL_PARTS, wo
     // the timing map first (it is small), then the music, so the very first note is already in step
     const ctl = new AbortController();
     const to = setTimeout(() => ctl.abort(), 2500);
-    fetch(`/audio/carols/${tr.id}.json`, { signal: ctl.signal }).then((r) => (r.ok ? r.json() : null)).then((m) => { if (m?.b?.length) map = m as BeatMap; }).catch(() => null).finally(() => {
+    fetch(`/audio/dance/${tr.id}.json`, { signal: ctl.signal }).then((r) => (r.ok ? r.json() : null)).then((m) => { if (m?.b?.length) map = m as BeatMap; }).catch(() => null).finally(() => {
       clearTimeout(to);
       if (over) return;
-      playTrackFrom(idx, startT, RATE);
+      playShowMix(`/audio/dance/${tr.id}.m4a`, startT);
       setTimeout(santa, 1200);
       raf = requestAnimationFrame(tick);
     });
