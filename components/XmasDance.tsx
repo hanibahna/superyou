@@ -78,7 +78,10 @@ const CSS = `
 .xs-bulb.on{opacity:1;box-shadow:0 0 14px 5px var(--c),0 0 40px 12px var(--c);transform:scale(1.25)}
 .xs-beam{position:absolute;top:-10vh;width:38vmax;height:130vh;transform-origin:50% 0;background:linear-gradient(180deg,var(--c),transparent 75%);opacity:.16;filter:blur(14px);mix-blend-mode:screen;clip-path:polygon(44% 0,56% 0,100% 100%,0 100%);animation:xs-beam calc(var(--beat)*8) ease-in-out infinite alternate}
 @keyframes xs-beam{from{transform:rotate(-28deg)}to{transform:rotate(28deg)}}
-.xs-tint{position:absolute;inset:0;background:radial-gradient(circle at var(--tx,50%) var(--ty,40%),var(--c,#e8c06a),transparent 60%);opacity:0;mix-blend-mode:screen;transition:opacity .5s ease}
+.xs-layer[data-mood=intro] .xs-beam{opacity:.05}.xs-layer[data-mood=box] .xs-beam{opacity:.1}.xs-layer[data-mood=bells] .xs-beam{opacity:.17}.xs-layer[data-mood=lift] .xs-beam{opacity:.26}.xs-layer[data-mood=end] .xs-beam{opacity:.12}.xs-layer[data-mood=rest] .xs-beam{opacity:.04}
+.xs-beam{transition:opacity 1.2s ease}
+.xs-bulb.hit{opacity:1;box-shadow:0 0 18px 7px var(--c),0 0 54px 16px var(--c);transform:scale(1.45)}
+.xs-tint{position:absolute;inset:0;background:radial-gradient(circle at var(--tx,50%) var(--ty,40%),var(--c,#e8c06a),transparent 60%);opacity:0;mix-blend-mode:screen;transition:opacity .7s ease-out}
 .xs-fly{position:absolute;left:0;top:0;white-space:nowrap;will-change:transform;filter:drop-shadow(0 6px 10px rgba(0,0,0,.35))}
 .xs-inst{position:absolute;left:0;top:0;will-change:transform;filter:drop-shadow(0 4px 8px rgba(0,0,0,.35))}
 .xs-inst>span{display:inline-block;animation:xs-play var(--beat) ease-in-out infinite}
@@ -170,6 +173,10 @@ export function dance(i: number, root?: Element | null): Promise<void> {
 const DANCES = ["bounce", "sway", "spin", "wave", "shake", "glow"] as const;
 const LIGHTS = ["#ff4d4d", "#ffd24d", "#4dd27a", "#4da3ff", "#ff7ad1", "#fff3c4"];
 const INSTR = ["🎺", "🎻", "🥁", "🎷", "🎸", "🪗", "🎹", "🔔", "🪈", "📯"];
+// Exact timing of each carol (made with the audio): b = beat times, d = which beats start a bar, n = melody notes,
+// s = verses [start, end, style, seconds per beat, first bar start]. The show follows these, so it stays on the music.
+type BeatMap = { b: number[]; d: number[]; n: number[]; s: [number, number, string, number, number][] };
+const MOVES: Record<string, readonly string[]> = { intro: ["glow"], box: ["sway", "glow", "wave"], bells: ["bounce", "wave", "spin"], lift: ["shake", "bounce", "spin"], end: ["glow", "sway"] };
 let stopShow: (() => void) | null = null;
 export const showRunning = () => !!stopShow;
 export function endShow() { stopShow?.(); }
@@ -211,7 +218,10 @@ export function show(i: number, seconds: number): Promise<void> {
   const tint = layer.querySelector<HTMLElement>(".xs-tint")!;
   html.style.setProperty("--beat", `${beat}s`);
   let routine = Math.floor(Math.random() * DANCES.length);
-  html.classList.add("xd", "xs", `xd-${DANCES[routine]}`);
+  let map: BeatMap | null = null;
+  fetch(`/audio/carols/${tr.id}.json`).then((r) => (r.ok ? r.json() : null)).then((m) => { if (m?.b?.length) map = m as BeatMap; }).catch(() => null);
+  html.classList.add("xs");
+  layer.dataset.mood = "intro";
   requestAnimationFrame(() => layer.classList.add("xs-on"));
   let els = mark(main);
   for (const sel of ["header", "footer"]) { const e = document.querySelector(sel); if (e) els = els.concat(mark(e)); }
@@ -289,6 +299,60 @@ export function show(i: number, seconds: number): Promise<void> {
       setTimeout(() => { html.classList.remove("xd-settle"); unmark(els); done(); }, 700);
     };
     stopShow = finish;
+    // ── following the music ──
+    let sec = -2, started = false, bi = 0, ni = 0, di = 0, bars = 0, step = 0, lastT = -1;
+    const setMove = (name: string | null) => {
+      html.classList.remove("xd", ...DANCES.map((d) => `xd-${d}`));
+      if (!name) return;
+      void html.offsetWidth; // restart every dance animation exactly on this bar
+      html.classList.add("xd", `xd-${name}`);
+    };
+    const follow = (m: BeatMap, t: number) => {
+      if (t < lastT - 0.5) { bi = ni = di = 0; sec = -2; } // the carol jumped back
+      lastT = t;
+      const k = m.s.findIndex((x) => t >= x[0] && t < x[1]);
+      if (k !== sec) {
+        sec = k; started = false;
+        if (k < 0) { layer.dataset.mood = "rest"; html.classList.add("xd-settle"); setMove(null); bulbs.forEach((x) => x.classList.remove("on", "hit")); tint.style.opacity = "0"; }
+        else {
+          const [, , style, bt] = m.s[k];
+          layer.dataset.mood = style;
+          html.style.setProperty("--beat", `${bt}s`);
+          if (style === "lift" || (style === "bells" && k % 2 === 0)) santa();
+          if (k > 0) burst(W() / 2, H() * 0.35, style === "lift" ? 40 : 20);
+        }
+      }
+      // the dance starts on the verse's first bar, at that verse's tempo
+      if (k >= 0 && !started && t >= m.s[k][4]) {
+        started = true;
+        html.classList.remove("xd-settle");
+        const opts = MOVES[m.s[k][2]] ?? DANCES;
+        setMove(opts[Math.floor(Math.random() * opts.length)]);
+      }
+      // melody notes: the garland steps along and the newest bulbs flare
+      let hit = false;
+      while (ni < m.n.length && m.n[ni] <= t) { ni++; hit = true; }
+      if (hit && k >= 0) {
+        step++;
+        bulbs.forEach((x, j) => { const on = (j + step) % 3 === 0; x.classList.toggle("on", on); x.classList.toggle("hit", on && (j + step) % 6 === 0); });
+      }
+      // beats and bars
+      let beatNow = false, bar = false;
+      while (bi < m.b.length && m.b[bi] <= t) { beatNow = true; while (di < m.d.length && m.d[di] < bi) di++; if (m.d[di] === bi) bar = true; bi++; }
+      if (beatNow && k >= 0) {
+        const style = m.s[k][2];
+        if (bar) {
+          bars++;
+          // a soft wash of colour on every bar, fading until the next (never faster than about once a second)
+          tint.style.transition = "none"; tint.style.setProperty("--c", LIGHTS[bars % LIGHTS.length]);
+          tint.style.opacity = style === "lift" ? "0.3" : style === "bells" ? "0.22" : "0.12";
+          requestAnimationFrame(() => { tint.style.transition = ""; tint.style.opacity = "0.04"; });
+          const every = style === "lift" ? 1 : style === "bells" ? 2 : 4;
+          if (style !== "intro" && bars % every === 0) instrument();
+          if (bars % 4 === 0 && style !== "intro") burst(W() * (0.15 + Math.random() * 0.7), H() * (0.15 + Math.random() * 0.35), style === "lift" ? 20 : 10);
+        }
+      }
+    };
     const tick = () => {
       if (over) return;
       const el = (performance.now() - t0) / 1000;
@@ -296,21 +360,22 @@ export function show(i: number, seconds: number): Promise<void> {
       const limit = seconds > 0 ? seconds : len > 0 ? len - 1.5 : 240;
       if (el >= limit || (len > 0 && el > 3 && currentTrack() !== i % PLAYLIST.length)) { finish(); return; }
       window.dispatchEvent(new CustomEvent("xmas-show", { detail: { el, limit } }));
-      const b = Math.floor(Math.max(0, musicTime() - 0.6) / beat);
-      if (b !== lastBeat) {
-        lastBeat = b;
-        // chase lights on every beat; the soft colour wash changes every second beat (never faster than ~2 a second)
-        bulbs.forEach((x, k) => x.classList.toggle("on", (k + b) % 3 === 0));
-        if (b % 2 === 0) { tint.style.setProperty("--c", LIGHTS[(b / 2) % LIGHTS.length]); tint.style.opacity = b % 4 === 0 ? "0.22" : "0.1"; }
-        if (b % 32 === 0 && b > 0) { html.classList.remove(`xd-${DANCES[routine]}`); routine = (routine + 1 + Math.floor(Math.random() * (DANCES.length - 1))) % DANCES.length; html.classList.add(`xd-${DANCES[routine]}`); burst(W() * (0.2 + Math.random() * 0.6), H() * (0.25 + Math.random() * 0.4), 22); }
-        if (b % 8 === 4) instrument();
-        if (b % 48 === 6) santa();
-        if (b % 16 === 12) burst(W() * Math.random(), H() * (0.15 + Math.random() * 0.3), 14);
+      if (map) follow(map, musicTime() + 0.05); // a touch ahead, so the light lands with the note
+      else {
+        // no timing map (offline?): steady beat from the carol's tempo
+        if (!html.classList.contains("xd")) html.classList.add("xd", `xd-${DANCES[routine]}`);
+        const b = Math.floor(Math.max(0, musicTime() - 0.6) / beat);
+        if (b !== lastBeat) {
+          lastBeat = b;
+          bulbs.forEach((x, k) => x.classList.toggle("on", (k + b) % 3 === 0));
+          if (b % 2 === 0) { tint.style.setProperty("--c", LIGHTS[(b / 2) % LIGHTS.length]); tint.style.opacity = b % 4 === 0 ? "0.22" : "0.1"; }
+          if (b % 8 === 4) instrument();
+          if (b % 48 === 6) santa();
+        }
       }
       raf = requestAnimationFrame(tick);
     };
     setTimeout(santa, 1200);
-    setTimeout(instrument, 400); setTimeout(instrument, 1500);
     raf = requestAnimationFrame(tick);
   });
 }
