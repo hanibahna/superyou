@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { useT } from "@/lib/site-context";
-import { PLAYLIST, currentTrack, endShowMix, jingle, musicLength, musicPlaying, musicTime, playShowMix, playTune, startMusic, stopMusic } from "@/lib/xmas-sound";
+import { PLAYLIST, currentTrack, endShowMix, jingle, musicLength, musicPlaying, musicTime, playShowMix, seekMusic, playTune, startMusic, stopMusic } from "@/lib/xmas-sound";
 import cues from "@/lib/dance-cues.json";
 import { openCarolPlayer } from "@/components/CarolPlayer";
 import type { XmasPublic } from "@/lib/xmas";
@@ -366,7 +366,7 @@ export function show(i: number, mode: ShowMode, parts: ShowParts = ALL_PARTS, wo
   window.addEventListener("scroll", scroll, { passive: true });
 
   return new Promise((done) => {
-    let map: BeatMap | null = null, raf = 0, over = false, broke = false, lastBeat = -1;
+    let map: BeatMap | null = null, raf = 0, over = false, broke = false, lastBeat = -1, reseek = false;
     const wall0 = performance.now();
     const finish = (natural = true) => {
       if (over) return;
@@ -476,12 +476,13 @@ export function show(i: number, mode: ShowMode, parts: ShowParts = ALL_PARTS, wo
       // ends on the music's own clock; the wall clock is only a safety net (sound blocked, tab asleep)
       if (t >= endT || currentTrack() !== idx || wall > limit + 12 || (wall > 6 && t < startT + 0.2 && !musicPlaying())) { finish(t >= endT - 0.5); return; }
       window.dispatchEvent(new CustomEvent("xmas-show", { detail: { el, limit } }));
+      if (startT > 1 && t > 0.4 && t < startT - 1 && !reseek) { reseek = true; seekMusic(startT); } // the jump to the big verse didn't take: do it now
       if (t >= startT - 0.3 && t > 0.01) {
         if (bank && !bank.style.height) { bank.style.transitionDuration = `${Math.max(5, limit)}s`; bank.style.height = "5vh"; }
         // the finale: the whole page flies apart, hangs in the air, then puts itself back together on the last note
         if (parts.shatter && !broke && limit >= 14 && limit - el <= 6.0) shatter();
         if (map) follow(map, t + 0.05 * RATE); // a touch ahead, so the light lands with the note
-        else if (wall > 1.5) {
+        else if (wall > 2.5) {
           // no timing map (offline?): steady beat from the carol's tempo
           if (parts.dance && !broke && !html.classList.contains("xd")) html.classList.add("xd", `xd-${th.lively[0]}`);
           const b = Math.floor(Math.max(0, t - 0.3) / (tr.beat * 1.4));
@@ -496,16 +497,12 @@ export function show(i: number, mode: ShowMode, parts: ShowParts = ALL_PARTS, wo
       }
       raf = requestAnimationFrame(tick);
     };
-    // the timing map first (it is small), then the music, so the very first note is already in step
-    const ctl = new AbortController();
-    const to = setTimeout(() => ctl.abort(), 2500);
-    fetch(`/audio/dance/${tr.id}.json`, { signal: ctl.signal }).then((r) => (r.ok ? r.json() : null)).then((m) => { if (m?.b?.length) map = m as BeatMap; }).catch(() => null).finally(() => {
-      clearTimeout(to);
-      if (over) return;
-      playShowMix(`/audio/dance/${tr.id}.m4a`, startT);
-      setTimeout(santa, 1200);
-      raf = requestAnimationFrame(tick);
-    });
+    // The music starts right away, inside the tap (Safari and iPhones refuse sound that starts later);
+    // the small timing map loads alongside it.
+    playShowMix(`/audio/dance/${tr.id}.m4a`, startT);
+    fetch(`/audio/dance/${tr.id}.json`).then((r) => (r.ok ? r.json() : null)).then((m) => { if (m?.b?.length) map = m as BeatMap; }).catch(() => null);
+    setTimeout(santa, 1200);
+    raf = requestAnimationFrame(tick);
   });
 }
 

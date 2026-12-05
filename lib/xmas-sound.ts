@@ -176,6 +176,8 @@ export function setMusicMuted(on: boolean) {
 }
 /** Where the current carol is (seconds), for the dance show. */
 export const musicTime = () => audio?.currentTime ?? 0;
+/** Jump within the current track (the show uses it if the first seek didn't take). */
+export function seekMusic(at: number) { try { if (audio) audio.currentTime = at; } catch { /* not ready */ } }
 export const musicLength = () => (audio && isFinite(audio.duration) ? audio.duration : 0);
 export type MusicState = { on: boolean; track: number; background: boolean; muted: boolean };
 const state = (): MusicState => ({ on: wanted, track, background: musicBackground(), muted: musicMuted() });
@@ -290,7 +292,7 @@ export function playShowMix(src: string, at: number) {
   const a = ensureAudio();
   if (!a) return;
   setRate(a, 1);
-  a.src = src;
+  a.src = at > 0 ? `${src}#t=${at}` : src; // the #t fragment starts playback there even where an early seek is ignored
   if (at > 0) a.addEventListener("loadedmetadata", () => { try { a.currentTime = at; } catch { /* not seekable yet */ } }, { once: true });
   try { a.volume = 0; } catch { /* iOS */ }
   startMusic(false, 300);
