@@ -272,7 +272,7 @@ export async function handleInbound(from: string, text: string, name?: string) {
   }
   const contact = (await getContact(phone))!;
   contact.lastInboundAt = now;
-  if (STOP.test(text)) Object.assign(contact, { offers: false, optOutAt: now });
+  if (STOP.test(text)) Object.assign(contact, { offers: false, optOutAt: now, tags: contact.tags.filter((t) => t !== "advent") });
   if (START.test(text)) Object.assign(contact, { offers: true, optInAt: now, optOutAt: undefined });
   await saveContact(contact);
   // Count replies to campaigns sent in the last 3 days.
@@ -342,12 +342,12 @@ export async function listTemplates(): Promise<{ templates: TemplateInfo[]; erro
   }
 }
 
-export async function createTemplate(t: { name: string; category: string; language: string; body: string; example: string[]; header?: "IMAGE"; buttons?: string[] }) {
+export async function createTemplate(t: { name: string; category: string; language: string; body: string; example: string[]; header?: "IMAGE"; headerSample?: string; buttons?: string[] }) {
   const p = provider();
   if (p === "wati") throw new Error("With WATI, create templates in your WATI dashboard (Broadcast → Template messages). Copy the text from here.");
   if (p === "none") throw new Error("Connect a WhatsApp provider first.");
   const components: unknown[] = [];
-  if (t.header === "IMAGE") components.push({ type: "HEADER", format: "IMAGE", example: { header_handle: [p === "meta" ? await sampleImageHandle() : "https://superyoulb.com/admin-manual/image1.png"] } });
+  if (t.header === "IMAGE") components.push({ type: "HEADER", format: "IMAGE", example: { header_handle: [p === "meta" ? await sampleImageHandle(t.headerSample) : t.headerSample || "https://superyoulb.com/admin-manual/image1.png"] } });
   components.push({ type: "BODY", text: t.body, ...(t.example.length ? { example: { body_text: [t.example] } } : {}) });
   if (t.buttons?.length) components.push({ type: "BUTTONS", buttons: t.buttons.map((text) => ({ type: "QUICK_REPLY", text })) });
   const payload = { name: t.name, category: t.category, language: t.language, allow_category_change: true, components };
@@ -361,13 +361,14 @@ export async function createTemplate(t: { name: string; category: string; langua
 
 /** Meta wants an uploaded sample for image headers: upload a small picture with the Resumable Upload API
  *  (app id from META_APP_ID, else the SuperYou app) and return its handle. */
-async function sampleImageHandle(): Promise<string> {
+async function sampleImageHandle(url?: string): Promise<string> {
   const app = process.env.META_APP_ID || "1165563526123411";
-  const img = await fetch("https://www.superyoulb.com/admin-manual/image1.png");
+  const src = url && /^https:\/\/www\.superyoulb\.com\//.test(url) ? url : "https://www.superyoulb.com/admin-manual/image1.png";
+  const img = await fetch(src);
   if (!img.ok) throw new Error("Couldn't load the sample picture for the template");
   const bytes = Buffer.from(await img.arrayBuffer());
   const auth = { Authorization: `OAuth ${process.env.WHATSAPP_TOKEN}` };
-  const s = await fetch(`${META}/${app}/uploads?file_name=sample.png&file_length=${bytes.length}&file_type=image/png`, { method: "POST", headers: auth });
+  const s = await fetch(`${META}/${app}/uploads?file_name=${src.endsWith(".jpg") ? "sample.jpg" : "sample.png"}&file_length=${bytes.length}&file_type=${src.endsWith(".jpg") ? "image/jpeg" : "image/png"}`, { method: "POST", headers: auth });
   const sd = await s.json().catch(() => ({}));
   if (!s.ok || !sd.id) throw new Error(sd?.error?.message || "Meta upload session failed");
   const u = await fetch(`${META}/${sd.id}`, { method: "POST", headers: { ...auth, file_offset: "0", "Content-Type": "application/octet-stream" }, body: bytes });

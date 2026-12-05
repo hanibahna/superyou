@@ -12,6 +12,8 @@ export async function GET(req: NextRequest) {
   const tomorrow = new Date(Date.now() + 86400_000 + 2 * 3600_000).toISOString().slice(0, 10); // Beirut date
   const due = (await listBookings(3000)).filter((b) => b.date === tomorrow && (b.status === "pending" || b.status === "confirmed"));
   for (const b of due) await trigger("bookingReminder", b.phone, bookingVars(b));
+  // Advent calendar: the new door to everyone who sent ADVENT (1–24 December).
+  const advent = await (await import("@/lib/xmas-store")).sendAdventReminders().catch((e) => (console.error("[cron advent]", e), 0));
   const gs = await import("@/lib/growth-store");
   const followUps = await gs.sendDueReminders(500).catch(() => 0); // review requests + restock reminders
   const birthdays = await gs.sendBirthdays().catch(() => 0);
@@ -48,5 +50,5 @@ export async function GET(req: NextRequest) {
   } catch (e) {
     console.error("[cron tracking]", e);
   }
-  return NextResponse.json({ ok: true, backInStock, priceDrops, reminders: due.length, followUps, birthdays, tiktok, carts, tracked, subscriptions, videos, guides, scanFollowUps, indexNow, whishSettled, lifespans, priceCheck });
+  return NextResponse.json({ ok: true, advent, backInStock, priceDrops, reminders: due.length, followUps, birthdays, tiktok, carts, tracked, subscriptions, videos, guides, scanFollowUps, indexNow, whishSettled, lifespans, priceCheck });
 }

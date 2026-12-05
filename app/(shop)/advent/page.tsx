@@ -39,5 +39,6 @@ export default async function AdventPage() {
     const filled = empty && picks.length ? { ...d, ...picks[i % picks.length], code: "" } : d;
     return d.day <= today ? { ...filled, open: true } : { day: d.day, title: "", text: "", code: "", href: "", image: "", open: false };
   });
-  return <Advent title={g.advent.title} intro={g.advent.intro} doors={doors} today={today} year={g.advent.year} />;
+  const wa = (await import("@/lib/waprice")).waNumber();
+  return <Advent title={g.advent.title} intro={g.advent.intro} doors={doors} today={today} year={g.advent.year} wa={today > 24 ? "" : wa} />;
 }

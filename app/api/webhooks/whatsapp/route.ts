@@ -81,6 +81,11 @@ export async function POST(req: NextRequest) {
             await handleInbound(m.from, m.text.body, names.get(m.from));
             continue;
           }
+          // Advent calendar: "ADVENT" from the advent page's button → join the daily door, reply with today's door.
+          if (m.text?.body && (await (await import("@/lib/xmas-store")).adventJoin(m.from, m.text.body, names.get(m.from)).catch((e) => (console.error("[advent]", e), false)))) {
+            await handleInbound(m.from, m.text.body, names.get(m.from));
+            continue;
+          }
           // A team member answering a website chat with a photo, sticker, voice note, video or file.
           if (m.type === "image" || m.type === "sticker" || m.type === "audio" || m.type === "video" || m.type === "document") {
             const md = m[m.type];

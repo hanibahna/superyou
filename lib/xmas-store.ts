@@ -156,3 +156,61 @@ export async function huntStats() {
   else if (raw) for (const [k, v] of Object.entries(raw)) h[k] = Number(v);
   return { claims: h.claims ?? 0, finds: Object.fromEntries(HUNT_SPOTS.map((s) => [s.id, h[`find:${s.id}`] ?? 0])) as Record<SpotId, number> };
 }
+
+// ── Advent calendar on WhatsApp: shoppers send "ADVENT" to join, then get the new door each morning ──
+
+const ADVENT_JOIN = /^\s*advent\b/i;
+const adventDayNow = (year: number) => {
+  const d = beirutDay(); // YYYY-MM-DD in Beirut
+  return d.startsWith(`${year}-12-`) ? Number(d.slice(8, 10)) : 0;
+};
+const adventLink = (day: number, medium: string) =>
+  `${(process.env.NEXT_PUBLIC_SITE_URL || "https://www.superyoulb.com").replace(/\/$/, "")}/advent/?door=${day}&utm_source=whatsapp&utm_medium=${medium}&utm_campaign=advent`;
+
+/** "ADVENT" from the advent page's WhatsApp button: tag the contact and reply with today's door. */
+export async function adventJoin(from: string, text: string, name?: string): Promise<boolean> {
+  if (!ADVENT_JOIN.test(text)) return false;
+  const { getGrowth } = await import("@/lib/growth-store");
+  const g = await getGrowth();
+  if (!g.advent.enabled) return false;
+  const wa = await import("@/lib/whatsapp");
+  const res = await wa.upsertContact({ phone: from, name, source: "advent", tags: ["advent"] });
+  if (!res) return false;
+  const day = adventDayNow(g.advent.year);
+  const open = day >= 1 && day <= 24;
+  const msg = [
+    open ? "You're in! 🎄 Every morning until 24 December we'll send you the new door of the SuperYou Advent Calendar." : "You're in! 🎄 We'll send you each new door of the SuperYou Advent Calendar, every morning from 1 to 24 December.",
+    open ? `Door ${day} is open now: ${adventLink(day, "join")}` : "",
+    res.contact.offers ? "" : "Want our offers and new arrivals on WhatsApp too? Reply OFFERS.",
+    "Reply STOP anytime to stop.",
+  ].filter(Boolean).join("\n\n");
+  await wa.sendText(from, msg, "advent");
+  return true;
+}
+
+/** Daily (cron): "door N is open" to everyone who joined, once per door. Uses the advent_daily_door template. */
+export async function sendAdventReminders(): Promise<number> {
+  const { getGrowth } = await import("@/lib/growth-store");
+  const g = await getGrowth();
+  if (!g.advent.enabled) return 0;
+  const day = adventDayNow(g.advent.year);
+  if (day < 1 || day > 24) return 0;
+  const wa = await import("@/lib/whatsapp");
+  const people = (await wa.allContacts()).filter((c) => c.tags.includes("advent"));
+  let sent = 0;
+  for (const c of people) {
+    const key = `wa:advent:${g.advent.year}:${day}:${c.phone}`;
+    if ((await db.cmd<string | null>(["SET", key, "1", "NX", "EX", 3 * 86400])) !== "OK") continue;
+    const first = c.name.trim().split(/\s+/)[0] || "there";
+    const r = await wa.sendTemplate({ to: c.phone, name: c.name, template: "advent_daily_door", language: "en", params: [first, String(day), adventLink(day, "reminder")], kind: "advent" });
+    if (r.status === "failed") await db.cmd(["DEL", key]).catch(() => null);
+    else sent++;
+  }
+  return sent;
+}
+
+/** How many people get the daily door (for the admin). */
+export async function adventMembers(): Promise<number> {
+  const wa = await import("@/lib/whatsapp");
+  return (await wa.allContacts()).filter((c) => c.tags.includes("advent")).length;
+}
