@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { useT } from "@/lib/site-context";
-import { PLAYLIST, currentTrack, endShowMix, jingle, musicLength, musicPlaying, musicTime, playShowMix, seekMusic, playTune, startMusic, stopMusic } from "@/lib/xmas-sound";
+import { PLAYLIST, endShowMix, jingle, musicLength, musicPlaying, musicTime, playShowMix, seekMusic, playTune, startMusic, stopMusic } from "@/lib/xmas-sound";
 import cues from "@/lib/dance-cues.json";
 import { MuteButton, openCarolPlayer } from "@/components/CarolPlayer";
 import type { XmasPublic } from "@/lib/xmas";
@@ -474,7 +474,7 @@ export function show(i: number, mode: ShowMode, parts: ShowParts = ALL_PARTS, wo
       const el = Math.max(0, t - startT) / RATE;
       const wall = (performance.now() - wall0) / 1000;
       // ends on the music's own clock; the wall clock is only a safety net (sound blocked, tab asleep)
-      if (t >= endT || currentTrack() !== idx || wall > limit + 12 || (wall > 6 && t < startT + 0.2 && !musicPlaying())) { finish(t >= endT - 0.5); return; }
+      if (t >= endT || wall > limit + 12 || (wall > 6 && t < startT + 0.2 && !musicPlaying())) { finish(t >= endT - 0.5); return; }
       window.dispatchEvent(new CustomEvent("xmas-show", { detail: { el, limit } }));
       if (startT > 1 && t > 0.4 && t < startT - 1 && !reseek) { reseek = true; seekMusic(startT); } // the jump to the big verse didn't take: do it now
       if (t >= startT - 0.3 && t > 0.01) {
