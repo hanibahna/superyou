@@ -95,8 +95,8 @@ const CSS = `
 .xs-drop{position:absolute;top:0;filter:drop-shadow(0 2px 3px rgba(0,0,0,.4))}
 .xs-plain>span{animation:xs-float calc(var(--beat)*2) ease-in-out infinite}
 @keyframes xs-float{0%,100%{transform:translateY(-6px) rotate(-8deg)}50%{transform:translateY(6px) rotate(8deg)}}
-.xs-title{position:absolute;left:50%;top:17vh;max-width:92vw;text-align:center;font-family:inherit;font-weight:800;letter-spacing:-.01em;font-size:clamp(26px,5.2vw,58px);line-height:1.1;color:#fff;-webkit-text-stroke:1px rgba(18,53,40,.5);text-shadow:0 2px 0 #123528,0 0 22px rgba(18,53,40,.75)}
-.xs-merry{position:absolute;left:50%;top:44%;width:max-content;max-width:94vw;text-align:center;font-family:inherit;font-weight:800;letter-spacing:-.02em;font-size:clamp(34px,7.5vw,92px);line-height:1.05;color:#fff;-webkit-text-stroke:1px rgba(18,53,40,.5);text-shadow:0 3px 0 #123528,0 0 30px rgba(18,53,40,.8)}
+.xs-title{position:absolute;left:50%;top:17vh;max-width:92vw;text-align:center;font-family:var(--font-heading,inherit);font-weight:800;letter-spacing:-.01em;font-size:clamp(26px,5.2vw,58px);line-height:1.1;color:#fff;-webkit-text-stroke:1px rgba(18,53,40,.5);text-shadow:0 2px 0 #123528,0 0 22px rgba(18,53,40,.75)}
+.xs-merry{position:absolute;left:50%;top:44%;width:max-content;max-width:94vw;text-align:center;font-family:var(--font-heading,inherit);font-weight:800;letter-spacing:-.02em;font-size:clamp(34px,7.5vw,92px);line-height:1.05;color:#fff;-webkit-text-stroke:1px rgba(18,53,40,.5);text-shadow:0 3px 0 #123528,0 0 30px rgba(18,53,40,.8)}
 .xs-moon{position:absolute;top:7vh;inset-inline-end:8vw;width:13vmin;height:13vmin;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fffbe8,#f3e3a8 60%,#d9c57a);box-shadow:0 0 60px 20px rgba(255,240,180,.45);opacity:0;transition:opacity 1.5s}
 .xs-night{position:absolute;inset:0;background:linear-gradient(180deg,rgba(5,16,30,.36),rgba(5,16,30,.12) 38%,transparent 70%);opacity:0;transition:opacity 1.5s}
 .xs-bank{position:absolute;inset-inline:-5vw;bottom:-2px;height:0;opacity:.92;background:radial-gradient(60% 100% at 20% 100%,#fff 60%,transparent 61%),radial-gradient(50% 90% at 55% 100%,#f4f8fc 60%,transparent 61%),radial-gradient(55% 100% at 88% 100%,#fff 60%,transparent 61%);filter:drop-shadow(0 -4px 12px rgba(255,255,255,.35));transition:height linear}
@@ -531,7 +531,7 @@ function CardComposer({ routine, onClose }: { routine: number; onClose: () => vo
       <div className="xd-modal relative w-full max-w-md overflow-hidden rounded-3xl text-[#fbf2df] shadow-2xl" style={{ background: "radial-gradient(120% 90% at 85% 0%,#2a5a45 0%,#163a2d 50%,#0d241b 100%)" }}>
         <div className="p-6">
           <p className="text-xs uppercase tracking-[0.3em] text-[#e8c06a]">{t("Christmas card")}</p>
-          <h2 className="mt-1 font-serif text-2xl font-semibold">{t("Send this dance as a Christmas card")} 💌</h2>
+          <h2 className="mt-1 font-heading text-2xl font-semibold">{t("Send this dance as a Christmas card")} 💌</h2>
           <p className="mt-1 text-sm text-white/70">{t("They open the link, tap, and the card dances to the same jingle.")}</p>
           <div className="mt-4 grid grid-cols-2 gap-2">
             <input value={to} onChange={(e) => setTo(e.target.value)} maxLength={30} placeholder={t("To (their name)")} className="rounded-xl border border-white/20 bg-white/10 px-3 py-2.5 text-sm text-white placeholder:text-white/40 outline-none focus:border-[#e8c06a]" />
@@ -624,7 +624,7 @@ export function DanceLauncher({ x }: { x: XmasPublic }) {
           <div className="xd-modal relative max-h-[92dvh] w-full max-w-sm overflow-y-auto rounded-3xl text-[#fbf2df] shadow-2xl" style={{ background: "radial-gradient(120% 90% at 50% 0%,#2c5d47 0%,#173d2f 50%,#0c2219 100%)" }}>
             <div className="p-6">
               <p className="text-center text-4xl" aria-hidden>🎅🦌🎄</p>
-              <h2 className="mt-2 text-center font-serif text-2xl font-semibold">{t("Choose your Christmas show")}</h2>
+              <h2 className="mt-2 text-center font-heading text-2xl font-semibold">{t("Choose your Christmas show")}</h2>
               <p className="mt-1 text-center text-sm text-white/70">{t("Snow, Santa and his reindeer, flying instruments and a light show, all dancing to your carol.")}</p>
               <label className="mt-4 block text-xs uppercase tracking-[0.2em] text-[#e8c06a]">{t("Carol")}
                 <select value={pickT} onChange={(e) => setPickT(Number(e.target.value))} className="mt-1 w-full rounded-xl border border-white/20 bg-[#123528] px-3 py-2.5 text-sm normal-case tracking-normal text-white outline-none focus:border-[#e8c06a]">
@@ -665,7 +665,7 @@ export function DanceLauncher({ x }: { x: XmasPublic }) {
           <div className="xd-modal relative w-full max-w-sm overflow-hidden rounded-3xl text-center text-[#fbf2df] shadow-2xl" style={{ background: "radial-gradient(120% 90% at 50% 0%,#2c5d47 0%,#173d2f 50%,#0c2219 100%)" }}>
             <div className="p-7">
               <div className="text-5xl" aria-hidden>🎄🎶</div>
-              <h2 className="mt-3 font-serif text-3xl font-semibold">{t("Make our page dance?")}</h2>
+              <h2 className="mt-3 font-heading text-3xl font-semibold">{t("Make our page dance?")}</h2>
               <p className="mt-2 text-sm text-white/75">{t("Pick a carol and the whole page puts on a Christmas show: snow, Santa and his reindeer, flying instruments and a light show. Then send it to someone as a Christmas card.")}</p>
               <button onClick={go} className="mt-5 w-full rounded-full bg-[#e8c06a] py-3 font-bold text-[#1b2a22]">{t("Make it dance!")} ✨</button>
               {x.music !== "off" && (
@@ -683,7 +683,7 @@ export function DanceLauncher({ x }: { x: XmasPublic }) {
         <div className="xd-modal fixed inset-x-3 bottom-[calc(9rem+env(safe-area-inset-bottom))] z-[61] mx-auto max-w-sm rounded-2xl border border-[#e8c06a]/40 p-4 text-center text-[#fbf2df] shadow-2xl md:bottom-24" style={{ background: "linear-gradient(160deg,#1b4434,#0f2a20)" }}>
           <button onClick={() => setAfter(null)} aria-label={t("Close")} className="absolute end-2 top-2 grid h-8 w-8 place-items-center rounded-full text-white/60 hover:bg-white/10">✕</button>
           <p className="text-xs uppercase tracking-[0.25em] text-[#e8c06a]">{t("That was the show")} 🎄</p>
-          <p className="mt-1 font-serif text-xl font-semibold">{t("Send this dance as a Christmas card?")}</p>
+          <p className="mt-1 font-heading text-xl font-semibold">{t("Send this dance as a Christmas card?")}</p>
           <div className="mt-3 flex justify-center gap-2">
             <button onClick={() => setCard(after)} className="rounded-full bg-[#e8c06a] px-4 py-2 text-sm font-bold text-[#1b2a22]">💌 {t("Make a card")}</button>
             <button onClick={go} className="rounded-full border border-white/30 px-4 py-2 text-sm font-semibold">{t("Another show")} 🎶</button>
@@ -712,13 +712,13 @@ export function CardView({ to, from, msg, d, promo }: { to: string; from: string
       <div ref={ref} className="relative mx-auto max-w-lg overflow-hidden rounded-[2rem] border border-[#e8c06a]/40 text-center text-[#fbf2df] shadow-2xl" style={{ background: "radial-gradient(120% 80% at 50% 0%,#2c5d47 0%,#173d2f 50%,#0c2219 100%)" }}>
         <div data-dance="sec" className="px-6 pb-8 pt-10">
           <p data-dance="head" className="text-xs uppercase tracking-[0.4em] text-[#e8c06a]">{t("A Christmas card")}</p>
-          <h1 data-dance="head" className="mt-3 font-serif text-4xl font-semibold md:text-5xl">{t("Merry Christmas")}{to ? `, ${to}` : ""}!</h1>
+          <h1 data-dance="head" className="mt-3 font-heading text-4xl font-semibold md:text-5xl">{t("Merry Christmas")}{to ? `, ${to}` : ""}!</h1>
           <div className="mt-6 flex items-end justify-center gap-3" aria-hidden>
             <span data-dance="card" className="inline-block text-5xl">🎁</span>
             <span data-dance="card" className="inline-block text-7xl">🎄</span>
             <span data-dance="card" className="inline-block text-5xl">🎁</span>
           </div>
-          <p data-dance="card" className="mx-auto mt-6 max-w-sm font-serif text-xl italic text-[#f7dc95]">{t(MSGS[msg] ?? MSGS[0])}</p>
+          <p data-dance="card" className="mx-auto mt-6 max-w-sm font-heading text-xl italic text-[#f7dc95]">{t(MSGS[msg] ?? MSGS[0])}</p>
           {from && <p data-dance="card" className="mt-3 text-white/80">— {from}</p>}
           <div className="mt-6 flex justify-center gap-2" aria-hidden>
             {["🔔", "⭐", "❄️", "🕯️", "🔔"].map((e, k) => <span key={k} data-dance="card" className="inline-block text-2xl">{e}</span>)}
@@ -735,7 +735,7 @@ export function CardView({ to, from, msg, d, promo }: { to: string; from: string
           {promo ? (
             <div className="rounded-2xl border border-[#a3202c]/20 bg-[#fbf3ee] p-5">
               <p className="text-xs uppercase tracking-[0.3em] text-[#a3202c]">{t("A gift from SuperYou")}</p>
-              <p className="mt-1 font-serif text-2xl font-semibold text-ink">{t("Up to")} {promo.percent}% {t("extra off with code")} <span className="font-mono tracking-widest">{promo.code}</span></p>
+              <p className="mt-1 font-heading text-2xl font-semibold text-ink">{t("Up to")} {promo.percent}% {t("extra off with code")} <span className="font-mono tracking-widest">{promo.code}</span></p>
               <p className="mt-1 text-xs text-muted">{promo.minSubtotal ? `${t("On orders over")} $${promo.minSubtotal}. ` : ""}{promo.endsAt ? `${t("Until")} ${new Date(`${promo.endsAt}T12:00:00`).toLocaleDateString("en-GB", { day: "numeric", month: "long" })}. ` : ""}{t("Discounts stop at our minimum prices, so some items get less. One code per order.")} <Link href="/christmas/terms/" className="underline underline-offset-2">{t("Terms and conditions apply")}</Link></p>
               <Link href={`/christmas/?code=${promo.code}&utm_source=xmas-card&utm_medium=card`} className="mt-4 inline-block rounded-full bg-[#a3202c] px-6 py-3 text-sm font-bold text-white">{t("Shop Christmas gifts")} →</Link>
             </div>
