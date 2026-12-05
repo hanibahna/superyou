@@ -37,7 +37,7 @@ function useCountdown(endsAt: string) {
 /** Campaign hero: black panel, huge headline, product collage, optional countdown. */
 type HeroProduct = { id: string; slug: string; name: string; brand: string; price: number; compareAt?: number; size: string; variant?: string; image?: string; shape: "bottle" | "tube" | "jar" | "dropper" | "spray" | "box" | "tub"; color: string; inStock: boolean; variantCount?: number };
 
-export function CampaignHero(p: { eyebrow: string; title: string; text: string; badge: string; cta: string; href: string; cta2: string; href2: string; endsAt: string; images: Tile[]; slider?: { enabled: boolean; interval: number }; products?: HeroProduct[]; video?: string; poster?: string; overlay?: number; live?: { day: number; days: number; startsAt: string; endsAt: string; daily: boolean } }) {
+export function CampaignHero(p: { eyebrow: string; title: string; text: string; badge: string; cta: string; href: string; cta2: string; href2: string; endsAt: string; images: Tile[]; slider?: { enabled: boolean; interval: number }; products?: HeroProduct[]; video?: string; poster?: string; overlay?: number; live?: { day: number; days: number; startsAt: string; endsAt: string; daily: boolean }; heading?: "h1" | "h2" }) {
   const settings = useSettings();
   const tx = useT();
   const left = useCountdown(p.endsAt);
@@ -55,7 +55,7 @@ export function CampaignHero(p: { eyebrow: string; title: string; text: string; 
       <div className="container-x relative grid items-center gap-8 py-10 md:py-14 lg:grid-cols-[1fr_1.1fr]">
         <div>
           {live ? <BfLogo className="bf-logo h-20 w-auto text-white max-md:hidden md:h-24" /> : p.eyebrow && <p className="bf-eyebrow inline-block border border-white/40 px-3 py-1 text-xs font-bold uppercase tracking-[0.3em]">{p.eyebrow}</p>}
-          <h1 className="bf-title mt-5 text-5xl font-black uppercase leading-[0.95] tracking-tight md:text-7xl">{highlight(p.title)}</h1>
+          {p.heading === "h2" ? <h2 className="bf-title mt-5 text-5xl font-black uppercase leading-[0.95] tracking-tight md:text-7xl">{highlight(p.title)}</h2> : <h1 className="bf-title mt-5 text-5xl font-black uppercase leading-[0.95] tracking-tight md:text-7xl">{highlight(p.title)}</h1>}
           {p.text && <p className="bf-text mt-4 max-w-md text-lg text-white/80">{p.text}</p>}
           {live && (
             <div className="bf-day mt-4 max-w-md">
