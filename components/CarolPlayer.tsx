@@ -56,7 +56,11 @@ export function CarolPlayer() {
           <p className="mt-1 font-serif text-xl font-semibold leading-tight">{t(cur.title)}</p>
           <p className="mt-0.5 text-xs text-white/60">{s.track + 1} / {PLAYLIST.length}</p>
         </div>
-        <button onClick={() => setOpen(false)} aria-label={t("Close")} className="grid h-8 w-8 shrink-0 place-items-center rounded-full text-lg text-white/70 hover:bg-white/10">×</button>
+        <div className="flex shrink-0 items-center gap-1">
+          {/* minimise: the panel hides and the music carries on; close: the panel hides and the music stops */}
+          <button onClick={() => setOpen(false)} aria-label={t("Minimise: the music keeps playing")} title={t("Minimise: the music keeps playing")} className="grid h-8 w-8 place-items-center rounded-full text-lg text-white/70 hover:bg-white/10">–</button>
+          <button onClick={() => { stopMusic(true); setOpen(false); }} aria-label={t("Close and stop the music")} title={t("Close and stop the music")} className="grid h-8 w-8 place-items-center rounded-full text-lg text-white/70 hover:bg-white/10">×</button>
+        </div>
       </div>
       <div className="mt-3 flex items-center justify-center gap-2 px-5">
         <button onClick={() => setMusicMuted(!s.muted)} aria-pressed={s.muted} aria-label={s.muted ? t("Unmute") : t("Mute")} title={s.muted ? t("Unmute") : t("Mute")} className={`grid h-10 w-10 place-items-center rounded-full text-lg hover:bg-white/10 ${s.muted ? "bg-white/10" : ""}`}>{s.muted ? "🔇" : "🔊"}</button>

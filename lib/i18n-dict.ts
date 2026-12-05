@@ -124,6 +124,8 @@ export const DICT: Record<string, [fr: string, ar: string]> = {
   "🎆 Fireworks": ["🎆 Feux d'artifice", "🎆 ألعاب نارية"],
   "🎁 Falling gifts & flyers": ["🎁 Cadeaux qui tombent", "🎁 هدايا تتساقط"],
   "Merry Christmas": ["Joyeux Noël", "ميلاد مجيد"],
+  "Minimise: the music keeps playing": ["Réduire : la musique continue", "تصغير: الموسيقى تستمر"],
+  "Close and stop the music": ["Fermer et arrêter la musique", "إغلاق وإيقاف الموسيقى"],
   "Jingle Bells": ["Vive le vent", "أجراس العيد"],
   "Silent Night": ["Douce nuit", "ليلة الميلاد"],
   "Deck the Halls": ["Deck the Halls", "زيّنوا القاعات"],
