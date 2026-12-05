@@ -9,6 +9,11 @@ export function CollectionsEditor({ initial, counts }: { initial: Collections; c
   const [q, setQ] = useState("");
   const [open, setOpen] = useState<string | null>(null);
   const [newKey, setNewKey] = useState("");
+  // /admin/collections/?open=<key> opens that collection with its products.
+  useEffect(() => {
+    const k = new URLSearchParams(window.location.search).get("open");
+    if (k && initial.items.some((x) => x.key === k)) (setOpen(k), setQ(k));
+  }, [initial.items]);
   const saver = useSaver("/api/admin/collections/");
   const up = (key: string, patch: Partial<Collection>) => (saver.touch(), setC({ items: c.items.map((x) => (x.key === key ? { ...x, ...patch } : x)) }));
   const shown = c.items.filter((x) => !q || `${x.title} ${x.key}`.toLowerCase().includes(q.toLowerCase()));

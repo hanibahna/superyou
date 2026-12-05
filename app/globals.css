@@ -772,3 +772,4 @@ html[data-motion="off"] .wap-bounce, html[data-motion="off"] .wap-glow, html[dat
 .bf-hero.bf-second .bf-cta1 { padding: .7rem 1.6rem !important; }
 .bf-hero.bf-second .bf-trust { display: none !important; }
 @media (min-width: 768px) { .bf-hero.bf-second .hero-card { width: 10.5rem !important; } }
+.bf-hero.bf-second::after { display: none !important; }

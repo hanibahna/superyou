@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { TAGS, tagLabels, type Taxonomy } from "@/lib/data/catalog";
 import { emptySlide, emptyTile, newId, newSection, sectionLabels, type Landing, type Section, type SectionType, type Tile } from "@/lib/site";
 import { Area, CatalogPick, Chips, Header, ListInput, MediaField, Num, ProductPicker, Select, Text, Toggle, move, useSaver } from "./fields";
@@ -9,6 +9,13 @@ export function HomepageEditor({ initial, taxonomy, brands }: { initial: Landing
   const [l, setL] = useState<Landing>(initial);
   const [open, setOpen] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
+  // /admin/homepage/?open=<section id> opens that section's settings (links from chat, banners and help).
+  useEffect(() => {
+    const id = new URLSearchParams(window.location.search).get("open");
+    if (!id || !initial.sections.some((s) => s.id === id)) return;
+    setOpen(id);
+    window.setTimeout(() => document.getElementById(`sec-${id}`)?.scrollIntoView({ behavior: "smooth", block: "start" }), 150);
+  }, [initial.sections]);
   const saver = useSaver("/api/admin/landing/");
   const setSections = (sections: Section[]) => (saver.touch(), setL({ sections }));
   const update = (id: string, patch: Partial<Section>) => setSections(l.sections.map((s) => (s.id === id ? ({ ...s, ...patch } as Section) : s)));
@@ -24,7 +31,7 @@ export function HomepageEditor({ initial, taxonomy, brands }: { initial: Landing
       />
       <ol className="space-y-2">
         {l.sections.map((s, i) => (
-          <li key={s.id} className={`rounded-xl bg-white shadow-sm ${s.enabled ? "" : "opacity-60"}`}>
+          <li key={s.id} id={`sec-${s.id}`} className={`scroll-mt-20 rounded-xl bg-white shadow-sm ${s.enabled ? "" : "opacity-60"}`}>
             <div className="flex items-center gap-2 px-4 py-3">
               <span className="w-6 text-xs text-muted">{i + 1}</span>
               <button onClick={() => setOpen(open === s.id ? null : s.id)} className="flex-1 text-left">
