@@ -227,7 +227,7 @@ function ensureAudio() {
   return audio;
 }
 
-export async function startMusic(remember = false) {
+export async function startMusic(remember = false, fadeMs = 2500) {
   if (remember) try { localStorage.setItem(MKEY, "on"); } catch { /* private mode */ }
   const a = ensureAudio();
   if (!a) return false;
@@ -237,19 +237,19 @@ export async function startMusic(remember = false) {
   if (!wanted) return false;
   mediaSession();
   if (navigator.mediaSession) navigator.mediaSession.playbackState = "playing";
-  fadeTo(VOL, 2500);
+  fadeTo(VOL, fadeMs);
   return true;
 }
 
-export function stopMusic(remember = false) {
+export function stopMusic(remember = false, fadeMs = 800) {
   if (remember) try { localStorage.setItem(MKEY, "off"); } catch { /* private mode */ }
   wanted = false;
   emit();
   if (!audio) return;
   if (navigator.mediaSession) navigator.mediaSession.playbackState = "paused";
   const a = audio;
-  fadeTo(0, 800, () => { if (!wanted) a.pause(); });
-  setTimeout(() => { if (!wanted) a.pause(); }, 1000); // iOS ignores volume: pause anyway
+  fadeTo(0, fadeMs, () => { if (!wanted) a.pause(); });
+  setTimeout(() => { if (!wanted) a.pause(); }, fadeMs + 200); // iOS ignores volume: pause anyway
 }
 
 /** Jump to a track (wraps around) and play it. */
@@ -258,11 +258,33 @@ export function playTrack(i: number) {
   if (!a) return;
   track = (i + PLAYLIST.length) % PLAYLIST.length;
   try { localStorage.setItem(TKEY, String(track)); } catch { /* private mode */ }
+  setRate(a, 1);
   a.src = `/audio/carols/${PLAYLIST[track].id}.m4a`;
   try { a.volume = 0; } catch { /* iOS */ }
   startMusic(true);
   emit();
 }
+
+function setRate(a: HTMLAudioElement, rate: number) {
+  // rate above 1 with pitch not preserved = brighter, higher and a little quicker (for the dance show)
+  const x = a as HTMLAudioElement & { preservesPitch?: boolean; webkitPreservesPitch?: boolean; mozPreservesPitch?: boolean };
+  x.preservesPitch = x.webkitPreservesPitch = x.mozPreservesPitch = rate === 1;
+  a.defaultPlaybackRate = rate; a.playbackRate = rate;
+}
+/** For the dance show: play track i from `at` seconds, at `rate` (higher pitch, quicker). Doesn't change what the shopper chose for music. */
+export function playTrackFrom(i: number, at: number, rate: number) {
+  const a = ensureAudio();
+  if (!a) return;
+  track = (i + PLAYLIST.length) % PLAYLIST.length;
+  a.src = `/audio/carols/${PLAYLIST[track].id}.m4a`;
+  setRate(a, rate);
+  if (at > 0) a.addEventListener("loadedmetadata", () => { try { a.currentTime = at; } catch { /* not seekable yet */ } }, { once: true });
+  try { a.volume = 0; } catch { /* iOS */ }
+  startMusic(false, 400);
+  emit();
+}
+/** Back to normal speed and pitch (after the show). */
+export function resetMusicRate() { if (audio) setRate(audio, 1); }
 
 // ── Dance jingles ────────────────────────────────────────────────────────────
 // Short, upbeat versions of public-domain carols for "Make it dance". Played on bells with sleigh bells on
