@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
 import { adminGuard } from "@/lib/admin-auth";
-import { fbPost, fbStatus } from "@/lib/facebook";
+import { fbDelete, fbPost, fbStatus } from "@/lib/facebook";
 
 export const maxDuration = 300;
 
@@ -20,5 +20,14 @@ export async function POST(req: NextRequest) {
   const p = body.safeParse(await req.json().catch(() => null));
   if (!p.success) return NextResponse.json({ error: "Send { kind: story|reel|video, url, text? }" }, { status: 400 });
   try { return NextResponse.json({ ok: true, ...(await fbPost(p.data.kind, p.data.url, p.data.text)) }); }
+  catch (e) { return NextResponse.json({ ok: false, error: (e as Error).message }); }
+}
+
+// DELETE ?id=… removes one of our own Page videos, Reels or Stories (admin only).
+export async function DELETE(req: NextRequest) {
+  const denied = await adminGuard("marketing");
+  if (denied) return denied;
+  const id = req.nextUrl.searchParams.get("id") ?? "";
+  try { return NextResponse.json({ ok: true, ...(await fbDelete(id)) }); }
   catch (e) { return NextResponse.json({ ok: false, error: (e as Error).message }); }
 }

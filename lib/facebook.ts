@@ -81,3 +81,14 @@ export async function fbPost(kind: "story" | "reel" | "video", url: string, text
   const r = await call<{ id: string }>(pt, `${PAGE_ID()}/videos`, { file_url: url, description: text.slice(0, 5000), published: "true" }, "POST");
   return { id: r.id };
 }
+
+/** Remove a Page video, Reel or Story by its id (only ids on our Page can be deleted with the Page token). */
+export async function fbDelete(id: string) {
+  if (!/^\d{5,25}(_\d{5,25})?$/.test(id)) throw new Error("Bad id");
+  const pt = await pageToken();
+  const q = new URLSearchParams({ access_token: pt });
+  const r = await fetch(`${G}/${id}?${q}`, { method: "DELETE", cache: "no-store" });
+  const j = (await r.json().catch(() => ({}))) as { success?: boolean; error?: { message?: string } };
+  if (!r.ok || j.error) throw new Error(j.error?.message || `Meta error ${r.status}`);
+  return { deleted: j.success !== false };
+}
