@@ -48,5 +48,29 @@
       "path": "/api/cron/price-match/?resume=1",
       "schedule": "30 14 * * *"
     }
+  ],
+  "redirects": [
+    {
+      "source": "/((?!api/|tiktok[^/]*\\.txt$|google[0-9a-f]+\\.html$|BingSiteAuth\\.xml$|\\.well-known/).*)",
+      "has": [
+        {
+          "type": "host",
+          "value": "www.shopsuperyou.com"
+        }
+      ],
+      "destination": "https://www.superyoulb.com/$1",
+      "statusCode": 301
+    },
+    {
+      "source": "/((?!api/|tiktok[^/]*\\.txt$|google[0-9a-f]+\\.html$|BingSiteAuth\\.xml$|\\.well-known/).*)",
+      "has": [
+        {
+          "type": "host",
+          "value": "shopsuperyou.com"
+        }
+      ],
+      "destination": "https://www.superyoulb.com/$1",
+      "statusCode": 301
+    }
   ]
 }
