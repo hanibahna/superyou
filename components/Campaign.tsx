@@ -49,7 +49,7 @@ export function CampaignHero(p: { eyebrow: string; title: string; text: string; 
   const progress = live && left !== null ? Math.min(100, Math.max(2, (1 - left / Math.max(1, Date.parse(live.endsAt) - Date.parse(live.startsAt))) * 100)) : 0;
   const lastDay = live && left !== null && left < 864e5;
   return (
-    <section className={`bf-hero ${p.video ? "has-video" : ""} ${live ? "bf-live" : ""} relative overflow-hidden bg-black text-white`}>
+    <section className={`bf-hero ${p.heading === "h2" ? "bf-second" : ""} ${p.video ? "has-video" : ""} ${live ? "bf-live" : ""} relative overflow-hidden bg-black text-white`}>
       {live && <><span className="bf-glow" aria-hidden /><span className="bf-sparkles" aria-hidden /></>}
       {p.video && <HeroVideo src={p.video} poster={p.poster} overlay={p.overlay ?? 50} />}
       <div className="container-x relative grid items-center gap-8 py-10 md:py-14 lg:grid-cols-[1fr_1.1fr]">
