@@ -499,12 +499,13 @@ export function show(i: number, mode: ShowMode, parts: ShowParts = ALL_PARTS, wo
   };
   const bowed: HTMLElement[] = [];
   const bows = () => {
-    const cards = els.filter((e) => e.isConnected && e.classList.contains("xd-card") && e.tagName !== "IMG" && !e.querySelector(".xs-bow")).filter((e) => { const r = e.getBoundingClientRect(); return r.top < H() && r.bottom > 0 && r.width > 70 && r.height > 50; }).slice(0, small ? 8 : 16);
+    const cards = els.filter((e) => e.isConnected && e.classList.contains("xd-card") && e.tagName !== "IMG" && !e.querySelector(".xs-bow")).filter((e) => { const r = e.getBoundingClientRect(); return r.top < H() && r.bottom > 0 && r.width > 34 && r.height > 34; }).slice(0, small ? 8 : 16);
     cards.forEach((e, k) => setTimeout(() => {
       if (!e.isConnected || over0()) return;
       if (getComputedStyle(e).position === "static") { e.style.position = "relative"; e.dataset.xsPos = "1"; }
       const b = document.createElement("span");
       b.className = "xs-bow"; b.setAttribute("aria-hidden", "true"); b.innerHTML = art("bow");
+      { const r = e.getBoundingClientRect(); const sz = Math.max(15, Math.min(30, Math.min(r.width, r.height) * 0.45)); b.style.fontSize = `${sz}px`; if (sz < 22) { b.style.top = "-4px"; b.style.insetInlineEnd = "-4px"; } }
       e.appendChild(b); bowed.push(e);
     }, k * 260));
   };
