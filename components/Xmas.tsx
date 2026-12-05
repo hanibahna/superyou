@@ -6,7 +6,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useT } from "@/lib/site-context";
 import { useShop } from "@/lib/store";
 import { HUNT_SPOTS, huntOffer, type SpotId, type XmasPublic } from "@/lib/xmas";
-import { CarolPlayer, autoOpenCarolPlayer, openCarolPlayer } from "@/components/CarolPlayer";
+import { CarolPlayer, MuteButton, autoOpenCarolPlayer, openCarolPlayer } from "@/components/CarolPlayer";
 import { chime, fanfare, jingle, musicPlaying, musicPref, setSound, soundOn, startMusic, stopMusic } from "@/lib/xmas-sound";
 
 // Christmas mode on the shop: warm interactive snow, the Christmas strip, the gift hunt and add-to-bag sparkle.
@@ -290,20 +290,10 @@ export function MusicButton({ className = "", label = false }: { className?: str
 }
 
 function SoundButtons({ music, sound }: { music: boolean; sound: boolean }) {
-  const t = useT();
-  const [on, setOn] = useState(true);
-  useEffect(() => {
-    setOn(soundOn());
-    const f = (e: Event) => setOn((e as CustomEvent<boolean>).detail);
-    window.addEventListener("xmas-sound", f);
-    return () => window.removeEventListener("xmas-sound", f);
-  }, []);
-  return (
-    <span className="flex shrink-0 items-center gap-1">
-      {music && <MusicButton className="relative grid h-7 w-7 place-items-center rounded-full text-[15px] hover:bg-white/10" />}
-      {sound && <button onClick={() => setSound(!on)} className="grid h-7 w-7 place-items-center rounded-full text-[13px] hover:bg-white/10" aria-label={on ? t("Mute Christmas sound effects") : t("Turn Christmas sound effects on")} title={on ? t("Mute Christmas sound effects") : t("Turn Christmas sound effects on")}>{on ? "🔔" : "🔕"}</button>}
-    </span>
-  );
+  // One clear switch in the strip: sound on / off for everything Christmas (carols, the show, the little jingles).
+  // The playlist, the show and the card are in the Christmas button at the bottom of the page.
+  if (!music && !sound) return null;
+  return <MuteButton label className="flex h-7 shrink-0 items-center rounded-full px-2 text-[12px] font-semibold hover:bg-white/10" />;
 }
 
 export function XmasStrip({ x }: { x: XmasPublic }) {
@@ -565,8 +555,9 @@ export function XmasFx({ x }: { x: XmasPublic }) {
   // The playlist opens by itself once per visit (unless "Don't show this again"); a shared ?playlist=1 link always opens it.
   useEffect(() => {
     if (x.music === "off") return;
-    const shared = new URLSearchParams(location.search).get("playlist") === "1";
-    const id = setTimeout(() => autoOpenCarolPlayer(shared), shared ? 400 : 1800);
+    // Only a shared playlist link opens the playlist by itself; otherwise the Christmas menu offers it.
+    if (new URLSearchParams(location.search).get("playlist") !== "1") return;
+    const id = setTimeout(() => autoOpenCarolPlayer(true), 400);
     return () => clearTimeout(id);
   }, [x.music]);
   useEffect(() => {

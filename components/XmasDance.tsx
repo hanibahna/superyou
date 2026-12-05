@@ -6,7 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import { useT } from "@/lib/site-context";
 import { PLAYLIST, currentTrack, endShowMix, jingle, musicLength, musicPlaying, musicTime, playShowMix, seekMusic, playTune, startMusic, stopMusic } from "@/lib/xmas-sound";
 import cues from "@/lib/dance-cues.json";
-import { openCarolPlayer } from "@/components/CarolPlayer";
+import { MuteButton, openCarolPlayer } from "@/components/CarolPlayer";
 import type { XmasPublic } from "@/lib/xmas";
 
 // "Make it dance": the homepage (or a Christmas card) dances to a Christmas jingle. Every tap is a new dance,
@@ -564,6 +564,8 @@ export function DanceLauncher({ x }: { x: XmasPublic }) {
   const [after, setAfter] = useState<number | null>(null);
   const [card, setCard] = useState<number | null>(null);
   const [choose, setChoose] = useState(false);
+  const [mini, setMini] = useState(false);
+  const playlist = () => { startMusic(true); openCarolPlayer(); };
   const [pickT, setPickT] = useState(-1); // -1 = surprise me
   const [mode, setMode] = useState<ShowMode>("medium");
   const [prog, setProg] = useState(0);
@@ -581,7 +583,7 @@ export function DanceLauncher({ x }: { x: XmasPublic }) {
     if (sp.get("dance") === "1") { setPopup(true); return; }
     if (!x.dance.popup) return;
     try { if (localStorage.getItem(NEVER) === "never" || sessionStorage.getItem(NEVER)) return; } catch { return; }
-    const id = setTimeout(() => setPopup(true), 6000);
+    const id = setTimeout(() => setPopup(true), 2500);
     return () => clearTimeout(id);
   }, [here, x.dance, sp]);
   if (!x.dance || !here) return null;
@@ -653,23 +655,39 @@ export function DanceLauncher({ x }: { x: XmasPublic }) {
           </div>
         </div>
       )}
-      <button onClick={go} disabled={busy} className="xd-launch fixed bottom-[calc(5.5rem+env(safe-area-inset-bottom))] start-3 z-[38] flex items-center gap-2 rounded-full border border-[#e8c06a]/60 px-4 py-2.5 text-sm font-bold text-[#f7dc95] shadow-xl md:bottom-20 md:start-6" style={{ background: "linear-gradient(135deg,#1d4a37,#123528)" }} aria-label={t("Make the page dance to a Christmas jingle")}>
-        <span aria-hidden>{busy ? "🎶" : "🎄"}</span>{busy ? t("Dancing…") : t("Make it dance")}
-      </button>
+      {/* The Christmas button: show, playlist or card, with the sound switch beside it */}
+      {!busy && (
+        <div className="fixed bottom-[calc(5.5rem+env(safe-area-inset-bottom))] start-3 z-[38] md:bottom-20 md:start-6">
+          {mini && (
+            <div className="xd-modal mb-2 w-60 overflow-hidden rounded-2xl border border-[#e8c06a]/40 p-1.5 text-sm text-[#fbf2df] shadow-2xl" style={{ background: "linear-gradient(160deg,#1b4434,#0f2a20)" }} role="menu">
+              <button role="menuitem" onClick={() => { setMini(false); go(); }} className="flex w-full items-center gap-2 rounded-xl px-3 py-2.5 text-start font-semibold hover:bg-white/10">✨ {t("Start the show")}</button>
+              {x.music !== "off" && <button role="menuitem" onClick={() => { setMini(false); playlist(); }} className="flex w-full items-center gap-2 rounded-xl px-3 py-2.5 text-start font-semibold hover:bg-white/10">🎶 {t("Play the playlist")}</button>}
+              <button role="menuitem" onClick={() => { setMini(false); setCard(Math.floor(Math.random() * ROUTINES.length)); }} className="flex w-full items-center gap-2 rounded-xl px-3 py-2.5 text-start font-semibold hover:bg-white/10">💌 {t("Send a Christmas card")}</button>
+            </div>
+          )}
+          <div className="flex items-center gap-2">
+            <button onClick={() => setMini((v) => !v)} aria-expanded={mini} className="xd-launch flex items-center gap-2 rounded-full border border-[#e8c06a]/60 px-4 py-2.5 text-sm font-bold text-[#f7dc95] shadow-xl" style={{ background: "linear-gradient(135deg,#1d4a37,#123528)" }} aria-label={t("Christmas: show, playlist or card")}>
+              <span aria-hidden>🎄</span>{t("Christmas")}<span aria-hidden className="text-xs opacity-70">{mini ? "▾" : "▴"}</span>
+            </button>
+            <MuteButton className="grid h-10 w-10 place-items-center rounded-full border border-[#e8c06a]/60 text-base shadow-xl [background:linear-gradient(135deg,#1d4a37,#123528)]" />
+          </div>
+        </div>
+      )}
       {popup && (
-        <div className="fixed inset-0 z-[70] grid place-items-center p-4" role="dialog" aria-modal="true" aria-label={t("Make our page dance")}>
+        <div className="fixed inset-0 z-[70] grid place-items-center p-4" role="dialog" aria-modal="true" aria-label={t("Christmas at SuperYou")}>
           <div className="absolute inset-0 bg-black/55" onClick={closePopup} />
           <div className="xd-modal relative w-full max-w-sm overflow-hidden rounded-3xl text-center text-[#fbf2df] shadow-2xl" style={{ background: "radial-gradient(120% 90% at 50% 0%,#2c5d47 0%,#173d2f 50%,#0c2219 100%)" }}>
+            <button onClick={closePopup} aria-label={t("Close")} className="absolute end-3 top-3 grid h-9 w-9 place-items-center rounded-full text-xl text-white/70 hover:bg-white/10">×</button>
             <div className="p-7">
-              <div className="text-5xl" aria-hidden>🎄🎶</div>
-              <h2 className="mt-3 font-heading text-3xl font-semibold">{t("Make our page dance?")}</h2>
-              <p className="mt-2 text-sm text-white/75">{t("Pick a carol and the whole page puts on a Christmas show: snow, Santa and his reindeer, flying instruments and a light show. Then send it to someone as a Christmas card.")}</p>
-              <button onClick={go} className="mt-5 w-full rounded-full bg-[#e8c06a] py-3 font-bold text-[#1b2a22]">{t("Make it dance!")} ✨</button>
-              {x.music !== "off" && (
-                <button onClick={() => { closePopup(); startMusic(true); openCarolPlayer(); }} className="mt-2 w-full rounded-full border border-[#e8c06a]/60 py-3 text-sm font-semibold text-[#f7dc95] hover:bg-white/5">🎶 {t("Play our Christmas playlist")}</button>
-              )}
-              <button onClick={closePopup} className="mt-2 w-full rounded-full py-2 text-sm text-white/70">{t("Not now")}</button>
-              <label className="mt-2 flex cursor-pointer items-center justify-center gap-2 text-xs text-white/60">
+              <div className="text-5xl" aria-hidden>🎄</div>
+              <h2 className="mt-3 font-heading text-3xl font-semibold">{t("Christmas at SuperYou")}</h2>
+              <p className="mt-2 text-sm text-white/75">{t("Pick one. You can find these again in the Christmas button at the bottom of the page.")}</p>
+              <div className="mt-5 grid gap-2">
+                <button onClick={go} className="rounded-2xl bg-[#e8c06a] px-4 py-3 text-start font-bold text-[#1b2a22]">✨ {t("Start the show")}<span className="block text-xs font-normal opacity-80">{t("The page dances to a carol, with snow, lights and Santa")}</span></button>
+                {x.music !== "off" && <button onClick={() => { closePopup(); playlist(); }} className="rounded-2xl border border-[#e8c06a]/60 px-4 py-3 text-start font-bold text-[#f7dc95] hover:bg-white/5">🎶 {t("Play the playlist")}<span className="block text-xs font-normal text-white/65">{t("30 calm instrumental carols while you shop")}</span></button>}
+                <button onClick={() => { closePopup(); setCard(Math.floor(Math.random() * ROUTINES.length)); }} className="rounded-2xl border border-[#e8c06a]/60 px-4 py-3 text-start font-bold text-[#f7dc95] hover:bg-white/5">💌 {t("Send a Christmas card")}<span className="block text-xs font-normal text-white/65">{t("A dancing card with your message, by WhatsApp or email")}</span></button>
+              </div>
+              <label className="mt-4 flex cursor-pointer items-center justify-center gap-2 text-xs text-white/60">
                 <input type="checkbox" checked={never} onChange={(e) => setNever(e.target.checked)} className="accent-[#e8c06a]" />{t("Don't show this again")}
               </label>
             </div>

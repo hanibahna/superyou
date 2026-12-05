@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useT } from "@/lib/site-context";
-import { PLAYLIST, musicState, playTrack, setMusicBackground, setMusicMuted, startMusic, stopMusic, type MusicState } from "@/lib/xmas-sound";
+import { PLAYLIST, musicMuted, musicState, playTrack, setMusicBackground, setMusicMuted, setSound, startMusic, stopMusic, type MusicState } from "@/lib/xmas-sound";
 
 /** Open the Christmas playlist panel from anywhere (the ♪ button, the dance pop-up, the music hint). */
 export const openCarolPlayer = () => window.dispatchEvent(new CustomEvent("xmas-player", { detail: true }));
@@ -14,6 +14,24 @@ export function autoOpenCarolPlayer(force = false) {
     sessionStorage.setItem(HIDE, "1");
   } catch { if (!force) return; }
   openCarolPlayer();
+}
+
+/** One sound switch for the whole site: mutes or unmutes the carols, the show and the little sound effects together. */
+export function MuteButton({ className = "", label = false }: { className?: string; label?: boolean }) {
+  const t = useT();
+  const [muted, setMuted] = useState(false);
+  useEffect(() => {
+    setMuted(musicMuted());
+    const f = (e: Event) => setMuted((e as CustomEvent<MusicState>).detail.muted);
+    window.addEventListener("xmas-music-state", f);
+    return () => window.removeEventListener("xmas-music-state", f);
+  }, []);
+  const txt = muted ? t("Sound is off: tap to turn it on") : t("Mute all Christmas sound");
+  return (
+    <button data-xmas-music onClick={() => { setMusicMuted(!muted); setSound(muted); }} aria-pressed={muted} aria-label={txt} title={txt} className={className}>
+      <span aria-hidden>{muted ? "🔇" : "🔊"}</span>{label && <span className="ms-1.5">{muted ? t("Sound off") : t("Mute")}</span>}
+    </button>
+  );
 }
 
 // Christmas playlist: full-length instrumental carols, one after another. Play / pause, previous / next,
