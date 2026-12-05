@@ -246,11 +246,14 @@ export const CALM_PARTS: ShowParts = { snow: true, santa: false, instruments: fa
 export const wantsCalm = () => typeof window !== "undefined" && !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
 export type ShowResult = { completed: boolean; seconds: number; bells: number; total: number };
 /** Only the quick, upbeat carols are offered for the show. */
-export const UPBEAT = Object.keys(THEMES);
+// Only the carols with recorded music are offered (see music-credits.md); the synthesised mixes are retired from the show.
+export const UPBEAT = ["jingle-bells", "deck-the-halls", "we-wish-you", "joy-to-the-world", "carol-of-the-bells"];
 /** Auto: what suits this carol (the shopper asked for the show, so it is the full show; the menu can switch parts off). */
 export function autoParts(i: number): ShowParts {
   const th = THEMES[PLAYLIST[i].id];
-  return { ...ALL_PARTS, santa: th?.santa !== false, shatter: PLAYLIST[i].beat <= 0.36 };
+  // One idea, few things: the tree conducts, the shop dances, the sleigh passes, you ring the bells, and it all breaks apart and rebuilds at the end.
+  // Flying instruments and falling trinkets are gone: they dressed the screen without adding to the idea.
+  return { ...ALL_PARTS, instruments: false, extras: false, santa: th?.santa !== false, shatter: true };
 }
 let stopShow: ((natural?: boolean) => void) | null = null;
 export const showRunning = () => !!stopShow;
@@ -272,7 +275,7 @@ function unmark(els: HTMLElement[]) { for (const e of els) { e.classList.remove(
 export function show(i: number, mode: ShowMode, parts: ShowParts = ALL_PARTS, words: { title?: string; merry?: string; conducts?: string; tap?: string } = {}, calm = false): Promise<ShowResult> {
   endShow();
   const html = document.documentElement;
-  const main = document.querySelector("main") ?? document.body;
+  let main = document.querySelector("main") ?? document.body;
   const idx = (i + PLAYLIST.length) % PLAYLIST.length;
   const tr = PLAYLIST[idx];
   const th: Theme = { ...BASE, ...THEMES[tr.id] };
@@ -445,6 +448,9 @@ export function show(i: number, mode: ShowMode, parts: ShowParts = ALL_PARTS, wo
   const key = (e: KeyboardEvent) => { if (e.key === "Escape") endShow(); };
   let scrollT: ReturnType<typeof setTimeout> | null = null;
   const scroll = () => { if (scrollT) clearTimeout(scrollT); scrollT = setTimeout(() => { if (parts.dance || parts.shatter) els = els.concat(mark(main, small)); }, 250); };
+  // another page: the show carries on, and the new page joins the dance
+  const route = () => setTimeout(() => { if (!layer.isConnected) return; main = document.querySelector("main") ?? document.body; els = els.filter((e) => e.isConnected); if (parts.dance || parts.shatter) els = els.concat(mark(main, small)); }, 450);
+  window.addEventListener("xmas-route", route);
   window.addEventListener("pointerdown", tap, true);
   window.addEventListener("pointermove", move, { passive: true });
   window.addEventListener("keydown", key);
@@ -459,6 +465,7 @@ export function show(i: number, mode: ShowMode, parts: ShowParts = ALL_PARTS, wo
       cancelAnimationFrame(raf);
       const result: ShowResult = { completed: natural, seconds: Math.round((performance.now() - wall0) / 1000), bells, total };
       layer.querySelectorAll(".xs-bell").forEach((b) => b.remove());
+      window.removeEventListener("xmas-route", route);
       window.removeEventListener("pointerdown", tap, true);
       window.removeEventListener("pointermove", move);
       window.removeEventListener("keydown", key);
@@ -663,8 +670,6 @@ export function DanceLauncher({ x }: { x: XmasPublic }) {
   const [pickT, setPickT] = useState(-1); // -1 = surprise me
   const [mode, setMode] = useState<ShowMode>("medium");
   const [prog, setProg] = useState(0);
-  const [auto, setAuto] = useState(true);
-  const [parts, setParts] = useState<ShowParts>(ALL_PARTS);
   const upbeat = UPBEAT.map((id) => PLAYLIST.findIndex((c) => c.id === id)).filter((k) => k >= 0);
   const last = useRef(-1);
   useEffect(() => {
@@ -683,7 +688,8 @@ export function DanceLauncher({ x }: { x: XmasPublic }) {
     const id = setTimeout(() => setPopup(true), 2500);
     return () => clearTimeout(id);
   }, [here, x.dance, sp]);
-  if (!x.dance || !here) return null;
+  useEffect(() => { if (showRunning()) window.dispatchEvent(new Event("xmas-route")); }, [path]);
+  if (!x.dance) return null;
   const closePopup = () => {
     setPopup(false);
     try { sessionStorage.setItem(NEVER, "1"); if (never) localStorage.setItem(NEVER, "never"); } catch { /* private mode */ }
@@ -699,7 +705,7 @@ export function DanceLauncher({ x }: { x: XmasPublic }) {
     setProg(0); setScore({ bells: 0, total: 0 }); setBusy(true);
     const carol = PLAYLIST[tr].id;
     trackEvent("xmas_show_start", { carol, length: mode, calm });
-    const res = await show(tr, mode, calm ? CALM_PARTS : auto ? autoParts(tr) : parts, { title: t(PLAYLIST[tr].title), merry: t("Merry Christmas"), conducts: t("Conducted by the SuperYou tree"), tap: t("Tap the bell!") }, calm);
+    const res = await show(tr, mode, calm ? CALM_PARTS : autoParts(tr), { title: t(PLAYLIST[tr].title), merry: t("Merry Christmas"), conducts: t("Conducted by the SuperYou tree"), tap: t("Tap the bell!") }, calm);
     trackEvent(res.completed ? "xmas_show_complete" : "xmas_show_stopped", { carol, length: mode, seconds: res.seconds, bells: res.bells, bells_total: res.total });
     try { sessionStorage.setItem("xs-seen", "1"); } catch { /* private mode */ }
     setBusy(false);
@@ -719,7 +725,7 @@ export function DanceLauncher({ x }: { x: XmasPublic }) {
           </div>
         </div>
       )}
-      {choose && (
+      {choose && here && (
         <div className="fixed inset-0 z-[70] grid place-items-center p-4" role="dialog" aria-modal="true" aria-label={t("Choose your Christmas show")}>
           <div className="absolute inset-0 bg-black/55" onClick={() => setChoose(false)} />
           <div className="xd-modal relative max-h-[92dvh] w-full max-w-sm overflow-y-auto rounded-3xl text-[#fbf2df] shadow-2xl" style={{ background: "radial-gradient(120% 90% at 50% 0%,#2c5d47 0%,#173d2f 50%,#0c2219 100%)" }}>
@@ -743,14 +749,6 @@ export function DanceLauncher({ x }: { x: XmasPublic }) {
                 ))}
               </div>
               <p className="mt-1 text-[11px] text-white/50">{t("Short and medium play the carol's biggest part once and end on its last note.")}</p>
-              <p className="mt-4 text-xs uppercase tracking-[0.2em] text-[#e8c06a]">{t("On screen")}</p>
-              <div className="mt-1 flex flex-wrap gap-1.5">
-                <button onClick={() => setAuto(true)} aria-pressed={auto} className={`rounded-full border px-3 py-1.5 text-xs font-semibold ${auto ? "border-[#e8c06a] bg-[#e8c06a]/20 text-[#f7dc95]" : "border-white/15 bg-white/5 text-white/80"}`}>✨ {t("Auto: we choose for this carol")}</button>
-                {([["snow", "❄️ Snow"], ["santa", "🎅 Santa & reindeer"], ["instruments", "🎺 Instruments"], ["lights", "💡 Light show"], ["fireworks", "🎆 Fireworks"], ["extras", "🎁 Falling gifts & flyers"], ["dance", "💃 Dancing page"], ["shatter", "💥 Break apart & rebuild"], ["game", "🔔 Ring the bells"]] as const).map(([k, l]) => {
-                  const on = !auto && parts[k];
-                  return <button key={k} onClick={() => { setParts((p0) => (auto ? { ...ALL_PARTS, [k]: false } : { ...p0, [k]: !p0[k] })); setAuto(false); }} aria-pressed={on} className={`rounded-full border px-3 py-1.5 text-xs font-semibold ${auto ? "border-white/15 bg-white/5 text-white/60" : on ? "border-[#e8c06a] bg-[#e8c06a]/20 text-[#f7dc95]" : "border-white/15 bg-white/5 text-white/45 line-through"}`}>{t(l)}</button>;
-                })}
-              </div>
               <label className="mt-4 flex cursor-pointer items-start gap-2 text-xs text-white/75">
                 <input type="checkbox" checked={calm} onChange={(e) => setCalm(e.target.checked)} className="mt-0.5 accent-[#e8c06a]" />
                 <span>{t("Calm version: snow, lights and the tree only. Nothing flies, dances or breaks apart.")}</span>
@@ -762,7 +760,7 @@ export function DanceLauncher({ x }: { x: XmasPublic }) {
         </div>
       )}
       {/* The Christmas button: show, playlist or card, with the sound switch beside it */}
-      {!busy && (
+      {!busy && here && (
         <div className="fixed bottom-[calc(5.5rem+env(safe-area-inset-bottom))] start-3 z-[38] md:bottom-20 md:start-6">
           {mini && (
             <div className="xd-modal mb-2 w-60 overflow-hidden rounded-2xl border border-[#e8c06a]/40 p-1.5 text-sm text-[#fbf2df] shadow-2xl" style={{ background: "linear-gradient(160deg,#1b4434,#0f2a20)" }} role="menu">
@@ -779,7 +777,7 @@ export function DanceLauncher({ x }: { x: XmasPublic }) {
           </div>
         </div>
       )}
-      {popup && (
+      {popup && here && (
         <div className="fixed inset-0 z-[70] grid place-items-center p-4" role="dialog" aria-modal="true" aria-label={t("Christmas at SuperYou")}>
           <div className="absolute inset-0 bg-black/55" onClick={closePopup} />
           <div className="xd-modal relative w-full max-w-sm overflow-hidden rounded-3xl text-center text-[#fbf2df] shadow-2xl" style={{ background: "radial-gradient(120% 90% at 50% 0%,#2c5d47 0%,#173d2f 50%,#0c2219 100%)" }}>
