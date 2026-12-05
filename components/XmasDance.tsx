@@ -6,6 +6,8 @@ import { useEffect, useRef, useState } from "react";
 import { useT } from "@/lib/site-context";
 import { PLAYLIST, endShowMix, jingle, musicLength, musicPlaying, musicTime, playShowMix, seekMusic, playTune, startMusic, stopMusic } from "@/lib/xmas-sound";
 import cues from "@/lib/dance-cues.json";
+import { art, conductorTree } from "@/lib/xmas-art";
+import { trackEvent } from "@/lib/track";
 import { MuteButton, openCarolPlayer } from "@/components/CarolPlayer";
 import type { XmasPublic } from "@/lib/xmas";
 
@@ -71,6 +73,20 @@ const CSS = `
 @keyframes xd-bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
 /* ── the Christmas show ── */
 .xs-layer{position:fixed;inset:0;z-index:9990;pointer-events:none;overflow:hidden}
+.xs-canvas{position:absolute;inset:0;width:100%;height:100%}
+.xs-tree{position:absolute;inset-inline-end:max(8px,2vw);bottom:calc(8px + env(safe-area-inset-bottom));height:min(34vh,270px);aspect-ratio:120/200;transform-origin:50% 100%;filter:drop-shadow(0 6px 14px rgba(0,0,0,.35));opacity:0;transition:opacity 1s;animation:xt-sway calc(var(--beat)*2) ease-in-out infinite}
+.xs-on .xs-tree{opacity:1}.xs-tree.calm{animation:none}
+.xt-svg{width:100%;height:100%;overflow:visible}
+@keyframes xt-sway{0%,100%{transform:rotate(-2.5deg)}50%{transform:rotate(2.5deg)}}
+.xt-orn{fill:var(--c);opacity:.45;transform-box:fill-box;transform-origin:center}
+.xt-orn.lit{animation:xt-lit .7s ease-out both}
+@keyframes xt-lit{0%{opacity:1;transform:scale(1.9);filter:drop-shadow(0 0 6px var(--c))}100%{opacity:.6;transform:scale(1);filter:none}}
+.xs-tree[data-verse="2"] .xt-orn{opacity:.65}.xs-tree[data-verse="3"] .xt-orn{opacity:.85}
+.xt-star{transform-box:fill-box;transform-origin:center;filter:drop-shadow(0 0 8px rgba(255,214,120,.9))}
+.xs-bell{position:absolute;left:0;top:0;pointer-events:auto;cursor:pointer;background:none;border:0;padding:14px;font-size:clamp(46px,7vw,64px);line-height:1;touch-action:manipulation;-webkit-tap-highlight-color:transparent;filter:drop-shadow(0 3px 4px rgba(0,0,0,.45)) drop-shadow(0 0 14px rgba(255,214,120,.95))}
+.xs-bell svg{animation:xs-play var(--beat) ease-in-out infinite}
+.xs-title small{display:block;margin-top:.35em;font-size:.34em;font-weight:600;letter-spacing:.14em;text-transform:uppercase;-webkit-text-stroke:0;color:#f7dc95}
+.xs-merry svg{font-size:.9em}
 .xs-snow{position:absolute;top:-6vh;color:#fff;text-shadow:0 0 2px rgba(20,50,80,.75),0 0 7px rgba(120,170,220,.8);animation:xs-snow linear infinite}
 @keyframes xs-snow{0%{transform:translate3d(0,-6vh,0) rotate(0)}50%{transform:translate3d(var(--sx),52vh,0) rotate(180deg)}100%{transform:translate3d(calc(var(--sx)*-1),112vh,0) rotate(360deg)}}
 .xs-bulbs{position:absolute;inset-inline:0;top:0;display:flex;justify-content:space-around;padding-top:2px}
@@ -181,7 +197,7 @@ export function dance(i: number, root?: Element | null): Promise<void> {
 // and verses. Nothing flashes faster than about twice a second.
 const DANCES = ["bounce", "sway", "spin", "wave", "shake", "glow"] as const;
 const LIGHTS = ["#ff4d4d", "#ffd24d", "#4dd27a", "#4da3ff", "#ff7ad1", "#fff3c4"];
-const INSTR = ["🎺", "🎻", "🥁", "🎷", "🎸", "🪗", "🎹", "🔔", "🪈", "📯"];
+const INSTR = ["trumpet", "violin", "drum", "horn", "violin", "accordion", "keys", "bell", "flute", "horn"];
 const RATE = 1; // the dance mixes are already fast and high
 const CUES = cues as unknown as Record<string, [number, number, number, number]>;
 export type ShowMode = "short" | "medium" | "full";
@@ -199,28 +215,32 @@ export const showSeconds = (i: number, mode: ShowMode) => { const [a, b] = showS
 type BeatMap = { b: number[]; d: number[]; n: number[]; s: [number, number, string, number, number][] };
 // What each carol looks like: light colours, instruments, what flies across, what falls, and its dances.
 type Theme = { colors: string[]; instr: string[]; flyers: string[]; rain: string[]; lively: string[]; gentle: string[]; santa: boolean };
-const BASE: Theme = { colors: LIGHTS, instr: INSTR, flyers: ["⭐", "🎁"], rain: ["🎁", "⭐"], lively: ["bounce", "spin", "shake"], gentle: ["sway", "wave"], santa: true };
+const BASE: Theme = { colors: LIGHTS, instr: INSTR, flyers: ["star", "gift"], rain: ["gift", "star"], lively: ["bounce", "spin", "shake"], gentle: ["sway", "wave"], santa: true };
 const GOLD = ["#ffd24d", "#fff3c4", "#ffb84d", "#ffe9a8"], ICE = ["#8fd3ff", "#e6f6ff", "#b9a6ff", "#ffffff"], HOLLY = ["#ff4d4d", "#4dd27a", "#ffd24d", "#2fbf71"];
 const THEMES: Record<string, Partial<Theme>> = {
-  "jingle-bells": { instr: ["🔔", "🛎️", "🎺", "🥁"], flyers: ["🛷", "🦌", "🔔"], rain: ["🔔", "❄️"], lively: ["bounce", "shake", "spin"] },
-  "deck-the-halls": { colors: HOLLY, instr: ["🎻", "🪈", "🎺", "🪗"], flyers: ["🎀", "🌿", "🎄"], rain: ["🍃", "🎀", "🔴"], lively: ["spin", "bounce", "wave"] },
-  "carol-of-the-bells": { colors: ICE, instr: ["🔔", "🛎️", "🎻", "🎹"], flyers: ["🔔", "💫", "🌙"], rain: ["🔔", "✨"], lively: ["shake", "glow", "spin"], gentle: ["glow", "sway"], santa: false },
-  "pat-a-pan": { instr: ["🥁", "🪈", "🪘", "📯"], flyers: ["🥁", "🪈", "🎁"], rain: ["🥁", "⭐"], lively: ["wave", "bounce", "shake"] },
-  "good-king-wenceslas": { colors: GOLD, instr: ["📯", "🎺", "🥁", "🎻"], flyers: ["👑", "⭐", "🕯️"], rain: ["👑", "❄️"], lively: ["wave", "bounce", "spin"] },
-  "three-ships": { colors: ICE, instr: ["🪗", "🎻", "🪈", "🔔"], flyers: ["⛵", "⛵", "⛵", "🌊"], rain: ["⭐", "⚓"], lively: ["wave", "sway", "bounce"], gentle: ["sway", "wave"] },
-  "wassailing": { colors: HOLLY, instr: ["🪗", "🎻", "🥁", "🪈"], flyers: ["🍎", "🕯️", "🍪"], rain: ["🍎", "🍪", "🌿"], lively: ["sway", "bounce", "spin"] },
-  "angels-we-have-heard": { colors: GOLD, instr: ["📯", "🎺", "🎻", "🪉"], flyers: ["👼", "⭐", "💫"], rain: ["⭐", "✨"], lively: ["glow", "wave", "spin"], gentle: ["glow", "sway"] },
-  "we-wish-you": { instr: ["🎺", "🎷", "🥁", "🎸"], flyers: ["🎁", "🎉", "🎈"], rain: ["🎁", "🎊", "🍬"], lively: ["bounce", "spin", "shake"] },
-  "god-rest-ye": { colors: GOLD, instr: ["🎻", "🪗", "🪈", "🔔"], flyers: ["🕯️", "🏮", "⭐"], rain: ["🕯️", "❄️"], lively: ["sway", "wave", "bounce"] },
-  "ding-dong": { colors: GOLD, instr: ["🔔", "🛎️", "🎺", "📯"], flyers: ["🔔", "👼", "🔔"], rain: ["🔔", "✨"], lively: ["bounce", "shake", "wave"] },
-  "jolly-old-st-nick": { instr: ["🎷", "🎺", "🥁", "🎹"], flyers: ["🎅", "🎁", "🧦"], rain: ["🎁", "🍬", "🧦"], lively: ["shake", "bounce", "spin"] },
-  "good-christian-men": { colors: GOLD, instr: ["🎺", "📯", "🎻", "🥁"], flyers: ["⭐", "🔔", "🎉"], rain: ["⭐", "🎊"], lively: ["wave", "spin", "bounce"] },
-  "holly-and-ivy": { colors: HOLLY, instr: ["🪈", "🎻", "🪗", "🔔"], flyers: ["🌿", "🦌", "🍒"], rain: ["🍃", "🍒", "🌿"], lively: ["sway", "wave", "spin"] },
-  "joy-to-the-world": { instr: ["🎺", "🎻", "🥁", "📯"], flyers: ["🌍", "⭐", "🎉"], rain: ["🎊", "⭐", "💫"], lively: ["spin", "bounce", "wave"] },
+  "jingle-bells": { instr: ["bell", "bell", "trumpet", "drum"], flyers: ["deer", "deer", "bell"], rain: ["bell", "snowflake"], lively: ["bounce", "shake", "spin"] },
+  "deck-the-halls": { colors: HOLLY, instr: ["violin", "flute", "trumpet", "accordion"], flyers: ["ornament", "holly", "tree"], rain: ["holly", "ornament", "ornament"], lively: ["spin", "bounce", "wave"] },
+  "carol-of-the-bells": { colors: ICE, instr: ["bell", "bell", "violin", "keys"], flyers: ["bell", "star", "star"], rain: ["bell", "star"], lively: ["shake", "glow", "spin"], gentle: ["glow", "sway"], santa: false },
+  "pat-a-pan": { instr: ["drum", "flute", "drum", "horn"], flyers: ["drum", "flute", "gift"], rain: ["drum", "star"], lively: ["wave", "bounce", "shake"] },
+  "good-king-wenceslas": { colors: GOLD, instr: ["horn", "trumpet", "drum", "violin"], flyers: ["crown", "star", "candle"], rain: ["crown", "snowflake"], lively: ["wave", "bounce", "spin"] },
+  "three-ships": { colors: ICE, instr: ["accordion", "violin", "flute", "bell"], flyers: ["ship", "ship", "ship", "snowflake"], rain: ["star", "star"], lively: ["wave", "sway", "bounce"], gentle: ["sway", "wave"] },
+  "wassailing": { colors: HOLLY, instr: ["accordion", "violin", "drum", "flute"], flyers: ["ornament", "candle", "star"], rain: ["ornament", "star", "holly"], lively: ["sway", "bounce", "spin"] },
+  "angels-we-have-heard": { colors: GOLD, instr: ["horn", "trumpet", "violin", "harp"], flyers: ["angel", "star", "star"], rain: ["star", "star"], lively: ["glow", "wave", "spin"], gentle: ["glow", "sway"] },
+  "we-wish-you": { instr: ["trumpet", "horn", "drum", "violin"], flyers: ["gift", "ornament", "ornament"], rain: ["gift", "candy", "candy"], lively: ["bounce", "spin", "shake"] },
+  "god-rest-ye": { colors: GOLD, instr: ["violin", "accordion", "flute", "bell"], flyers: ["candle", "candle", "star"], rain: ["candle", "snowflake"], lively: ["sway", "wave", "bounce"] },
+  "ding-dong": { colors: GOLD, instr: ["bell", "bell", "trumpet", "horn"], flyers: ["bell", "angel", "bell"], rain: ["bell", "star"], lively: ["bounce", "shake", "wave"] },
+  "jolly-old-st-nick": { instr: ["horn", "trumpet", "drum", "keys"], flyers: ["gift", "gift", "stocking"], rain: ["gift", "candy", "stocking"], lively: ["shake", "bounce", "spin"] },
+  "good-christian-men": { colors: GOLD, instr: ["trumpet", "horn", "violin", "drum"], flyers: ["star", "bell", "ornament"], rain: ["star", "candy"], lively: ["wave", "spin", "bounce"] },
+  "holly-and-ivy": { colors: HOLLY, instr: ["flute", "violin", "accordion", "bell"], flyers: ["holly", "deer", "holly"], rain: ["holly", "holly", "holly"], lively: ["sway", "wave", "spin"] },
+  "joy-to-the-world": { instr: ["trumpet", "violin", "drum", "horn"], flyers: ["ornament", "star", "ornament"], rain: ["candy", "star", "star"], lively: ["spin", "bounce", "wave"] },
 };
 
-export type ShowParts = { snow: boolean; santa: boolean; instruments: boolean; lights: boolean; fireworks: boolean; extras: boolean; dance: boolean; shatter: boolean };
-export const ALL_PARTS: ShowParts = { snow: true, santa: true, instruments: true, lights: true, fireworks: true, extras: true, dance: true, shatter: true };
+export type ShowParts = { snow: boolean; santa: boolean; instruments: boolean; lights: boolean; fireworks: boolean; extras: boolean; dance: boolean; shatter: boolean; game: boolean };
+export const ALL_PARTS: ShowParts = { snow: true, santa: true, instruments: true, lights: true, fireworks: true, extras: true, dance: true, shatter: true, game: true };
+/** The calm version, for people whose device asks for less motion: snow, lights and the tree; nothing flies, dances or breaks apart. */
+export const CALM_PARTS: ShowParts = { snow: true, santa: false, instruments: false, lights: true, fireworks: false, extras: false, dance: false, shatter: false, game: false };
+export const wantsCalm = () => typeof window !== "undefined" && !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+export type ShowResult = { completed: boolean; seconds: number; bells: number; total: number };
 /** Only the quick, upbeat carols are offered for the show. */
 export const UPBEAT = Object.keys(THEMES);
 /** Auto: what suits this carol (the shopper asked for the show, so it is the full show; the menu can switch parts off). */
@@ -245,7 +265,7 @@ function mark(scope: Element, small: boolean) {
 function unmark(els: HTMLElement[]) { for (const e of els) { e.classList.remove("xd-sec", "xd-card", "xd-head"); e.style.removeProperty("--i"); } }
 
 /** Run the show on playlist track i. Resolves when it ends or is stopped. */
-export function show(i: number, mode: ShowMode, parts: ShowParts = ALL_PARTS, words: { title?: string; merry?: string } = {}): Promise<void> {
+export function show(i: number, mode: ShowMode, parts: ShowParts = ALL_PARTS, words: { title?: string; merry?: string; conducts?: string } = {}, calm = false): Promise<ShowResult> {
   endShow();
   const html = document.documentElement;
   const main = document.querySelector("main") ?? document.body;
@@ -269,12 +289,43 @@ export function show(i: number, mode: ShowMode, parts: ShowParts = ALL_PARTS, wo
     for (const cls of ["xs-bulbs", "xs-bulbs b"]) { h += `<div class="${cls}">`; for (let k = 0; k < (small ? 14 : 30); k++) h += `<span class="xs-bulb" style="--c:${th.colors[k % th.colors.length]}"></span>`; h += "</div>"; }
   }
   if (parts.snow) h += `<div class="xs-bank"></div>`;
-  for (let k = 0; k < (parts.snow ? (small ? 36 : 70) : 0); k++) h += `<span class="xs-snow" style="left:${rnd(0, 100)}vw;font-size:${rnd(8, 22)}px;opacity:${rnd(0.5, 1)};--sx:${rnd(-8, 8).toFixed(1)}vw;animation-duration:${rnd(5, 12)}s;animation-delay:${-rnd(0, 12)}s">${k % 4 ? "❄" : k % 8 ? "❅" : "✦"}</span>`;
+  if (parts.snow) h += `<canvas class="xs-canvas"></canvas>`;
+  h += `<div class="xs-tree${calm ? " calm" : ""}">${conductorTree(th.colors)}</div>`;
   layer.innerHTML = h;
   document.body.appendChild(layer);
   const bulbs = [...layer.querySelectorAll<HTMLElement>(".xs-bulb")];
   const tint = layer.querySelector<HTMLElement>(".xs-tint")!;
   const bank = layer.querySelector<HTMLElement>(".xs-bank");
+  const orns = [...layer.querySelectorAll<SVGElement>(".xt-orn")];
+  const treeEl = layer.querySelector<HTMLElement>(".xs-tree")!;
+  const starEl = layer.querySelector<SVGElement>(".xt-star")!;
+  // snow on one canvas: smooth on slow phones, and it keeps falling until the layer is gone
+  const cv = layer.querySelector<HTMLCanvasElement>(".xs-canvas");
+  if (cv) {
+    const ctx = cv.getContext("2d");
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const size = () => { cv.width = W() * dpr; cv.height = H() * dpr; };
+    size();
+    window.addEventListener("resize", size);
+    const flakes = Array.from({ length: small ? 55 : 120 }, () => ({ x: Math.random(), y: Math.random(), r: rnd(1.2, 4.2), v: rnd(0.035, 0.11), ph: rnd(0, 6.28), sw: rnd(6, 26) }));
+    let last = performance.now();
+    const snow = (now: number) => {
+      if (!layer.isConnected || !ctx) { window.removeEventListener("resize", size); return; }
+      const dt = Math.min(0.05, (now - last) / 1000) * (calm ? 0.5 : 1); last = now;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, W(), H());
+      ctx.fillStyle = "rgba(255,255,255,.95)"; ctx.strokeStyle = "rgba(70,110,150,.38)"; ctx.lineWidth = 1;
+      for (const f of flakes) {
+        f.y += f.v * dt; f.ph += dt * 1.3;
+        if (f.y > 1.03) { f.y = -0.03; f.x = Math.random(); }
+        const x = f.x * W() + Math.sin(f.ph) * f.sw, y = f.y * H();
+        ctx.globalAlpha = 0.55 + 0.45 * (f.r / 4.2);
+        ctx.beginPath(); ctx.arc(x, y, f.r, 0, 6.2832); ctx.fill(); ctx.stroke();
+      }
+      requestAnimationFrame(snow);
+    };
+    requestAnimationFrame(snow);
+  }
   html.style.setProperty("--beat", `${tr.beat * 1.4}s`);
   html.classList.add("xs");
   layer.dataset.mood = "intro";
@@ -285,6 +336,7 @@ export function show(i: number, mode: ShowMode, parts: ShowParts = ALL_PARTS, wo
   if (words.title) {
     const tc = document.createElement("div");
     tc.className = "xs-title"; tc.textContent = `♫ ${words.title}`;
+    if (words.conducts) { const sub = document.createElement("small"); sub.textContent = words.conducts; tc.appendChild(sub); }
     layer.appendChild(tc);
     tc.animate([{ opacity: 0, transform: "translate(-50%,10px) scale(.92)" }, { opacity: 1, transform: "translate(-50%,0) scale(1)", offset: 0.15 }, { opacity: 1, transform: "translate(-50%,0) scale(1)", offset: 0.8 }, { opacity: 0, transform: "translate(-50%,-12px) scale(1.04)" }], { duration: 4200, easing: "ease-out" }).onfinish = () => tc.remove();
   }
@@ -304,13 +356,13 @@ export function show(i: number, mode: ShowMode, parts: ShowParts = ALL_PARTS, wo
   };
   const santa = () => {
     if (!parts.santa || crowded(".xs-fly", 2)) return;
-    const el = fly(`<span style="letter-spacing:-.12em">🦌🦌🦌🦌</span><span style="margin-inline-start:.1em">🛷</span><span style="margin-inline-start:-.55em;position:relative;top:-.35em">🎅</span><span style="font-size:.5em;opacity:.9"> ✨⭐✨</span>`, small ? 34 : 64, small ? 7 : 10, H() * rnd(0.1, 0.3), H() * rnd(0.06, 0.26), true);
+    const el = fly(art("sleigh"), small ? 40 : 72, small ? 7 : 10, H() * rnd(0.1, 0.3), H() * rnd(0.06, 0.26), true);
     el.style.direction = "ltr";
   };
   const instrument = () => {
     if (!parts.instruments || crowded(".xs-inst", 4)) return;
     const y = H() * rnd(0.18, 0.8);
-    const el = fly(`<span>${one(th.instr)}</span>`, small ? 44 : 68, rnd(6, 11), y, y + rnd(-80, 80), Math.random() < 0.5, "xs-inst");
+    const el = fly(`<span>${art(one(th.instr))}</span>`, small ? 46 : 72, rnd(6, 11), y, y + rnd(-80, 80), Math.random() < 0.5, "xs-inst");
     let n = 0;
     const id = setInterval(() => { // it "plays": notes float up from it
       if (!el.isConnected || ++n > 14) { clearInterval(id); return; }
@@ -322,11 +374,11 @@ export function show(i: number, mode: ShowMode, parts: ShowParts = ALL_PARTS, wo
       nt.animate([{ transform: "translate(0,0) scale(.6)", opacity: 1 }, { transform: `translate(${rnd(-40, 40)}px,-${rnd(70, 140)}px) scale(1.2) rotate(${rnd(-30, 30)}deg)`, opacity: 0 }], { duration: 1500, easing: "ease-out" }).onfinish = () => nt.remove();
     }, 420);
   };
-  const flyer = () => { if (!parts.extras || crowded(".xs-inst", 4)) return; const y = H() * rnd(0.12, 0.7); fly(`<span>${one(th.flyers)}</span>`, small ? 40 : 60, rnd(7, 12), y, y + rnd(-60, 60), Math.random() < 0.5, "xs-inst xs-plain"); };
+  const flyer = () => { if (!parts.extras || crowded(".xs-inst", 4)) return; const y = H() * rnd(0.12, 0.7); fly(`<span>${art(one(th.flyers))}</span>`, small ? 40 : 60, rnd(7, 12), y, y + rnd(-60, 60), Math.random() < 0.5, "xs-inst xs-plain"); };
   const drop = () => {
     if (!parts.extras || crowded(".xs-drop", 6)) return;
     const el = document.createElement("span");
-    el.className = "xs-drop"; el.textContent = one(th.rain);
+    el.className = "xs-drop"; el.innerHTML = art(one(th.rain));
     el.style.cssText = `left:${rnd(4, 96)}vw;font-size:${small ? rnd(22, 30) : rnd(28, 44)}px`;
     layer.appendChild(el);
     const sway = rnd(-60, 60);
@@ -344,8 +396,37 @@ export function show(i: number, mode: ShowMode, parts: ShowParts = ALL_PARTS, wo
     }
   };
 
+  // the game: the tree throws golden bells; tap one to ring it
+  let bells = 0, total = 0;
+  const score = () => window.dispatchEvent(new CustomEvent("xmas-bells", { detail: { bells, total } }));
+  const throwBell = () => {
+    if (!parts.game || layer.querySelectorAll(".xs-bell").length >= (small ? 2 : 3)) return;
+    const sr = starEl.getBoundingClientRect();
+    const x0 = sr.left + sr.width / 2, y0 = sr.top + sr.height / 2;
+    const x1 = W() * rnd(0.14, 0.86), y1 = H() * rnd(0.2, 0.62);
+    const el = document.createElement("button");
+    el.className = "xs-bell"; el.type = "button"; el.tabIndex = -1; el.innerHTML = art("bell");
+    layer.appendChild(el);
+    total++; score();
+    const tr0 = `translate(${x0}px,${y0}px) translate(-50%,-50%)`, tr1 = `translate(${x1}px,${y1}px) translate(-50%,-50%)`;
+    el.animate([{ transform: `${tr0} scale(.2)`, opacity: 0 }, { transform: `${tr1} scale(1)`, opacity: 1, offset: 0.18, easing: "ease-out" }, { transform: `${tr1} scale(1) rotate(8deg)`, opacity: 1, offset: 0.82 }, { transform: `translate(${x1}px,${y1 + 70}px) translate(-50%,-50%) scale(.7)`, opacity: 0 }], { duration: 4600, easing: "linear", fill: "forwards" }).onfinish = () => el.remove();
+  };
   // taps and the pointer join in
-  const tap = (e: PointerEvent) => { if ((e.target as Element | null)?.closest?.(".xs-bar")) return; burst(e.clientX, e.clientY, 12); jingle(); };
+  const tap = (e: PointerEvent) => {
+    const tg = e.target as Element | null;
+    if (tg?.closest?.(".xs-bar")) return;
+    const bell = tg?.closest?.(".xs-bell") as HTMLElement | null;
+    if (bell && !bell.dataset.rung) {
+      bell.dataset.rung = "1"; bells++; score();
+      const r = bell.getBoundingClientRect();
+      bell.getAnimations().forEach((a) => a.cancel());
+      bell.style.transform = `translate(${r.left + r.width / 2}px,${r.top + r.height / 2}px) translate(-50%,-50%)`;
+      bell.animate([{ rotate: "0deg", scale: "1" }, { rotate: "-28deg", scale: "1.3" }, { rotate: "24deg", scale: "1.25" }, { rotate: "-14deg", scale: "1.1", opacity: 1 }, { rotate: "0deg", scale: ".4", opacity: 0 }], { duration: 650, easing: "ease-out" }).onfinish = () => bell.remove();
+      burst(e.clientX, e.clientY, 22); jingle();
+      return;
+    }
+    burst(e.clientX, e.clientY, 12); jingle();
+  };
   let lastMove = 0;
   const move = (e: PointerEvent) => {
     const now = performance.now();
@@ -365,13 +446,15 @@ export function show(i: number, mode: ShowMode, parts: ShowParts = ALL_PARTS, wo
   window.addEventListener("keydown", key);
   window.addEventListener("scroll", scroll, { passive: true });
 
-  return new Promise((done) => {
+  return new Promise<ShowResult>((done) => {
     let map: BeatMap | null = null, raf = 0, over = false, broke = false, lastBeat = -1, reseek = false;
     const wall0 = performance.now();
     const finish = (natural = true) => {
       if (over) return;
       over = true; stopShow = null;
       cancelAnimationFrame(raf);
+      const result: ShowResult = { completed: natural, seconds: Math.round((performance.now() - wall0) / 1000), bells, total };
+      layer.querySelectorAll(".xs-bell").forEach((b) => b.remove());
       window.removeEventListener("pointerdown", tap, true);
       window.removeEventListener("pointermove", move);
       window.removeEventListener("keydown", key);
@@ -385,14 +468,14 @@ export function show(i: number, mode: ShowMode, parts: ShowParts = ALL_PARTS, wo
         burst(W() / 2, H() * 0.45, 50);
         if (words.merry) {
           const m = document.createElement("div");
-          m.className = "xs-merry"; m.innerHTML = `<span>🎄</span> ${words.merry} <span>🎄</span>`;
+          m.className = "xs-merry"; m.innerHTML = `${art("tree")} ${words.merry} ${art("tree")}`;
           layer.appendChild(m);
           m.animate([{ opacity: 0, transform: "translate(-50%,-50%) scale(.7)" }, { opacity: 1, transform: "translate(-50%,-50%) scale(1)", offset: 0.25 }, { opacity: 1, transform: "translate(-50%,-50%) scale(1.03)", offset: 0.8 }, { opacity: 0, transform: "translate(-50%,-50%) scale(1.1)" }], { duration: 2800, easing: "ease-out", fill: "forwards" });
         }
       }
       const hold = natural ? 2600 : 0;
       setTimeout(() => { layer.classList.remove("xs-on"); layer.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 900, fill: "forwards" }).onfinish = () => layer.remove(); }, hold);
-      setTimeout(() => { html.classList.remove("xd-settle"); unmark(els); done(); }, hold + 700);
+      setTimeout(() => { html.classList.remove("xd-settle"); unmark(els); done(result); }, hold + 700);
     };
     stopShow = finish;
 
@@ -416,6 +499,7 @@ export function show(i: number, mode: ShowMode, parts: ShowParts = ALL_PARTS, wo
           const [, , style, bt] = m.s[k];
           verse++;
           layer.dataset.mood = style;
+          treeEl.dataset.verse = String(Math.min(3, verse));
           html.style.setProperty("--beat", `${bt * 2}s`); // the page dances in half-time: the mixes are very quick
           if (style === "lift" || style === "bells") santa();
           if (style === "lift") firework();
@@ -425,7 +509,9 @@ export function show(i: number, mode: ShowMode, parts: ShowParts = ALL_PARTS, wo
       // the dance starts on the verse's first bar, at that verse's tempo, with this carol's own moves
       if (k >= 0 && !started && !broke && t >= m.s[k][4]) { started = true; html.classList.remove("xd-settle"); setMove(moveFor(m.s[k][2])); }
       // melody notes: the garland steps along and the newest bulbs flare
-      while (ni < m.n.length && m.n[ni] <= t) ni++;
+      let note = false;
+      while (ni < m.n.length && m.n[ni] <= t) { ni++; note = true; }
+      if (note && k >= 0 && orns.length) { const o = orns[ni % orns.length]; o.classList.remove("lit"); void o.getBoundingClientRect(); o.classList.add("lit"); }
       // the garland steps on every second beat (about twice a second: quick, but never a flicker)
       const hit = bi < m.b.length && m.b[bi] <= t && bi % 2 === 0;
       if (hit && k >= 0) {
@@ -442,7 +528,9 @@ export function show(i: number, mode: ShowMode, parts: ShowParts = ALL_PARTS, wo
         tint.style.transition = "none"; tint.style.setProperty("--c", th.colors[bars % th.colors.length]);
         tint.style.opacity = style === "lift" ? "0.3" : style === "bells" ? "0.22" : "0.12";
         requestAnimationFrame(() => { tint.style.transition = ""; tint.style.opacity = "0.04"; });
+        starEl.animate([{ transform: "scale(1)" }, { transform: "scale(1.28)" }, { transform: "scale(1)" }], { duration: 420, easing: "ease-out" });
         if (style === "intro") return;
+        if (bars % 2 === 0 && !broke) throwBell();
         const big = style === "lift", mid = style === "bells";
         // a few things at a time: the dancing page is the show, these only dress it
         if (bars % (big ? 2 : mid ? 4 : 8) === 0) instrument();
@@ -512,13 +600,13 @@ const NEVER = "xd-popup";
 const MSGS = ["Merry Christmas and a happy new year!", "Wishing you a joyful Christmas full of love.", "Season's greetings and warm wishes for the year ahead."];
 
 /** Builds the card link and the WhatsApp / email / copy buttons. */
-function CardComposer({ routine, onClose }: { routine: number; onClose: () => void }) {
+function CardComposer({ routine, carol, onClose }: { routine: number; carol?: string; onClose: () => void }) {
   const t = useT();
   const [to, setTo] = useState("");
   const [from, setFrom] = useState("");
   const [m, setM] = useState(0);
   const [copied, setCopied] = useState(false);
-  const q = new URLSearchParams({ ...(to.trim() ? { to: to.trim().slice(0, 30) } : {}), ...(from.trim() ? { from: from.trim().slice(0, 30) } : {}), m: String(m), d: String(routine) });
+  const q = new URLSearchParams({ ...(to.trim() ? { to: to.trim().slice(0, 30) } : {}), ...(from.trim() ? { from: from.trim().slice(0, 30) } : {}), m: String(m), d: String(routine), ...(carol ? { c: carol } : {}) });
   const link = typeof window !== "undefined" ? `${location.origin}/card/?${q}` : "";
   const text = `🎄 ${to.trim() ? `${to.trim()}, ` : ""}${t("I made you a dancing Christmas card! Open it here")}: ${link}`;
   const share = async () => { try { await navigator.share?.({ title: t("A Christmas card for you"), text, url: link }); } catch { /* closed */ } };
@@ -529,7 +617,7 @@ function CardComposer({ routine, onClose }: { routine: number; onClose: () => vo
         <div className="p-6">
           <p className="text-xs uppercase tracking-[0.3em] text-[#e8c06a]">{t("Christmas card")}</p>
           <h2 className="mt-1 font-heading text-2xl font-semibold">{t("Send this dance as a Christmas card")} 💌</h2>
-          <p className="mt-1 text-sm text-white/70">{t("They open the link, tap, and the card dances to the same jingle.")}</p>
+          <p className="mt-1 text-sm text-white/70">{t("They open the link, tap, and their card plays the Christmas show.")}</p>
           <div className="mt-4 grid grid-cols-2 gap-2">
             <input value={to} onChange={(e) => setTo(e.target.value)} maxLength={30} placeholder={t("To (their name)")} className="rounded-xl border border-white/20 bg-white/10 px-3 py-2.5 text-sm text-white placeholder:text-white/40 outline-none focus:border-[#e8c06a]" />
             <input value={from} onChange={(e) => setFrom(e.target.value)} maxLength={30} placeholder={t("From (your name)")} className="rounded-xl border border-white/20 bg-white/10 px-3 py-2.5 text-sm text-white placeholder:text-white/40 outline-none focus:border-[#e8c06a]" />
@@ -540,9 +628,9 @@ function CardComposer({ routine, onClose }: { routine: number; onClose: () => vo
             ))}
           </div>
           <div className="mt-5 grid grid-cols-2 gap-2">
-            <a href={`https://wa.me/?text=${encodeURIComponent(text)}`} target="_blank" rel="noreferrer" className="rounded-full bg-[#25D366] py-2.5 text-center text-sm font-bold text-white">WhatsApp</a>
-            <a href={`mailto:?subject=${encodeURIComponent(t("A Christmas card for you") + " 🎄")}&body=${encodeURIComponent(text)}`} className="rounded-full bg-[#e8c06a] py-2.5 text-center text-sm font-bold text-[#1b2a22]">{t("Email")}</a>
-            <button onClick={() => { navigator.clipboard?.writeText(link); setCopied(true); }} className="rounded-full border border-white/30 py-2.5 text-sm font-semibold">{copied ? `✓ ${t("Link copied")}` : t("Copy link")}</button>
+            <a href={`https://wa.me/?text=${encodeURIComponent(text)}`} target="_blank" rel="noreferrer" onClick={() => trackEvent("xmas_card_sent", { channel: "whatsapp" })} className="rounded-full bg-[#25D366] py-2.5 text-center text-sm font-bold text-white">WhatsApp</a>
+            <a href={`mailto:?subject=${encodeURIComponent(t("A Christmas card for you") + " 🎄")}&body=${encodeURIComponent(text)}`} onClick={() => trackEvent("xmas_card_sent", { channel: "email" })} className="rounded-full bg-[#e8c06a] py-2.5 text-center text-sm font-bold text-[#1b2a22]">{t("Email")}</a>
+            <button onClick={() => { navigator.clipboard?.writeText(link); setCopied(true); trackEvent("xmas_card_sent", { channel: "copy" }); }} className="rounded-full border border-white/30 py-2.5 text-sm font-semibold">{copied ? `✓ ${t("Link copied")}` : t("Copy link")}</button>
             {typeof navigator !== "undefined" && "share" in navigator ? <button onClick={share} className="rounded-full border border-white/30 py-2.5 text-sm font-semibold">{t("More…")}</button> : <a href={link} target="_blank" rel="noreferrer" className="rounded-full border border-white/30 py-2.5 text-center text-sm font-semibold">{t("Preview")}</a>}
           </div>
           <button onClick={onClose} className="mt-4 block w-full text-center text-sm text-white/60 underline">{t("Close")}</button>
@@ -561,8 +649,10 @@ export function DanceLauncher({ x }: { x: XmasPublic }) {
   const [popup, setPopup] = useState(false);
   const [never, setNever] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [after, setAfter] = useState<number | null>(null);
-  const [card, setCard] = useState<number | null>(null);
+  const [after, setAfter] = useState<{ routine: number; carol: string; res: ShowResult } | null>(null);
+  const [card, setCard] = useState<{ routine: number; carol?: string } | null>(null);
+  const [calm, setCalm] = useState(false);
+  const [score, setScore] = useState({ bells: 0, total: 0 });
   const [choose, setChoose] = useState(false);
   const [mini, setMini] = useState(false);
   const playlist = () => { startMusic(true); openCarolPlayer(); };
@@ -575,8 +665,11 @@ export function DanceLauncher({ x }: { x: XmasPublic }) {
   const last = useRef(-1);
   useEffect(() => {
     const f = (e: Event) => { const d = (e as CustomEvent<{ el: number; limit: number }>).detail; setProg(Math.min(1, d.el / d.limit)); };
+    const g = (e: Event) => setScore((e as CustomEvent<{ bells: number; total: number }>).detail);
     window.addEventListener("xmas-show", f);
-    return () => { window.removeEventListener("xmas-show", f); endShow(); };
+    window.addEventListener("xmas-bells", g);
+    setCalm(wantsCalm());
+    return () => { window.removeEventListener("xmas-show", f); window.removeEventListener("xmas-bells", g); endShow(); };
   }, []);
   useEffect(() => {
     if (!here || !x.dance) return;
@@ -599,10 +692,14 @@ export function DanceLauncher({ x }: { x: XmasPublic }) {
     let tr = pickT;
     if (tr < 0) { tr = upbeat[Math.floor(Math.random() * upbeat.length)]; if (tr === last.current) tr = upbeat[(upbeat.indexOf(tr) + 1) % upbeat.length]; }
     last.current = tr;
-    setProg(0); setBusy(true);
-    await show(tr, mode, auto ? autoParts(tr) : parts, { title: t(PLAYLIST[tr].title), merry: t("Merry Christmas") });
+    setProg(0); setScore({ bells: 0, total: 0 }); setBusy(true);
+    const carol = PLAYLIST[tr].id;
+    trackEvent("xmas_show_start", { carol, length: mode, calm });
+    const res = await show(tr, mode, calm ? CALM_PARTS : auto ? autoParts(tr) : parts, { title: t(PLAYLIST[tr].title), merry: t("Merry Christmas"), conducts: t("Conducted by the SuperYou tree") }, calm);
+    trackEvent(res.completed ? "xmas_show_complete" : "xmas_show_stopped", { carol, length: mode, seconds: res.seconds, bells: res.bells, bells_total: res.total });
+    try { sessionStorage.setItem("xs-seen", "1"); } catch { /* private mode */ }
     setBusy(false);
-    setAfter(Math.floor(Math.random() * ROUTINES.length));
+    setAfter({ routine: Math.floor(Math.random() * ROUTINES.length), carol, res });
   };
   return (
     <>
@@ -613,6 +710,7 @@ export function DanceLauncher({ x }: { x: XmasPublic }) {
             <span className="xmas-note" aria-hidden>♫</span>
             <span className="max-w-[40vw] truncate font-semibold">{t(PLAYLIST[last.current]?.title ?? "")}</span>
             <span className="h-1.5 w-16 overflow-hidden rounded-full bg-white/20" aria-hidden><span className="block h-full bg-[#e8c06a]" style={{ width: `${prog * 100}%` }} /></span>
+            {score.total > 0 && <span className="flex items-center gap-1 font-bold text-[#f7dc95]" aria-label={t("Bells you rang")}><span className="text-base" dangerouslySetInnerHTML={{ __html: art("bell") }} />{score.bells}</span>}
             <button onClick={endShow} className="rounded-full bg-[#a32d2d] px-4 py-2 text-sm font-bold text-white">■ {t("Stop the show")}</button>
           </div>
         </div>
@@ -622,9 +720,9 @@ export function DanceLauncher({ x }: { x: XmasPublic }) {
           <div className="absolute inset-0 bg-black/55" onClick={() => setChoose(false)} />
           <div className="xd-modal relative max-h-[92dvh] w-full max-w-sm overflow-y-auto rounded-3xl text-[#fbf2df] shadow-2xl" style={{ background: "radial-gradient(120% 90% at 50% 0%,#2c5d47 0%,#173d2f 50%,#0c2219 100%)" }}>
             <div className="p-6">
-              <p className="text-center text-4xl" aria-hidden>🎅🦌🎄</p>
+              <p className="text-center text-4xl" aria-hidden dangerouslySetInnerHTML={{ __html: art("sleigh") }} />
               <h2 className="mt-2 text-center font-heading text-2xl font-semibold">{t("Choose your Christmas show")}</h2>
-              <p className="mt-1 text-center text-sm text-white/70">{t("Snow, Santa and his reindeer, flying instruments and a light show, all dancing to your carol.")}</p>
+              <p className="mt-1 text-center text-sm text-white/70">{t("The SuperYou tree conducts: the shop dances to your carol, and you ring the golden bells it throws.")}</p>
               <label className="mt-4 block text-xs uppercase tracking-[0.2em] text-[#e8c06a]">{t("Carol")}
                 <select value={pickT} onChange={(e) => setPickT(Number(e.target.value))} className="mt-1 w-full rounded-xl border border-white/20 bg-[#123528] px-3 py-2.5 text-sm normal-case tracking-normal text-white outline-none focus:border-[#e8c06a]">
                   <option value={-1}>✨ {t("Surprise me")}</option>
@@ -644,11 +742,15 @@ export function DanceLauncher({ x }: { x: XmasPublic }) {
               <p className="mt-4 text-xs uppercase tracking-[0.2em] text-[#e8c06a]">{t("On screen")}</p>
               <div className="mt-1 flex flex-wrap gap-1.5">
                 <button onClick={() => setAuto(true)} aria-pressed={auto} className={`rounded-full border px-3 py-1.5 text-xs font-semibold ${auto ? "border-[#e8c06a] bg-[#e8c06a]/20 text-[#f7dc95]" : "border-white/15 bg-white/5 text-white/80"}`}>✨ {t("Auto: we choose for this carol")}</button>
-                {([["snow", "❄️ Snow"], ["santa", "🎅 Santa & reindeer"], ["instruments", "🎺 Instruments"], ["lights", "💡 Light show"], ["fireworks", "🎆 Fireworks"], ["extras", "🎁 Falling gifts & flyers"], ["dance", "💃 Dancing page"], ["shatter", "💥 Break apart & rebuild"]] as const).map(([k, l]) => {
+                {([["snow", "❄️ Snow"], ["santa", "🎅 Santa & reindeer"], ["instruments", "🎺 Instruments"], ["lights", "💡 Light show"], ["fireworks", "🎆 Fireworks"], ["extras", "🎁 Falling gifts & flyers"], ["dance", "💃 Dancing page"], ["shatter", "💥 Break apart & rebuild"], ["game", "🔔 Ring the bells"]] as const).map(([k, l]) => {
                   const on = !auto && parts[k];
                   return <button key={k} onClick={() => { setParts((p0) => (auto ? { ...ALL_PARTS, [k]: false } : { ...p0, [k]: !p0[k] })); setAuto(false); }} aria-pressed={on} className={`rounded-full border px-3 py-1.5 text-xs font-semibold ${auto ? "border-white/15 bg-white/5 text-white/60" : on ? "border-[#e8c06a] bg-[#e8c06a]/20 text-[#f7dc95]" : "border-white/15 bg-white/5 text-white/45 line-through"}`}>{t(l)}</button>;
                 })}
               </div>
+              <label className="mt-4 flex cursor-pointer items-start gap-2 text-xs text-white/75">
+                <input type="checkbox" checked={calm} onChange={(e) => setCalm(e.target.checked)} className="mt-0.5 accent-[#e8c06a]" />
+                <span>{t("Calm version: snow, lights and the tree only. Nothing flies, dances or breaks apart.")}</span>
+              </label>
               <button onClick={start} className="mt-5 w-full rounded-full bg-[#e8c06a] py-3 font-bold text-[#1b2a22]">{t("Start the show")} ✨</button>
               <button onClick={() => setChoose(false)} className="mt-2 w-full rounded-full py-2 text-sm text-white/70">{t("Not now")}</button>
             </div>
@@ -662,7 +764,7 @@ export function DanceLauncher({ x }: { x: XmasPublic }) {
             <div className="xd-modal mb-2 w-60 overflow-hidden rounded-2xl border border-[#e8c06a]/40 p-1.5 text-sm text-[#fbf2df] shadow-2xl" style={{ background: "linear-gradient(160deg,#1b4434,#0f2a20)" }} role="menu">
               <button role="menuitem" onClick={() => { setMini(false); go(); }} className="flex w-full items-center gap-2 rounded-xl px-3 py-2.5 text-start font-semibold hover:bg-white/10">✨ {t("Start the show")}</button>
               {x.music !== "off" && <button role="menuitem" onClick={() => { setMini(false); playlist(); }} className="flex w-full items-center gap-2 rounded-xl px-3 py-2.5 text-start font-semibold hover:bg-white/10">🎶 {t("Play the playlist")}</button>}
-              <button role="menuitem" onClick={() => { setMini(false); setCard(Math.floor(Math.random() * ROUTINES.length)); }} className="flex w-full items-center gap-2 rounded-xl px-3 py-2.5 text-start font-semibold hover:bg-white/10">💌 {t("Send a Christmas card")}</button>
+              <button role="menuitem" onClick={() => { setMini(false); setCard({ routine: Math.floor(Math.random() * ROUTINES.length) }); }} className="flex w-full items-center gap-2 rounded-xl px-3 py-2.5 text-start font-semibold hover:bg-white/10">💌 {t("Send a Christmas card")}</button>
             </div>
           )}
           <div className="flex items-center gap-2">
@@ -685,7 +787,7 @@ export function DanceLauncher({ x }: { x: XmasPublic }) {
               <div className="mt-5 grid gap-2">
                 <button onClick={go} className="rounded-2xl bg-[#e8c06a] px-4 py-3 text-start font-bold text-[#1b2a22]">✨ {t("Start the show")}<span className="block text-xs font-normal opacity-80">{t("The page dances to a carol, with snow, lights and Santa")}</span></button>
                 {x.music !== "off" && <button onClick={() => { closePopup(); playlist(); }} className="rounded-2xl border border-[#e8c06a]/60 px-4 py-3 text-start font-bold text-[#f7dc95] hover:bg-white/5">🎶 {t("Play the playlist")}<span className="block text-xs font-normal text-white/65">{t("30 calm instrumental carols while you shop")}</span></button>}
-                <button onClick={() => { closePopup(); setCard(Math.floor(Math.random() * ROUTINES.length)); }} className="rounded-2xl border border-[#e8c06a]/60 px-4 py-3 text-start font-bold text-[#f7dc95] hover:bg-white/5">💌 {t("Send a Christmas card")}<span className="block text-xs font-normal text-white/65">{t("A dancing card with your message, by WhatsApp or email")}</span></button>
+                <button onClick={() => { closePopup(); setCard({ routine: Math.floor(Math.random() * ROUTINES.length) }); }} className="rounded-2xl border border-[#e8c06a]/60 px-4 py-3 text-start font-bold text-[#f7dc95] hover:bg-white/5">💌 {t("Send a Christmas card")}<span className="block text-xs font-normal text-white/65">{t("A dancing card with your message, by WhatsApp or email")}</span></button>
               </div>
               <label className="mt-4 flex cursor-pointer items-center justify-center gap-2 text-xs text-white/60">
                 <input type="checkbox" checked={never} onChange={(e) => setNever(e.target.checked)} className="accent-[#e8c06a]" />{t("Don't show this again")}
@@ -697,28 +799,35 @@ export function DanceLauncher({ x }: { x: XmasPublic }) {
       {after !== null && card === null && (
         <div className="xd-modal fixed inset-x-3 bottom-[calc(9rem+env(safe-area-inset-bottom))] z-[61] mx-auto max-w-sm rounded-2xl border border-[#e8c06a]/40 p-4 text-center text-[#fbf2df] shadow-2xl md:bottom-24" style={{ background: "linear-gradient(160deg,#1b4434,#0f2a20)" }}>
           <button onClick={() => setAfter(null)} aria-label={t("Close")} className="absolute end-2 top-2 grid h-8 w-8 place-items-center rounded-full text-white/60 hover:bg-white/10">✕</button>
-          <p className="text-xs uppercase tracking-[0.25em] text-[#e8c06a]">{t("That was the show")} 🎄</p>
-          <p className="mt-1 font-heading text-xl font-semibold">{t("Send this dance as a Christmas card?")}</p>
-          <div className="mt-3 flex justify-center gap-2">
-            <button onClick={() => setCard(after)} className="rounded-full bg-[#e8c06a] px-4 py-2 text-sm font-bold text-[#1b2a22]">💌 {t("Make a card")}</button>
-            <button onClick={go} className="rounded-full border border-white/30 px-4 py-2 text-sm font-semibold">{t("Another show")} 🎶</button>
+          <p className="text-xs uppercase tracking-[0.25em] text-[#e8c06a]">{t("That was the show")}</p>
+          {after.res.total > 0 ? <p className="mt-1 font-heading text-xl font-semibold">{t("You rang")} {after.res.bells} {t("of")} {after.res.total} {t("bells")}{after.res.bells >= after.res.total ? " ★" : ""}</p> : <p className="mt-1 font-heading text-xl font-semibold">{t("Merry Christmas")}</p>}
+          <div className="mt-3 grid gap-2">
+            <Link href="/advent/" onClick={() => { trackEvent("xmas_show_cta", { to: "advent" }); setAfter(null); }} className="rounded-full bg-[#e8c06a] px-4 py-2.5 text-sm font-bold text-[#1b2a22]">{t("Open today's advent door")} →</Link>
+            <Link href={x.hunt ? "/christmas/#hunt" : "/christmas/"} onClick={() => { trackEvent("xmas_show_cta", { to: x.hunt ? "hunt" : "christmas" }); setAfter(null); }} className="rounded-full border border-[#e8c06a]/60 px-4 py-2.5 text-sm font-bold text-[#f7dc95]">{x.hunt ? t("Play the gift hunt") : t("Shop Christmas gifts")} →</Link>
+            <div className="flex justify-center gap-2">
+              <button onClick={() => { trackEvent("xmas_show_cta", { to: "card" }); setCard({ routine: after.routine, carol: after.carol }); }} className="rounded-full border border-white/30 px-4 py-2 text-sm font-semibold">💌 {t("Send it as a card")}</button>
+              <button onClick={go} className="rounded-full border border-white/30 px-4 py-2 text-sm font-semibold">{t("Another show")}</button>
+            </div>
           </div>
         </div>
       )}
-      {card !== null && <CardComposer routine={card} onClose={() => { setCard(null); setAfter(null); }} />}
+      {card !== null && <CardComposer routine={card.routine} carol={card.carol} onClose={() => { setCard(null); setAfter(null); }} />}
     </>
   );
 }
 
 /** The card someone was sent: tap to open, it dances, then the promo code and a link to shop. */
-export function CardView({ to, from, msg, d, promo }: { to: string; from: string; msg: number; d: number; promo: XmasPublic["card"] }) {
+export function CardView({ to, from, msg, d, c, promo }: { to: string; from: string; msg: number; d: number; c?: string; promo: XmasPublic["card"] }) {
   const t = useT();
   const ref = useRef<HTMLDivElement>(null);
   const [state, setState] = useState<"closed" | "dancing" | "done">("closed");
   const open = async () => {
     setState("dancing");
-    await new Promise((r) => setTimeout(r, 50));
-    await dance(d, ref.current);
+    const tr = c && UPBEAT.includes(c) ? PLAYLIST.findIndex((p0) => p0.id === c) : -1;
+    trackEvent("xmas_card_opened", { carol: c ?? "classic" });
+    // cards made after a show play that show, to the sender's carol; older links keep the short dance
+    if (tr >= 0) { const calm = wantsCalm(); await show(tr, "short", calm ? CALM_PARTS : { ...autoParts(tr), shatter: false }, { title: t(PLAYLIST[tr].title), merry: to ? `${t("Merry Christmas")}, ${to}` : t("Merry Christmas") }, calm); }
+    else { await new Promise((r) => setTimeout(r, 50)); await dance(d, ref.current); }
     setState("done");
   };
   return (
@@ -729,14 +838,14 @@ export function CardView({ to, from, msg, d, promo }: { to: string; from: string
           <p data-dance="head" className="text-xs uppercase tracking-[0.4em] text-[#e8c06a]">{t("A Christmas card")}</p>
           <h1 data-dance="head" className="mt-3 font-heading text-4xl font-semibold md:text-5xl">{t("Merry Christmas")}{to ? `, ${to}` : ""}!</h1>
           <div className="mt-6 flex items-end justify-center gap-3" aria-hidden>
-            <span data-dance="card" className="inline-block text-5xl">🎁</span>
-            <span data-dance="card" className="inline-block text-7xl">🎄</span>
-            <span data-dance="card" className="inline-block text-5xl">🎁</span>
+            <span data-dance="card" className="inline-block text-5xl" dangerouslySetInnerHTML={{ __html: art("gift") }} />
+            <span data-dance="card" className="inline-block text-7xl" dangerouslySetInnerHTML={{ __html: art("tree") }} />
+            <span data-dance="card" className="inline-block text-5xl" dangerouslySetInnerHTML={{ __html: art("gift") }} />
           </div>
           <p data-dance="card" className="mx-auto mt-6 max-w-sm font-heading text-xl italic text-[#f7dc95]">{t(MSGS[msg] ?? MSGS[0])}</p>
           {from && <p data-dance="card" className="mt-3 text-white/80">— {from}</p>}
           <div className="mt-6 flex justify-center gap-2" aria-hidden>
-            {["🔔", "⭐", "❄️", "🕯️", "🔔"].map((e, k) => <span key={k} data-dance="card" className="inline-block text-2xl">{e}</span>)}
+            {["bell", "star", "snowflake", "candle", "bell"].map((e, k) => <span key={k} data-dance="card" className="inline-block text-2xl" dangerouslySetInnerHTML={{ __html: art(e) }} />)}
           </div>
         </div>
         {state === "closed" && (

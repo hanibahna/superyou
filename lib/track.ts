@@ -26,6 +26,7 @@ export function track(e: ShopEvent) {
     const ga = items.map((i) => ({ item_id: i.id, item_name: i.name, item_brand: i.brand, price: i.price, quantity: i.qty ?? 1 }));
     const ids = items.map((i) => i.id);
     const contents = items.map((i) => ({ content_id: i.id, content_name: i.name, price: i.price, quantity: i.qty ?? 1 }));
+    if (e.type === "add_to_cart") { try { if (sessionStorage.getItem("xs-seen")) { sessionStorage.removeItem("xs-seen"); trackEvent("xmas_show_then_cart", { value }); } } catch { /* private mode */ } }
     const eventId = e.type === "purchase" ? e.orderId : undefined; // same id as the server event, so platforms count it once
     const gaName = e.type;
     const meta = { view_item: "ViewContent", add_to_cart: "AddToCart", begin_checkout: "InitiateCheckout", purchase: "Purchase" }[e.type];
@@ -38,6 +39,18 @@ export function track(e: ShopEvent) {
     win.fbq?.("track", meta, { content_ids: ids, content_type: "product", value, currency: CUR, num_items: items.length }, eventId ? { eventID: eventId } : undefined);
     win.ttq?.track(tt, { contents, content_type: "product", value, currency: CUR }, eventId ? { event_id: eventId } : undefined);
     win.snaptr?.("track", snap, { item_ids: ids, price: value, currency: CUR, number_items: items.length, ...(eventId ? { transaction_id: eventId } : {}) });
+  } catch {
+    // tracking must never break the shop
+  }
+}
+
+/** A named event with a few plain details (the Christmas show, cards…), sent to Google Analytics and Meta when their tags are loaded. */
+export function trackEvent(name: string, params: Record<string, string | number | boolean> = {}) {
+  const win = w();
+  if (!win) return;
+  try {
+    win.gtag?.("event", name, params);
+    win.fbq?.("trackCustom", name, params);
   } catch {
     // tracking must never break the shop
   }

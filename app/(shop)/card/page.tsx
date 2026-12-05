@@ -3,7 +3,7 @@ import { xmasPublic } from "@/lib/xmas-store";
 
 export const dynamic = "force-dynamic";
 
-type SP = Promise<{ to?: string; from?: string; m?: string; d?: string }>;
+type SP = Promise<{ to?: string; from?: string; m?: string; d?: string; c?: string }>;
 const clean = (s?: string) => (s ?? "").replace(/[<>{}\n\r]/g, "").trim().slice(0, 30);
 
 export async function generateMetadata({ searchParams }: { searchParams: SP }) {
@@ -19,5 +19,6 @@ export default async function CardPage({ searchParams }: { searchParams: SP }) {
   const x = await xmasPublic();
   const d = Math.max(0, Math.min(5, Number(p.d) || 0));
   const m = Math.max(0, Math.min(2, Number(p.m) || 0));
-  return <CardView to={clean(p.to)} from={clean(p.from)} msg={m} d={d} promo={x.card} />;
+  const c = /^[a-z-]{3,30}$/.test(p.c ?? "") ? p.c : undefined;
+  return <CardView to={clean(p.to)} from={clean(p.from)} msg={m} d={d} c={c} promo={x.card} />;
 }
