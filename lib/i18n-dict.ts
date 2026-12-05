@@ -120,6 +120,7 @@ export const DICT: Record<string, [fr: string, ar: string]> = {
   "Open today's advent door": ["Ouvrir la porte du jour", "افتح باب اليوم"],
   "Play the gift hunt": ["Jouer à la chasse aux cadeaux", "العب لعبة البحث عن الهدايا"],
   "Send it as a card": ["L'envoyer en carte", "أرسله كبطاقة"],
+  "Tap the bell!": ["Touchez la cloche !", "اضغط على الجرس!"],
   "Start the show": ["Lancer le spectacle", "ابدأ العرض"],
   "Stop the show": ["Arrêter", "أوقف العرض"],
   "That was the show": ["C'était le spectacle", "انتهى العرض"],

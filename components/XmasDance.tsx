@@ -84,7 +84,11 @@ const CSS = `
 .xs-tree[data-verse="2"] .xt-orn{opacity:.65}.xs-tree[data-verse="3"] .xt-orn{opacity:.85}
 .xt-star{transform-box:fill-box;transform-origin:center;filter:drop-shadow(0 0 8px rgba(255,214,120,.9))}
 .xs-bell{position:absolute;left:0;top:0;pointer-events:auto;cursor:pointer;background:none;border:0;padding:14px;font-size:clamp(46px,7vw,64px);line-height:1;touch-action:manipulation;-webkit-tap-highlight-color:transparent;filter:drop-shadow(0 3px 4px rgba(0,0,0,.45)) drop-shadow(0 0 14px rgba(255,214,120,.95))}
-.xs-bell svg{animation:xs-play var(--beat) ease-in-out infinite}
+.xs-bell svg{position:relative;animation:xs-play var(--beat) ease-in-out infinite}
+.xs-bell::before{content:"";position:absolute;inset:4px;border-radius:50%;border:2.5px solid #f7dc95;background:radial-gradient(circle,rgba(255,226,150,.55),rgba(255,226,150,0) 68%);animation:xs-ring 1.1s ease-out infinite}
+@keyframes xs-ring{0%{transform:scale(.7);opacity:1}100%{transform:scale(1.25);opacity:0}}
+.xs-bell small{position:absolute;left:50%;top:100%;transform:translate(-50%,-6px);white-space:nowrap;font:700 13px/1 var(--font-heading,inherit);letter-spacing:.06em;color:#fff;background:#123528;border:1px solid #e8c06a;border-radius:99px;padding:5px 10px}
+@media (max-width:767px){.xs-tree{bottom:calc(78px + env(safe-area-inset-bottom));height:min(28vh,210px)}}
 .xs-title small{display:block;margin-top:.35em;font-size:.34em;font-weight:600;letter-spacing:.14em;text-transform:uppercase;-webkit-text-stroke:0;color:#f7dc95}
 .xs-merry svg{font-size:.9em}
 .xs-snow{position:absolute;top:-6vh;color:#fff;text-shadow:0 0 2px rgba(20,50,80,.75),0 0 7px rgba(120,170,220,.8);animation:xs-snow linear infinite}
@@ -265,7 +269,7 @@ function mark(scope: Element, small: boolean) {
 function unmark(els: HTMLElement[]) { for (const e of els) { e.classList.remove("xd-sec", "xd-card", "xd-head"); e.style.removeProperty("--i"); } }
 
 /** Run the show on playlist track i. Resolves when it ends or is stopped. */
-export function show(i: number, mode: ShowMode, parts: ShowParts = ALL_PARTS, words: { title?: string; merry?: string; conducts?: string } = {}, calm = false): Promise<ShowResult> {
+export function show(i: number, mode: ShowMode, parts: ShowParts = ALL_PARTS, words: { title?: string; merry?: string; conducts?: string; tap?: string } = {}, calm = false): Promise<ShowResult> {
   endShow();
   const html = document.documentElement;
   const main = document.querySelector("main") ?? document.body;
@@ -405,7 +409,7 @@ export function show(i: number, mode: ShowMode, parts: ShowParts = ALL_PARTS, wo
     const x0 = sr.left + sr.width / 2, y0 = sr.top + sr.height / 2;
     const x1 = W() * rnd(0.14, 0.86), y1 = H() * rnd(0.2, 0.62);
     const el = document.createElement("button");
-    el.className = "xs-bell"; el.type = "button"; el.tabIndex = -1; el.innerHTML = art("bell");
+    el.className = "xs-bell"; el.type = "button"; el.tabIndex = -1; el.innerHTML = art("bell") + (total < 2 && bells === 0 && words.tap ? `<small>${words.tap}</small>` : "");
     layer.appendChild(el);
     total++; score();
     const tr0 = `translate(${x0}px,${y0}px) translate(-50%,-50%)`, tr1 = `translate(${x1}px,${y1}px) translate(-50%,-50%)`;
@@ -695,7 +699,7 @@ export function DanceLauncher({ x }: { x: XmasPublic }) {
     setProg(0); setScore({ bells: 0, total: 0 }); setBusy(true);
     const carol = PLAYLIST[tr].id;
     trackEvent("xmas_show_start", { carol, length: mode, calm });
-    const res = await show(tr, mode, calm ? CALM_PARTS : auto ? autoParts(tr) : parts, { title: t(PLAYLIST[tr].title), merry: t("Merry Christmas"), conducts: t("Conducted by the SuperYou tree") }, calm);
+    const res = await show(tr, mode, calm ? CALM_PARTS : auto ? autoParts(tr) : parts, { title: t(PLAYLIST[tr].title), merry: t("Merry Christmas"), conducts: t("Conducted by the SuperYou tree"), tap: t("Tap the bell!") }, calm);
     trackEvent(res.completed ? "xmas_show_complete" : "xmas_show_stopped", { carol, length: mode, seconds: res.seconds, bells: res.bells, bells_total: res.total });
     try { sessionStorage.setItem("xs-seen", "1"); } catch { /* private mode */ }
     setBusy(false);
@@ -826,7 +830,7 @@ export function CardView({ to, from, msg, d, c, promo }: { to: string; from: str
     const tr = c && UPBEAT.includes(c) ? PLAYLIST.findIndex((p0) => p0.id === c) : -1;
     trackEvent("xmas_card_opened", { carol: c ?? "classic" });
     // cards made after a show play that show, to the sender's carol; older links keep the short dance
-    if (tr >= 0) { const calm = wantsCalm(); await show(tr, "short", calm ? CALM_PARTS : { ...autoParts(tr), shatter: false }, { title: t(PLAYLIST[tr].title), merry: to ? `${t("Merry Christmas")}, ${to}` : t("Merry Christmas") }, calm); }
+    if (tr >= 0) { const calm = wantsCalm(); await show(tr, "short", calm ? CALM_PARTS : { ...autoParts(tr), shatter: false }, { title: t(PLAYLIST[tr].title), merry: to ? `${t("Merry Christmas")}, ${to}` : t("Merry Christmas"), tap: t("Tap the bell!") }, calm); }
     else { await new Promise((r) => setTimeout(r, 50)); await dance(d, ref.current); }
     setState("done");
   };
