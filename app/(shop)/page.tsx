@@ -1,3 +1,4 @@
+import { Fragment } from "react";
 import { InstagramStrip } from "@/components/InstagramStrip";
 import { BrandStrip, Banners, CategoryTiles, Countdown, HeroSlider, NewsletterSection, ShopByConcern, TextBlock, TikTokProfile, VideoSection } from "@/components/Home";
 import { shopImgDeep } from "@/lib/img-server";
@@ -141,12 +142,17 @@ export default async function HomePage() {
     ...jumpCats.map((slug) => tax.categories.find((c) => c.slug === slug)).filter((c) => c && (catCount[c.slug] ?? 0) > 0).map((c) => ({ label: c!.name, href: `/shop/?category=${c!.slug}` })),
     { label: t("Brands A–Z"), href: "/brands/" },
   ];
+  const pinned = firstHero >= 0 && sections[firstHero + 1]?.type === "bfhero" ? firstHero + 1 : -1;
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(org).replace(/</g, "\\u003c") }} />
       {sections.map((s, n) => {
+        // A campaign banner placed right after the first one (e.g. the Christmas gift kits) sits directly under it,
+        // before the promise strip and quick links.
+        if (n === pinned) return null;
         // 1–24 Dec (Christmas mode): the advent calendar takes the main banner's place.
-        const el = n === firstHero && xmas?.adventHero ? <AdventHero key="advent-hero" day={xmas.adventHero.day} title={xmas.adventHero.title} layout={xmas.adventHero.layout} /> : renderSection(s, n);
+        const first = n === firstHero && xmas?.adventHero ? <AdventHero key="advent-hero" day={xmas.adventHero.day} title={xmas.adventHero.title} layout={xmas.adventHero.layout} /> : renderSection(s, n);
+        const el = n === firstHero && pinned > 0 && first ? <Fragment key={`${s.id}-pair`}>{first}{renderSection(sections[pinned], pinned)}</Fragment> : first;
         const wrapped = el && s.hideOnMobile ? <div key={s.id} className="hidden md:block">{el}</div> : el;
         if (!wrapped) return null;
         const extra = [];
