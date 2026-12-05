@@ -51,7 +51,7 @@
   ],
   "redirects": [
     {
-      "source": "/((?!api/|tiktok[^/]*\\.txt$|google[0-9a-f]+\\.html$|BingSiteAuth\\.xml$|\\.well-known/).*)",
+      "source": "/((?!api/|tiktok[^/]*\\.txt$|google[0-9a-f]+\\.html$|BingSiteAuth\\.xml$|robots\\.txt$|\\.well-known/).*)",
       "has": [
         {
           "type": "host",
@@ -62,7 +62,7 @@
       "statusCode": 301
     },
     {
-      "source": "/((?!api/|tiktok[^/]*\\.txt$|google[0-9a-f]+\\.html$|BingSiteAuth\\.xml$|\\.well-known/).*)",
+      "source": "/((?!api/|tiktok[^/]*\\.txt$|google[0-9a-f]+\\.html$|BingSiteAuth\\.xml$|robots\\.txt$|\\.well-known/).*)",
       "has": [
         {
           "type": "host",
