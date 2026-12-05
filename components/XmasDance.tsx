@@ -71,39 +71,38 @@ const CSS = `
 @keyframes xd-bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
 /* ── the Christmas show ── */
 .xs-layer{position:fixed;inset:0;z-index:9990;pointer-events:none;overflow:hidden}
-.xs-snow{position:absolute;top:-6vh;color:#fff;text-shadow:0 0 8px rgba(190,225,255,.95);animation:xs-snow linear infinite}
+.xs-snow{position:absolute;top:-6vh;color:#fff;text-shadow:0 0 2px rgba(20,50,80,.75),0 0 7px rgba(120,170,220,.8);animation:xs-snow linear infinite}
 @keyframes xs-snow{0%{transform:translate3d(0,-6vh,0) rotate(0)}50%{transform:translate3d(var(--sx),52vh,0) rotate(180deg)}100%{transform:translate3d(calc(var(--sx)*-1),112vh,0) rotate(360deg)}}
 .xs-bulbs{position:absolute;inset-inline:0;top:0;display:flex;justify-content:space-around;padding-top:2px}
 .xs-bulbs.b{top:auto;bottom:0;padding:0 0 2px}
 .xs-bulb{width:14px;height:18px;border-radius:50% 50% 50% 50%/40% 40% 60% 60%;background:var(--c);opacity:.25;transition:opacity .12s,box-shadow .12s,transform .12s}
 .xs-bulb.on{opacity:1;box-shadow:0 0 14px 5px var(--c),0 0 40px 12px var(--c);transform:scale(1.25)}
-.xs-beam{position:absolute;top:-10vh;width:38vmax;height:130vh;transform-origin:50% 0;background:linear-gradient(180deg,var(--c),transparent 75%);opacity:.16;filter:blur(14px);mix-blend-mode:screen;clip-path:polygon(44% 0,56% 0,100% 100%,0 100%);animation:xs-beam calc(var(--beat)*8) ease-in-out infinite alternate}
+.xs-beam{position:absolute;top:-10vh;width:38vmax;height:130vh;transform-origin:50% 0;background:linear-gradient(180deg,var(--c),transparent 75%);opacity:.1;filter:blur(14px);clip-path:polygon(44% 0,56% 0,100% 100%,0 100%);animation:xs-beam calc(var(--beat)*8) ease-in-out infinite alternate}
 @keyframes xs-beam{from{transform:rotate(-28deg)}to{transform:rotate(28deg)}}
-.xs-layer[data-mood=intro] .xs-beam{opacity:.05}.xs-layer[data-mood=box] .xs-beam{opacity:.1}.xs-layer[data-mood=bells] .xs-beam{opacity:.17}.xs-layer[data-mood=lift] .xs-beam{opacity:.26}.xs-layer[data-mood=end] .xs-beam{opacity:.12}.xs-layer[data-mood=rest] .xs-beam{opacity:.04}
+.xs-layer[data-mood=intro] .xs-beam{opacity:.04}.xs-layer[data-mood=box] .xs-beam{opacity:.07}.xs-layer[data-mood=bells] .xs-beam{opacity:.11}.xs-layer[data-mood=lift] .xs-beam{opacity:.16}.xs-layer[data-mood=end] .xs-beam{opacity:.08}.xs-layer[data-mood=rest] .xs-beam{opacity:.03}
 .xs-beam{transition:opacity 1.2s ease}
 .xs-bulb.hit{opacity:1;box-shadow:0 0 18px 7px var(--c),0 0 54px 16px var(--c);transform:scale(1.45)}
-.xs-tint{position:absolute;inset:0;background:radial-gradient(circle at var(--tx,50%) var(--ty,40%),var(--c,#e8c06a),transparent 60%);opacity:0;mix-blend-mode:screen;transition:opacity .7s ease-out}
-.xs-fly{position:absolute;left:0;top:0;white-space:nowrap;filter:drop-shadow(0 0 10px rgba(255,220,140,.95)) drop-shadow(0 0 26px rgba(255,200,110,.55))}
-.xs-inst{position:absolute;left:0;top:0;filter:drop-shadow(0 0 8px rgba(255,255,255,.9)) drop-shadow(0 0 22px rgba(255,210,120,.6))}
+.xs-tint{position:absolute;inset:0;background:radial-gradient(circle at var(--tx,50%) var(--ty,40%),var(--c,#e8c06a),transparent 60%);opacity:0;transition:opacity .7s ease-out}
+.xs-fly{position:absolute;left:0;top:0;white-space:nowrap;filter:drop-shadow(0 2px 3px rgba(0,0,0,.45)) drop-shadow(0 0 10px rgba(255,220,140,.9))}
+.xs-inst{position:absolute;left:0;top:0;filter:drop-shadow(0 2px 3px rgba(0,0,0,.45)) drop-shadow(0 0 8px rgba(255,220,150,.85))}
 .xs-inst>span{display:inline-block;animation:xs-play var(--beat) ease-in-out infinite}
 @keyframes xs-play{0%,100%{transform:rotate(-14deg) scale(.82)}50%{transform:rotate(14deg) scale(1)}}
-.xs-note{position:absolute;color:#ffe9a8;text-shadow:0 0 10px rgba(255,210,120,1),0 0 2px #000;pointer-events:none}
+.xs-note{position:absolute;color:#e8b23a;text-shadow:0 0 2px rgba(0,0,0,.7),0 0 8px rgba(255,210,120,.9);pointer-events:none}
 .xs-star{position:absolute;width:var(--s);height:var(--s);border-radius:50%;background:#fff;box-shadow:0 0 6px 1px rgba(255,255,255,.9);opacity:0;animation:xs-twinkle ease-in-out infinite}
 .xs-on .xs-star{opacity:1}
 @keyframes xs-twinkle{0%,100%{transform:scale(.5);opacity:.35}50%{transform:scale(1.25);opacity:1}}
-.xs-fw{position:absolute;width:7px;height:7px;border-radius:50%;background:#fff;box-shadow:0 0 8px 3px var(--c),0 0 22px 7px var(--c)}
-.xs-drop{position:absolute;top:0;filter:drop-shadow(0 0 8px rgba(255,255,255,.85)) drop-shadow(0 0 20px rgba(255,210,120,.5))}
+.xs-fw{position:absolute;width:7px;height:7px;border-radius:50%;background:var(--c);box-shadow:0 0 0 1px rgba(0,0,0,.18),0 0 8px 3px var(--c)}
+.xs-drop{position:absolute;top:0;filter:drop-shadow(0 2px 3px rgba(0,0,0,.4))}
 .xs-plain>span{animation:xs-float calc(var(--beat)*2) ease-in-out infinite}
 @keyframes xs-float{0%,100%{transform:translateY(-6px) rotate(-8deg)}50%{transform:translateY(6px) rotate(8deg)}}
-.xs-title{position:absolute;left:50%;top:17vh;max-width:92vw;text-align:center;font-family:var(--font-serif,Georgia,serif);font-weight:600;font-size:clamp(26px,5.2vw,58px);line-height:1.1;color:#ffe9a8;text-shadow:0 2px 0 rgba(0,0,0,.55),0 0 26px rgba(255,200,110,.75)}
-.xs-merry{position:absolute;left:50%;top:44%;width:max-content;max-width:94vw;text-align:center;font-family:var(--font-serif,Georgia,serif);font-style:italic;font-weight:600;font-size:clamp(34px,7.5vw,92px);line-height:1.05;color:#fff6d8;text-shadow:0 3px 0 rgba(0,0,0,.6),0 0 34px rgba(255,200,110,.9),0 0 90px rgba(255,120,90,.55)}
+.xs-title{position:absolute;left:50%;top:17vh;max-width:92vw;text-align:center;font-family:inherit;font-weight:800;letter-spacing:-.01em;font-size:clamp(26px,5.2vw,58px);line-height:1.1;color:#fff;-webkit-text-stroke:1px rgba(18,53,40,.5);text-shadow:0 2px 0 #123528,0 0 22px rgba(18,53,40,.75)}
+.xs-merry{position:absolute;left:50%;top:44%;width:max-content;max-width:94vw;text-align:center;font-family:inherit;font-weight:800;letter-spacing:-.02em;font-size:clamp(34px,7.5vw,92px);line-height:1.05;color:#fff;-webkit-text-stroke:1px rgba(18,53,40,.5);text-shadow:0 3px 0 #123528,0 0 30px rgba(18,53,40,.8)}
 .xs-moon{position:absolute;top:7vh;inset-inline-end:8vw;width:13vmin;height:13vmin;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fffbe8,#f3e3a8 60%,#d9c57a);box-shadow:0 0 60px 20px rgba(255,240,180,.45);opacity:0;transition:opacity 1.5s}
-.xs-night{position:absolute;inset:0;background:linear-gradient(180deg,rgba(3,10,24,.82),rgba(5,20,18,.66) 55%,rgba(4,16,14,.58));opacity:0;transition:opacity 1.5s}
-.xs-bank{position:absolute;inset-inline:-5vw;bottom:-2px;height:0;background:radial-gradient(60% 100% at 20% 100%,#fff 60%,transparent 61%),radial-gradient(50% 90% at 55% 100%,#f4f8fc 60%,transparent 61%),radial-gradient(55% 100% at 88% 100%,#fff 60%,transparent 61%);filter:drop-shadow(0 -4px 12px rgba(255,255,255,.35));transition:height linear}
+.xs-night{position:absolute;inset:0;background:linear-gradient(180deg,rgba(5,16,30,.36),rgba(5,16,30,.12) 38%,transparent 70%);opacity:0;transition:opacity 1.5s}
+.xs-bank{position:absolute;inset-inline:-5vw;bottom:-2px;height:0;opacity:.92;background:radial-gradient(60% 100% at 20% 100%,#fff 60%,transparent 61%),radial-gradient(50% 90% at 55% 100%,#f4f8fc 60%,transparent 61%),radial-gradient(55% 100% at 88% 100%,#fff 60%,transparent 61%);filter:drop-shadow(0 -4px 12px rgba(255,255,255,.35));transition:height linear}
 .xs-on .xs-moon,.xs-on .xs-night{opacity:1}
 .xs .site-header{animation:xd-pop calc(var(--beat)*2) ease-in-out infinite;transform-origin:50% 0}
 .xs footer>*{animation:xd-wave calc(var(--beat)*4) ease-in-out infinite}
-.xs .xd-card{box-shadow:0 0 0 1px rgba(255,236,180,.55),0 8px 30px rgba(0,0,0,.45)}
 .xs-bar{position:fixed;inset-inline:0;bottom:calc(1rem + env(safe-area-inset-bottom));z-index:9995;display:flex;justify-content:center;pointer-events:none}
 .xs-bar>div{pointer-events:auto}
 @media (prefers-reduced-motion:reduce){.xs-beam{animation:none}}
@@ -263,14 +262,14 @@ export function show(i: number, mode: ShowMode, parts: ShowParts = ALL_PARTS, wo
   layer.className = "xs-layer";
   layer.setAttribute("aria-hidden", "true");
   let h = `<div class="xs-night"></div>`;
-  for (let k = 0; k < (small ? 28 : 60); k++) h += `<i class="xs-star" style="left:${rnd(0, 100)}vw;top:${rnd(0, 62)}vh;--s:${rnd(1.5, 3.6).toFixed(1)}px;animation-delay:${-rnd(0, 4)}s;animation-duration:${rnd(2, 5)}s"></i>`;
+  for (let k = 0; k < (small ? 10 : 22); k++) h += `<i class="xs-star" style="left:${rnd(0, 100)}vw;top:${rnd(0, 22)}vh;--s:${rnd(1.5, 3.6).toFixed(1)}px;animation-delay:${-rnd(0, 4)}s;animation-duration:${rnd(2, 5)}s"></i>`;
   h += `<div class="xs-moon"></div><div class="xs-tint"></div>`;
   if (parts.lights) {
-    th.colors.concat(th.colors).slice(0, small ? 3 : 5).forEach((c, k, a) => { h += `<div class="xs-beam" style="--c:${c};left:${(k + 0.5) * (100 / a.length) - 19}vw;animation-delay:${-k * 1.3}s"></div>`; });
+    th.colors.concat(th.colors).slice(0, small ? 2 : 4).forEach((c, k, a) => { h += `<div class="xs-beam" style="--c:${c};left:${(k + 0.5) * (100 / a.length) - 19}vw;animation-delay:${-k * 1.3}s"></div>`; });
     for (const cls of ["xs-bulbs", "xs-bulbs b"]) { h += `<div class="${cls}">`; for (let k = 0; k < (small ? 14 : 30); k++) h += `<span class="xs-bulb" style="--c:${th.colors[k % th.colors.length]}"></span>`; h += "</div>"; }
   }
   if (parts.snow) h += `<div class="xs-bank"></div>`;
-  for (let k = 0; k < (parts.snow ? (small ? 80 : 170) : 0); k++) h += `<span class="xs-snow" style="left:${rnd(0, 100)}vw;font-size:${rnd(8, 28)}px;opacity:${rnd(0.5, 1)};--sx:${rnd(-8, 8).toFixed(1)}vw;animation-duration:${rnd(5, 12)}s;animation-delay:${-rnd(0, 12)}s">${k % 4 ? "❄" : k % 8 ? "❅" : "✦"}</span>`;
+  for (let k = 0; k < (parts.snow ? (small ? 36 : 70) : 0); k++) h += `<span class="xs-snow" style="left:${rnd(0, 100)}vw;font-size:${rnd(8, 22)}px;opacity:${rnd(0.5, 1)};--sx:${rnd(-8, 8).toFixed(1)}vw;animation-duration:${rnd(5, 12)}s;animation-delay:${-rnd(0, 12)}s">${k % 4 ? "❄" : k % 8 ? "❅" : "✦"}</span>`;
   layer.innerHTML = h;
   document.body.appendChild(layer);
   const bulbs = [...layer.querySelectorAll<HTMLElement>(".xs-bulb")];
@@ -304,12 +303,12 @@ export function show(i: number, mode: ShowMode, parts: ShowParts = ALL_PARTS, wo
     return el;
   };
   const santa = () => {
-    if (!parts.santa || crowded(".xs-fly", 4)) return;
+    if (!parts.santa || crowded(".xs-fly", 2)) return;
     const el = fly(`<span style="letter-spacing:-.12em">🦌🦌🦌🦌</span><span style="margin-inline-start:.1em">🛷</span><span style="margin-inline-start:-.55em;position:relative;top:-.35em">🎅</span><span style="font-size:.5em;opacity:.9"> ✨⭐✨</span>`, small ? 34 : 64, small ? 7 : 10, H() * rnd(0.1, 0.3), H() * rnd(0.06, 0.26), true);
     el.style.direction = "ltr";
   };
   const instrument = () => {
-    if (!parts.instruments || crowded(".xs-inst", 14)) return;
+    if (!parts.instruments || crowded(".xs-inst", 4)) return;
     const y = H() * rnd(0.18, 0.8);
     const el = fly(`<span>${one(th.instr)}</span>`, small ? 44 : 68, rnd(6, 11), y, y + rnd(-80, 80), Math.random() < 0.5, "xs-inst");
     let n = 0;
@@ -323,9 +322,9 @@ export function show(i: number, mode: ShowMode, parts: ShowParts = ALL_PARTS, wo
       nt.animate([{ transform: "translate(0,0) scale(.6)", opacity: 1 }, { transform: `translate(${rnd(-40, 40)}px,-${rnd(70, 140)}px) scale(1.2) rotate(${rnd(-30, 30)}deg)`, opacity: 0 }], { duration: 1500, easing: "ease-out" }).onfinish = () => nt.remove();
     }, (tr.beat / RATE) * 2000);
   };
-  const flyer = () => { if (!parts.extras || crowded(".xs-inst", 14)) return; const y = H() * rnd(0.12, 0.7); fly(`<span>${one(th.flyers)}</span>`, small ? 40 : 60, rnd(7, 12), y, y + rnd(-60, 60), Math.random() < 0.5, "xs-inst xs-plain"); };
+  const flyer = () => { if (!parts.extras || crowded(".xs-inst", 4)) return; const y = H() * rnd(0.12, 0.7); fly(`<span>${one(th.flyers)}</span>`, small ? 40 : 60, rnd(7, 12), y, y + rnd(-60, 60), Math.random() < 0.5, "xs-inst xs-plain"); };
   const drop = () => {
-    if (!parts.extras || crowded(".xs-drop", 24)) return;
+    if (!parts.extras || crowded(".xs-drop", 6)) return;
     const el = document.createElement("span");
     el.className = "xs-drop"; el.textContent = one(th.rain);
     el.style.cssText = `left:${rnd(4, 96)}vw;font-size:${small ? rnd(22, 30) : rnd(28, 44)}px`;
@@ -334,7 +333,7 @@ export function show(i: number, mode: ShowMode, parts: ShowParts = ALL_PARTS, wo
     el.animate([{ transform: "translate3d(0,-60px,0) rotate(0)" }, { transform: `translate3d(${sway}px,${H() * 0.5}px,0) rotate(${rnd(-160, 160)}deg)` }, { transform: `translate3d(${-sway}px,${H() + 80}px,0) rotate(${rnd(-320, 320)}deg)` }], { duration: rnd(4200, 6500), easing: "cubic-bezier(.3,0,.7,1)" }).onfinish = () => el.remove();
   };
   const firework = (x = W() * rnd(0.12, 0.88), y = H() * rnd(0.1, 0.42), n = small ? 18 : 30) => {
-    if (!parts.fireworks || crowded(".xs-fw", 150)) return;
+    if (!parts.fireworks || crowded(".xs-fw", 40)) return;
     const c = one(th.colors), c2 = one(th.colors), R0 = (small ? 70 : 130) * rnd(0.8, 1.3);
     for (let k = 0; k < n; k++) {
       const p = document.createElement("i");
@@ -346,7 +345,7 @@ export function show(i: number, mode: ShowMode, parts: ShowParts = ALL_PARTS, wo
   };
 
   // taps and the pointer join in
-  const tap = (e: PointerEvent) => { if ((e.target as Element | null)?.closest?.(".xs-bar")) return; burst(e.clientX, e.clientY, 16); firework(e.clientX, e.clientY, 14); jingle(); };
+  const tap = (e: PointerEvent) => { if ((e.target as Element | null)?.closest?.(".xs-bar")) return; burst(e.clientX, e.clientY, 12); jingle(); };
   let lastMove = 0;
   const move = (e: PointerEvent) => {
     const now = performance.now();
@@ -383,7 +382,7 @@ export function show(i: number, mode: ShowMode, parts: ShowParts = ALL_PARTS, wo
       setTimeout(resetMusicRate, 1000);
       if (natural) {
         // the last note: fireworks, and a wish
-        for (let k = 0; k < 5; k++) setTimeout(() => firework(), k * 160);
+        for (let k = 0; k < 3; k++) setTimeout(() => firework(), k * 200);
         burst(W() / 2, H() * 0.45, 50);
         if (words.merry) {
           const m = document.createElement("div");
@@ -419,8 +418,8 @@ export function show(i: number, mode: ShowMode, parts: ShowParts = ALL_PARTS, wo
           verse++;
           layer.dataset.mood = style;
           html.style.setProperty("--beat", `${bt / RATE}s`);
-          if (style === "lift" || style === "bells") { santa(); flyer(); }
-          if (style === "lift") for (let q = 0; q < 3; q++) setTimeout(() => firework(), q * 220);
+          if (style === "lift" || style === "bells") santa();
+          if (style === "lift") firework();
           if (verse > 1) burst(W() / 2, H() * 0.35, style === "lift" ? 40 : 20);
         }
       }
@@ -445,11 +444,12 @@ export function show(i: number, mode: ShowMode, parts: ShowParts = ALL_PARTS, wo
         requestAnimationFrame(() => { tint.style.transition = ""; tint.style.opacity = "0.04"; });
         if (style === "intro") return;
         const big = style === "lift", mid = style === "bells";
-        if (bars % (big ? 1 : mid ? 2 : 4) === 0) instrument();
-        if (bars % (big ? 1 : mid ? 2 : 4) === 0) { drop(); if (big) drop(); }
-        if ((big && bars % 2 === 0) || (mid && bars % 4 === 0)) firework();
-        if (bars % 4 === 2) flyer();
-        if (bars % 4 === 0) burst(W() * rnd(0.15, 0.85), H() * rnd(0.15, 0.5), big ? 20 : 10);
+        // a few things at a time: the dancing page is the show, these only dress it
+        if (bars % (big ? 2 : mid ? 4 : 8) === 0) instrument();
+        if (bars % (big ? 2 : 4) === 1) drop();
+        if (big && bars % 4 === 0) firework();
+        if (bars % 8 === 5) flyer();
+        if (big && bars % 8 === 0) burst(W() * rnd(0.15, 0.85), H() * rnd(0.15, 0.5), 12);
       }
     };
     const shatter = () => {
@@ -477,7 +477,7 @@ export function show(i: number, mode: ShowMode, parts: ShowParts = ALL_PARTS, wo
       if (t >= endT || currentTrack() !== idx || wall > limit + 12 || (wall > 6 && t < startT + 0.2 && !musicPlaying())) { finish(t >= endT - 0.5); return; }
       window.dispatchEvent(new CustomEvent("xmas-show", { detail: { el, limit } }));
       if (t >= startT - 0.3 && t > 0.01) {
-        if (bank && !bank.style.height) { bank.style.transitionDuration = `${Math.max(5, limit)}s`; bank.style.height = "11vh"; }
+        if (bank && !bank.style.height) { bank.style.transitionDuration = `${Math.max(5, limit)}s`; bank.style.height = "5vh"; }
         // the finale: the whole page flies apart, hangs in the air, then puts itself back together on the last note
         if (parts.shatter && !broke && limit >= 14 && limit - el <= 6.0) shatter();
         if (map) follow(map, t + 0.05 * RATE); // a touch ahead, so the light lands with the note
