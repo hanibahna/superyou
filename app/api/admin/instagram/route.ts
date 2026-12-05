@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
 import { adminGuard } from "@/lib/admin-auth";
-import { igAccount, igPostImage, igPostReel } from "@/lib/instagram";
+import { igAccount, igPostImage, igPostReel, igPostStory } from "@/lib/instagram";
 
 export const maxDuration = 300;
 
@@ -15,10 +15,19 @@ export async function GET() {
 
 const body = z.object({ posts: z.array(z.object({ image: z.string().url().optional(), video: z.string().url().optional(), cover: z.string().url().optional(), caption: z.string().max(2200) }).refine((x) => !!x.image !== !!x.video, "Give an image or a video")).min(1).max(10) });
 
+const storyBody = z.object({ story: z.object({ url: z.string().url(), kind: z.enum(["image", "video"]) }) });
+
 export async function POST(req: NextRequest) {
   const denied = await adminGuard("marketing");
   if (denied) return denied;
-  const p = body.safeParse(await req.json().catch(() => null));
+  const raw = await req.json().catch(() => null);
+  // A Story: { story: { url, kind } }
+  const st = storyBody.safeParse(raw);
+  if (st.success) {
+    try { return NextResponse.json({ done: [{ media: st.data.story.url, ...(await igPostStory(st.data.story.url, st.data.story.kind)) }] }); }
+    catch (e) { return NextResponse.json({ done: [{ media: st.data.story.url, error: (e as Error).message }] }); }
+  }
+  const p = body.safeParse(raw);
   if (!p.success) return NextResponse.json({ error: "Send posts: [{ image or video, caption }]" }, { status: 400 });
   const done: { media: string; id?: string; link?: string; error?: string }[] = [];
   for (const x of p.data.posts) {
