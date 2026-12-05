@@ -195,6 +195,7 @@ export function show(i: number, seconds: number): Promise<void> {
   const tr = PLAYLIST[(i + PLAYLIST.length) % PLAYLIST.length];
   const beat = tr.beat;
   playTrack(i);
+  window.dispatchEvent(new CustomEvent("xmas-player", { detail: false })); // the playlist panel steps aside for the show
   const W = () => window.innerWidth, H = () => window.innerHeight;
   const layer = document.createElement("div");
   layer.className = "xs-layer";
