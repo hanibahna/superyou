@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
 import { adminGuard } from "@/lib/admin-auth";
-import { igAccount, igPostImage, igPostReel, igPostStory, igStories } from "@/lib/instagram";
+import { igAccount, igPostCarousel, igPostImage, igPostReel, igPostStory, igStories } from "@/lib/instagram";
 
 export const maxDuration = 300;
 
@@ -19,12 +19,20 @@ export async function GET(req: NextRequest) {
 
 const body = z.object({ posts: z.array(z.object({ image: z.string().url().optional(), video: z.string().url().optional(), cover: z.string().url().optional(), caption: z.string().max(2200) }).refine((x) => !!x.image !== !!x.video, "Give an image or a video")).min(1).max(10) });
 
+const carouselBody = z.object({ carousel: z.object({ images: z.array(z.string().url()).min(2).max(10), caption: z.string().max(2200) }) });
+
 const storyBody = z.object({ story: z.object({ url: z.string().url(), kind: z.enum(["image", "video"]) }) });
 
 export async function POST(req: NextRequest) {
   const denied = await adminGuard("marketing");
   if (denied) return denied;
   const raw = await req.json().catch(() => null);
+  // A carousel: { carousel: { images: [..], caption } }
+  const ca = carouselBody.safeParse(raw);
+  if (ca.success) {
+    try { return NextResponse.json({ done: [{ media: ca.data.carousel.images[0], ...(await igPostCarousel(ca.data.carousel.images, ca.data.carousel.caption)) }] }); }
+    catch (e) { return NextResponse.json({ done: [{ media: ca.data.carousel.images[0], error: (e as Error).message }] }); }
+  }
   // A Story: { story: { url, kind } }
   const st = storyBody.safeParse(raw);
   if (st.success) {

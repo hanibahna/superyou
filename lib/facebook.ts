@@ -82,6 +82,22 @@ export async function fbPost(kind: "story" | "reel" | "video", url: string, text
   return { id: r.id };
 }
 
+/** A feed post with one or more photos from superyoulb.com (several photos = one post with an album-style grid). */
+export async function fbPostPhotos(urls: string[], text = "") {
+  if (!urls.length || urls.some((u) => !OURS.test(u))) throw new Error("Only pictures from superyoulb.com can be posted");
+  const pt = await pageToken();
+  if (urls.length === 1) {
+    const r = await call<{ id: string; post_id?: string }>(pt, `${PAGE_ID()}/photos`, { url: urls[0], caption: text.slice(0, 5000), published: "true" }, "POST");
+    return { id: r.post_id ?? r.id };
+  }
+  const ids: string[] = [];
+  for (const u of urls) ids.push((await call<{ id: string }>(pt, `${PAGE_ID()}/photos`, { url: u, published: "false" }, "POST")).id);
+  const p: Record<string, string> = { message: text.slice(0, 5000) };
+  ids.forEach((id, i) => { p[`attached_media[${i}]`] = JSON.stringify({ media_fbid: id }); });
+  const r = await call<{ id: string }>(pt, `${PAGE_ID()}/feed`, p, "POST");
+  return { id: r.id };
+}
+
 /** Remove a Page video, Reel or Story by its id (only ids on our Page can be deleted with the Page token). */
 export async function fbDelete(id: string) {
   if (!/^\d{5,25}(_\d{5,25})?$/.test(id)) throw new Error("Bad id");

@@ -80,6 +80,34 @@ export async function igPostImage(imageUrl: string, caption: string) {
   return { id: post.id, link: link.permalink };
 }
 
+async function ready(id: string, what: string) {
+  for (let i = 0; i < 30; i++) {
+    const s = await call<{ status_code?: string; status?: string }>(id, { fields: "status_code,status" });
+    if (s.status_code === "FINISHED") return;
+    if (s.status_code === "ERROR" || s.status_code === "EXPIRED") throw new Error(`Instagram couldn't take the ${what} (${s.status || s.status_code})`);
+    await new Promise((ok) => setTimeout(ok, 2000));
+  }
+  throw new Error(`Instagram is still processing the ${what}: try again in a few minutes`);
+}
+
+/** A carousel post (2 to 10 pictures from superyoulb.com, in order) with one caption. */
+export async function igPostCarousel(images: string[], caption: string) {
+  if (images.length < 2 || images.length > 10) throw new Error("A carousel takes 2 to 10 pictures");
+  if (images.some((u) => !OURS.test(u))) throw new Error("Only pictures from superyoulb.com can be posted");
+  const me = (await igAccount())!;
+  const kids: string[] = [];
+  for (const u of images) {
+    const c = await call<{ id: string }>(`${me.user_id}/media`, { image_url: u, is_carousel_item: "true" }, "POST");
+    await ready(c.id, "picture");
+    kids.push(c.id);
+  }
+  const box = await call<{ id: string }>(`${me.user_id}/media`, { media_type: "CAROUSEL", children: kids.join(","), caption: caption.slice(0, 2200) }, "POST");
+  await ready(box.id, "carousel");
+  const post = await call<{ id: string }>(`${me.user_id}/media_publish`, { creation_id: box.id }, "POST");
+  const link = await call<{ permalink?: string }>(post.id, { fields: "permalink" }).catch(() => ({ permalink: undefined }));
+  return { id: post.id, link: link.permalink };
+}
+
 /** A Reel from a superyoulb.com video (MP4, H.264/AAC, 9:16). Instagram processes videos for up to a few minutes. */
 /** Stories live right now (last 24 h). */
 export async function igStories() {
