@@ -191,6 +191,12 @@ export async function priceOrder(input: CheckoutInput) {
     const sv = await (await import("@/lib/growth-store")).getVoucher(scanCode);
     lines.push({ productId: "superscan-samples", name: `FREE SAMPLES · SuperScan${sv?.note ? ` (${sv.note} skin)` : ""}: team picks samples to match`, brand: "SuperYou", unitPrice: 0, qty: 1, lineTotal: 0, gift: true });
   }
+  // Christmas gift hunt code (samples reward): one free sample per product bought.
+  const xmasCode = q.discounts.find((d) => d.code && d.amount === 0 && /^XMAS-/i.test(d.code))?.code;
+  if (xmasCode) {
+    const n = lines.reduce((a, l) => a + l.qty, 0);
+    if (n > 0) lines.push({ productId: "xmas-samples", name: `FREE SAMPLES · Christmas gift hunt: ${n} sample${n === 1 ? "" : "s"}, one per product (team picks)`, brand: "SuperYou", unitPrice: 0, qty: n, lineTotal: 0, gift: true });
+  }
   for (const g of allowedGifts(q, input.gifts ?? []))
     lines.push({ productId: g.id, name: `FREE GIFT: ${g.name}`, brand: g.brand, unitPrice: 0, qty: 1, lineTotal: 0, gift: true });
   // Club members-only price: an extra % off (a collection or everything), recognised by phone number.

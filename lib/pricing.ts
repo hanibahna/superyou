@@ -156,6 +156,7 @@ export async function serverQuote(input: QuoteInput): Promise<ServerQuote & { _l
   // Personal codes (welcome pop-up, club rewards, birthdays) become a one-off coupon rule.
   let voucherError: string | undefined;
   let scanSamples: string | undefined; // SuperScan free-samples code
+  let xmasSamples: string | undefined; // Christmas gift hunt: one free sample per product
   let ref: Awaited<ReturnType<typeof import("@/lib/growth-store").memberByRef>> = null;
   // WhatsApp price launch offer: one order at cost + margin on every product (code sent to WhatsApp).
   const wap = await import("@/lib/waprice");
@@ -182,6 +183,11 @@ export async function serverQuote(input: QuoteInput): Promise<ServerQuote & { _l
     } else if (v && v.kind === "xmas" && input.phone && !(await (async () => { const { normPhone } = await import("@/lib/wa"); return [input.phone, input.whatsapp].some((n) => !!n && normPhone(n) === v.owner); })())) {
       // A Christmas gift code works only with the WhatsApp number it was sent to.
       voucherError = "This Christmas code belongs to another WhatsApp number. Use the number we sent it to.";
+    } else if (v && v.kind === "xmas" && v.percent === 0 && v.amount === 0) {
+      // Christmas gift hunt, samples reward: nothing off the price; checkout adds one sample per product bought.
+      if (v.used) voucherError = "This Christmas gift has already been used";
+      else if (Date.parse(v.expires) < Date.now()) voucherError = "This code has expired";
+      else xmasSamples = v.code;
     } else if (v) {
       const rule = voucherRule(v);
       if ("error" in rule) voucherError = rule.error;
@@ -214,9 +220,13 @@ export async function serverQuote(input: QuoteInput): Promise<ServerQuote & { _l
       : null;
   });
   const ok = lines.filter((l): l is NonNullable<typeof l> => !!l && l.available);
-  const q = quote(ok, promos, settings, { code: ref || scanSamples || wap.isWaCode(input.code) ? undefined : input.code, zone: input.zone });
+  const q = quote(ok, promos, settings, { code: ref || scanSamples || xmasSamples || wap.isWaCode(input.code) ? undefined : input.code, zone: input.zone });
   if (voucherError || voucherCardError) q.couponError = voucherError || voucherCardError;
   if (scanSamples) q.discounts.push({ name: "SuperScan: free samples", code: scanSamples, amount: 0 });
+  if (xmasSamples) {
+    const n = ok.reduce((a, l) => a + l.qty, 0);
+    q.discounts.push({ name: `Christmas gift: ${n} free sample${n === 1 ? "" : "s"} (one per product)`, code: xmasSamples, amount: 0 });
+  }
   if (waOn) {
     // Every product with a known cost goes to cost + margin; automatic cart discounts count towards it,
     // so the order never goes under the margin. Products without a known cost keep their price.

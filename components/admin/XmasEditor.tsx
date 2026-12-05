@@ -59,8 +59,14 @@ export function XmasEditor({ initial, stats }: { initial: Xmas; stats: { claims:
         <Card title="Gift hunt (game)" sub={`${HUNT_SPOTS.length} little gift boxes hide on: ${HUNT_SPOTS.map((s) => s.label).join(", ")}. Shoppers who find all of them enter their WhatsApp number and get a one-off code (one per person; works on sale items too, never below your minimum-margin prices).`}>
           <div className="grid gap-4 md:grid-cols-4">
             <Toggle label="Gift hunt is on" checked={x.hunt.enabled} onChange={(enabled) => set({ hunt: { ...x.hunt, enabled } })} />
-            <Num label="Reward: % off" value={x.hunt.percent} min={1} onChange={(percent) => set({ hunt: { ...x.hunt, percent } })} />
-            <Num label="Minimum order ($)" value={x.hunt.minSubtotal} onChange={(minSubtotal) => set({ hunt: { ...x.hunt, minSubtotal } })} />
+            <label className="block text-sm"><span className="font-medium">Reward</span>
+              <select value={x.hunt.reward ?? "samples"} onChange={(e) => set({ hunt: { ...x.hunt, reward: e.target.value as "samples" | "percent" } })} className="mt-1 w-full rounded-lg border border-line bg-white px-3 py-2">
+                <option value="samples">Free samples: one per product bought</option>
+                <option value="percent">% off</option>
+              </select>
+            </label>
+            {(x.hunt.reward ?? "samples") === "percent" && <Num label="Reward: % off" value={x.hunt.percent} min={1} onChange={(percent) => set({ hunt: { ...x.hunt, percent } })} />}
+            {(x.hunt.reward ?? "samples") === "percent" && <Num label="Minimum order ($)" value={x.hunt.minSubtotal} onChange={(minSubtotal) => set({ hunt: { ...x.hunt, minSubtotal } })} />}
             <Num label="Code valid (days)" value={x.hunt.validDays} min={1} onChange={(validDays) => set({ hunt: { ...x.hunt, validDays } })} hint="Never past the last day above." />
           </div>
           <div className="mt-4 rounded-lg bg-[#f6f7f6] p-3 text-sm">

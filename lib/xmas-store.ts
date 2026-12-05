@@ -29,7 +29,7 @@ export async function xmasPublic(now = Date.now()): Promise<XmasPublic> {
     buttons: x.buttons ?? "cranberry",
     colours: x.colours,
     strip: x.strip.enabled ? x.strip.text || "Merry Christmas from SuperYou" : null,
-    hunt: x.hunt.enabled ? { percent: x.hunt.percent, minSubtotal: x.hunt.minSubtotal, validDays: x.hunt.validDays } : null,
+    hunt: x.hunt.enabled ? { reward: x.hunt.reward ?? "samples", percent: x.hunt.percent, minSubtotal: x.hunt.minSubtotal, validDays: x.hunt.validDays } : null,
     wheel: x.wheel,
     cartBurst: x.cartBurst,
     sound: x.sound,
@@ -77,7 +77,9 @@ export async function huntClaim(vid: string, phone: string) {
     }
   }
   const ends = Math.min(Date.now() + x.hunt.validDays * 864e5, x.endsAt ? Date.parse(`${x.endsAt}T21:59:59Z`) : Infinity);
-  const voucher = await gs.createVoucher({ prefix: "XMAS", kind: "xmas", percent: x.hunt.percent, amount: 0, minSubtotal: x.hunt.minSubtotal, expires: new Date(ends).toISOString(), owner: phone });
+  // Free samples: nothing off the price (percent 0, amount 0); checkout adds one sample per product bought.
+  const samples = (x.hunt.reward ?? "samples") === "samples";
+  const voucher = await gs.createVoucher({ prefix: "XMAS", kind: "xmas", percent: samples ? 0 : x.hunt.percent, amount: 0, minSubtotal: samples ? 0 : x.hunt.minSubtotal, expires: new Date(ends).toISOString(), owner: phone, ...(samples ? { note: "samples" } : {}) });
   await db.pipeline([
     ["SET", `vc:owner:xmas:${year}:${phone}`, voucher.code, "EX", DAYS60],
     ["SET", `vc:owner:xmas:${year}:v:${vid}`, voucher.code, "EX", DAYS60],
@@ -100,7 +102,8 @@ export async function huntSend(vid: string, phone: string) {
   // verified Meta business. Fall back to the code template / plain message if it fails.
   const until = new Date(v.expires).toLocaleDateString("en-GB", { day: "numeric", month: "long" });
   const wa = await import("@/lib/whatsapp");
-  const t = await wa.sendTemplate({ to: v.owner, template: "personal_offer", language: "en", params: ["there", v.code, `up to ${v.percent}% extra`, until], kind: "xmas" }).catch(() => null);
+  // personal_offer says "… for {{3}} off": only fits a % reward. Samples codes go as the plain message / tap flow.
+  const t = v.percent > 0 ? await wa.sendTemplate({ to: v.owner, template: "personal_offer", language: "en", params: ["there", v.code, `up to ${v.percent}% extra`, until], kind: "xmas" }).catch(() => null) : null;
   const via = t?.status === "sent" ? "template" : await wap.pushCode(v.owner, v.code, huntText(v), "xmas", "", `Christmas gift code ${v.code}`).catch(() => null);
   if (via) await db.cmd(["HINCRBY", `xh:stats:${YEAR()}`, "sent", 1]).catch(() => null);
   // Only the code template is sure to arrive; a plain message reaches only people who wrote to us in the last 24 h,
@@ -110,7 +113,8 @@ export async function huntSend(vid: string, phone: string) {
 
 function huntText(v: { code: string; percent: number; minSubtotal: number; expires: string }) {
   const until = new Date(v.expires).toLocaleDateString("en-GB", { day: "numeric", month: "long" });
-  return `🎁 Your SuperYou Christmas gift code: *${v.code}*\n\nUp to ${v.percent}% extra off, on top of our sale prices${v.minSubtotal ? ` orders over $${v.minSubtotal}` : ""}. One order, until ${until}, with this WhatsApp number only.\n\nType it in your bag on superyoulb.com. Terms: superyoulb.com/christmas/terms\n\nMerry Christmas! 🎄`;
+  const what = v.percent > 0 ? `Up to ${v.percent}% extra off, on top of our sale prices${v.minSubtotal ? ` orders over $${v.minSubtotal}` : ""}.` : "A free sample with every product you buy: buy 3 products, get 3 samples.";
+  return `🎁 Your SuperYou Christmas gift code: *${v.code}*\n\n${what} One order, until ${until}, with this WhatsApp number only.\n\nType it in your bag on superyoulb.com. Terms: superyoulb.com/christmas/terms\n\nMerry Christmas! 🎄`;
 }
 
 /** Webhook: "XM-XXXXXX" from the hunt's tap-to-WhatsApp button → we reply with the code. The code follows the

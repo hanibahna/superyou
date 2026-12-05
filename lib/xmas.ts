@@ -18,7 +18,8 @@ export type Xmas = {
   colours: boolean;
   strip: { enabled: boolean; text: string };
   /** Find the hidden gifts on 5 pages → a one-off Christmas code. */
-  hunt: { enabled: boolean; percent: number; minSubtotal: number; validDays: number };
+  /** reward: "samples" = one free sample per product bought (nothing off the price); "percent" = up to percent % extra off. */
+  hunt: { enabled: boolean; reward: "samples" | "percent"; percent: number; minSubtotal: number; validDays: number };
   /** Spin-to-win pop-up in Christmas colours. */
   wheel: boolean;
   /** Snowflakes and gold sparkles from the button when something goes in the bag. */
@@ -54,7 +55,7 @@ export const defaultXmas: Xmas = {
   buttons: "cranberry",
   colours: true,
   strip: { enabled: true, text: "Merry Christmas from SuperYou" },
-  hunt: { enabled: true, percent: 10, minSubtotal: 30, validDays: 14 },
+  hunt: { enabled: true, reward: "samples", percent: 10, minSubtotal: 30, validDays: 14 },
   wheel: true,
   cartBurst: true,
   sound: true,
@@ -77,7 +78,7 @@ export const xmasSchema = z.object({
   buttons: z.enum(["cranberry", "pine", "dark", "plain"]),
   colours: z.boolean(),
   strip: z.object({ enabled: z.boolean(), text: z.string().max(120) }),
-  hunt: z.object({ enabled: z.boolean(), percent: z.number().min(1).max(50), minSubtotal: z.number().min(0).max(1000), validDays: z.number().int().min(1).max(60) }),
+  hunt: z.object({ enabled: z.boolean(), reward: z.enum(["samples", "percent"]).default("samples"), percent: z.number().min(1).max(50), minSubtotal: z.number().min(0).max(1000), validDays: z.number().int().min(1).max(60) }),
   wheel: z.boolean(),
   cartBurst: z.boolean(),
   sound: z.boolean(),
@@ -117,7 +118,7 @@ export type XmasPublic = {
   buttons: Xmas["buttons"];
   colours: boolean;
   strip: string | null;
-  hunt: { percent: number; minSubtotal: number; validDays: number } | null;
+  hunt: { reward: "samples" | "percent"; percent: number; minSubtotal: number; validDays: number } | null;
   wheel: boolean;
   cartBurst: boolean;
   sound: boolean;
@@ -139,3 +140,8 @@ export function isLive(x: Xmas, now = Date.now()) {
 
 /** Festive palette (deep cranberry on warm ivory). */
 export const xmasTheme = { primary: "#a3202c", ink: "#2a1d1b", sale: "#b3202a", background: "#fffcf7" };
+
+/** What the gift hunt gives, in one phrase for the shop ("a free sample with every product you buy"). */
+export function huntOffer(h: { reward?: "samples" | "percent"; percent: number }) {
+  return (h.reward ?? "samples") === "samples" ? "a free sample with every product you buy" : `up to ${h.percent}% extra off, on top of our sale prices`;
+}
