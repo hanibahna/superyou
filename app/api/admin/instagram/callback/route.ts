@@ -20,7 +20,13 @@ export async function GET(req: NextRequest) {
   const j = (await r.json().catch(() => ({}))) as { access_token?: string; error?: { message?: string } };
   if (!j.access_token) { console.error("[instagram connect]", j.error?.message); return back("failed"); }
   if (kind === "ads") { await adsSaveToken(j.access_token); return back("ads-connected"); }
-  if (kind === "page") { await db.cmd(["SET", "meta:page:token", JSON.stringify({ token: j.access_token, at: Date.now() })]); return back("page-connected"); }
+  if (kind === "page") {
+    // Swap for a long-lived user token: Page tokens taken from it do not expire.
+    const ll = (await fetch(`https://graph.facebook.com/v21.0/oauth/access_token?${new URLSearchParams({ grant_type: "fb_exchange_token", client_id: IG_APP_ID, client_secret: secret, fb_exchange_token: j.access_token })}`, { cache: "no-store" })
+      .then((x) => x.json()).catch(() => ({}))) as { access_token?: string };
+    await db.cmd(["SET", "meta:page:token", JSON.stringify({ token: ll.access_token ?? j.access_token, at: Date.now() })]);
+    return back("page-connected");
+  }
   await igSaveToken(j.access_token);
   return back("connected");
 }

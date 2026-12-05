@@ -15,7 +15,7 @@ export async function GET(req: Request) {
   const ads = kind === "ads";
   const page = kind === "page";
   // ?for=page: the "SuperYou Page posting" configuration (pages_manage_posts) for Facebook Page Stories, Reels and posts.
-  const config = page ? process.env.META_PAGE_CONFIG_ID?.trim() || "1178897661143958" : ads ? ADS_CONFIG_ID() : IG_CONFIG_ID;
+  const config = page ? process.env.META_PAGE_CONFIG_ID?.trim() || "1151201647500769" : ads ? ADS_CONFIG_ID() : IG_CONFIG_ID;
   if (!config) return NextResponse.redirect(new URL("/admin/marketing/ads/?ig=no-config", "https://www.superyoulb.com"));
   const state = randomBytes(16).toString("hex");
   await db.cmd(["SET", `ig:state:${state}`, page ? "page" : ads ? "ads" : "1", "EX", 900]);
