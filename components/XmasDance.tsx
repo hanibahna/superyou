@@ -224,11 +224,10 @@ export type ShowParts = { snow: boolean; santa: boolean; instruments: boolean; l
 export const ALL_PARTS: ShowParts = { snow: true, santa: true, instruments: true, lights: true, fireworks: true, extras: true, dance: true, shatter: true };
 /** Only the quick, upbeat carols are offered for the show. */
 export const UPBEAT = Object.keys(THEMES);
-/** Auto: what suits this carol. Shoppers who asked their device for less motion get a calm version. */
+/** Auto: what suits this carol (the shopper asked for the show, so it is the full show; the menu can switch parts off). */
 export function autoParts(i: number): ShowParts {
-  const calm = typeof matchMedia !== "undefined" && matchMedia("(prefers-reduced-motion: reduce)").matches;
   const th = THEMES[PLAYLIST[i].id];
-  return { ...ALL_PARTS, santa: th?.santa !== false, shatter: !calm && PLAYLIST[i].beat <= 0.36, dance: !calm, fireworks: !calm };
+  return { ...ALL_PARTS, santa: th?.santa !== false, shatter: PLAYLIST[i].beat <= 0.36 };
 }
 let stopShow: ((natural?: boolean) => void) | null = null;
 export const showRunning = () => !!stopShow;
