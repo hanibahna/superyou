@@ -37,6 +37,15 @@ export async function llmsText(full: boolean) {
   out.push(`- [Clinic treatments](${base}/clinic/): dermatologist treatments with a partner clinic, bookable online.`);
   out.push(`- [Subscribe & save](${base}/pages/subscription-terms/): repeat deliveries; the discount is earned after the first deliveries.`);
   out.push(`- [Video call a pharmacist](${base}/services/)`, "");
+  // Buying guides and the FAQ: the pages that answer "how do I choose…" and "do you deliver…" questions.
+  const { GUIDES } = await import("@/lib/guides");
+  out.push("## Buying guides");
+  for (const g of GUIDES) out.push(`- [${g.title}](${base}/guides/${g.slug}/): ${g.description}`);
+  out.push(`- [All guides](${base}/guides/)`, "");
+  out.push("## Frequently asked questions");
+  out.push(`- [FAQ: delivery, payment, returns, original products](${base}/faq/)`);
+  if (full) for (const f of await (await import("@/lib/faq")).shopFaq()) out.push("", `### ${f.q}`, f.a);
+  out.push("");
   out.push("## Shop by category");
   for (const c of cats) out.push(`- [${c.name}](${base}/shop/?category=${c.slug}): ${catCount.get(c.slug)} products`);
   out.push("", "## Shop by concern");

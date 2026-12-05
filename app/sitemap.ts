@@ -5,6 +5,8 @@ import { getTaxonomy } from "@/lib/catalog";
 import { liveProducts } from "@/lib/pricing";
 import { siteUrl } from "@/lib/seo";
 import { getCollections, getSettings } from "@/lib/site-store";
+import { shopImg } from "@/lib/img-server";
+import { GUIDES } from "@/lib/guides";
 
 // One sitemap with every live product page, collection, category, brand and info page.
 // (Google accepts up to 50,000 URLs per sitemap; the shop has about 22,000.)
@@ -16,10 +18,15 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const [live, cols, tax, settings] = await Promise.all([liveProducts(), getCollections(), getTaxonomy(), getSettings()]);
   const nav = await liveNav(); // only categories and collections with something on sale
   const now = new Date();
-  const products = new Map<string, Date>();
+  // Each product with its photo (image sitemap: product photos show up in Google Images and Shopping).
+  const products = new Map<string, { d: Date; img?: string }>();
   for (const p of live.list) {
     const d = p.updatedAt ? new Date(p.updatedAt) : now;
-    if (!products.has(p.slug) || d > products.get(p.slug)!) products.set(p.slug, d);
+    const prev = products.get(p.slug);
+    if (!prev || d > prev.d) {
+      const src = shopImg(p.image);
+      products.set(p.slug, { d, img: src ? (src.startsWith("/") ? base + src : src) : prev?.img });
+    }
   }
   const brands = [...new Set(live.list.map((p) => p.brand))];
   // Every page exists in English, French (/fr) and Arabic (/ar): each entry lists its other languages.
@@ -35,7 +42,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ...Object.keys(settings.pages).filter((k) => !foreignPage(k) && ["delivery", "payment", "rewards", "about", "privacy", "contact", "return-policy", "privacy-policy", "delivery-terms", "terms-conditions"].includes(k))
       .map((k) => ({ url: `${base}/pages/${k}/`, changeFrequency: "monthly" as const, priority: 0.3 })),
     { url: `${base}/pages/subscription-terms/`, changeFrequency: "monthly" as const, priority: 0.3 },
-    ...[...products].map(([slug, d]) => ({ url: `${base}/products/${slug}/`, lastModified: d, changeFrequency: "weekly" as const, priority: 0.6 })),
+    // Buying guides and the FAQ: the pages AI assistants and "how to choose" searches land on.
+    { url: `${base}/faq/`, changeFrequency: "monthly" as const, priority: 0.6 },
+    { url: `${base}/guides/`, changeFrequency: "weekly" as const, priority: 0.7 },
+    ...GUIDES.map((g) => ({ url: `${base}/guides/${g.slug}/`, lastModified: new Date(g.updated), changeFrequency: "weekly" as const, priority: 0.7 })),
+    ...[...products].map(([slug, { d, img }]) => ({ url: `${base}/products/${slug}/`, lastModified: d, changeFrequency: "weekly" as const, priority: 0.6, ...(img ? { images: [img] } : {}) })),
   ];
   return entries.map((e) => ({ ...e, ...alt(e.url.slice(base.length)) }));
 }

@@ -16,6 +16,12 @@ export async function pingChanged(): Promise<number> {
   const urls = new Set<string>();
   if (!last) ["/", "/shop/", "/brands/", "/routine/", "/club/", "/gift-cards/"].forEach((u) => urls.add(base + u));
   for (const p of list) if (!last || (p.updatedAt && p.updatedAt > last)) urls.add(`${base}/products/${p.slug}/`);
+  // Content pages (FAQ, buying guides): sent once when new, and again when a guide's "updated" date changes.
+  const { GUIDES } = await import("@/lib/guides");
+  const content = [{ u: "/faq/", v: "1" }, { u: "/guides/", v: String(GUIDES.length) }, ...GUIDES.map((g) => ({ u: `/guides/${g.slug}/`, v: g.updated }))];
+  const sentContent = await readDoc<Record<string, string>>("indexnow:content", {}).catch(() => ({} as Record<string, string>));
+  const newContent = content.filter((c) => sentContent[c.u] !== c.v);
+  newContent.forEach((c) => urls.add(base + c.u));
   const all = [...urls];
   for (let i = 0; i < all.length; i += 10_000) {
     const r = await fetch("https://api.indexnow.org/indexnow", {
@@ -26,5 +32,6 @@ export async function pingChanged(): Promise<number> {
     if (!r.ok && r.status !== 202) throw new Error(`IndexNow ${r.status}`);
   }
   await writeDoc("indexnow:last", { at: new Date().toISOString() });
+  if (newContent.length) await writeDoc("indexnow:content", { ...sentContent, ...Object.fromEntries(newContent.map((c) => [c.u, c.v])) });
   return all.length;
 }

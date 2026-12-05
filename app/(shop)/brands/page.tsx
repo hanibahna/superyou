@@ -14,8 +14,17 @@ export default async function BrandsPage() {
   const groups = new Map<string, typeof brands>();
   for (const b of brands) (groups.get(letter(b.name)) ?? groups.set(letter(b.name), []).get(letter(b.name))!).push(b);
   const top = [...brands].sort((a, b) => b.count - a.count).slice(0, 12);
+  // Structured data: the brands we carry (each links to its products), and where the page sits.
+  const site = (await import("@/lib/seo")).siteUrl();
+  const ld = [
+    { "@context": "https://schema.org", "@type": "CollectionPage", name: "Brands A–Z at SuperYou", url: `${site}/brands/`, isPartOf: { "@id": `${site}/#website` },
+      mainEntity: { "@type": "ItemList", numberOfItems: brands.length, itemListElement: brands.map((x, i) => ({ "@type": "ListItem", position: i + 1, item: { "@type": "Brand", name: x.name, url: `${site}/shop/?brand=${encodeURIComponent(x.name)}` } })) } },
+    { "@context": "https://schema.org", "@type": "BreadcrumbList", itemListElement: [{ "@type": "ListItem", position: 1, name: "Home", item: `${site}/` }, { "@type": "ListItem", position: 2, name: "Brands A–Z" }] },
+  ];
+  const jsonLd = <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ld).replace(/</g, "\\u003c") }} />;
   return (
     <div className="container-x py-10">
+      {jsonLd}
       <h1 className="text-3xl font-semibold">Brands A–Z</h1>
       <p className="mt-1 text-sm text-muted">{brands.length.toLocaleString("en-US")} brands</p>
       <div className="mt-6 flex flex-wrap gap-2">
