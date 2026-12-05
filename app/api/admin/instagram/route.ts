@@ -1,14 +1,18 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
 import { adminGuard } from "@/lib/admin-auth";
-import { igAccount, igPostImage, igPostReel, igPostStory } from "@/lib/instagram";
+import { igAccount, igPostImage, igPostReel, igPostStory, igStories } from "@/lib/instagram";
 
 export const maxDuration = 300;
 
 // Admin → post to Instagram. GET = is it connected (and as whom); POST = publish pictures in order.
-export async function GET() {
+export async function GET(req: NextRequest) {
   const denied = await adminGuard("marketing");
   if (denied) return denied;
+  if (req.nextUrl.searchParams.has("stories")) {
+    try { return NextResponse.json({ stories: await igStories() }); }
+    catch (e) { return NextResponse.json({ stories: null, error: (e as Error).message }); }
+  }
   try { return NextResponse.json({ account: await igAccount() }); }
   catch (e) { return NextResponse.json({ account: null, error: (e as Error).message }); }
 }

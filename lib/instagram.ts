@@ -81,6 +81,13 @@ export async function igPostImage(imageUrl: string, caption: string) {
 }
 
 /** A Reel from a superyoulb.com video (MP4, H.264/AAC, 9:16). Instagram processes videos for up to a few minutes. */
+/** Stories live right now (last 24 h). */
+export async function igStories() {
+  const me = (await igAccount())!;
+  const r = await call<{ data?: { id: string; media_type?: string; timestamp?: string; media_url?: string }[] }>(`${me.user_id}/stories`, { fields: "id,media_type,timestamp" });
+  return r.data ?? [];
+}
+
 /** A Story (image or video). Stories have no caption; link stickers can only be added in the app. */
 export async function igPostStory(url: string, kind: "image" | "video") {
   if (!OURS.test(url)) throw new Error("Only files from superyoulb.com can be posted");
