@@ -6,7 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import { useT } from "@/lib/site-context";
 import { PLAYLIST, endShowMix, jingle, musicLength, musicPlaying, musicTime, playShowMix, seekMusic, playTune, startMusic, stopMusic } from "@/lib/xmas-sound";
 import cues from "@/lib/dance-cues.json";
-import { art, conductorTree } from "@/lib/xmas-art";
+import { art, conductorTree, TREE_SPOTS } from "@/lib/xmas-art";
 import { trackEvent } from "@/lib/track";
 import { MuteButton, openCarolPlayer } from "@/components/CarolPlayer";
 import type { XmasPublic } from "@/lib/xmas";
@@ -74,6 +74,8 @@ const CSS = `
 /* ── the Christmas show ── */
 .xs-layer{position:fixed;inset:0;z-index:9990;pointer-events:none;overflow:hidden}
 .xs-canvas{position:absolute;inset:0;width:100%;height:100%}
+.xs-pic{position:absolute;left:0;top:0;width:64px;height:64px;border-radius:50%;object-fit:cover;background:#fff;border:3px solid #e8c06a;box-shadow:0 6px 16px rgba(0,0,0,.35),0 0 18px rgba(255,214,120,.8)}
+.xt-pic{position:absolute;width:17%;aspect-ratio:1;border-radius:50%;object-fit:cover;background:#fff;border:1.5px solid #e8c06a;transform:translate(-50%,-50%);box-shadow:0 1px 4px rgba(0,0,0,.4)}
 .xs-tap{pointer-events:auto;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 .xs-candle.xs-tap svg,.xs-knot.xs-tap svg{animation:xs-hint 1.2s ease-in-out infinite}
 @keyframes xs-hint{0%,100%{transform:scale(1)}50%{transform:scale(1.1)}}
@@ -265,7 +267,8 @@ export const ALL_PARTS: ShowParts = { snow: true, santa: true, instruments: true
 /** The calm version, for people whose device asks for less motion: snow, lights and the tree; nothing flies, dances or breaks apart. */
 export const CALM_PARTS: ShowParts = { snow: true, santa: false, instruments: false, lights: true, fireworks: false, extras: false, dance: false, shatter: false, game: false };
 export const wantsCalm = () => typeof window !== "undefined" && !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-export type ShowResult = { completed: boolean; seconds: number; bells: number; total: number; taps: number };
+export type Caught = { href: string; src: string; alt: string };
+export type ShowResult = { completed: boolean; seconds: number; bells: number; total: number; taps: number; caught: Caught[] };
 /** Only the quick, upbeat carols are offered for the show. */
 // Only the carols with recorded music are offered (see music-credits.md); the synthesised mixes are retired from the show.
 export const UPBEAT = ["jingle-bells", "deck-the-halls", "we-wish-you", "joy-to-the-world", "carol-of-the-bells"];
@@ -427,6 +430,39 @@ export function show(i: number, mode: ShowMode, parts: ShowParts = ALL_PARTS, wo
     }
   };
 
+  // the shop joins in: the products on this page become the tree's ornaments, one for every bell you ring
+  const goods: Caught[] = [];
+  for (const c of document.querySelectorAll<HTMLElement>(".pcard")) {
+    const a = c.matches("a") ? (c as HTMLAnchorElement) : c.querySelector<HTMLAnchorElement>('a[href*="/products/"]');
+    const img = c.querySelector("img");
+    const href = a?.getAttribute("href") ?? "";
+    if (img && /\/products\//.test(href) && !goods.some((g) => g.href === href)) goods.push({ href, src: img.currentSrc || img.src, alt: img.alt });
+  }
+  goods.sort(() => Math.random() - 0.5);
+  const caught: Caught[] = [];
+  const hang = (x: number, y: number) => {
+    const g = goods[caught.length], spot = TREE_SPOTS[caught.length];
+    if (!g || !spot) return;
+    caught.push(g);
+    const im = document.createElement("img");
+    im.className = "xs-pic"; im.src = g.src; im.alt = "";
+    layer.appendChild(im);
+    const tr0 = treeEl.getBoundingClientRect();
+    const tx = tr0.left + (spot[0] / 120) * tr0.width, ty = tr0.top + (spot[1] / 200) * tr0.height;
+    im.animate([{ transform: `translate(${x}px,${y}px) translate(-50%,-50%) scale(.3)`, opacity: 0 }, { transform: `translate(${x}px,${y - 30}px) translate(-50%,-50%) scale(1.25)`, opacity: 1, offset: 0.3 }, { transform: `translate(${x}px,${y - 30}px) translate(-50%,-50%) scale(1.25)`, opacity: 1, offset: 0.55 }, { transform: `translate(${tx}px,${ty}px) translate(-50%,-50%) scale(.42)`, opacity: 1 }], { duration: 1700, easing: "cubic-bezier(.4,0,.2,1)", fill: "forwards" }).onfinish = () => {
+      im.getAnimations().forEach((a) => a.cancel());
+      im.className = "xt-pic"; im.style.left = `${(spot[0] / 120) * 100}%`; im.style.top = `${(spot[1] / 200) * 100}%`;
+      treeEl.appendChild(im);
+    };
+  };
+  const bag = document.querySelector<HTMLElement>('header [aria-label*="Bag"], header [aria-label*="bag"], header [aria-label*="Cart"], header a[href="/cart/"]');
+  const ringBag = () => bag?.animate([{ transform: "rotate(0)" }, { transform: "rotate(-18deg) scale(1.15)" }, { transform: "rotate(14deg) scale(1.15)" }, { transform: "rotate(-8deg)" }, { transform: "rotate(0)" }], { duration: 520, easing: "ease-out" });
+  // the advent doors swing open one after another, in time
+  const swing = (n: number) => {
+    const doors = [...document.querySelectorAll<HTMLElement>(".advent-door")].filter((d) => { const r = d.getBoundingClientRect(); return r.bottom > 0 && r.top < H(); });
+    const d = doors[n % (doors.length || 1)];
+    d?.animate([{ transform: "perspective(260px) rotateY(0)", transformOrigin: "0 50%" }, { transform: "perspective(260px) rotateY(-72deg)", transformOrigin: "0 50%", offset: 0.45 }, { transform: "perspective(260px) rotateY(0)", transformOrigin: "0 50%" }], { duration: 760, easing: "ease-in-out" });
+  };
   // the game: the tree throws golden bells; tap one to ring it
   let bells = 0, total = 0, taps = 0;
   const score = () => window.dispatchEvent(new CustomEvent("xmas-bells", { detail: { bells, total } }));
@@ -455,7 +491,7 @@ export function show(i: number, mode: ShowMode, parts: ShowParts = ALL_PARTS, wo
       bell.getAnimations().forEach((a) => a.cancel());
       bell.style.transform = `translate(${r.left + r.width / 2}px,${r.top + r.height / 2}px) translate(-50%,-50%)`;
       bell.animate([{ rotate: "0deg", scale: "1" }, { rotate: "-28deg", scale: "1.3" }, { rotate: "24deg", scale: "1.25" }, { rotate: "-14deg", scale: "1.1", opacity: 1 }, { rotate: "0deg", scale: ".4", opacity: 0 }], { duration: 650, easing: "ease-out" }).onfinish = () => bell.remove();
-      burst(e.clientX, e.clientY, 22); jingle();
+      burst(e.clientX, e.clientY, 22); jingle(); hang(e.clientX, e.clientY); ringBag();
       return;
     }
     burst(e.clientX, e.clientY, 12); jingle();
@@ -525,10 +561,10 @@ export function show(i: number, mode: ShowMode, parts: ShowParts = ALL_PARTS, wo
     // The shop decorates itself: bare, then holly, bows, the tree, the lights, the star.
     "deck-the-halls": [
       { at: 0, cap: "The shop is bare. Tap the tree to decorate", run: () => { treeRows(0); star(false); garland(false); treeEl.classList.add("xs-tap"); } },
-      { at: 0.14, cap: "Hang the holly", run: swag },
-      { at: 0.32, cap: "Tie the bows", run: bows },
-      { at: 0.5, cap: "Trim the tree", run: () => { [1, 2, 3, 4, 5].forEach((n, k) => setTimeout(() => !ended && treeRows(n), k * 700)); } },
-      { at: 0.7, cap: "Switch on the lights", run: () => garland(true) },
+      { at: 0.14, cap: "Up goes the holly", run: swag },
+      { at: 0.32, cap: "A bow on every gift", run: bows },
+      { at: 0.5, cap: "The tree is trimmed", run: () => { [1, 2, 3, 4, 5].forEach((n, k) => setTimeout(() => !ended && treeRows(n), k * 700)); } },
+      { at: 0.7, cap: "The lights are on", run: () => garland(true) },
       { at: 0.86, cap: "And the star on top", run: () => { star(true); firework(); } },
     ],
     // The sleigh ride: the whole shop rocks along, the snow blows past, the bells come faster.
@@ -541,16 +577,16 @@ export function show(i: number, mode: ShowMode, parts: ShowParts = ALL_PARTS, wo
     // The gift: the shop is wrapped; pull the ribbons, then open it on the wish.
     "we-wish-you": [
       { at: 0, cap: "A gift for you. Pull the ribbons", run: () => { wrap.paper = add("xs-paper"); wrap.h = add("xs-rib h xs-tap"); wrap.v = add("xs-rib v xs-tap"); wrap.knot = add("xs-knot xs-tap", art("bow")); } },
-      { at: 0.3, cap: "Pull the first ribbon", run: () => slide(wrap.h, "translateX(110vw)") },
-      { at: 0.55, cap: "And the second", run: () => slide(wrap.v, "translateY(-110vh)") },
-      { at: 0.8, cap: "Open it!", run: () => { wrap.paper?.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 1200, fill: "forwards" }); slide(wrap.knot, "translate(-50%,-50%) scale(2.4) rotate(40deg)"); [wrap.h, wrap.v].forEach((r) => { if (r && !r.getAnimations().length) slide(r, "scale(1.2)"); }); burst(W() / 2, H() / 2, 60); firework(W() / 2, H() * 0.4); } },
+      { at: 0.3, cap: "One ribbon off", run: () => slide(wrap.h, "translateX(110vw)") },
+      { at: 0.55, cap: "Both ribbons off. Tap the bow", run: () => slide(wrap.v, "translateY(-110vh)") },
+      { at: 0.8, cap: "It's open!", run: () => { wrap.paper?.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 1200, fill: "forwards" }); slide(wrap.knot, "translate(-50%,-50%) scale(2.4) rotate(40deg)"); [wrap.h, wrap.v].forEach((r) => { if (r && !r.getAnimations().length) slide(r, "scale(1.2)"); }); burst(W() / 2, H() / 2, 60); firework(W() / 2, H() * 0.4); } },
     ],
     // Lights on: one candle in the dark, then the tree, the garlands, the whole shop.
     "joy-to-the-world": [
       { at: 0, cap: "One candle in the dark. Tap it to share the light", run: () => { darkness(0.62); treeRows(0); star(false); garland(false); add("xs-candle xs-tap", art("candle")); } },
-      { at: 0.22, cap: "Light the tree", run: () => { darkness(0.46); [1, 2, 3, 4, 5].forEach((n, k) => setTimeout(() => !ended && treeRows(n), k * 600)); } },
-      { at: 0.45, cap: "Light the garlands", run: () => { darkness(0.3); garland(true); } },
-      { at: 0.66, cap: "Light the whole shop", run: () => { darkness(0.12); star(true); layer.querySelector(".xs-candle")?.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 1500, fill: "forwards" }); } },
+      { at: 0.22, cap: "The tree is lit", run: () => { darkness(0.46); [1, 2, 3, 4, 5].forEach((n, k) => setTimeout(() => !ended && treeRows(n), k * 600)); } },
+      { at: 0.45, cap: "The garlands are lit", run: () => { darkness(0.3); garland(true); } },
+      { at: 0.66, cap: "The whole shop is glowing", run: () => { darkness(0.12); star(true); layer.querySelector(".xs-candle")?.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 1500, fill: "forwards" }); } },
       { at: 0.86, cap: "Joy to the world", run: () => { darkness(0); firework(); firework(); } },
     ],
     // Midnight bells: a cold night, one bell, then two, then four, then all of them.
@@ -577,7 +613,7 @@ export function show(i: number, mode: ShowMode, parts: ShowParts = ALL_PARTS, wo
       if (over) return;
       over = true; stopShow = null;
       cancelAnimationFrame(raf);
-      const result: ShowResult = { completed: natural, seconds: Math.round((performance.now() - wall0) / 1000), bells, total, taps };
+      const result: ShowResult = { completed: natural, seconds: Math.round((performance.now() - wall0) / 1000), bells, total, taps, caught };
       layer.querySelectorAll(".xs-bell").forEach((b) => b.remove());
       window.removeEventListener("xmas-route", route);
       window.removeEventListener("pointerdown", tap, true);
@@ -591,6 +627,7 @@ export function show(i: number, mode: ShowMode, parts: ShowParts = ALL_PARTS, wo
         // the last note: fireworks, and a wish
         for (let k = 0; k < 3; k++) setTimeout(() => firework(), k * 200);
         burst(W() / 2, H() * 0.45, 50);
+        { const td = document.querySelector<HTMLElement>(".advent-door[data-today]"); const r = td?.getBoundingClientRect(); if (td && r && r.bottom > 0 && r.top < H()) { td.animate([{ transform: "scale(1)" }, { transform: "scale(1.6) rotate(-6deg)" }, { transform: "scale(1.45) rotate(5deg)" }, { transform: "scale(1)" }], { duration: 1600, easing: "ease-out" }); burst(r.left + r.width / 2, r.top + r.height / 2, 30); } }
         if (words.merry) {
           const m = document.createElement("div");
           m.className = "xs-merry"; m.innerHTML = `${art("tree")} ${words.merry} ${art("tree")}`;
@@ -655,6 +692,7 @@ export function show(i: number, mode: ShowMode, parts: ShowParts = ALL_PARTS, wo
         requestAnimationFrame(() => { tint.style.transition = ""; tint.style.opacity = "0.04"; });
         starEl.animate([{ transform: "scale(1)" }, { transform: "scale(1.28)" }, { transform: "scale(1)" }], { duration: 420, easing: "ease-out" });
         if (style === "intro") return;
+        if (!broke && !calm) swing(bars);
         if (bars % fx.bellEvery === 0 && !broke) throwBell();
         const big = style === "lift", mid = style === "bells";
         // a few things at a time: the dancing page is the show, these only dress it
@@ -918,6 +956,19 @@ export function DanceLauncher({ x }: { x: XmasPublic }) {
           <button onClick={() => setAfter(null)} aria-label={t("Close")} className="absolute end-2 top-2 grid h-8 w-8 place-items-center rounded-full text-white/60 hover:bg-white/10">✕</button>
           <p className="text-xs uppercase tracking-[0.25em] text-[#e8c06a]">{t("That was the show")}</p>
           {after.res.total > 0 ? <p className="mt-1 font-heading text-xl font-semibold">{t("You rang")} {after.res.bells} {t("of")} {after.res.total} {t("bells")}{after.res.bells >= after.res.total ? " ★" : ""}</p> : <p className="mt-1 font-heading text-xl font-semibold">{t("Merry Christmas")}</p>}
+          {after.res.caught.length > 0 && (
+            <div className="mt-3">
+              <p className="text-xs text-white/70">{t("On your tree. Tap one to see it")}</p>
+              <div className="mt-2 flex flex-wrap justify-center gap-2">
+                {after.res.caught.slice(0, 6).map((g) => (
+                  <Link key={g.href} href={g.href} onClick={() => { trackEvent("xmas_show_cta", { to: "product" }); setAfter(null); }} className="block h-12 w-12 overflow-hidden rounded-full border-2 border-[#e8c06a] bg-white">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={g.src} alt={g.alt} className="h-full w-full object-cover" />
+                  </Link>
+                ))}
+              </div>
+            </div>
+          )}
           <div className="mt-3 grid gap-2">
             <Link href="/advent/" onClick={() => { trackEvent("xmas_show_cta", { to: "advent" }); setAfter(null); }} className="rounded-full bg-[#e8c06a] px-4 py-2.5 text-sm font-bold text-[#1b2a22]">{t("Open today's advent door")} →</Link>
             <Link href={x.hunt ? "/christmas/#hunt" : "/christmas/"} onClick={() => { trackEvent("xmas_show_cta", { to: x.hunt ? "hunt" : "christmas" }); setAfter(null); }} className="rounded-full border border-[#e8c06a]/60 px-4 py-2.5 text-sm font-bold text-[#f7dc95]">{x.hunt ? t("Play the gift hunt") : t("Shop Christmas gifts")} →</Link>

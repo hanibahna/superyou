@@ -38,9 +38,12 @@ const ART: Record<string, string> = {
 /** One of our drawings as inline SVG (falls back to the star). */
 export const art = (k: string) => ART[k] ?? ART.star;
 
+/** Where the ornaments hang on the tree, in its 120 x 200 drawing. */
+export const TREE_SPOTS: [number, number][] = [[60, 52], [48, 74], [72, 78], [38, 100], [60, 104], [82, 102], [28, 128], [50, 132], [72, 130], [94, 128], [20, 156], [42, 160], [62, 158], [82, 160], [102, 156]];
+
 /** The SuperYou tree that conducts the show: `n` ornaments to light with the melody, a star to pulse on each bar. */
 export function conductorTree(colors: string[]) {
-  const spots: [number, number][] = [[60, 52], [48, 74], [72, 78], [38, 100], [60, 104], [82, 102], [28, 128], [50, 132], [72, 130], [94, 128], [20, 156], [42, 160], [62, 158], [82, 160], [102, 156]];
+  const spots = TREE_SPOTS;
   const orn = spots.map(([x, y], k) => `<circle class="xt-orn" cx="${x}" cy="${y}" r="5" style="--c:${colors[k % colors.length]}"/>`).join("");
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 200" class="xt-svg" aria-hidden="true"><ellipse cx="60" cy="192" rx="46" ry="6" fill="rgba(0,0,0,.18)"/><rect x="52" y="168" width="16" height="20" rx="2" fill="${B}"/><rect x="42" y="182" width="36" height="10" rx="3" fill="${R}"/><path d="M60 26l26 40H74l24 36H84l28 40H8l28-40H22l24-36H34z" fill="${G}" transform="translate(0 30) scale(1 .96)"/><path d="M36 92c14 8 34 8 48 0M24 124c20 10 52 10 72 0M14 154c26 10 66 10 92 0" stroke="${A}" stroke-width="2" fill="none" opacity=".8"/>${orn}<g class="xt-star"><path d="M60 22l7.400 15.800 17.400 2.100-12.800 11.900 3.400 17.100L60 60.300l-15.400 8.600 3.400-17.100-12.800-11.900 17.400-2.100z" fill="${A}"/><path d="M60 33l4 8.500 9.400 1.100-6.900 6.400 1.800 9.300L60 53.700l-8.300 4.600 1.800-9.300-6.900-6.400 9.400-1.100z" fill="${L}"/></g></svg>`;
 }
