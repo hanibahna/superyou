@@ -112,8 +112,8 @@ export function jingleBells() {
 }
 
 // ── Christmas playlist ───────────────────────────────────────────────────────
-// Full-length instrumental carols (public/audio/carols/*.m4a, arranged and made for us; the melodies are
-// public domain). One track after another, on a plain <audio> element so it can keep playing with the screen
+// Full-length recorded instrumental carols (public/audio/carols/*.m4a, from Pixabay under its content licence,
+// see music-credits.md; the melodies are public domain). One track after another, on a plain <audio> element so it can keep playing with the screen
 // locked or in another tab (if the shopper chooses), with lock-screen / media-key controls.
 export const PLAYLIST = [
   { id: "jingle-bells", title: "Jingle Bells", beat: 0.29 },
@@ -135,16 +135,16 @@ export const PLAYLIST = [
   { id: "we-three-kings", title: "We Three Kings", beat: 0.4 },
   { id: "jolly-old-st-nick", title: "Jolly Old Saint Nicholas", beat: 0.36 },
   { id: "it-came-upon", title: "It Came Upon the Midnight Clear", beat: 0.44 },
-  { id: "three-ships", title: "I Saw Three Ships", beat: 0.34 },
+  { id: "o-holy-night", title: "O Holy Night", beat: 0.4 },
   { id: "what-child", title: "What Child Is This", beat: 0.4 },
   { id: "holly-and-ivy", title: "The Holly and the Ivy", beat: 0.38 },
   { id: "o-come-emmanuel", title: "O Come, O Come, Emmanuel", beat: 0.46 },
-  { id: "wassailing", title: "Here We Come A-wassailing", beat: 0.34 },
-  { id: "royal-davids-city", title: "Once in Royal David's City", beat: 0.44 },
-  { id: "good-christian-men", title: "Good Christian Men, Rejoice", beat: 0.36 },
+  { id: "bleak-midwinter", title: "In the Bleak Midwinter", beat: 0.4 },
+  { id: "sugar-plum-fairy", title: "Dance of the Sugar Plum Fairy", beat: 0.4 },
+  { id: "ave-maria", title: "Ave Maria", beat: 0.4 },
   { id: "coventry-carol", title: "Coventry Carol", beat: 0.48 },
-  { id: "pat-a-pan", title: "Pat-a-Pan", beat: 0.3 },
-  { id: "angels-from-realms", title: "Angels from the Realms of Glory", beat: 0.38 },
+  { id: "go-tell-it", title: "Go Tell It on the Mountain", beat: 0.4 },
+  { id: "nutcracker-march", title: "March from The Nutcracker", beat: 0.4 },
   { id: "auld-lang-syne", title: "Auld Lang Syne", beat: 0.42 },
 ] as const;
 const MKEY = "xmas-music";
