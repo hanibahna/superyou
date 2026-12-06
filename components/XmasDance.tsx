@@ -819,7 +819,7 @@ export function DanceLauncher({ x }: { x: XmasPublic }) {
   const [busy, setBusy] = useState(false);
   const [after, setAfter] = useState<{ routine: number; carol: string; res: ShowResult } | null>(null);
   const [card, setCard] = useState<{ routine: number; carol?: string } | null>(null);
-  const [calm, setCalm] = useState(false);
+  const calm = false; // the full show is the standard for everyone; the calm version stays in the code, unused
   const [score, setScore] = useState({ bells: 0, total: 0 });
   const [choose, setChoose] = useState(false);
   const [mini, setMini] = useState(false);
@@ -834,7 +834,6 @@ export function DanceLauncher({ x }: { x: XmasPublic }) {
     const g = (e: Event) => setScore((e as CustomEvent<{ bells: number; total: number }>).detail);
     window.addEventListener("xmas-show", f);
     window.addEventListener("xmas-bells", g);
-    setCalm(wantsCalm());
     return () => { window.removeEventListener("xmas-show", f); window.removeEventListener("xmas-bells", g); endShow(); };
   }, []);
   useEffect(() => {
@@ -906,10 +905,6 @@ export function DanceLauncher({ x }: { x: XmasPublic }) {
                 ))}
               </div>
               <p className="mt-1 text-[11px] text-white/50">{t("Short and medium play the carol's biggest part once and end on its last note.")}</p>
-              <label className="mt-4 flex cursor-pointer items-start gap-2 text-xs text-white/75">
-                <input type="checkbox" checked={calm} onChange={(e) => setCalm(e.target.checked)} className="mt-0.5 accent-[#e8c06a]" />
-                <span>{t("Calm version: snow, lights and the tree only. Nothing flies, dances or breaks apart.")}</span>
-              </label>
               <button onClick={start} className="mt-5 w-full rounded-full bg-[#e8c06a] py-3 font-bold text-[#1b2a22]">{t("Start the show")} ✨</button>
               <button onClick={() => setChoose(false)} className="mt-2 w-full rounded-full py-2 text-sm text-white/70">{t("Not now")}</button>
             </div>
@@ -998,7 +993,7 @@ export function CardView({ to, from, msg, d, c, promo }: { to: string; from: str
     const tr = c && UPBEAT.includes(c) ? PLAYLIST.findIndex((p0) => p0.id === c) : -1;
     trackEvent("xmas_card_opened", { carol: c ?? "classic" });
     // cards made after a show play that show, to the sender's carol; older links keep the short dance
-    if (tr >= 0) { const calm = wantsCalm(); await show(tr, "short", calm ? CALM_PARTS : { ...autoParts(tr), shatter: false }, { title: t(PLAYLIST[tr].title), merry: to ? `${t("Merry Christmas")}, ${to}` : t("Merry Christmas"), tap: t("Tap the bell!"), say: t }, calm); }
+    if (tr >= 0) { const calm = false; await show(tr, "short", calm ? CALM_PARTS : { ...autoParts(tr), shatter: false }, { title: t(PLAYLIST[tr].title), merry: to ? `${t("Merry Christmas")}, ${to}` : t("Merry Christmas"), tap: t("Tap the bell!"), say: t }, calm); }
     else { await new Promise((r) => setTimeout(r, 50)); await dance(d, ref.current); }
     setState("done");
   };
