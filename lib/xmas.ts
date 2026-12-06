@@ -41,6 +41,8 @@ export type Xmas = {
   /** "Make it dance" on the homepage: a pop-up and a button; every tap is a new dance and a new jingle,
    *  and the shopper can send it as a Christmas card link (WhatsApp / email) with the card's promo code. */
   dance: { enabled: boolean; popup: boolean };
+  /** Products hung on the show's tree as ornaments (product slugs, up to 15). Empty = the products on the page being viewed. */
+  ornaments?: string[];
   /** Promo code printed on the Christmas cards people send (works in the cart while Christmas mode runs). */
   card: { enabled: boolean; code: string; percent: number; minSubtotal: number };
   /** /christmas/ page. */
@@ -89,6 +91,7 @@ export const xmasSchema = z.object({
   adventLayout: z.enum(["tree", "grid"]),
   adventTitle: z.string().max(90),
   dance: z.object({ enabled: z.boolean(), popup: z.boolean() }),
+  ornaments: z.array(z.string().max(160)).max(15).optional(),
   card: z.object({ enabled: z.boolean(), code: z.string().regex(/^[A-Za-z0-9-]{3,24}$/, "Letters, numbers and dashes"), percent: z.number().min(1).max(50), minSubtotal: z.number().min(0).max(1000) }),
   page: z.object({ title: z.string().max(80), intro: z.string().max(400), collection: z.string().max(80) }),
 });
@@ -125,6 +128,7 @@ export type XmasPublic = {
   music: "auto" | "button" | "off";
   countdown: boolean;
   dance: { popup: boolean } | null;
+  ornaments: { href: string; src: string; alt: string }[]; // chosen in Admin; empty = use the page's own products
   card: { code: string; percent: number; minSubtotal: number; endsAt: string } | null;
   advent: boolean; // a door to open today (1–24 Dec)
   adventHero: { day: number; title: string; layout: "tree" | "grid" } | null; // homepage main banner = advent calendar

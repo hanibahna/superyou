@@ -296,7 +296,7 @@ function mark(scope: Element, small: boolean) {
 function unmark(els: HTMLElement[]) { for (const e of els) { e.classList.remove("xd-sec", "xd-card", "xd-head"); e.style.removeProperty("--i"); } }
 
 /** Run the show on playlist track i. Resolves when it ends or is stopped. */
-export function show(i: number, mode: ShowMode, parts: ShowParts = ALL_PARTS, words: { title?: string; merry?: string; conducts?: string; tap?: string; say?: (s: string) => string } = {}, calm = false): Promise<ShowResult> {
+export function show(i: number, mode: ShowMode, parts: ShowParts = ALL_PARTS, words: { title?: string; merry?: string; conducts?: string; tap?: string; say?: (s: string) => string; ornaments?: Caught[] } = {}, calm = false): Promise<ShowResult> {
   endShow();
   const html = document.documentElement;
   let main = document.querySelector("main") ?? document.body;
@@ -431,14 +431,15 @@ export function show(i: number, mode: ShowMode, parts: ShowParts = ALL_PARTS, wo
   };
 
   // the shop joins in: the products on this page become the tree's ornaments, one for every bell you ring
-  const goods: Caught[] = [];
-  for (const c of document.querySelectorAll<HTMLElement>(".pcard")) {
+  const goods: Caught[] = [...(words.ornaments ?? [])];
+  const fixed = goods.length > 0; // chosen in Admin: keep their order
+  if (!fixed) for (const c of document.querySelectorAll<HTMLElement>(".pcard")) {
     const a = c.matches("a") ? (c as HTMLAnchorElement) : c.querySelector<HTMLAnchorElement>('a[href*="/products/"]');
     const img = c.querySelector("img");
     const href = a?.getAttribute("href") ?? "";
     if (img && /\/products\//.test(href) && !goods.some((g) => g.href === href)) goods.push({ href, src: img.currentSrc || img.src, alt: img.alt });
   }
-  goods.sort(() => Math.random() - 0.5);
+  if (!fixed) goods.sort(() => Math.random() - 0.5);
   const caught: Caught[] = [];
   const hang = (x: number, y: number) => {
     const g = goods[caught.length], spot = TREE_SPOTS[caught.length];
@@ -861,7 +862,7 @@ export function DanceLauncher({ x }: { x: XmasPublic }) {
     setProg(0); setScore({ bells: 0, total: 0 }); setBusy(true);
     const carol = PLAYLIST[tr].id;
     trackEvent("xmas_show_start", { carol, length: mode, calm });
-    const res = await show(tr, mode, calm ? CALM_PARTS : autoParts(tr), { title: t(PLAYLIST[tr].title), merry: t("Merry Christmas"), conducts: t("Conducted by the SuperYou tree"), tap: t("Tap the bell!"), say: t }, calm);
+    const res = await show(tr, mode, calm ? CALM_PARTS : autoParts(tr), { title: t(PLAYLIST[tr].title), merry: t("Merry Christmas"), conducts: t("Conducted by the SuperYou tree"), tap: t("Tap the bell!"), say: t, ornaments: x.ornaments }, calm);
     trackEvent(res.completed ? "xmas_show_complete" : "xmas_show_stopped", { carol, length: mode, seconds: res.seconds, bells: res.bells, bells_total: res.total, story_taps: res.taps });
     try { sessionStorage.setItem("xs-seen", "1"); } catch { /* private mode */ }
     setBusy(false);

@@ -15,12 +15,27 @@ export async function xmasPublic(now = Date.now()): Promise<XmasPublic> {
   const y = Number(day.slice(0, 4)), m = Number(day.slice(5, 7)), d = Number(day.slice(8, 10));
   const xmasDay = Date.UTC(m === 1 ? y - 1 : y, 11, 25);
   const daysToXmas = Math.round((xmasDay - Date.UTC(y, m - 1, d)) / 864e5);
-  const off: XmasPublic = { on: false, snow: null, decor: false, buttons: "plain", colours: false, strip: null, hunt: null, wheel: false, cartBurst: false, sound: false, music: "off", countdown: false, dance: null, card: null, advent: false, adventHero: null, daysToXmas };
+  const off: XmasPublic = { on: false, snow: null, decor: false, buttons: "plain", colours: false, strip: null, hunt: null, wheel: false, cartBurst: false, sound: false, music: "off", countdown: false, dance: null, ornaments: [], card: null, advent: false, adventHero: null, daysToXmas };
   if (!isLive(x, now)) return off;
   let advent = false;
   if (m === 12 && d <= 24) {
     const g = await (await import("@/lib/growth-store")).getGrowth().catch(() => null);
     advent = !!g?.advent.enabled;
+  }
+  // the tree's ornaments chosen in Admin, as small pictures that link to their products
+  let ornaments: XmasPublic["ornaments"] = [];
+  if (x.dance.enabled && x.ornaments?.length) {
+    try {
+      const { liveProducts } = await import("@/lib/pricing");
+      const { shopImg } = await import("@/lib/img-server");
+      const all = (await liveProducts()).list;
+      for (const raw of x.ornaments) {
+        const slug = (/\/products\/([^/?#]+)/.exec(raw)?.[1] ?? raw).trim().toLowerCase();
+        const p = all.find((q) => q.slug === slug);
+        const src = shopImg(p?.image);
+        if (p && src && !ornaments.some((o) => o.href === `/products/${p.slug}/`)) ornaments.push({ href: `/products/${p.slug}/`, src, alt: p.name });
+      }
+    } catch { ornaments = []; }
   }
   return {
     on: true,
@@ -36,6 +51,7 @@ export async function xmasPublic(now = Date.now()): Promise<XmasPublic> {
     music: x.music,
     countdown: x.countdown && daysToXmas >= 0,
     dance: x.dance.enabled ? { popup: x.dance.popup } : null,
+    ornaments,
     card: x.card.enabled && x.card.code ? { code: x.card.code.toUpperCase(), percent: x.card.percent, minSubtotal: x.card.minSubtotal, endsAt: x.endsAt } : null,
     advent,
     adventHero: advent && (x.heroAdvent ?? true) ? { day: d, title: x.adventTitle?.trim() || "Unwrap the super in you, one door a day", layout: x.adventLayout ?? "tree" } : null,

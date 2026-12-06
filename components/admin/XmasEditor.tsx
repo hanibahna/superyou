@@ -89,6 +89,9 @@ export function XmasEditor({ initial, stats }: { initial: Xmas; stats: { claims:
             <Toggle label="“Make it dance” button" checked={x.dance.enabled} onChange={(enabled) => set({ dance: { ...x.dance, enabled } })} />
             <Toggle label="Pop-up on the homepage" hint="Shows once per visit after a few seconds, with “Don't show again”." checked={x.dance.popup} onChange={(popup) => set({ dance: { ...x.dance, popup } })} />
           </div>
+          <div className="mt-4">
+            <Area label="Ornaments on the show's tree" rows={5} value={(x.ornaments ?? []).join("\n")} onChange={(v) => set({ ornaments: v.split("\n").slice(0, 15) })} placeholder={"One product per line: paste its link or its slug\nhttps://www.superyoulb.com/products/hyaluron-filler-moisture-booster/"} hint="Up to 15 products. Each bell a shopper rings hangs the next one on the tree, and the end of the show links to them. Leave empty to use the products on whatever page the shopper is on." />
+          </div>
           <div className="mt-4 grid gap-4 md:grid-cols-4">
             <Toggle label="Promo code on the cards" checked={x.card.enabled} onChange={(enabled) => set({ card: { ...x.card, enabled } })} />
             <Text label="Code" value={x.card.code} onChange={(code) => set({ card: { ...x.card, code: code.toUpperCase().replace(/[^A-Z0-9-]/g, "") } })} />
