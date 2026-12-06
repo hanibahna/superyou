@@ -478,12 +478,15 @@ export function show(i: number, mode: ShowMode, parts: ShowParts = ALL_PARTS, wo
     const tr0 = `translate(${x0}px,${y0}px) translate(-50%,-50%)`, tr1 = `translate(${x1}px,${y1}px) translate(-50%,-50%)`;
     el.animate([{ transform: `${tr0} scale(.2)`, opacity: 0 }, { transform: `${tr1} scale(1)`, opacity: 1, offset: 0.18, easing: "ease-out" }, { transform: `${tr1} scale(1) rotate(8deg)`, opacity: 1, offset: 0.82 }, { transform: `translate(${x1}px,${y1 + 70}px) translate(-50%,-50%) scale(.7)`, opacity: 0 }], { duration: 4600, easing: "linear", fill: "forwards" }).onfinish = () => el.remove();
   };
-  // taps and the pointer join in
+  // taps and the pointer join in. Anything heavy runs after the next paint, so the tap itself answers at once.
+  const later = (fn: () => void) => requestAnimationFrame(() => setTimeout(fn, 0));
+  const flash = (o: Element) => o.animate([{ opacity: 1, transform: "scale(1.9)" }, { opacity: 0.6, transform: "scale(1)" }], { duration: 700, easing: "ease-out" });
   const tap = (e: PointerEvent) => {
+    const px = e.clientX, py = e.clientY;
     const tg = e.target as Element | null;
     if (tg?.closest?.(".xs-bar")) return;
     // the story's own props (the tree, the candle, the ribbons): a tap does the next step now
-    if (tg?.closest?.(".xs-tap") && advance()) { taps++; burst(e.clientX, e.clientY, 26); jingle(); return; }
+    if (tg?.closest?.(".xs-tap") && canAdvance()) { taps++; jingle(); later(() => { advance(); burst(px, py, 14); }); return; }
     const bell = tg?.closest?.(".xs-bell") as HTMLElement | null;
     if (bell && !bell.dataset.rung) {
       bell.dataset.rung = "1"; bells++; score();
@@ -491,10 +494,10 @@ export function show(i: number, mode: ShowMode, parts: ShowParts = ALL_PARTS, wo
       bell.getAnimations().forEach((a) => a.cancel());
       bell.style.transform = `translate(${r.left + r.width / 2}px,${r.top + r.height / 2}px) translate(-50%,-50%)`;
       bell.animate([{ rotate: "0deg", scale: "1" }, { rotate: "-28deg", scale: "1.3" }, { rotate: "24deg", scale: "1.25" }, { rotate: "-14deg", scale: "1.1", opacity: 1 }, { rotate: "0deg", scale: ".4", opacity: 0 }], { duration: 650, easing: "ease-out" }).onfinish = () => bell.remove();
-      burst(e.clientX, e.clientY, 22); jingle(); hang(e.clientX, e.clientY); ringBag();
+      jingle(); later(() => { burst(px, py, 14); hang(px, py); ringBag(); });
       return;
     }
-    burst(e.clientX, e.clientY, 12); jingle();
+    jingle(); later(() => burst(px, py, 10));
   };
   let lastMove = 0;
   const move = (e: PointerEvent) => {
@@ -529,7 +532,7 @@ export function show(i: number, mode: ShowMode, parts: ShowParts = ALL_PARTS, wo
     c.animate([{ opacity: 0, transform: "translate(-50%,12px)" }, { opacity: 1, transform: "translate(-50%,0)", offset: 0.12 }, { opacity: 1, transform: "translate(-50%,0)", offset: 0.85 }, { opacity: 0, transform: "translate(-50%,-8px)" }], { duration: 3600, easing: "ease-out", fill: "forwards" }).onfinish = () => c.remove();
   };
   const ROWS = [0, 1, 1, 2, 2, 2, 3, 3, 3, 3, 4, 4, 4, 4, 4];
-  const treeRows = (n: number) => orns.forEach((o, k) => { const was = o.style.visibility === "hidden"; o.style.visibility = ROWS[k] < n ? "" : "hidden"; if (was && ROWS[k] < n) { o.classList.remove("lit"); void o.getBoundingClientRect(); o.classList.add("lit"); } });
+  const treeRows = (n: number) => orns.forEach((o, k) => { const was = o.style.visibility === "hidden"; o.style.visibility = ROWS[k] < n ? "" : "hidden"; if (was && ROWS[k] < n) flash(o); });
   const star = (on: boolean) => { starEl.style.visibility = on ? "" : "hidden"; if (on) { const r = starEl.getBoundingClientRect(); burst(r.left + r.width / 2, r.top + r.height / 2, 30); } };
   const garland = (on: boolean) => layer.querySelectorAll<HTMLElement>(".xs-bulbs").forEach((g) => { g.style.transition = "opacity 1.2s"; g.style.opacity = on ? "1" : "0"; });
   const add = (cls: string, html0 = "") => { const e = document.createElement("div"); e.className = cls; e.innerHTML = html0; layer.insertBefore(e, layer.querySelector(".xs-tree")); return e; };
@@ -599,6 +602,7 @@ export function show(i: number, mode: ShowMode, parts: ShowParts = ALL_PARTS, wo
   };
   const stages = calm ? [] : STORY[tr.id] ?? [];
   let si = 0;
+  const canAdvance = () => !ended && si < stages.length;
   const advance = () => { if (ended || si >= stages.length) return false; const st = stages[si++]; st.run(); if (st.cap) say(st.cap); return true; };
   const storyOff = () => {
     ended = true;
@@ -673,7 +677,7 @@ export function show(i: number, mode: ShowMode, parts: ShowParts = ALL_PARTS, wo
       // melody notes: the garland steps along and the newest bulbs flare
       let note = false;
       while (ni < m.n.length && m.n[ni] <= t) { ni++; note = true; }
-      if (note && k >= 0 && orns.length) { const o = orns[ni % orns.length]; o.classList.remove("lit"); void o.getBoundingClientRect(); o.classList.add("lit"); }
+      if (note && k >= 0 && orns.length) flash(orns[ni % orns.length]);
       // the garland steps on every second beat (about twice a second: quick, but never a flicker)
       const hit = bi < m.b.length && m.b[bi] <= t && bi % 2 === 0;
       if (hit && k >= 0) {
