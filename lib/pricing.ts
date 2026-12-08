@@ -401,6 +401,16 @@ export async function serverQuote(input: QuoteInput): Promise<ServerQuote & { _l
     if (free) q.delivery = 0;
     q.total = +(after + q.delivery + fee).toFixed(2);
     prime = { status: st.status, until: st.until, trialUsed: st.trialUsed, trialOk, choice, fee, free, known: !!input.phone };
+  } else if (!pr.enabled && !input.subscriptionId && input.phone) {
+    // SuperPrime switched off: nobody can join, but anyone already a member keeps free delivery until it ends.
+    const { getPrime, primeState } = await import("@/lib/prime");
+    const st = primeState(await getPrime(input.phone).catch(() => null));
+    const after = q.subtotal - q.discountTotal;
+    if ((st.status === "trial" || st.status === "active") && after >= pr.freeMin) {
+      q.delivery = 0;
+      q.total = +(after + q.delivery).toFixed(2);
+      prime = { status: st.status, until: st.until, trialUsed: st.trialUsed, trialOk: false, choice: undefined, fee: 0, free: true, known: true };
+    }
   }
   // Club tiers whose perks promise free delivery (Noir: "free delivery on every order") get it, by phone.
   if (growth.club.enabled && input.phone && q.delivery > 0) {
