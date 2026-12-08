@@ -107,7 +107,22 @@ export function Header({ taxonomy: { categories: all, concerns } }: { taxonomy: 
         </nav>
       </div>
       {/* Phones: on the home page, search sits in plain view under the logo. */}
-      {path === "/" && <div className="container-x pb-3 lg:hidden"><SearchBox /></div>}
+      {path === "/" && <div className="container-x pb-2 lg:hidden"><SearchBox /></div>}
+      {/* Phones: what we sell, one swipe row under the search (the desktop menu, as chips). */}
+      {path === "/" && (
+        <div className="relative lg:hidden">
+          <ul className="no-scrollbar flex gap-2 overflow-x-auto px-4 pb-3 text-[13px] font-semibold">
+            {(settings.menu.length ? settings.menu.map((m) => ({ k: m.href, label: m.label, href: m.href, hot: !!m.highlight })) : categories.map((c) => ({ k: c.slug, label: c.name, href: `/shop/?category=${c.slug}`, hot: false })))
+              .concat(settings.menu.some((m) => /sort=discount|offers/i.test(m.href)) ? [] : [{ k: "offers", label: tx("Offers"), href: "/shop/?sort=discount", hot: true }])
+              .map((c) => (
+                <li key={c.k} className="shrink-0">
+                  <Link href={c.href} className={`block whitespace-nowrap rounded-full border px-3.5 py-1.5 ${c.hot ? "border-sale/40 bg-sale/10 text-sale" : "border-line bg-white text-ink hover:border-brand-500"}`}>{c.label}</Link>
+                </li>
+              ))}
+          </ul>
+          <span aria-hidden className="pointer-events-none absolute inset-y-0 end-0 w-8 bg-gradient-to-l from-white to-transparent rtl:bg-gradient-to-r" />
+        </div>
+      )}
 
       {/* Desktop category nav with mega menu */}
       {settings.menu.length > 0 ? (
