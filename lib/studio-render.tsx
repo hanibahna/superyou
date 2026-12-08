@@ -4,6 +4,7 @@ import { ImageResponse } from "next/og";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import sharp from "sharp";
+import { art } from "@/lib/xmas-art";
 import { FORMATS, type Format, type Slide, type Theme } from "@/lib/studio";
 
 // Draws one Post studio slide as a JPEG in the SuperYou design direction. Every size comes from the format and the
@@ -34,6 +35,12 @@ async function toPng(url: string): Promise<string> {
   const png = await sharp(buf).rotate().resize(1600, 1600, { fit: "inside", withoutEnlargement: true }).png().toBuffer();
   return `data:image/png;base64,${png.toString("base64")}`;
 }
+
+/** One of the show's Christmas drawings as a picture, `px` tall. */
+const drawing = (k: string, px: number) => {
+  const svg = art(k).replace(/width="[\d.]+em"/, `width="${px}"`).replace(/height="1em"/, `height="${px}"`).replace(/style="[^"]*"/, "");
+  return `data:image/svg+xml;base64,${Buffer.from(svg).toString("base64")}`;
+};
 
 /** Largest size from `sizes` at which `text` fits `lines` lines of `width` px (Inter/Crimson average glyph ≈ 0.5em). */
 function fit(text: string, width: number, maxH: number, sizes: number[], em = 0.5, lh = 1.12) {
@@ -66,7 +73,7 @@ export async function renderSlide(o: { slide: Slide; format: Format; theme: Them
   const titleShare = s.layout === "cover" ? 0.62 : items.length ? 0.28 : 0.5;
   const titleSize = s.title ? fit(s.title, inner, textH * titleShare, s.layout === "cover" ? [132, 118, 104, 92, 82, 72, 64, 56] : [100, 90, 80, 72, 64, 56, 50, 44], 0.46) : 0;
   const bodySize = s.body ? fit(s.body, inner, textH * (items.length ? 0.2 : 0.5) - 20, [46, 42, 38, 35, 32, 30, 28, 26, 24], 0.52, 1.35) : 0;
-  const itemSize = items.length ? fit(items.reduce((a, b) => (a.length > b.length ? a : b)), inner - 90, (textH * 0.6) / items.length / 1.7, [46, 42, 39, 36, 33, 30, 28, 26, 24], 0.52, 1.3) : 0;
+  const itemSize = items.length ? fit(items.reduce((a, b) => (a.length > b.length ? a : b)), inner - 90, (textH * 0.62) / items.length / 1.25, [46, 42, 39, 36, 33, 30, 28, 26, 24], 0.52, 1.3) : 0;
   const [fontList, logoSrc, picture] = await Promise.all([loadFonts(), loadLogo(), hasImg ? toPng(s.image) : Promise.resolve("")]);
 
   const png = new ImageResponse(
@@ -84,6 +91,16 @@ export async function renderSlide(o: { slide: Slide; format: Format; theme: Them
             </div>
           )}
           <div style={{ display: "flex", flexDirection: "column", flex: 1, justifyContent: hasImg ? "flex-start" : "center", alignItems: s.layout === "cover" ? "center" : "flex-start", paddingTop: hasImg ? 0 : 30 }}>
+          {s.layout === "cover" && o.theme === "christmas" && !hasImg && (
+            <div style={{ display: "flex", gap: 26, alignItems: "flex-end", marginBottom: 34 }}>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={drawing("holly", 70)} alt="" width={70} height={70} />
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={drawing("bell", 104)} alt="" width={104} height={104} />
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={drawing("holly", 70)} alt="" width={70} height={70} style={{ transform: "scaleX(-1)" }} />
+            </div>
+          )}
           {s.kicker && <div style={{ display: "flex", fontSize: 26, fontWeight: 700, letterSpacing: 6, textTransform: "uppercase", color: p.accent, marginBottom: 26 }}>{s.kicker}</div>}
           {s.title && <div style={{ display: "flex", fontFamily: "Crimson", fontWeight: 600, fontSize: titleSize, lineHeight: 1.06, color: p.text }}>{s.title}</div>}
           {s.body && <div style={{ display: "flex", fontSize: bodySize, lineHeight: 1.35, fontWeight: 500, color: p.sub, marginTop: 28, maxWidth: inner }}>{s.body}</div>}
