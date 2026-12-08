@@ -61,7 +61,7 @@ const hash = (s: string) => createHash("sha256").update(s).digest("hex");
 
 /** Step 1: name + number. A 6-digit code goes to that WhatsApp (code template when approved, else a plain
  *  message); the card also offers "message us" so we can reply with the code inside WhatsApp's 24 h window. */
-export async function startVerify(input: { name: string; phone: string; consent: boolean }) {
+export async function startVerify(input: { name: string; phone: string; consent: boolean; remind?: boolean }) {
   const name = cleanName(input.name);
   if (!name) return { error: "Choose a name of 2 to 16 letters or numbers, nothing rude" } as const;
   const phone = normPhone(input.phone);
@@ -69,11 +69,11 @@ export async function startVerify(input: { name: string; phone: string; consent:
   if (!input.consent) return { error: "Please accept the contest terms to play for the prize" } as const;
   const code = String(randomInt(0, 1_000_000)).padStart(6, "0");
   const rid = randomBytes(4).toString("hex").toUpperCase().slice(0, 6);
-  await db.cmd(["SET", K.verify(rid), JSON.stringify({ phone, name, consent: true, code: hash(code), tries: 0, plain: code }), "EX", "900"]);
+  await db.cmd(["SET", K.verify(rid), JSON.stringify({ phone, name, consent: true, remind: !!input.remind, code: hash(code), tries: 0, plain: code }), "EX", "900"]);
   const wap = await import("@/lib/waprice");
   const text = `🔔 Your SuperYou bell contest code: *${code}*\n\nType it on the contest card to play for today's prize. It works for 15 minutes.`;
   const via = await wap.pushCode(phone, code, text, "xmas-contest", name, `Bell contest code ${code}`).catch(() => null);
-  return { rid, sent: via === "template", phoneEnd: phone.slice(-3), waNumber: wap.waNumber() } as const;
+  return { rid, sent: via === "template" || via === "chat", phoneEnd: phone.slice(-3), waNumber: wap.waNumber() } as const;
 }
 
 /** Webhook: "BL-XXXXXX" from the card's tap-to-WhatsApp button → we reply with the code (the number that
@@ -96,7 +96,7 @@ export async function checkVerify(rid: string, code: string) {
   const key = K.verify(rid.toUpperCase());
   const raw = await db.cmd<string | null>(["GET", key]);
   if (!raw) return { error: "That code has expired. Ask for a new one." } as const;
-  const v = JSON.parse(raw) as { phone: string; name: string; consent: boolean; code: string; tries: number };
+  const v = JSON.parse(raw) as { phone: string; name: string; consent: boolean; remind?: boolean; code: string; tries: number };
   if (v.tries >= 5) return { error: "Too many wrong codes. Ask for a new one." } as const;
   if (hash(code.trim()) !== v.code) {
     await db.cmd(["SET", key, JSON.stringify({ ...v, tries: v.tries + 1 }), "KEEPTTL"]);
@@ -108,7 +108,7 @@ export async function checkVerify(rid: string, code: string) {
   const token = randomBytes(18).toString("base64url");
   await db.pipeline([["SET", K.player(v.phone), JSON.stringify(p), "EX", String(DAYS40)], ["SET", K.session(token), v.phone, "EX", String(30 * 86400)]]);
   const wa = await import("@/lib/whatsapp");
-  await wa.upsertContact({ phone: v.phone, name: v.name, source: "Bell contest", updates: true }).catch(() => {});
+  await wa.upsertContact({ phone: v.phone, name: v.name, source: "Bell contest", updates: true, ...(v.remind ? { tags: ["bells"] } : {}) }).catch(() => {});
   return { token, player: p } as const;
 }
 
@@ -274,4 +274,29 @@ export async function contestAdmin() {
     out.push({ day, winner: w, top: rows });
   }
   return { on: await contestOn(), today: today(), carol: carolOfDay(), days: out };
+}
+
+// ── Morning reminder (opt-in at join; Admin → Christmas switches it on) ──
+export const REMINDER_TEMPLATE = "bell_contest_daily";
+export const REMINDER_BODY = "Hi {{1}}, your 3 tries in today's SuperYou bell contest are back 🔔 Today's carol is {{2}}. Ring the most golden bells to win a prize from our tree: {{3}}\n\nReply STOP to stop these messages.";
+const CAROL_TITLES: Record<string, string> = { "jingle-bells": "Jingle Bells", "deck-the-halls": "Deck the Halls", "we-wish-you": "We Wish You a Merry Christmas", "joy-to-the-world": "Joy to the World", "carol-of-the-bells": "Carol of the Bells" };
+
+/** Daily cron: one WhatsApp per opted-in player while the contest runs and the reminder is switched on. */
+export async function sendContestReminders(): Promise<number> {
+  const { getXmas } = await import("@/lib/xmas-store");
+  const x = await getXmas();
+  if (!x.contest?.reminder || !(await contestOn())) return 0;
+  const day = today();
+  const wa = await import("@/lib/whatsapp");
+  const people = (await wa.allContacts()).filter((c) => c.tags.includes("bells") && c.offers !== false && !c.optOutAt);
+  let sent = 0;
+  for (const c of people) {
+    const key = `xc:remind:${day}:${c.phone}`;
+    if ((await db.cmd<string | null>(["SET", key, "1", "NX", "EX", String(3 * 86400)])) !== "OK") continue;
+    const first = c.name.trim().split(/\s+/)[0] || "there";
+    const r = await wa.sendTemplate({ to: c.phone, name: c.name, template: REMINDER_TEMPLATE, language: "en", params: [first, CAROL_TITLES[carolOfDay(day)] ?? carolOfDay(day), "https://www.superyoulb.com/?contest=1"], kind: "xmas-contest" });
+    if (r.status === "failed") await db.cmd(["DEL", key]).catch(() => null);
+    else sent++;
+  }
+  return sent;
 }

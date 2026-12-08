@@ -42,7 +42,7 @@ export type Xmas = {
    *  and the shopper can send it as a Christmas card link (WhatsApp / email) with the card's promo code. */
   dance: { enabled: boolean; popup: boolean };
   /** Daily bell contest in the show: a WhatsApp-verified name, the carol of the day, 3 tries, top score wins an ornament. */
-  contest?: { enabled: boolean };
+  contest?: { enabled: boolean; reminder?: boolean };
   /** Products hung on the show's tree as ornaments (product slugs, up to 15). Empty = the products on the page being viewed. */
   ornaments?: string[];
   /** Promo code printed on the Christmas cards people send (works in the cart while Christmas mode runs). */
@@ -93,7 +93,7 @@ export const xmasSchema = z.object({
   adventLayout: z.enum(["tree", "grid"]),
   adventTitle: z.string().max(90),
   dance: z.object({ enabled: z.boolean(), popup: z.boolean() }),
-  contest: z.object({ enabled: z.boolean() }).optional(),
+  contest: z.object({ enabled: z.boolean(), reminder: z.boolean().optional() }).optional(),
   ornaments: z.array(z.string().max(160)).max(15).optional(),
   card: z.object({ enabled: z.boolean(), code: z.string().regex(/^[A-Za-z0-9-]{3,24}$/, "Letters, numbers and dashes"), percent: z.number().min(1).max(50), minSubtotal: z.number().min(0).max(1000) }),
   page: z.object({ title: z.string().max(80), intro: z.string().max(400), collection: z.string().max(80) }),

@@ -272,7 +272,7 @@ export async function handleInbound(from: string, text: string, name?: string) {
   }
   const contact = (await getContact(phone))!;
   contact.lastInboundAt = now;
-  if (STOP.test(text)) Object.assign(contact, { offers: false, optOutAt: now, tags: contact.tags.filter((t) => t !== "advent") });
+  if (STOP.test(text)) Object.assign(contact, { offers: false, optOutAt: now, tags: contact.tags.filter((t) => t !== "advent" && t !== "bells") });
   if (START.test(text)) Object.assign(contact, { offers: true, optInAt: now, optOutAt: undefined });
   await saveContact(contact);
   // Count replies to campaigns sent in the last 3 days.

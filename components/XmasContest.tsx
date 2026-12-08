@@ -32,7 +32,7 @@ export function ContestCard({ x, titles, onClose, play, watch }: {
   const t = useT();
   const [b, setB] = useState<Board | null>(null);
   const [step, setStep] = useState<"home" | "join" | "code">("home");
-  const [form, setForm] = useState({ name: "", phone: "", consent: false });
+  const [form, setForm] = useState({ name: "", phone: "", consent: false, remind: false });
   const [sent, setSent] = useState<{ rid: string; sent: boolean; phoneEnd: string; waNumber: string } | null>(null);
   const [code, setCode] = useState("");
   const [err, setErr] = useState("");
@@ -212,6 +212,10 @@ export function ContestCard({ x, titles, onClose, play, watch }: {
                     <input type="checkbox" checked={form.consent} onChange={(e) => setForm({ ...form, consent: e.target.checked })} className="mt-0.5 accent-[#e8c06a]" />
                     <span>{t("I accept the contest terms. My number is used to check it's me and to contact me if I win; it's never shown.")} <Link href="/christmas/terms/#contest" className="underline">{t("Terms")}</Link></span>
                   </label>
+                  <label className="flex cursor-pointer items-start gap-2 text-xs text-white/75">
+                    <input type="checkbox" checked={form.remind} onChange={(e) => setForm({ ...form, remind: e.target.checked })} className="mt-0.5 accent-[#e8c06a]" />
+                    <span>{t("Optional: remind me on WhatsApp each morning when my tries are back (until 24 December; reply STOP anytime).")}</span>
+                  </label>
                   <button disabled={wait} onClick={join} className="w-full rounded-full bg-[#e8c06a] py-3 font-bold text-[#1b2a22] disabled:opacity-50">{t("Send my code on WhatsApp")}</button>
                   <button onClick={() => { setStep("home"); setErr(""); }} className="w-full py-1 text-sm text-white/65">{t("Back")}</button>
                 </div>
@@ -219,10 +223,15 @@ export function ContestCard({ x, titles, onClose, play, watch }: {
 
               {step === "code" && sent && (
                 <div className="mt-4 space-y-3">
-                  <p className="text-sm text-white/80">{t("We sent a 6-digit code to the WhatsApp ending")} …{sent.phoneEnd}.</p>
+                  {sent.sent
+                    ? <p className="text-sm text-white/80">{t("We sent a 6-digit code to the WhatsApp ending")} …{sent.phoneEnd}.</p>
+                    : <>
+                        <p className="text-sm text-white/80">{t("Tap below to message us from the WhatsApp ending")} …{sent.phoneEnd}{t(": we reply straight away with your 6-digit code.")}</p>
+                        <a href={wa} target="_blank" rel="noreferrer" onClick={() => trackEvent("xmas_contest_code_wa", {})} className="block rounded-full bg-[#25d366] py-3 text-center font-bold text-white">{t("Get my code on WhatsApp")}</a>
+                      </>}
                   <input value={code} inputMode="numeric" maxLength={6} onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))} placeholder="123456" className={`${input} text-center text-2xl tracking-[0.4em]`} />
                   <button disabled={wait || code.length < 6} onClick={verify} className="w-full rounded-full bg-[#e8c06a] py-3 font-bold text-[#1b2a22] disabled:opacity-50">{t("Confirm")}</button>
-                  <a href={wa} target="_blank" rel="noreferrer" className="block rounded-full border border-[#25d366] py-2.5 text-center text-sm font-semibold text-[#9ff0be]">{t("Didn't get it? Message us on WhatsApp and we'll reply with it")}</a>
+                  {sent.sent && <a href={wa} target="_blank" rel="noreferrer" className="block rounded-full border border-[#25d366] py-2.5 text-center text-sm font-semibold text-[#9ff0be]">{t("Didn't get it? Message us on WhatsApp and we'll reply with it")}</a>}
                   <button onClick={() => { setStep("join"); setErr(""); }} className="w-full py-1 text-sm text-white/65">{t("Change number")}</button>
                 </div>
               )}

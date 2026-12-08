@@ -87,7 +87,8 @@ export function XmasEditor({ initial, stats }: { initial: Xmas; stats: { claims:
         <Card title="Make it dance & Christmas cards" sub="Homepage button and pop-up: the page dances to a Christmas jingle, a different dance and tune on every tap. Shoppers can then send it as a dancing Christmas card link by WhatsApp or email.">
           <div className="grid gap-4 md:grid-cols-2">
             <Toggle label="“Make it dance” button" checked={x.dance.enabled} onChange={(enabled) => set({ dance: { ...x.dance, enabled } })} />
-            <Toggle label="Daily bell contest" hint="Shoppers join with a WhatsApp code and a scoreboard name; 3 tries a day on the carol of the day; top 10 board; the day's winner picks one of the ornaments below. Runs until 24 December." checked={x.contest?.enabled ?? true} onChange={(enabled) => set({ contest: { enabled } })} />
+            <Toggle label="Daily bell contest" hint="Shoppers join with a WhatsApp code and a scoreboard name; 3 tries a day on the carol of the day; top 10 board; the day's winner picks one of the ornaments below. Runs until 24 December." checked={x.contest?.enabled ?? true} onChange={(enabled) => set({ contest: { ...x.contest, enabled } })} />
+            <Toggle label="Contest morning WhatsApp" hint="At 10:00 each day, players who ticked 'remind me' get: your 3 tries are back, today's carol, link. Needs the bell_contest_daily template approved (Admin → WhatsApp templates). Off until you switch it on." checked={!!x.contest?.reminder} onChange={(reminder) => set({ contest: { enabled: x.contest?.enabled ?? true, reminder } })} />
             <Toggle label="Pop-up on the homepage" hint="Off for now: the menu only opens from the Christmas button." checked={x.dance.popup} onChange={(popup) => set({ dance: { ...x.dance, popup } })} />
           </div>
           <div className="mt-4">

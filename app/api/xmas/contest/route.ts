@@ -13,7 +13,7 @@ export async function GET(req: NextRequest) {
 }
 
 const body = z.union([
-  z.object({ join: z.object({ name: z.string().max(40), phone: z.string().min(6).max(24), consent: z.boolean() }) }),
+  z.object({ join: z.object({ name: z.string().max(40), phone: z.string().min(6).max(24), consent: z.boolean(), remind: z.boolean().optional() }) }),
   z.object({ verify: z.object({ rid: z.string().length(6), code: z.string().min(4).max(8) }) }),
   z.object({ start: z.literal(true) }),
   z.object({ finish: z.object({ id: z.string().min(8).max(20), rung: z.number().int().min(0).max(500), total: z.number().int().min(0).max(500), taps: z.array(z.number().min(0).max(3600)).max(500) }) }),
