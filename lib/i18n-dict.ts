@@ -7,6 +7,7 @@ export const DICT: Record<string, [fr: string, ar: string]> = {
   Home: ["Accueil", "الرئيسية"], Shop: ["Boutique", "تسوّق"], Search: ["Recherche", "بحث"], Bag: ["Panier", "السلة"], Account: ["Compte", "حسابي"],
   Menu: ["Menu", "القائمة"], Wishlist: ["Favoris", "المفضلة"], Cart: ["Panier", "السلة"], Help: ["Aide", "مساعدة"], Newsletter: ["Newsletter", "النشرة البريدية"],
   "Open menu": ["Ouvrir le menu", "افتح القائمة"], "Close menu": ["Fermer le menu", "أغلق القائمة"], "Close search": ["Fermer la recherche", "أغلق البحث"], Shortcuts: ["Raccourcis", "اختصارات"],
+  "Try:": ["Essayez :", "جرّب:"],
   "Search products, brands or concerns…": ["Produits, marques ou besoins…", "ابحث عن منتج، ماركة أو مشكلة…"],
   "Search products, brands, concerns…": ["Produits, marques ou besoins…", "ابحث عن منتج، ماركة أو مشكلة…"],
   "Routine finder": ["Ma routine", "روتينك المثالي"], "Skincare routine finder": ["Trouver ma routine soin", "اكتشف روتين العناية ببشرتك"],

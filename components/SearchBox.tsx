@@ -28,6 +28,14 @@ export function SearchBox({ onDone, className = "", autoFocus = false }: { onDon
   const [open, setOpen] = useState(false);
   const [data, setData] = useState<Suggest | null>(null);
   const box = useRef<HTMLDivElement>(null);
+  // Rotating examples in the empty box ("Try: Sunscreen"), from Admin → Search → popular searches.
+  const examples = search.popular.length ? search.popular : ["Sunscreen", "Vitamin C", "CeraVe", "Collagen"];
+  const [ex, setEx] = useState(-1);
+  useEffect(() => {
+    if (q || examples.length < 2) return;
+    const id = setInterval(() => setEx((i) => (i + 1) % examples.length), 3000);
+    return () => clearInterval(id);
+  }, [q, examples.length]);
 
   useEffect(() => {
     if (!search.predictive || q.trim().length < 2) return setData(null);
@@ -66,17 +74,18 @@ export function SearchBox({ onDone, className = "", autoFocus = false }: { onDon
   return (
     <div ref={box} className={`relative ${className}`}>
       <form onSubmit={submit} role="search">
-        <label className="flex items-center gap-2 rounded-full border border-line bg-[#f7f8f7] px-4 py-2 focus-within:border-brand-500">
-          <SearchIcon width={18} height={18} className="text-muted" />
+        <label className="flex items-center gap-2 rounded-full border-2 border-brand-500 bg-white py-1 pe-1 ps-4 shadow-sm focus-within:ring-2 focus-within:ring-brand-500/30">
+          <SearchIcon width={18} height={18} className="shrink-0 text-brand-600" />
           <input
             value={q}
             onChange={(e) => (setQ(e.target.value), setOpen(true))}
             onFocus={() => setOpen(true)}
             autoFocus={autoFocus}
-            placeholder={lang === "ar" ? "ابحث عن منتج، ماركة أو مشكلة…" : tx("Search products, brands or concerns…")}
+            placeholder={ex >= 0 ? `${tx("Try:")} ${examples[ex % examples.length]}` : lang === "ar" ? "ابحث عن منتج، ماركة أو مشكلة…" : tx("Search products, brands or concerns…")}
             aria-label={tx("Search")}
-            className="w-full bg-transparent text-sm outline-none"
+            className="min-w-0 w-full bg-transparent py-1 text-sm outline-none placeholder:text-muted"
           />
+          <button type="submit" className="shrink-0 rounded-full bg-brand-600 px-4 py-1.5 text-sm font-bold text-white hover:bg-brand-700">{tx("Search")}</button>
         </label>
       </form>
       {open && (q.trim().length < 2 ? search.popular.length + recent.length > 0 : !!data) && (
