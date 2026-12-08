@@ -76,13 +76,14 @@ export async function renderSlide(o: { slide: Slide; format: Format; theme: Them
         <div style={{ position: "absolute", left: 34, top: 34, right: 34, bottom: 34, border: `2px solid ${p.frame}`, borderRadius: 34 }} />
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={logoSrc} alt="" width={300} height={33} style={{ position: "absolute", left: (W - 300) / 2, top: story ? 120 : 74 }} />
-        <div style={{ display: "flex", flexDirection: "column", position: "absolute", left: pad, right: pad, top: top, bottom: bottom, justifyContent: s.layout === "cover" && !hasImg ? "center" : "flex-start", alignItems: s.layout === "cover" ? "center" : "flex-start", textAlign: s.layout === "cover" ? "center" : "left" }}>
+        <div style={{ display: "flex", flexDirection: "column", position: "absolute", left: pad, right: pad, top: top, bottom: bottom, alignItems: s.layout === "cover" ? "center" : "flex-start", textAlign: s.layout === "cover" ? "center" : "left" }}>
           {hasImg && (
             <div style={{ display: "flex", width: inner, height: imgH, borderRadius: 28, overflow: "hidden", background: s.fit === "contain" ? p.panel : "transparent", border: `2px solid ${p.frame}`, marginBottom: 40, alignItems: "center", justifyContent: "center" }}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={picture} alt="" width={s.fit === "contain" ? inner - 80 : inner} height={s.fit === "contain" ? imgH - 80 : imgH} style={{ objectFit: s.fit }} />
             </div>
           )}
+          <div style={{ display: "flex", flexDirection: "column", flex: 1, justifyContent: s.layout === "cover" && !hasImg ? "center" : "flex-start", alignItems: s.layout === "cover" ? "center" : "flex-start", paddingTop: hasImg ? 0 : 30 }}>
           {s.kicker && <div style={{ display: "flex", fontSize: 26, fontWeight: 700, letterSpacing: 6, textTransform: "uppercase", color: p.accent, marginBottom: 26 }}>{s.kicker}</div>}
           {s.title && <div style={{ display: "flex", fontFamily: "Crimson", fontWeight: 600, fontSize: titleSize, lineHeight: 1.06, color: p.text }}>{s.title}</div>}
           {s.body && <div style={{ display: "flex", fontSize: bodySize, lineHeight: 1.35, fontWeight: 500, color: p.sub, marginTop: 28, maxWidth: inner }}>{s.body}</div>}
@@ -96,8 +97,9 @@ export async function renderSlide(o: { slide: Slide; format: Format; theme: Them
               ))}
             </div>
           )}
+          </div>
           {s.cta && (
-            <div style={{ display: "flex", marginTop: "auto", alignSelf: s.layout === "cover" ? "center" : "flex-start", padding: "22px 48px", borderRadius: 999, background: p.cta, color: p.ctaText, fontSize: 34, fontWeight: 700 }}>{s.cta}</div>
+            <div style={{ display: "flex", marginTop: 30, alignSelf: s.layout === "cover" ? "center" : "flex-start", padding: "22px 48px", borderRadius: 999, background: p.cta, color: p.ctaText, fontSize: 34, fontWeight: 700 }}>{s.cta}</div>
           )}
         </div>
         <div style={{ position: "absolute", left: pad, right: pad, bottom: story ? 150 : 62, display: "flex", justifyContent: "space-between", alignItems: "center", fontSize: 22, fontWeight: 600, color: p.sub, letterSpacing: 2 }}>
