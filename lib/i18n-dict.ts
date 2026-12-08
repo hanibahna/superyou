@@ -241,6 +241,7 @@ export const DICT: Record<string, [fr: string, ar: string]> = {
   "Check your spam folder if you don't see it.": ["Vérifiez vos spams si vous ne le voyez pas.", "تحقق من مجلد الرسائل غير المرغوب فيها إن لم تجده."],
   "Your phone number, for delivery": ["Votre numéro de téléphone, pour la livraison", "رقم هاتفك، للتوصيل"],
   "We'll email you to choose your prize.": ["Nous vous écrirons par e-mail pour choisir votre cadeau.", "سنراسلك بالبريد لاختيار جائزتك."],
+  "Join the contest": ["Participer au concours", "انضم إلى المسابقة"],
   "Start the show": ["Lancer le spectacle", "ابدأ العرض"],
   "Stop the show": ["Arrêter", "أوقف العرض"],
   "That was the show": ["C'était le spectacle", "انتهى العرض"],

@@ -7,7 +7,7 @@ import type { XmasPublic } from "@/lib/xmas";
 import { useT } from "@/lib/site-context";
 import { trackEvent } from "@/lib/track";
 
-// Daily bell contest card: how to play, today's top 10, joining with a WhatsApp code, and playing a try.
+// Daily bell contest card: how to play, today's top 10, joining with an email (or WhatsApp) code, and playing a try.
 // The show itself is run by the launcher (play), so this card only talks to /api/xmas/contest.
 
 type Board = {
@@ -195,7 +195,7 @@ export function ContestCard({ x, titles, onClose, play, watch }: {
                   </div>
                 ) : (
                   <div className="mt-4">
-                    <button onClick={() => setStep("join")} className="w-full rounded-full bg-[#e8c06a] py-3 font-bold text-[#1b2a22]">🏆 {t("Join the contest with WhatsApp")}</button>
+                    <button onClick={() => setStep("join")} className="w-full rounded-full bg-[#e8c06a] py-3 font-bold text-[#1b2a22]">🏆 {t("Join the contest")}</button>
                     <button onClick={practise} className="mt-2 w-full rounded-full border border-white/25 py-2.5 text-sm font-semibold">▶ {t("Just play for fun")}</button>
                     <p className="mt-2 text-center text-[11px] text-white/55">{t("No sign-up needed to play for fun. Join to play for the prize.")}</p>
                     {watch && <button onClick={watch} className="mt-2 w-full rounded-full py-2 text-sm font-semibold text-[#f7dc95] underline-offset-4 hover:underline">✨ {t("Or just watch the full show")}</button>}
