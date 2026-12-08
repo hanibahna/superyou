@@ -17,7 +17,7 @@ type Board = {
   me: { name: string; left: number; best: number | null; rank: number | null; won: { day: string; bells: number } | null } | null;
 };
 type Played = { completed: boolean; bells: number; total: number; hits: number[] };
-type Result = { bells: number; best: number; rank: number | null; left: number } | { error: string };
+type Result = { bells: number; best: number; rank: number | null; left: number } | { practice: true; bells: number } | { error: string };
 
 const BG = { background: "radial-gradient(120% 90% at 50% 0%,#2c5d47 0%,#173d2f 50%,#0c2219 100%)" };
 const input = "mt-1 w-full rounded-xl border border-white/20 bg-[#123528] px-3 py-2.5 text-sm text-white outline-none focus:border-[#e8c06a]";
@@ -78,13 +78,21 @@ export function ContestCard({ x, titles, onClose, play, watch }: {
   const practise = async () => {
     if (!b) return;
     setHidden(true);
-    await play(b.carol, false);
+    trackEvent("xmas_contest_practice", { carol: b.carol });
+    const r = await play(b.carol, false);
     setHidden(false);
+    if (r?.completed) setResult({ practice: true, bells: r.bells });
   };
   const pick = async (href: string) => {
     if (!b?.me?.won) return;
     const d = await post({ pick: { day: b.me.won.day, href } });
-    if (d) { setResult(null); load(); }
+    if (d) { setResult(null); trackEvent("xmas_contest_prize", {}); load(); }
+  };
+  // "Beat my score": a WhatsApp message to a friend with a link that opens the contest.
+  const share = (bells: number) => {
+    trackEvent("xmas_contest_share", { bells });
+    const msg = `${t("I rang {n} golden bells in the SuperYou Christmas show 🔔 Can you beat me? There's a prize every day:").replace("{n}", String(bells))} https://www.superyoulb.com/?contest=1`;
+    window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, "_blank", "noopener");
   };
 
   if (hidden) return null;
@@ -145,7 +153,10 @@ export function ContestCard({ x, titles, onClose, play, watch }: {
                   {"error" in result ? <p className="text-sm text-[#ffb4b4]">{result.error}</p> : (
                     <>
                       <p className="font-heading text-xl font-semibold">{t("You rang")} {result.bells} {t("bells")}!</p>
-                      <p className="text-xs text-white/75">{t("Best today")}: {result.best}{result.rank ? ` · #${result.rank}` : ""} · {result.left} {t("tries left")}</p>
+                      {"practice" in result
+                        ? <p className="text-xs text-white/75">{t("Practice round: join to play for the prize.")}</p>
+                        : <p className="text-xs text-white/75">{t("Best today")}: {result.best}{result.rank ? ` · #${result.rank}` : ""} · {result.left} {t("tries left")}</p>}
+                      {result.bells > 0 && <button onClick={() => share(result.bells)} className="mt-2 rounded-full bg-[#25d366] px-4 py-1.5 text-xs font-bold text-white">{t("Challenge a friend on WhatsApp")}</button>}
                     </>
                   )}
                 </div>
@@ -220,5 +231,29 @@ export function ContestCard({ x, titles, onClose, play, watch }: {
         </div>
       </div>
     </div>
+  );
+}
+
+/** Home page: today's top 3 in the bell contest, with a way in. Hidden when the contest is off or nobody has played. */
+export function ContestStrip() {
+  const t = useT();
+  const [b, setB] = useState<Board | null>(null);
+  useEffect(() => {
+    let live = true;
+    fetch("/api/xmas/contest", { cache: "no-store" }).then((r) => r.json()).then((d: Board) => { if (live) setB(d); }).catch(() => null);
+    return () => { live = false; };
+  }, []);
+  if (!b?.on) return null;
+  return (
+    <Link href="/?contest=1" scroll={false} onClick={() => trackEvent("xmas_contest_strip", {})} className="mx-auto mt-4 flex max-w-md items-center gap-3 rounded-2xl border border-[#e8c06a]/50 bg-black/20 px-4 py-2.5 text-start text-sm hover:bg-black/30 md:mx-0">
+      <span aria-hidden className="text-2xl">🏆</span>
+      <span className="min-w-0 flex-1">
+        <span className="block text-[11px] font-semibold uppercase tracking-[0.18em] text-[#e8c06a]">{t("Today's bell contest")}</span>
+        <span className="block truncate text-white/90">
+          {b.top.length ? b.top.slice(0, 3).map((r, i) => `${["🥇", "🥈", "🥉"][i]} ${r.name} ${r.bells}`).join("  ") : t("No scores yet today. Be the first!")}
+        </span>
+      </span>
+      <span className="shrink-0 rounded-full bg-[#e8c06a] px-3 py-1.5 text-xs font-bold text-[#1b2a22]">{t("Play")}</span>
+    </Link>
   );
 }

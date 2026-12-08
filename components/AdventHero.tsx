@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useRef, type CSSProperties, type ReactNode } from "react";
 import { useT } from "@/lib/site-context";
+import { ContestStrip } from "@/components/XmasContest";
 
 // 1–24 December: the homepage main banner becomes the advent calendar, in the same look as /advent/
 // (deep green, gold lettering, red and green doors with gold ribbon, today's door glowing).
@@ -72,6 +73,7 @@ export function AdventHero({ day, title, layout = "tree" }: { day: number; title
           <p className="text-[11px] uppercase tracking-[0.2em] text-[#e8c06a] md:tracking-[0.35em]">{tx("SuperYou advent calendar")} · 1–24 {tx("December")}</p>
           <h2 className="mt-3 font-serif text-3xl font-semibold leading-tight md:text-5xl">{tx(title)}</h2>
           <p className="mt-3 text-white/75">{tx("Door {n} is open: today's surprise is waiting.").replace("{n}", String(day))}</p>
+          <ContestStrip />
           <div className="mt-5 hidden flex-wrap gap-3 md:flex">
             <Link href={`/advent/?door=${day}`} className="rounded-full border border-[#e8c06a] bg-[#a32d2d] px-6 py-3 text-sm font-semibold hover:bg-[#8a2323]">{tx("Open today's door")}</Link>
             <Link href="/shop/?sale=1" className="rounded-full border border-white/35 px-6 py-3 text-sm font-semibold hover:bg-white/10">{tx("Shop all offers")}</Link>
