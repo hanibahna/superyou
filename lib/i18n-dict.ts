@@ -220,6 +220,8 @@ export const DICT: Record<string, [fr: string, ar: string]> = {
   "Minimise": ["Réduire", "تصغير"],
   "Hide the Christmas button": ["Masquer le bouton de Noël", "إخفاء زر الميلاد"],
   "Show the Christmas button": ["Afficher le bouton de Noël", "إظهار زر الميلاد"],
+  "Show & daily contest": ["Spectacle et concours du jour", "العرض ومسابقة اليوم"],
+  "Or just watch the full show": ["Ou regardez simplement le spectacle", "أو شاهد العرض كاملاً فقط"],
   "Start the show": ["Lancer le spectacle", "ابدأ العرض"],
   "Stop the show": ["Arrêter", "أوقف العرض"],
   "That was the show": ["C'était le spectacle", "انتهى العرض"],
