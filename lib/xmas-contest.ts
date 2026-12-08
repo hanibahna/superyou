@@ -34,7 +34,7 @@ const K = {
 };
 
 export type Player = { phone: string; name: string; consent: boolean; joinedAt: string };
-export type Winner = { day: string; phone: string; name: string; bells: number; at: string; pick?: { href: string; alt: string; at: string } };
+export type Winner = { day: string; phone: string; name: string; bells: number; at: string; pick?: { href: string; alt: string; at: string; contact?: string } };
 
 const today = () => beirutDay();
 const dayBefore = (d: string) => new Date(Date.parse(`${d}T12:00:00Z`) - 864e5).toISOString().slice(0, 10);
@@ -61,19 +61,36 @@ const hash = (s: string) => createHash("sha256").update(s).digest("hex");
 
 /** Step 1: name + number. A 6-digit code goes to that WhatsApp (code template when approved, else a plain
  *  message); the card also offers "message us" so we can reply with the code inside WhatsApp's 24 h window. */
-export async function startVerify(input: { name: string; phone: string; consent: boolean; remind?: boolean }) {
+/** Email players are kept under "mail:<address>" in the same slot WhatsApp players use for their number. */
+export const isMail = (id: string) => id.startsWith("mail:");
+const EMAIL = /^[^\s@]{1,64}@[^\s@]{1,190}\.[a-z]{2,24}$/i;
+const maskMail = (e: string) => { const [u, d] = e.split("@"); return `${u.slice(0, 2)}…@${d}`; };
+
+export async function startVerify(input: { name: string; phone?: string; email?: string; consent: boolean; remind?: boolean }) {
   const name = cleanName(input.name);
   if (!name) return { error: "Choose a name of 2 to 16 letters or numbers, nothing rude" } as const;
-  const phone = normPhone(input.phone);
-  if (!phone || phone.length < 10) return { error: "Please enter a valid WhatsApp number" } as const;
   if (!input.consent) return { error: "Please accept the contest terms to play for the prize" } as const;
   const code = String(randomInt(0, 1_000_000)).padStart(6, "0");
-  const rid = randomBytes(4).toString("hex").toUpperCase().slice(0, 6);
+  const rid = randomBytes(3).toString("hex").toUpperCase();
+  // Email (the default): the code goes by email.
+  if (input.email !== undefined) {
+    const email = input.email.trim().toLowerCase();
+    if (!EMAIL.test(email)) return { error: "Please enter a valid email address" } as const;
+    const id = `mail:${email}`;
+    await db.cmd(["SET", K.verify(rid), JSON.stringify({ phone: id, email, name, consent: true, remind: false, code: hash(code), tries: 0, plain: code }), "EX", "900"]);
+    const { sendEmail } = await import("@/lib/email");
+    const ok = await sendEmail(email, `Your SuperYou bell contest code: ${code}`, `Hi ${name},\n\nYour code for the SuperYou Christmas bell contest is: ${code}\n\nType it on the contest card to play for today's prize. It works for 15 minutes.\n\nIf you didn't ask for this code, you can ignore this email.\n\nMerry Christmas from SuperYou\nhttps://www.superyoulb.com`);
+    if (!ok) return { error: "We couldn't send the email just now. Please try again in a minute." } as const;
+    return { rid, sent: true, via: "email", phoneEnd: maskMail(email), waNumber: "" } as const;
+  }
+  // WhatsApp: a code template when approved, else a plain message; the card also offers "message us".
+  const phone = normPhone(input.phone ?? "");
+  if (!phone || phone.length < 10) return { error: "Please enter a valid WhatsApp number" } as const;
   await db.cmd(["SET", K.verify(rid), JSON.stringify({ phone, name, consent: true, remind: !!input.remind, code: hash(code), tries: 0, plain: code }), "EX", "900"]);
   const wap = await import("@/lib/waprice");
   const text = `🔔 Your SuperYou bell contest code: *${code}*\n\nType it on the contest card to play for today's prize. It works for 15 minutes.`;
   const via = await wap.pushCode(phone, code, text, "xmas-contest", name, `Bell contest code ${code}`).catch(() => null);
-  return { rid, sent: via === "template" || via === "chat", phoneEnd: phone.slice(-3), waNumber: wap.waNumber() } as const;
+  return { rid, sent: via === "template" || via === "chat", via: "whatsapp", phoneEnd: phone.slice(-3), waNumber: wap.waNumber() } as const;
 }
 
 /** Webhook: "BL-XXXXXX" from the card's tap-to-WhatsApp button → we reply with the code (the number that
@@ -107,8 +124,10 @@ export async function checkVerify(rid: string, code: string) {
   const p: Player = { phone: v.phone, name: v.name, consent: true, joinedAt: old?.joinedAt ?? new Date().toISOString() };
   const token = randomBytes(18).toString("base64url");
   await db.pipeline([["SET", K.player(v.phone), JSON.stringify(p), "EX", String(DAYS40)], ["SET", K.session(token), v.phone, "EX", String(30 * 86400)]]);
-  const wa = await import("@/lib/whatsapp");
-  await wa.upsertContact({ phone: v.phone, name: v.name, source: "Bell contest", updates: true, ...(v.remind ? { tags: ["bells"] } : {}) }).catch(() => {});
+  if (!isMail(v.phone)) {
+    const wa = await import("@/lib/whatsapp");
+    await wa.upsertContact({ phone: v.phone, name: v.name, source: "Bell contest", updates: true, ...(v.remind ? { tags: ["bells"] } : {}) }).catch(() => {});
+  }
   return { token, player: p } as const;
 }
 
@@ -214,8 +233,13 @@ export async function settle(upTo = dayBefore(today())) {
     await db.cmd(["SET", K.winner(day), JSON.stringify(w ?? { day, none: true }), "EX", String(120 * 86400)]);
     if (w) {
       await db.cmd(["SADD", K.winners, w.phone]);
+      if (isMail(w.phone)) {
+        const { sendEmail } = await import("@/lib/email");
+        await sendEmail(w.phone.slice(5), `You won the SuperYou bell contest!`, `Hi ${w.name},\n\nYou won the SuperYou Christmas bell contest for ${day} with ${w.bells} bells!\n\nOpen the Christmas menu on https://www.superyoulb.com to pick your prize: one ornament from our tree. Reply to this email with your phone number so we can arrange delivery.\n\nMerry Christmas from SuperYou`).catch(() => false);
+      } else {
       const { sendText } = await import("@/lib/whatsapp");
       await sendText(w.phone, `🏆 You won the SuperYou bell contest for ${day} with ${w.bells} bells!\n\nOpen the Christmas menu on superyoulb.com to pick your prize: one ornament from our tree. Merry Christmas! 🎄`, "xmas-contest").catch(() => null);
+      }
     }
   }
 }
@@ -232,7 +256,7 @@ export async function board(p: Player | null) {
   const day = today();
   const carol = carolOfDay(day);
   const [rows, yw, lim] = await Promise.all([top(day, 10), getWinner(dayBefore(day)), limits(carol)]);
-  let me: { name: string; left: number; best: number | null; rank: number | null; won: Winner | null } | null = null;
+  let me: { mail: boolean; name: string; left: number; best: number | null; rank: number | null; won: Winner | null } | null = null;
   if (p) {
     const [left, sc, rk] = await Promise.all([triesLeft(p.phone, day), db.cmd<string | null>(["ZSCORE", K.board(day), p.phone]), db.cmd<number | null>(["ZREVRANK", K.board(day), p.phone])]);
     // A day this player won and hasn't picked the prize for yet (last 10 days).
@@ -241,7 +265,7 @@ export async function board(p: Player | null) {
       const w = await getWinner(d);
       if (w && w.phone === p.phone && !w.pick) { won = w; break; }
     }
-    me = { name: p.name, left, best: sc ? Math.floor(Number(sc) / 1e6) : null, rank: rk === null ? null : rk + 1, won };
+    me = { mail: isMail(p.phone), name: p.name, left, best: sc ? Math.floor(Number(sc) / 1e6) : null, rank: rk === null ? null : rk + 1, won };
   }
   return {
     on: await contestOn(), day, carol, seconds: Math.round(lim.seconds), tries: TRIES,
@@ -252,14 +276,19 @@ export async function board(p: Player | null) {
 }
 
 /** The winner picks one ornament from the tree (a product chosen in Admin). */
-export async function pickPrize(p: Player, day: string, href: string) {
+export async function pickPrize(p: Player, day: string, href: string, contact?: string) {
   const w = await getWinner(day);
   if (!w || w.phone !== p.phone) return { error: "This prize isn't yours" } as const;
   if (w.pick) return { error: "You've already picked your prize" } as const;
   const x = await xmasPublic();
   const o = x.ornaments.find((y) => y.href === href);
   if (!o) return { error: "Pick one of the ornaments shown" } as const;
-  const next: Winner = { ...w, pick: { href: o.href, alt: o.alt, at: new Date().toISOString() } };
+  let tel: string | undefined;
+  if (isMail(p.phone)) {
+    tel = normPhone(contact ?? "") || undefined;
+    if (!tel || tel.length < 10) return { error: "Add a phone number so we can arrange delivery" } as const;
+  }
+  const next: Winner = { ...w, pick: { href: o.href, alt: o.alt, at: new Date().toISOString(), ...(tel ? { contact: tel } : {}) } };
   await db.cmd(["SET", K.winner(day), JSON.stringify(next), "KEEPTTL"]);
   return { pick: next.pick } as const;
 }

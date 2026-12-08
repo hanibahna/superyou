@@ -13,11 +13,11 @@ export async function GET(req: NextRequest) {
 }
 
 const body = z.union([
-  z.object({ join: z.object({ name: z.string().max(40), phone: z.string().min(6).max(24), consent: z.boolean(), remind: z.boolean().optional() }) }),
+  z.object({ join: z.object({ name: z.string().max(40), phone: z.string().min(6).max(24).optional(), email: z.string().min(5).max(200).optional(), consent: z.boolean(), remind: z.boolean().optional() }).refine((j) => !!j.phone !== !!j.email, "Send a phone or an email") }),
   z.object({ verify: z.object({ rid: z.string().length(6), code: z.string().min(4).max(8) }) }),
   z.object({ start: z.literal(true) }),
   z.object({ finish: z.object({ id: z.string().min(8).max(20), rung: z.number().int().min(0).max(500), total: z.number().int().min(0).max(500), taps: z.array(z.number().min(0).max(3600)).max(500) }) }),
-  z.object({ pick: z.object({ day: z.string().regex(/^\d{4}-\d{2}-\d{2}$/), href: z.string().max(200) }) }),
+  z.object({ pick: z.object({ day: z.string().regex(/^\d{4}-\d{2}-\d{2}$/), href: z.string().max(200), contact: z.string().max(24).optional() }) }),
   z.object({ rename: z.string().max(40) }),
   z.object({ leave: z.literal(true) }),
 ]);
@@ -62,7 +62,7 @@ export async function POST(req: NextRequest) {
     return "error" in r ? bad(String(r.error)) : NextResponse.json(r, { headers: noStore });
   }
   if ("pick" in b) {
-    const r = await pickPrize(p, b.pick.day, b.pick.href);
+    const r = await pickPrize(p, b.pick.day, b.pick.href, b.pick.contact);
     return "error" in r ? bad(String(r.error)) : NextResponse.json(r, { headers: noStore });
   }
   const r = await rename(p, b.rename);

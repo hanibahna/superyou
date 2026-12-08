@@ -14,7 +14,7 @@ type Board = {
   on: boolean; day: string; carol: string; seconds: number; tries: number;
   top: { name: string; bells: number; me: boolean }[];
   yesterday: { name: string; bells: number } | null;
-  me: { name: string; left: number; best: number | null; rank: number | null; won: { day: string; bells: number } | null } | null;
+  me: { mail?: boolean; name: string; left: number; best: number | null; rank: number | null; won: { day: string; bells: number } | null } | null;
 };
 type Played = { completed: boolean; bells: number; total: number; hits: number[] };
 type Result = { bells: number; best: number; rank: number | null; left: number } | { practice: true; bells: number } | { error: string };
@@ -32,8 +32,10 @@ export function ContestCard({ x, titles, onClose, play, watch }: {
   const t = useT();
   const [b, setB] = useState<Board | null>(null);
   const [step, setStep] = useState<"home" | "join" | "code">("home");
-  const [form, setForm] = useState({ name: "", phone: "", consent: false, remind: false });
-  const [sent, setSent] = useState<{ rid: string; sent: boolean; phoneEnd: string; waNumber: string } | null>(null);
+  const [form, setForm] = useState({ name: "", phone: "", email: "", consent: false, remind: false });
+  const [via, setVia] = useState<"email" | "whatsapp">("email");
+  const [contact, setContact] = useState("");
+  const [sent, setSent] = useState<{ rid: string; sent: boolean; via?: "email" | "whatsapp"; phoneEnd: string; waNumber: string } | null>(null);
   const [code, setCode] = useState("");
   const [err, setErr] = useState("");
   const [wait, setWait] = useState(false);
@@ -54,7 +56,7 @@ export function ContestCard({ x, titles, onClose, play, watch }: {
   };
 
   const join = async () => {
-    const d = await post({ join: form });
+    const d = await post({ join: via === "email" ? { name: form.name, email: form.email, consent: form.consent } : { name: form.name, phone: form.phone, consent: form.consent, remind: form.remind } });
     if (d) { setSent(d); setStep("code"); trackEvent("xmas_contest_join", {}); }
   };
   const verify = async () => {
@@ -85,7 +87,7 @@ export function ContestCard({ x, titles, onClose, play, watch }: {
   };
   const pick = async (href: string) => {
     if (!b?.me?.won) return;
-    const d = await post({ pick: { day: b.me.won.day, href } });
+    const d = await post({ pick: { day: b.me.won.day, href, ...(b.me.mail ? { contact } : {}) } });
     if (d) { setResult(null); trackEvent("xmas_contest_prize", {}); load(); }
   };
   // "Beat my score": a WhatsApp message to a friend with a link that opens the contest.
@@ -122,6 +124,7 @@ export function ContestCard({ x, titles, onClose, play, watch }: {
                   {x.ornaments.length ? (
                     <>
                       <p className="mt-1 text-xs text-white/80">{t("Pick your prize: one ornament from our tree.")}</p>
+                      {b.me.mail && <input value={contact} inputMode="tel" onChange={(e) => setContact(e.target.value)} placeholder={t("Your phone number, for delivery")} className={`${input} mt-2`} />}
                       <div className="mt-2 grid grid-cols-4 gap-2">
                         {x.ornaments.map((o) => (
                           <button key={o.href} disabled={wait} onClick={() => pick(o.href)} title={o.alt} className="aspect-square overflow-hidden rounded-full border-2 border-[#e8c06a] bg-white">
@@ -131,7 +134,7 @@ export function ContestCard({ x, titles, onClose, play, watch }: {
                         ))}
                       </div>
                     </>
-                  ) : <p className="mt-1 text-xs text-white/80">{t("We'll message you on WhatsApp to choose your prize.")}</p>}
+                  ) : <p className="mt-1 text-xs text-white/80">{b.me.mail ? t("We'll email you to choose your prize.") : t("We'll message you on WhatsApp to choose your prize.")}</p>}
                 </div>
               )}
 
@@ -205,25 +208,34 @@ export function ContestCard({ x, titles, onClose, play, watch }: {
                   <label className="block text-xs uppercase tracking-[0.2em] text-[#e8c06a]">{t("Name on the scoreboard")}
                     <input value={form.name} maxLength={16} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder={t("e.g. Maya B")} className={input} />
                   </label>
-                  <label className="block text-xs uppercase tracking-[0.2em] text-[#e8c06a]">{t("Your WhatsApp number")}
-                    <input value={form.phone} inputMode="tel" onChange={(e) => setForm({ ...form, phone: e.target.value })} placeholder="03 123 456" className={input} />
-                  </label>
+                  {via === "email" ? (
+                    <label className="block text-xs uppercase tracking-[0.2em] text-[#e8c06a]">{t("Your email")}
+                      <input value={form.email} type="email" inputMode="email" autoComplete="email" onChange={(e) => setForm({ ...form, email: e.target.value })} placeholder="name@example.com" className={input} />
+                    </label>
+                  ) : (
+                    <label className="block text-xs uppercase tracking-[0.2em] text-[#e8c06a]">{t("Your WhatsApp number")}
+                      <input value={form.phone} inputMode="tel" onChange={(e) => setForm({ ...form, phone: e.target.value })} placeholder="03 123 456" className={input} />
+                    </label>
+                  )}
+                  <button type="button" onClick={() => setVia(via === "email" ? "whatsapp" : "email")} className="text-xs text-white/70 underline">{via === "email" ? t("Use WhatsApp instead") : t("Use email instead")}</button>
                   <label className="flex cursor-pointer items-start gap-2 text-xs text-white/75">
                     <input type="checkbox" checked={form.consent} onChange={(e) => setForm({ ...form, consent: e.target.checked })} className="mt-0.5 accent-[#e8c06a]" />
-                    <span>{t("I accept the contest terms. My number is used to check it's me and to contact me if I win; it's never shown.")} <Link href="/christmas/terms/#contest" className="underline">{t("Terms")}</Link></span>
+                    <span>{via === "email" ? t("I accept the contest terms. My email is used to check it's me and to contact me if I win; it's never shown.") : t("I accept the contest terms. My number is used to check it's me and to contact me if I win; it's never shown.")} <Link href="/christmas/terms/#contest" className="underline">{t("Terms")}</Link></span>
                   </label>
-                  <label className="flex cursor-pointer items-start gap-2 text-xs text-white/75">
+                  {via === "whatsapp" && <label className="flex cursor-pointer items-start gap-2 text-xs text-white/75">
                     <input type="checkbox" checked={form.remind} onChange={(e) => setForm({ ...form, remind: e.target.checked })} className="mt-0.5 accent-[#e8c06a]" />
                     <span>{t("Optional: remind me on WhatsApp each morning when my tries are back (until 24 December; reply STOP anytime).")}</span>
-                  </label>
-                  <button disabled={wait} onClick={join} className="w-full rounded-full bg-[#e8c06a] py-3 font-bold text-[#1b2a22] disabled:opacity-50">{t("Send my code on WhatsApp")}</button>
+                  </label>}
+                  <button disabled={wait} onClick={join} className="w-full rounded-full bg-[#e8c06a] py-3 font-bold text-[#1b2a22] disabled:opacity-50">{via === "email" ? t("Email me my code") : t("Send my code on WhatsApp")}</button>
                   <button onClick={() => { setStep("home"); setErr(""); }} className="w-full py-1 text-sm text-white/65">{t("Back")}</button>
                 </div>
               )}
 
               {step === "code" && sent && (
                 <div className="mt-4 space-y-3">
-                  {sent.sent
+                  {sent.via === "email"
+                    ? <p className="text-sm text-white/80">{t("We emailed a 6-digit code to")} {sent.phoneEnd}. {t("Check your spam folder if you don't see it.")}</p>
+                    : sent.sent
                     ? <p className="text-sm text-white/80">{t("We sent a 6-digit code to the WhatsApp ending")} …{sent.phoneEnd}.</p>
                     : <>
                         <p className="text-sm text-white/80">{t("Tap below to message us from the WhatsApp ending")} …{sent.phoneEnd}{t(": we reply straight away with your 6-digit code.")}</p>
@@ -231,7 +243,7 @@ export function ContestCard({ x, titles, onClose, play, watch }: {
                       </>}
                   <input value={code} inputMode="numeric" maxLength={6} onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))} placeholder="123456" className={`${input} text-center text-2xl tracking-[0.4em]`} />
                   <button disabled={wait || code.length < 6} onClick={verify} className="w-full rounded-full bg-[#e8c06a] py-3 font-bold text-[#1b2a22] disabled:opacity-50">{t("Confirm")}</button>
-                  {sent.sent && <a href={wa} target="_blank" rel="noreferrer" className="block rounded-full border border-[#25d366] py-2.5 text-center text-sm font-semibold text-[#9ff0be]">{t("Didn't get it? Message us on WhatsApp and we'll reply with it")}</a>}
+                  {sent.sent && sent.via !== "email" && <a href={wa} target="_blank" rel="noreferrer" className="block rounded-full border border-[#25d366] py-2.5 text-center text-sm font-semibold text-[#9ff0be]">{t("Didn't get it? Message us on WhatsApp and we'll reply with it")}</a>}
                   <button onClick={() => { setStep("join"); setErr(""); }} className="w-full py-1 text-sm text-white/65">{t("Change number")}</button>
                 </div>
               )}

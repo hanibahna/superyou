@@ -118,7 +118,7 @@ export function XmasEditor({ initial, stats }: { initial: Xmas; stats: { claims:
   );
 }
 
-type ContestDay = { day: string; winner: { name: string; phone: string; bells: number; pick?: { href: string; alt: string; at: string } } | null; top: { name: string; phone: string; bells: number }[] };
+type ContestDay = { day: string; winner: { name: string; phone: string; bells: number; pick?: { href: string; alt: string; at: string; contact?: string } } | null; top: { name: string; phone: string; bells: number }[] };
 
 /** The bell contest's days: winner (with WhatsApp number, admin only), their prize pick, and the day's top 10. */
 function ContestWinners() {
@@ -138,12 +138,12 @@ function ContestWinners() {
                 <tr className="cursor-pointer border-t border-line" onClick={() => setOpen(open === r.day ? null : r.day)}>
                   <td className="py-1.5">{r.day}{r.day === d.today ? " (today, live)" : ""}</td>
                   <td>{r.winner?.name ?? (r.day === d.today ? "—" : "no eligible player")}</td>
-                  <td>{r.winner ? <a href={`https://wa.me/${r.winner.phone}`} target="_blank" rel="noreferrer" className="underline">+{r.winner.phone}</a> : ""}</td>
+                  <td>{r.winner ? (r.winner.phone.startsWith("mail:") ? <span><a href={`mailto:${r.winner.phone.slice(5)}`} className="underline">{r.winner.phone.slice(5)}</a>{r.winner.pick?.contact ? <> · <a href={`https://wa.me/${r.winner.pick.contact}`} target="_blank" rel="noreferrer" className="underline">+{r.winner.pick.contact}</a></> : null}</span> : <a href={`https://wa.me/${r.winner.phone}`} target="_blank" rel="noreferrer" className="underline">+{r.winner.phone}</a>) : ""}</td>
                   <td>{r.winner?.bells ?? ""}</td>
                   <td>{r.winner?.pick ? <a href={r.winner.pick.href} target="_blank" rel="noreferrer" className="underline">{r.winner.pick.alt}</a> : r.winner ? "not yet" : ""}</td>
                 </tr>
                 {open === r.day && (
-                  <tr><td colSpan={5} className="pb-2 text-muted">Top 10: {r.top.map((x, i) => `${i + 1}. ${x.name} (${x.bells}, +${x.phone})`).join(" · ")}</td></tr>
+                  <tr><td colSpan={5} className="pb-2 text-muted">Top 10: {r.top.map((x, i) => `${i + 1}. ${x.name} (${x.bells}, ${x.phone.startsWith("mail:") ? x.phone.slice(5) : `+${x.phone}`})`).join(" · ")}</td></tr>
                 )}
               </Fragment>
             ))}
