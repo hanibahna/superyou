@@ -151,6 +151,11 @@ const CSS = `
 .xs-bar>div{pointer-events:auto}
 @media (prefers-reduced-motion:reduce){.xs-beam{animation:none}}
 .xd-launch{animation:xd-bob 2.4s ease-in-out infinite}
+.xd-gold{background:linear-gradient(135deg,#f7dc95,#e8c06a 45%,#c99a3e);border:2px solid #fff3cf}
+.xd-gold::after{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 30%,rgba(255,255,255,.65) 48%,transparent 66%);transform:translateX(-120%);animation:xd-shine 3.2s ease-in-out infinite}
+@keyframes xd-shine{0%,55%{transform:translateX(-120%)}85%,100%{transform:translateX(120%)}}
+.xd-bubble{animation:xd-pop .45s cubic-bezier(.2,1.5,.4,1) both,xd-bob 2.4s ease-in-out .5s infinite}
+@keyframes xd-pop{from{opacity:0;transform:translateY(10px) scale(.9)}to{opacity:1;transform:none}}
 .xd-glow{animation:xd-bob 2.4s ease-in-out infinite,xd-glow 1.6s ease-in-out infinite}
 @keyframes xd-glow{0%,100%{box-shadow:0 8px 22px rgba(0,0,0,.3),0 0 0 0 rgba(232,192,106,.75)}50%{box-shadow:0 8px 22px rgba(0,0,0,.3),0 0 18px 6px rgba(232,192,106,.85),0 0 0 9px rgba(232,192,106,0)}}
 `;
@@ -829,6 +834,15 @@ export function DanceLauncher({ x }: { x: XmasPublic }) {
   const [choose, setChoose] = useState(false);
   const [mini, setMini] = useState(false);
   const [contest, setContest] = useState(false);
+  // A speech bubble over the Christmas button says what it is; "×" hides it for this visit, "Don't show again" for good.
+  const [bubble, setBubble] = useState(false);
+  useEffect(() => {
+    if (!here) return;
+    try { if (localStorage.getItem("xd-bubble") === "never" || sessionStorage.getItem("xd-bubble")) return; } catch { return; }
+    const id = setTimeout(() => setBubble(true), 1800);
+    return () => clearTimeout(id);
+  }, [here]);
+  const hideBubble = (forGood: boolean) => { setBubble(false); try { sessionStorage.setItem("xd-bubble", "1"); if (forGood) localStorage.setItem("xd-bubble", "never"); } catch { /* private mode */ } };
   const playlist = () => { startMusic(true); openCarolPlayer(); };
   const [pickT, setPickT] = useState(-1); // -1 = surprise me
   const [mode, setMode] = useState<ShowMode>("medium");
@@ -939,9 +953,21 @@ export function DanceLauncher({ x }: { x: XmasPublic }) {
               <button role="menuitem" onClick={() => { setMini(false); setCard({ routine: Math.floor(Math.random() * ROUTINES.length) }); }} className="flex w-full items-center gap-2 rounded-xl px-3 py-2.5 text-start font-semibold hover:bg-white/10">💌 {t("Send a Christmas card")}</button>
             </div>
           )}
+          {bubble && !mini && (
+            <div className="xd-bubble relative mb-3 w-64 rounded-2xl border border-[#e8c06a] p-3 pe-8 text-sm text-[#fbf2df] shadow-2xl" style={{ background: "linear-gradient(160deg,#1f5640,#0f2a20)" }} role="status">
+              <button onClick={() => hideBubble(false)} aria-label={t("Close")} className="absolute end-1.5 top-1.5 grid h-7 w-7 place-items-center rounded-full text-white/70 hover:bg-white/10">×</button>
+              <p className="font-heading text-base font-semibold text-[#f7dc95]">🎄 {t("Christmas is here!")}</p>
+              <p className="mt-0.5 text-[13px] leading-snug text-white/85">{x.contest ? t("Watch the shop dance, ring the golden bells and win a prize every day.") : t("Watch the shop dance to a carol, play our playlist or send a card.")}</p>
+              <div className="mt-2 flex items-center justify-between gap-2">
+                <button onClick={() => { hideBubble(false); setMini(true); }} className="rounded-full bg-[#e8c06a] px-3 py-1.5 text-xs font-bold text-[#1b2a22]">{t("Open")} ↓</button>
+                <button onClick={() => hideBubble(true)} className="text-[11px] text-white/60 underline">{t("Don't show this again")}</button>
+              </div>
+              <span aria-hidden className="absolute -bottom-2 start-8 h-4 w-4 rotate-45 border-b border-e border-[#e8c06a]" style={{ background: "#0f2a20" }} />
+            </div>
+          )}
           <div className="flex items-center gap-2">
-            <button onClick={() => setMini((v) => !v)} aria-expanded={mini} className={`${mini ? "xd-launch" : "xd-glow"} flex items-center gap-2 rounded-full border border-[#e8c06a]/60 px-4 py-2.5 text-sm font-bold text-[#f7dc95] shadow-xl`} style={{ background: "linear-gradient(135deg,#1d4a37,#123528)" }} aria-label={t("Christmas: show, playlist or card")}>
-              <span aria-hidden>🎄</span>{t("Christmas")}<span aria-hidden className="text-xs opacity-70">{mini ? "▾" : "▴"}</span>
+            <button onClick={() => { setMini((v) => !v); if (bubble) hideBubble(false); }} aria-expanded={mini} className={`${mini ? "xd-launch" : "xd-glow"} xd-gold relative flex items-center gap-2 overflow-hidden rounded-full px-5 py-3 text-[15px] font-bold text-[#1b2a22] shadow-xl`} aria-label={t("Christmas: show, playlist or card")}>
+              <span aria-hidden className="text-lg">🎄</span>{t("Christmas")}{x.contest && <span className="rounded-full bg-[#a3202c] px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wide text-white">{t("Win")}</span>}<span aria-hidden className="text-xs opacity-70">{mini ? "▾" : "▴"}</span>
             </button>
             <MuteButton className="grid h-10 w-10 place-items-center rounded-full border border-[#e8c06a]/60 text-base shadow-xl [background:linear-gradient(135deg,#1d4a37,#123528)]" />
           </div>
