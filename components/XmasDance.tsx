@@ -150,6 +150,8 @@ const CSS = `
 .xs-bar>div{pointer-events:auto}
 @media (prefers-reduced-motion:reduce){.xs-beam{animation:none}}
 .xd-launch{animation:xd-bob 2.4s ease-in-out infinite}
+.xd-glow{animation:xd-bob 2.4s ease-in-out infinite,xd-glow 1.6s ease-in-out infinite}
+@keyframes xd-glow{0%,100%{box-shadow:0 8px 22px rgba(0,0,0,.3),0 0 0 0 rgba(232,192,106,.75)}50%{box-shadow:0 8px 22px rgba(0,0,0,.3),0 0 18px 6px rgba(232,192,106,.85),0 0 0 9px rgba(232,192,106,0)}}
 `;
 
 function burst(x: number, y: number, n = 28) {
@@ -840,10 +842,7 @@ export function DanceLauncher({ x }: { x: XmasPublic }) {
   useEffect(() => {
     if (!here || !x.dance) return;
     if (sp.get("dance") === "1") { setPopup(true); return; }
-    if (!x.dance.popup) return;
-    try { if (localStorage.getItem(NEVER) === "never" || sessionStorage.getItem(NEVER)) return; } catch { return; }
-    const id = setTimeout(() => setPopup(true), 2500);
-    return () => clearTimeout(id);
+    // No pop-up on arrival: the menu opens only from the glowing Christmas button (or a ?dance=1 link).
   }, [here, x.dance, sp]);
   useEffect(() => { if (showRunning()) window.dispatchEvent(new Event("xmas-route")); }, [path]);
   if (!x.dance) return null;
@@ -923,7 +922,7 @@ export function DanceLauncher({ x }: { x: XmasPublic }) {
             </div>
           )}
           <div className="flex items-center gap-2">
-            <button onClick={() => setMini((v) => !v)} aria-expanded={mini} className="xd-launch flex items-center gap-2 rounded-full border border-[#e8c06a]/60 px-4 py-2.5 text-sm font-bold text-[#f7dc95] shadow-xl" style={{ background: "linear-gradient(135deg,#1d4a37,#123528)" }} aria-label={t("Christmas: show, playlist or card")}>
+            <button onClick={() => setMini((v) => !v)} aria-expanded={mini} className={`${mini ? "xd-launch" : "xd-glow"} flex items-center gap-2 rounded-full border border-[#e8c06a]/60 px-4 py-2.5 text-sm font-bold text-[#f7dc95] shadow-xl`} style={{ background: "linear-gradient(135deg,#1d4a37,#123528)" }} aria-label={t("Christmas: show, playlist or card")}>
               <span aria-hidden>🎄</span>{t("Christmas")}<span aria-hidden className="text-xs opacity-70">{mini ? "▾" : "▴"}</span>
             </button>
             <MuteButton className="grid h-10 w-10 place-items-center rounded-full border border-[#e8c06a]/60 text-base shadow-xl [background:linear-gradient(135deg,#1d4a37,#123528)]" />
