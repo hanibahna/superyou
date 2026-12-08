@@ -63,10 +63,10 @@ export async function renderSlide(o: { slide: Slide; format: Format; theme: Them
   const imgH = s.layout === "image" ? Math.round((H - top - bottom) * (story ? 0.58 : 0.6)) : hasImg ? Math.round((H - top - bottom) * 0.38) : 0;
   const textH = H - top - bottom - imgH - (s.cta ? 120 : 0) - (s.kicker ? 70 : 0) - 40;
   const items = s.layout === "steps" ? s.items.filter(Boolean) : [];
-  const titleShare = s.layout === "cover" ? 0.62 : items.length ? 0.3 : 0.45;
-  const titleSize = s.title ? fit(s.title, inner, textH * titleShare, s.layout === "cover" ? [132, 118, 104, 92, 82, 72, 64, 56] : [88, 78, 70, 62, 56, 50, 44], 0.46) : 0;
-  const bodySize = s.body ? fit(s.body, inner, textH * (items.length ? 0.2 : 0.5) - 20, [40, 36, 33, 30, 28, 26, 24], 0.52, 1.35) : 0;
-  const itemSize = items.length ? fit(items.reduce((a, b) => (a.length > b.length ? a : b)), inner - 90, (textH * 0.55) / items.length, [38, 35, 32, 30, 28, 26, 24], 0.52, 1.3) : 0;
+  const titleShare = s.layout === "cover" ? 0.62 : items.length ? 0.28 : 0.5;
+  const titleSize = s.title ? fit(s.title, inner, textH * titleShare, s.layout === "cover" ? [132, 118, 104, 92, 82, 72, 64, 56] : [100, 90, 80, 72, 64, 56, 50, 44], 0.46) : 0;
+  const bodySize = s.body ? fit(s.body, inner, textH * (items.length ? 0.2 : 0.5) - 20, [46, 42, 38, 35, 32, 30, 28, 26, 24], 0.52, 1.35) : 0;
+  const itemSize = items.length ? fit(items.reduce((a, b) => (a.length > b.length ? a : b)), inner - 90, (textH * 0.6) / items.length / 1.7, [46, 42, 39, 36, 33, 30, 28, 26, 24], 0.52, 1.3) : 0;
   const [fontList, logoSrc, picture] = await Promise.all([loadFonts(), loadLogo(), hasImg ? toPng(s.image) : Promise.resolve("")]);
 
   const png = new ImageResponse(
@@ -83,7 +83,7 @@ export async function renderSlide(o: { slide: Slide; format: Format; theme: Them
               <img src={picture} alt="" width={s.fit === "contain" ? inner - 80 : inner} height={s.fit === "contain" ? imgH - 80 : imgH} style={{ objectFit: s.fit }} />
             </div>
           )}
-          <div style={{ display: "flex", flexDirection: "column", flex: 1, justifyContent: s.layout === "cover" && !hasImg ? "center" : "flex-start", alignItems: s.layout === "cover" ? "center" : "flex-start", paddingTop: hasImg ? 0 : 30 }}>
+          <div style={{ display: "flex", flexDirection: "column", flex: 1, justifyContent: hasImg ? "flex-start" : "center", alignItems: s.layout === "cover" ? "center" : "flex-start", paddingTop: hasImg ? 0 : 30 }}>
           {s.kicker && <div style={{ display: "flex", fontSize: 26, fontWeight: 700, letterSpacing: 6, textTransform: "uppercase", color: p.accent, marginBottom: 26 }}>{s.kicker}</div>}
           {s.title && <div style={{ display: "flex", fontFamily: "Crimson", fontWeight: 600, fontSize: titleSize, lineHeight: 1.06, color: p.text }}>{s.title}</div>}
           {s.body && <div style={{ display: "flex", fontSize: bodySize, lineHeight: 1.35, fontWeight: 500, color: p.sub, marginTop: 28, maxWidth: inner }}>{s.body}</div>}
