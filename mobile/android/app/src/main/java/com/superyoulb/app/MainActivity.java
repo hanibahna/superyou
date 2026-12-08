@@ -1,4 +1,4 @@
-package com.shopsuperyou.app;
+package com.superyoulb.app;
 
 import com.getcapacitor.BridgeActivity;
 

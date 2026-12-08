@@ -4,7 +4,7 @@ import type { CapacitorConfig } from "@capacitor/cli";
 // native features on top: push notifications, share sheet, splash screen, status bar and an
 // offline page bundled in the app (www/index.html) for when there is no connection.
 const config: CapacitorConfig = {
-  appId: "com.shopsuperyou.app",
+  appId: "com.superyoulb.app",
   appName: "SuperYou",
   webDir: "www",
   server: {

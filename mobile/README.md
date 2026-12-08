@@ -5,7 +5,7 @@ the apps the moment they change in the control panel. On top of the site they ad
 screen, push notifications (Admin → Marketing → Mobile app & push), the phone's share sheet, a status bar in
 the SuperYou colours, and an offline screen with a WhatsApp link.
 
-- App name: **SuperYou** · App ID: **com.shopsuperyou.app**
+- App name: **SuperYou** · App ID: **com.superyoulb.app**
 - Icons and splash screens: generated from `assets/` (`npm run assets`)
 - Native projects: `android/` (Android Studio) and `ios/` (Xcode)
 
@@ -19,7 +19,7 @@ the SuperYou colours, and an offline screen with a WhatsApp link.
 
 ## One-time set-up
 
-1. **Firebase**: create a project, add an Android app (`com.shopsuperyou.app`) and an iOS app (same ID).
+1. **Firebase**: create a project, add an Android app (`com.superyoulb.app`) and an iOS app (same ID).
    - Put `google-services.json` in `android/app/`.
    - Put `GoogleService-Info.plist` in `ios/App/App/` (drag it into Xcode, "Copy if needed").
    - In Firebase → Project settings → Cloud Messaging, upload your Apple push key (APNs `.p8`).
