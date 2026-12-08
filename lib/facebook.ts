@@ -115,3 +115,20 @@ export async function fbStories() {
   const r = await call<{ data?: { post_id?: string; media_id?: string; status?: string; creation_time?: string; url?: string }[] }>(pt, `${PAGE_ID()}/stories`);
   return r.data ?? [];
 }
+
+/** A photo Story on the Page (the picture is uploaded unpublished, then shared as a Story). */
+export async function fbPhotoStory(url: string) {
+  if (!OURS.test(url)) throw new Error("Only pictures from superyoulb.com can be posted");
+  const pt = await pageToken();
+  const photo = await call<{ id: string }>(pt, `${PAGE_ID()}/photos`, { url, published: "false" }, "POST");
+  const r = await call<{ post_id?: string; id?: string }>(pt, `${PAGE_ID()}/photo_stories`, { photo_id: photo.id }, "POST");
+  return { id: r.post_id ?? r.id ?? photo.id };
+}
+
+/** Change the text of one of the Page's posts (the pictures stay). */
+export async function fbEditMessage(id: string, text: string) {
+  if (!/^\d{5,25}(_\d{5,25})?$/.test(id)) throw new Error("Bad id");
+  const pt = await pageToken();
+  await call(pt, id, { message: text.slice(0, 5000) }, "POST");
+  return { ok: true };
+}

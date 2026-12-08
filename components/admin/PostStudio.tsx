@@ -1,0 +1,255 @@
+"use client";
+
+import { useCallback, useEffect, useRef, useState } from "react";
+import { blankSlide, slideUrl, type Format, type Layout, type Slide, type StudioPost, type Theme } from "@/lib/studio";
+
+// Admin → Marketing → Post studio. Type the words, add pictures, pick single or multi-page; the server draws every
+// slide in the SuperYou design (fonts, colours, frame, logo, sizes fitted to the text). Save, check the preview,
+// then publish to Instagram and/or Facebook. Changed it later? Update the Facebook text in place, or replace the post.
+
+type Draft = { id?: string; name: string; format: Format; theme: Theme; slides: Slide[]; caption: string };
+
+const STARTERS: { label: string; make: () => Draft }[] = [
+  { label: "Announcement (3 pages)", make: () => ({ name: "New announcement", format: "feed", theme: "christmas", caption: "", slides: [
+    { ...blankSlide("cover"), kicker: "New at SuperYou", title: "Your big headline here", body: "One line that says why it matters.", cta: "Swipe →" },
+    { ...blankSlide("steps"), kicker: "How it works", title: "Three easy steps", items: ["First step", "Second step", "Third step"] },
+    { ...blankSlide("text"), kicker: "Good to know", title: "The details", body: "Dates, rules and where to find it.", cta: "superyoulb.com" },
+  ] }) },
+  { label: "Product (1 page)", make: () => ({ name: "Product post", format: "feed", theme: "everyday", caption: "", slides: [{ ...blankSlide("image"), kicker: "Best seller", title: "Product name", body: "What it does, in one line.", cta: "Shop now" }] }) },
+  { label: "Story (2 frames)", make: () => ({ name: "New story", format: "story", theme: "christmas", caption: "", slides: [
+    { ...blankSlide("cover"), kicker: "Today only", title: "Your headline", body: "", cta: "Tap the link" },
+    { ...blankSlide("text"), title: "The details", body: "Add the key information here.", cta: "superyoulb.com" },
+  ] }) },
+  { label: "Blank", make: () => ({ name: "Untitled post", format: "feed", theme: "everyday", caption: "", slides: [blankSlide("cover")] }) },
+];
+
+const LAYOUTS: { v: Layout; label: string }[] = [
+  { v: "cover", label: "Cover (big title, centred)" },
+  { v: "text", label: "Text" },
+  { v: "steps", label: "Steps / list" },
+  { v: "image", label: "Big picture" },
+];
+
+const box = "w-full rounded-lg border border-line bg-white px-3 py-2 text-sm";
+
+async function api(body: unknown) {
+  const r = await fetch("/api/admin/studio/", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok || d.error) throw new Error(d.error || `Error ${r.status}`);
+  return d;
+}
+
+export function PostStudio() {
+  const [posts, setPosts] = useState<StudioPost[]>([]);
+  const [d, setD] = useState<Draft | null>(null);
+  const [saved, setSaved] = useState<StudioPost | null>(null);
+  const [dirty, setDirty] = useState(false);
+  const [busy, setBusy] = useState("");
+  const [msg, setMsg] = useState("");
+  const [prev, setPrev] = useState<string[]>([]);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const load = useCallback(() => fetch("/api/admin/studio/", { cache: "no-store" }).then((r) => r.json()).then((x) => setPosts(x.posts ?? [])), []);
+  useEffect(() => { load(); }, [load]);
+
+  const open = (p: StudioPost) => { setD({ id: p.id, name: p.name, format: p.format, theme: p.theme, slides: p.slides, caption: p.caption }); setSaved(p); setDirty(false); setMsg(""); };
+  const edit = (patch: Partial<Draft>) => { setD((x) => (x ? { ...x, ...patch } : x)); setDirty(true); };
+  const editSlide = (i: number, patch: Partial<Slide>) => d && edit({ slides: d.slides.map((s, j) => (j === i ? { ...s, ...patch } : s)) });
+
+  // Live preview: redraw every slide a moment after typing stops.
+  useEffect(() => {
+    if (!d) { setPrev([]); return; }
+    if (timer.current) clearTimeout(timer.current);
+    timer.current = setTimeout(async () => {
+      const of = d.format === "story" ? 1 : d.slides.length;
+      const urls = await Promise.all(d.slides.map(async (slide, i) => {
+        const r = await fetch("/api/admin/studio/", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ preview: { format: d.format, theme: d.theme, slide, n: i + 1, of } }) }).catch(() => null);
+        if (!r?.ok || !r.headers.get("content-type")?.includes("image")) return "";
+        return URL.createObjectURL(await r.blob());
+      }));
+      setPrev((old) => { old.forEach((u) => u && URL.revokeObjectURL(u)); return urls; });
+    }, 700);
+  }, [d]);
+
+  const save = async () => {
+    if (!d) return null;
+    setBusy("save"); setMsg("");
+    try {
+      const { post } = await api({ save: d });
+      setSaved(post); setD((x) => (x ? { ...x, id: post.id } : x)); setDirty(false); load();
+      return post as StudioPost;
+    } catch (e) { setMsg((e as Error).message); return null; } finally { setBusy(""); }
+  };
+
+  const run = async (label: string, body: unknown, confirmText?: string) => {
+    if (confirmText && !window.confirm(confirmText)) return;
+    setBusy(label); setMsg("");
+    try {
+      const r = await api(body);
+      if (r.post) setSaved(r.post);
+      setMsg(r.errors?.length ? `Done, with problems: ${r.errors.join("; ")}. Remove it by hand in the app if it's still there.` : "Done.");
+      load();
+    } catch (e) { setMsg((e as Error).message); } finally { setBusy(""); }
+  };
+
+  const publish = async (to: "ig" | "fb") => {
+    const p = dirty || !saved ? await save() : saved;
+    if (!p) return;
+    const where = to === "ig" ? "Instagram" : "Facebook";
+    const what = p.format === "story" ? `${p.slides.length} stor${p.slides.length > 1 ? "ies" : "y"}` : p.slides.length > 1 ? `a ${p.slides.length}-page post` : "a post";
+    await run(to, { publish: { id: p.id, to } }, `Publish ${what} to ${where} now? It goes live straight away.`);
+  };
+
+  const replace = async (to: "ig" | "fb") => {
+    const p = dirty || !saved ? await save() : saved;
+    if (!p) return;
+    const where = to === "ig" ? "Instagram" : "Facebook";
+    if (!window.confirm(`Replace the live ${where} post with this version? The old one is removed and the new one is published (likes and comments on the old one are lost).`)) return;
+    await run(`un-${to}`, { unpublish: { id: p.id, from: to } });
+    await run(to, { publish: { id: p.id, to } });
+  };
+
+  const upload = async (i: number, file: File) => {
+    setBusy(`up-${i}`);
+    const f = new FormData(); f.append("file", file);
+    const r = await fetch("/api/admin/upload/", { method: "POST", body: f }).then((x) => x.json()).catch(() => ({ error: "Upload failed" }));
+    setBusy("");
+    if (r.url) editSlide(i, { image: r.url }); else setMsg(r.error || "Upload failed");
+  };
+
+  if (!d) {
+    return (
+      <div className="mt-6 space-y-6">
+        <div>
+          <h2 className="font-semibold">Start a new post</h2>
+          <div className="mt-2 flex flex-wrap gap-2">
+            {STARTERS.map((s) => <button key={s.label} onClick={() => { setD(s.make()); setSaved(null); setDirty(true); }} className="rounded-full border border-line bg-white px-4 py-2 text-sm font-semibold hover:border-brand-500">{s.label}</button>)}
+          </div>
+        </div>
+        <div>
+          <h2 className="font-semibold">Saved posts</h2>
+          {posts.length === 0 ? <p className="mt-2 text-sm text-muted">None yet.</p> : (
+            <ul className="mt-2 divide-y divide-line rounded-xl border border-line bg-white">
+              {posts.map((p) => (
+                <li key={p.id} className="flex items-center gap-3 px-4 py-3 text-sm">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={slideUrl(p, 1, "")} alt="" className="h-14 w-11 rounded object-cover" />
+                  <button onClick={() => open(p)} className="min-w-0 flex-1 text-start">
+                    <span className="block truncate font-semibold">{p.name}</span>
+                    <span className="text-xs text-muted">{p.format === "story" ? "Story" : p.format === "square" ? "Square post" : "Post"} · {p.slides.length} page{p.slides.length > 1 ? "s" : ""} · {p.theme} · saved {new Date(p.updatedAt).toLocaleString()}</span>
+                  </button>
+                  <span className="flex gap-1 text-[11px] font-semibold">
+                    {(p.published.ig || p.published.igStory?.length) && <span className="rounded-full bg-pink-100 px-2 py-0.5 text-pink-700">Instagram</span>}
+                    {(p.published.fb || p.published.fbStory?.length) && <span className="rounded-full bg-blue-100 px-2 py-0.5 text-blue-700">Facebook</span>}
+                    {!p.published.ig && !p.published.fb && !p.published.igStory?.length && !p.published.fbStory?.length && <span className="rounded-full bg-gray-100 px-2 py-0.5 text-gray-600">Draft</span>}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      </div>
+    );
+  }
+
+  const live = saved?.published ?? {};
+  const onIg = !!(live.ig || live.igStory?.length);
+  const onFb = !!(live.fb || live.fbStory?.length);
+  const story = d.format === "story";
+
+  return (
+    <div className="mt-6 grid gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+      <div className="space-y-4">
+        <div className="flex items-center gap-2">
+          <button onClick={() => { if (!dirty || window.confirm("Leave without saving?")) { setD(null); setSaved(null); } }} className="text-sm text-muted hover:underline">← All posts</button>
+          {dirty && <span className="text-xs text-amber-700">Unsaved changes</span>}
+        </div>
+        <div className="grid gap-3 rounded-xl border border-line bg-white p-4 sm:grid-cols-2">
+          <label className="text-xs font-semibold text-muted sm:col-span-2">Name (only you see it)<input value={d.name} onChange={(e) => edit({ name: e.target.value })} className={box} /></label>
+          <label className="text-xs font-semibold text-muted">Format
+            <select value={d.format} onChange={(e) => edit({ format: e.target.value as Format })} className={box}>
+              <option value="feed">Post, portrait 4:5 (best in the feed)</option>
+              <option value="square">Post, square 1:1</option>
+              <option value="story">Story 9:16 (each page is one story)</option>
+            </select>
+          </label>
+          <label className="text-xs font-semibold text-muted">Look
+            <select value={d.theme} onChange={(e) => edit({ theme: e.target.value as Theme })} className={box}>
+              <option value="christmas">Christmas (pine and gold)</option>
+              <option value="everyday">SuperYou everyday (plum and rose)</option>
+            </select>
+          </label>
+          {!story && <label className="text-xs font-semibold text-muted sm:col-span-2">Caption (Instagram and Facebook text, hashtags included)<textarea value={d.caption} onChange={(e) => edit({ caption: e.target.value })} rows={5} maxLength={2200} className={box} /></label>}
+        </div>
+
+        {d.slides.map((s, i) => (
+          <div key={i} className="rounded-xl border border-line bg-white p-4">
+            <div className="mb-3 flex items-center gap-2">
+              <span className="font-semibold">{story ? "Story" : "Page"} {i + 1}</span>
+              <select value={s.layout} onChange={(e) => editSlide(i, { layout: e.target.value as Layout })} className="ms-auto rounded-lg border border-line px-2 py-1 text-sm">{LAYOUTS.map((l) => <option key={l.v} value={l.v}>{l.label}</option>)}</select>
+              <button disabled={i === 0} onClick={() => { const a = [...d.slides]; [a[i - 1], a[i]] = [a[i], a[i - 1]]; edit({ slides: a }); }} className="rounded px-2 text-lg disabled:opacity-30" aria-label="Move up">↑</button>
+              <button disabled={i === d.slides.length - 1} onClick={() => { const a = [...d.slides]; [a[i + 1], a[i]] = [a[i], a[i + 1]]; edit({ slides: a }); }} className="rounded px-2 text-lg disabled:opacity-30" aria-label="Move down">↓</button>
+              <button disabled={d.slides.length === 1} onClick={() => edit({ slides: d.slides.filter((_, j) => j !== i) })} className="rounded px-2 text-lg text-red-600 disabled:opacity-30" aria-label="Remove page">×</button>
+            </div>
+            <div className="grid gap-2">
+              <input value={s.kicker} maxLength={60} onChange={(e) => editSlide(i, { kicker: e.target.value })} placeholder="Small line above the title (optional)" className={box} />
+              <textarea value={s.title} maxLength={140} rows={2} onChange={(e) => editSlide(i, { title: e.target.value })} placeholder="Title" className={`${box} font-semibold`} />
+              <textarea value={s.body} maxLength={600} rows={3} onChange={(e) => editSlide(i, { body: e.target.value })} placeholder="Text (optional)" className={box} />
+              {s.layout === "steps" && <textarea value={s.items.join("\n")} rows={4} onChange={(e) => editSlide(i, { items: e.target.value.split("\n").slice(0, 6) })} placeholder={"One step or point per line (up to 6)"} className={box} />}
+              <div className="flex flex-wrap items-center gap-2">
+                <input value={s.image} onChange={(e) => editSlide(i, { image: e.target.value.trim() })} placeholder="Picture link (https://…) or upload →" className={`${box} min-w-0 flex-1`} />
+                <label className="cursor-pointer rounded-lg border border-line px-3 py-2 text-sm font-semibold hover:border-brand-500">{busy === `up-${i}` ? "Uploading…" : "Upload"}<input type="file" accept="image/*" className="hidden" onChange={(e) => e.target.files?.[0] && upload(i, e.target.files[0])} /></label>
+                {s.image && <>
+                  <select value={s.fit} onChange={(e) => editSlide(i, { fit: e.target.value as Slide["fit"] })} className="rounded-lg border border-line px-2 py-2 text-sm"><option value="contain">Whole picture on ivory (products)</option><option value="cover">Fill the frame (photos)</option></select>
+                  <button onClick={() => editSlide(i, { image: "" })} className="text-sm text-red-600">Remove picture</button>
+                </>}
+              </div>
+              <input value={s.cta} maxLength={60} onChange={(e) => editSlide(i, { cta: e.target.value })} placeholder="Button line at the bottom (optional), e.g. Shop now" className={box} />
+            </div>
+          </div>
+        ))}
+        {d.slides.length < 10 && <button onClick={() => edit({ slides: [...d.slides, blankSlide("text")] })} className="w-full rounded-xl border border-dashed border-line py-3 text-sm font-semibold hover:border-brand-500">+ Add {story ? "a story" : "a page"}</button>}
+        <p className="text-xs text-muted">Rules: true price claims only (&ldquo;we match the price or cheaper&rdquo;), no medical claims, no other shops&rsquo; names, no supplier names or logos in pictures.</p>
+      </div>
+
+      <div className="space-y-4 xl:sticky xl:top-4 xl:self-start">
+        <div className="flex gap-3 overflow-x-auto rounded-xl border border-line bg-gray-50 p-3">
+          {d.slides.map((_, i) => (
+            <div key={i} className="shrink-0">
+              {prev[i]
+                // eslint-disable-next-line @next/next/no-img-element
+                ? <img src={prev[i]} alt={`Page ${i + 1}`} className={`${story ? "h-[440px]" : d.format === "square" ? "h-[300px]" : "h-[380px]"} rounded-lg shadow`} />
+                : <div className={`${story ? "h-[440px] w-[248px]" : d.format === "square" ? "h-[300px] w-[300px]" : "h-[380px] w-[304px]"} grid place-items-center rounded-lg bg-white text-xs text-muted`}>Drawing…</div>}
+              {prev[i] && <a href={prev[i]} download={`${d.name.replace(/[^a-z0-9]+/gi, "-")}-${i + 1}.jpg`} className="mt-1 block text-center text-xs text-muted hover:underline">Download</a>}
+            </div>
+          ))}
+        </div>
+        <div className="rounded-xl border border-line bg-white p-4">
+          <div className="flex flex-wrap gap-2">
+            <button disabled={!!busy || !dirty} onClick={save} className="rounded-full bg-ink px-5 py-2 text-sm font-semibold text-white disabled:opacity-40">{busy === "save" ? "Saving…" : dirty ? "Save" : "Saved"}</button>
+            {!onIg && <button disabled={!!busy} onClick={() => publish("ig")} className="rounded-full bg-gradient-to-r from-pink-600 to-orange-500 px-5 py-2 text-sm font-semibold text-white disabled:opacity-40">{busy === "ig" ? "Publishing…" : "Publish to Instagram"}</button>}
+            {!onFb && <button disabled={!!busy} onClick={() => publish("fb")} className="rounded-full bg-blue-600 px-5 py-2 text-sm font-semibold text-white disabled:opacity-40">{busy === "fb" ? "Publishing…" : "Publish to Facebook"}</button>}
+          </div>
+          {(onIg || onFb) && (
+            <div className="mt-4 space-y-2 text-sm">
+              <p className="font-semibold">Live</p>
+              {live.ig && <p>Instagram post {live.ig.link ? <a href={live.ig.link} target="_blank" rel="noreferrer" className="text-brand-600 underline">open</a> : null} · version {live.ig.version}</p>}
+              {live.igStory?.length ? <p>Instagram: {live.igStory.length} stor{live.igStory.length > 1 ? "ies" : "y"} (stories disappear after 24 hours)</p> : null}
+              {live.fb && <p>Facebook post <a href={live.fb.link} target="_blank" rel="noreferrer" className="text-brand-600 underline">open</a> · version {live.fb.version}</p>}
+              {live.fbStory?.length ? <p>Facebook: {live.fbStory.length} stor{live.fbStory.length > 1 ? "ies" : "y"}</p> : null}
+              <p className="text-xs text-muted">To update: change it here, then</p>
+              <div className="flex flex-wrap gap-2">
+                {live.fb && <button disabled={!!busy} onClick={async () => { const p = dirty ? await save() : saved; if (p) run("cap", { caption: { id: p.id } }); }} className="rounded-full border border-line px-4 py-1.5 font-semibold disabled:opacity-40">Update Facebook text only</button>}
+                {onIg && <button disabled={!!busy} onClick={() => replace("ig")} className="rounded-full border border-line px-4 py-1.5 font-semibold disabled:opacity-40">Replace on Instagram</button>}
+                {onFb && <button disabled={!!busy} onClick={() => replace("fb")} className="rounded-full border border-line px-4 py-1.5 font-semibold disabled:opacity-40">Replace on Facebook</button>}
+              </div>
+              <p className="text-xs text-muted">Instagram doesn&rsquo;t let apps change a picture or caption once posted, so &ldquo;Replace&rdquo; removes the old post and publishes the new version.</p>
+            </div>
+          )}
+          {saved && <button disabled={!!busy} onClick={() => run("rm", { remove: { id: saved.id } }, "Delete this draft from the studio? Anything already published stays on Instagram and Facebook.").then(() => { setD(null); setSaved(null); })} className="mt-4 text-xs text-red-600 hover:underline">Delete from studio</button>}
+          {msg && <p className="mt-3 text-sm">{msg}</p>}
+        </div>
+      </div>
+    </div>
+  );
+}

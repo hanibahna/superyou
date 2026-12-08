@@ -149,3 +149,14 @@ export async function igPostReel(videoUrl: string, caption: string, cover?: stri
   return { id: post.id, link: link.permalink };
 }
 
+
+/** Remove one of our Instagram posts (Meta allows this for media the app published). */
+export async function igDelete(id: string) {
+  if (!/^\d{5,25}$/.test(id)) throw new Error("Bad id");
+  const t = await token();
+  if (!t) throw new Error("Instagram isn't connected");
+  const r = await fetch(`${api(t)}/${id}?${new URLSearchParams({ access_token: t })}`, { method: "DELETE", cache: "no-store" });
+  const j = (await r.json().catch(() => ({}))) as { success?: boolean; error?: { message?: string } };
+  if (!r.ok || j.error) throw new Error(j.error?.message || `Instagram error ${r.status}`);
+  return { deleted: j.success !== false };
+}
