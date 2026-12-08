@@ -842,6 +842,19 @@ export function DanceLauncher({ x }: { x: XmasPublic }) {
     const id = setTimeout(() => setBubble(true), 1800);
     return () => clearTimeout(id);
   }, [here]);
+  // "Tuck away": the whole Christmas button shrinks to a small tree tab at the edge until tapped again (remembered for the visit).
+  const [tucked, setTucked] = useState(false);
+  useEffect(() => { try { if (sessionStorage.getItem("xd-tucked")) setTucked(true); } catch { /* private mode */ } }, []);
+  const tuck = (v: boolean) => { setTucked(v); setMini(false); try { if (v) sessionStorage.setItem("xd-tucked", "1"); else sessionStorage.removeItem("xd-tucked"); } catch { /* private mode */ } };
+  // Escape or a tap outside closes the menu.
+  const menuRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!mini) return;
+    const key = (e: KeyboardEvent) => { if (e.key === "Escape") setMini(false); };
+    const tap = (e: PointerEvent) => { if (menuRef.current && !menuRef.current.contains(e.target as Node)) setMini(false); };
+    addEventListener("keydown", key); addEventListener("pointerdown", tap);
+    return () => { removeEventListener("keydown", key); removeEventListener("pointerdown", tap); };
+  }, [mini]);
   const hideBubble = (forGood: boolean) => { setBubble(false); try { sessionStorage.setItem("xd-bubble", "1"); if (forGood) localStorage.setItem("xd-bubble", "never"); } catch { /* private mode */ } };
   const playlist = () => { startMusic(true); openCarolPlayer(); };
   const [pickT, setPickT] = useState(-1); // -1 = surprise me
@@ -943,10 +956,22 @@ export function DanceLauncher({ x }: { x: XmasPublic }) {
         </div>
       )}
       {/* The Christmas button: show, playlist or card, with the sound switch beside it */}
-      {!busy && here && (
-        <div className="fixed bottom-[calc(5.5rem+env(safe-area-inset-bottom))] start-3 z-[38] md:bottom-20 md:start-6">
+      {!busy && here && tucked && (
+        <button onClick={() => tuck(false)} aria-label={t("Show the Christmas button")} title={t("Show the Christmas button")} className="xd-gold fixed bottom-[calc(5.5rem+env(safe-area-inset-bottom))] start-0 z-[38] flex items-center gap-1 overflow-hidden rounded-e-full py-2 pe-3 ps-2 text-lg shadow-xl md:bottom-20">
+          <span aria-hidden>🎄</span><span aria-hidden className="text-xs text-[#1b2a22]">›</span>
+        </button>
+      )}
+      {!busy && here && !tucked && (
+        <div ref={menuRef} className="fixed bottom-[calc(5.5rem+env(safe-area-inset-bottom))] start-3 z-[38] md:bottom-20 md:start-6">
           {mini && (
             <div className="xd-modal mb-2 w-60 overflow-hidden rounded-2xl border border-[#e8c06a]/40 p-1.5 text-sm text-[#fbf2df] shadow-2xl" style={{ background: "linear-gradient(160deg,#1b4434,#0f2a20)" }} role="menu">
+              <div className="flex items-center justify-between ps-3 pe-1 pt-1">
+                <span className="text-[11px] font-semibold uppercase tracking-wider text-[#e8c06a]/80">{t("Christmas")}</span>
+                <span className="flex">
+                  <button onClick={() => setMini(false)} aria-label={t("Minimise")} title={t("Minimise")} className="grid h-8 w-8 place-items-center rounded-full text-lg leading-none text-white/70 hover:bg-white/10">–</button>
+                  <button onClick={() => tuck(true)} aria-label={t("Hide the Christmas button")} title={t("Hide the Christmas button")} className="grid h-8 w-8 place-items-center rounded-full text-lg leading-none text-white/70 hover:bg-white/10">×</button>
+                </span>
+              </div>
               <button role="menuitem" onClick={() => { setMini(false); go(); }} className="flex w-full items-center gap-2 rounded-xl px-3 py-2.5 text-start font-semibold hover:bg-white/10">✨ {t("Start the show")}</button>
               {x.contest && <button role="menuitem" onClick={() => { setMini(false); setContest(true); }} className="flex w-full items-center gap-2 rounded-xl px-3 py-2.5 text-start font-semibold text-[#f7dc95] hover:bg-white/10">🏆 {t("Daily bell contest")}</button>}
               {x.music !== "off" && <button role="menuitem" onClick={() => { setMini(false); playlist(); }} className="flex w-full items-center gap-2 rounded-xl px-3 py-2.5 text-start font-semibold hover:bg-white/10">🎶 {t("Play the playlist")}</button>}
