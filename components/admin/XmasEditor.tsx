@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { Fragment, useEffect, useState } from "react";
 import { HUNT_SPOTS, beirutDay, type Xmas } from "@/lib/xmas";
 import { Card, Header, Num, Select, Text, Area, Toggle, useSaver } from "./fields";
 
@@ -87,11 +87,13 @@ export function XmasEditor({ initial, stats }: { initial: Xmas; stats: { claims:
         <Card title="Make it dance & Christmas cards" sub="Homepage button and pop-up: the page dances to a Christmas jingle, a different dance and tune on every tap. Shoppers can then send it as a dancing Christmas card link by WhatsApp or email.">
           <div className="grid gap-4 md:grid-cols-2">
             <Toggle label="“Make it dance” button" checked={x.dance.enabled} onChange={(enabled) => set({ dance: { ...x.dance, enabled } })} />
-            <Toggle label="Pop-up on the homepage" hint="Shows once per visit after a few seconds, with “Don't show again”." checked={x.dance.popup} onChange={(popup) => set({ dance: { ...x.dance, popup } })} />
+            <Toggle label="Daily bell contest" hint="Shoppers join with a WhatsApp code and a scoreboard name; 3 tries a day on the carol of the day; top 10 board; the day's winner picks one of the ornaments below. Runs until 24 December." checked={x.contest?.enabled ?? true} onChange={(enabled) => set({ contest: { enabled } })} />
+            <Toggle label="Pop-up on the homepage" hint="Off for now: the menu only opens from the Christmas button." checked={x.dance.popup} onChange={(popup) => set({ dance: { ...x.dance, popup } })} />
           </div>
           <div className="mt-4">
             <Area label="Ornaments on the show's tree" rows={5} value={(x.ornaments ?? []).join("\n")} onChange={(v) => set({ ornaments: v.split("\n").slice(0, 15) })} placeholder={"One product per line: paste its link or its slug\nhttps://www.superyoulb.com/products/hyaluron-filler-moisture-booster/"} hint="Up to 15 products. Each bell a shopper rings hangs the next one on the tree, and the end of the show links to them. Leave empty to use the products on whatever page the shopper is on." />
           </div>
+          <ContestWinners />
           <div className="mt-4 grid gap-4 md:grid-cols-4">
             <Toggle label="Promo code on the cards" checked={x.card.enabled} onChange={(enabled) => set({ card: { ...x.card, enabled } })} />
             <Text label="Code" value={x.card.code} onChange={(code) => set({ card: { ...x.card, code: code.toUpperCase().replace(/[^A-Z0-9-]/g, "") } })} />
@@ -111,6 +113,42 @@ export function XmasEditor({ initial, stats }: { initial: Xmas; stats: { claims:
           <a href="/christmas/" target="_blank" className="mt-4 inline-block text-sm font-semibold text-brand-600 underline">Open the Christmas page ↗</a>
         </Card>
       </div>
+    </div>
+  );
+}
+
+type ContestDay = { day: string; winner: { name: string; phone: string; bells: number; pick?: { href: string; alt: string; at: string } } | null; top: { name: string; phone: string; bells: number }[] };
+
+/** The bell contest's days: winner (with WhatsApp number, admin only), their prize pick, and the day's top 10. */
+function ContestWinners() {
+  const [d, setD] = useState<{ on: boolean; today: string; carol: string; days: ContestDay[] } | null>(null);
+  const [open, setOpen] = useState<string | null>(null);
+  useEffect(() => { fetch("/api/admin/xmas/contest/", { cache: "no-store" }).then((r) => r.json()).then(setD).catch(() => setD(null)); }, []);
+  if (!d) return null;
+  return (
+    <div className="mt-4 rounded-xl border border-line p-3 text-sm">
+      <p className="font-semibold">Bell contest {d.on ? "· running" : "· off"} · today's carol: {d.carol}</p>
+      {!d.days.length ? <p className="mt-1 text-muted">No scores yet.</p> : (
+        <table className="mt-2 w-full text-left text-xs">
+          <thead><tr className="text-muted"><th className="py-1">Day</th><th>Winner</th><th>WhatsApp</th><th>Bells</th><th>Prize picked</th></tr></thead>
+          <tbody>
+            {d.days.map((r) => (
+              <Fragment key={r.day}>
+                <tr className="cursor-pointer border-t border-line" onClick={() => setOpen(open === r.day ? null : r.day)}>
+                  <td className="py-1.5">{r.day}{r.day === d.today ? " (today, live)" : ""}</td>
+                  <td>{r.winner?.name ?? (r.day === d.today ? "—" : "no eligible player")}</td>
+                  <td>{r.winner ? <a href={`https://wa.me/${r.winner.phone}`} target="_blank" rel="noreferrer" className="underline">+{r.winner.phone}</a> : ""}</td>
+                  <td>{r.winner?.bells ?? ""}</td>
+                  <td>{r.winner?.pick ? <a href={r.winner.pick.href} target="_blank" rel="noreferrer" className="underline">{r.winner.pick.alt}</a> : r.winner ? "not yet" : ""}</td>
+                </tr>
+                {open === r.day && (
+                  <tr><td colSpan={5} className="pb-2 text-muted">Top 10: {r.top.map((x, i) => `${i + 1}. ${x.name} (${x.bells}, +${x.phone})`).join(" · ")}</td></tr>
+                )}
+              </Fragment>
+            ))}
+          </tbody>
+        </table>
+      )}
     </div>
   );
 }

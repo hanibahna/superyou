@@ -8,6 +8,7 @@ import { PLAYLIST, endShowMix, jingle, musicLength, musicPlaying, musicTime, pla
 import cues from "@/lib/dance-cues.json";
 import { art, conductorTree, TREE_SPOTS } from "@/lib/xmas-art";
 import { trackEvent } from "@/lib/track";
+import { ContestCard } from "@/components/XmasContest";
 import { MuteButton, openCarolPlayer } from "@/components/CarolPlayer";
 import type { XmasPublic } from "@/lib/xmas";
 
@@ -270,7 +271,7 @@ export const ALL_PARTS: ShowParts = { snow: true, santa: true, instruments: true
 export const CALM_PARTS: ShowParts = { snow: true, santa: false, instruments: false, lights: true, fireworks: false, extras: false, dance: false, shatter: false, game: false };
 export const wantsCalm = () => typeof window !== "undefined" && !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
 export type Caught = { href: string; src: string; alt: string };
-export type ShowResult = { completed: boolean; seconds: number; bells: number; total: number; taps: number; caught: Caught[] };
+export type ShowResult = { completed: boolean; seconds: number; bells: number; total: number; taps: number; caught: Caught[]; hits: number[] /* seconds into the show when each bell was rung */ };
 /** Only the quick, upbeat carols are offered for the show. */
 // Only the carols with recorded music are offered (see music-credits.md); the synthesised mixes are retired from the show.
 export const UPBEAT = ["jingle-bells", "deck-the-halls", "we-wish-you", "joy-to-the-world", "carol-of-the-bells"];
@@ -468,6 +469,7 @@ export function show(i: number, mode: ShowMode, parts: ShowParts = ALL_PARTS, wo
   };
   // the game: the tree throws golden bells; tap one to ring it
   let bells = 0, total = 0, taps = 0;
+  const hits: number[] = [], t00 = performance.now();
   const score = () => window.dispatchEvent(new CustomEvent("xmas-bells", { detail: { bells, total } }));
   const throwBell = () => {
     if (!parts.game || layer.querySelectorAll(".xs-bell").length >= fx.bellCap) return;
@@ -492,7 +494,7 @@ export function show(i: number, mode: ShowMode, parts: ShowParts = ALL_PARTS, wo
     if (tg?.closest?.(".xs-tap") && canAdvance()) { taps++; jingle(); later(() => { advance(); burst(px, py, 14); }); return; }
     const bell = tg?.closest?.(".xs-bell") as HTMLElement | null;
     if (bell && !bell.dataset.rung) {
-      bell.dataset.rung = "1"; bells++; score();
+      bell.dataset.rung = "1"; bells++; hits.push(Math.round((performance.now() - t00) / 10) / 100); score();
       const r = bell.getBoundingClientRect();
       bell.getAnimations().forEach((a) => a.cancel());
       bell.style.transform = `translate(${r.left + r.width / 2}px,${r.top + r.height / 2}px) translate(-50%,-50%)`;
@@ -620,7 +622,7 @@ export function show(i: number, mode: ShowMode, parts: ShowParts = ALL_PARTS, wo
       if (over) return;
       over = true; stopShow = null;
       cancelAnimationFrame(raf);
-      const result: ShowResult = { completed: natural, seconds: Math.round((performance.now() - wall0) / 1000), bells, total, taps, caught };
+      const result: ShowResult = { completed: natural, seconds: Math.round((performance.now() - wall0) / 1000), bells, total, taps, caught, hits };
       layer.querySelectorAll(".xs-bell").forEach((b) => b.remove());
       window.removeEventListener("xmas-route", route);
       window.removeEventListener("pointerdown", tap, true);
@@ -826,6 +828,7 @@ export function DanceLauncher({ x }: { x: XmasPublic }) {
   const [score, setScore] = useState({ bells: 0, total: 0 });
   const [choose, setChoose] = useState(false);
   const [mini, setMini] = useState(false);
+  const [contest, setContest] = useState(false);
   const playlist = () => { startMusic(true); openCarolPlayer(); };
   const [pickT, setPickT] = useState(-1); // -1 = surprise me
   const [mode, setMode] = useState<ShowMode>("medium");
@@ -841,6 +844,7 @@ export function DanceLauncher({ x }: { x: XmasPublic }) {
   }, []);
   useEffect(() => {
     if (!here || !x.dance) return;
+    if (sp.get("contest") === "1" && x.contest) { setContest(true); return; }
     if (sp.get("dance") === "1") { setPopup(true); return; }
     // No pop-up on arrival: the menu opens only from the glowing Christmas button (or a ?dance=1 link).
   }, [here, x.dance, sp]);
@@ -861,15 +865,28 @@ export function DanceLauncher({ x }: { x: XmasPublic }) {
     setProg(0); setScore({ bells: 0, total: 0 }); setBusy(true);
     const carol = PLAYLIST[tr].id;
     trackEvent("xmas_show_start", { carol, length: mode, calm });
-    const res = await show(tr, mode, calm ? CALM_PARTS : autoParts(tr), { title: t(PLAYLIST[tr].title), merry: t("Merry Christmas"), conducts: t("Conducted by the SuperYou tree"), tap: t("Tap the bell!"), say: t, ornaments: x.ornaments }, calm);
+    const res = await show(tr, mode, calm ? CALM_PARTS : autoParts(tr), { title: t(PLAYLIST[tr].title), merry: t("Merry Christmas"), conducts: t("Tap the golden bells as they fly out of the tree"), tap: t("Tap the bell!"), say: t, ornaments: x.ornaments }, calm);
     trackEvent(res.completed ? "xmas_show_complete" : "xmas_show_stopped", { carol, length: mode, seconds: res.seconds, bells: res.bells, bells_total: res.total, story_taps: res.taps });
     try { sessionStorage.setItem("xs-seen", "1"); } catch { /* private mode */ }
     setBusy(false);
     setAfter({ routine: Math.floor(Math.random() * ROUTINES.length), carol, res });
   };
+  // The contest's tries: today's carol, Short, everything on (bells included). Returns what the server checks.
+  const playContest = async (carolId: string, forPrize: boolean) => {
+    if (busy) return null;
+    const tr = PLAYLIST.findIndex((c) => c.id === carolId);
+    if (tr < 0) return null;
+    last.current = tr;
+    setProg(0); setScore({ bells: 0, total: 0 }); setBusy(true);
+    const res = await show(tr, "short", { ...autoParts(tr), game: true }, { title: t(PLAYLIST[tr].title), merry: t("Merry Christmas"), conducts: forPrize ? t("Ring as many golden bells as you can!") : t("Practice round: ring the golden bells"), tap: t("Tap the bell!"), say: t, ornaments: x.ornaments }, false);
+    setBusy(false);
+    return { completed: res.completed, bells: res.bells, total: res.total, hits: res.hits };
+  };
+  const titles = Object.fromEntries(PLAYLIST.map((c) => [c.id, c.title]));
   return (
     <>
       <DanceStyles />
+      {contest && <ContestCard x={x} titles={titles} onClose={() => setContest(false)} play={playContest} />}
       {busy && (
         <div className="xs-bar">
           <div className="flex items-center gap-3 rounded-full border border-[#e8c06a]/60 py-2 pe-2 ps-4 text-sm text-[#fbf2df] shadow-2xl" style={{ background: "linear-gradient(135deg,#1d4a37,#123528)" }}>
@@ -917,6 +934,7 @@ export function DanceLauncher({ x }: { x: XmasPublic }) {
           {mini && (
             <div className="xd-modal mb-2 w-60 overflow-hidden rounded-2xl border border-[#e8c06a]/40 p-1.5 text-sm text-[#fbf2df] shadow-2xl" style={{ background: "linear-gradient(160deg,#1b4434,#0f2a20)" }} role="menu">
               <button role="menuitem" onClick={() => { setMini(false); go(); }} className="flex w-full items-center gap-2 rounded-xl px-3 py-2.5 text-start font-semibold hover:bg-white/10">✨ {t("Start the show")}</button>
+              {x.contest && <button role="menuitem" onClick={() => { setMini(false); setContest(true); }} className="flex w-full items-center gap-2 rounded-xl px-3 py-2.5 text-start font-semibold text-[#f7dc95] hover:bg-white/10">🏆 {t("Daily bell contest")}</button>}
               {x.music !== "off" && <button role="menuitem" onClick={() => { setMini(false); playlist(); }} className="flex w-full items-center gap-2 rounded-xl px-3 py-2.5 text-start font-semibold hover:bg-white/10">🎶 {t("Play the playlist")}</button>}
               <button role="menuitem" onClick={() => { setMini(false); setCard({ routine: Math.floor(Math.random() * ROUTINES.length) }); }} className="flex w-full items-center gap-2 rounded-xl px-3 py-2.5 text-start font-semibold hover:bg-white/10">💌 {t("Send a Christmas card")}</button>
             </div>
@@ -940,6 +958,7 @@ export function DanceLauncher({ x }: { x: XmasPublic }) {
               <p className="mt-2 text-sm text-white/75">{t("Pick one. You can find these again in the Christmas button at the bottom of the page.")}</p>
               <div className="mt-5 grid gap-2">
                 <button onClick={go} className="rounded-2xl bg-[#e8c06a] px-4 py-3 text-start font-bold text-[#1b2a22]">✨ {t("Start the show")}<span className="block text-xs font-normal opacity-80">{t("The page dances to a carol, with snow, lights and Santa")}</span></button>
+                {x.contest && <button onClick={() => { closePopup(); setContest(true); }} className="rounded-2xl border border-[#e8c06a]/60 px-4 py-3 text-start font-bold text-[#f7dc95] hover:bg-white/5">🏆 {t("Daily bell contest")}<span className="block text-xs font-normal text-white/65">{t("Ring the most bells today and pick a prize from our tree")}</span></button>}
                 {x.music !== "off" && <button onClick={() => { closePopup(); playlist(); }} className="rounded-2xl border border-[#e8c06a]/60 px-4 py-3 text-start font-bold text-[#f7dc95] hover:bg-white/5">🎶 {t("Play the playlist")}<span className="block text-xs font-normal text-white/65">{t("30 calm instrumental carols while you shop")}</span></button>}
                 <button onClick={() => { closePopup(); setCard({ routine: Math.floor(Math.random() * ROUTINES.length) }); }} className="rounded-2xl border border-[#e8c06a]/60 px-4 py-3 text-start font-bold text-[#f7dc95] hover:bg-white/5">💌 {t("Send a Christmas card")}<span className="block text-xs font-normal text-white/65">{t("A dancing card with your message, by WhatsApp or email")}</span></button>
               </div>

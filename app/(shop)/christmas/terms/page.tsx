@@ -4,7 +4,7 @@ import { xmasPublic } from "@/lib/xmas-store";
 
 export const dynamic = "force-dynamic";
 
-export const metadata = { title: "Christmas offers: terms and conditions", description: "Terms for the SuperYou Christmas gift hunt codes and the MERRYXMAS Christmas card code.", robots: { index: false } };
+export const metadata = { title: "Christmas offers: terms and conditions", description: "Terms for the SuperYou Christmas gift hunt codes, the daily bell contest and the MERRYXMAS Christmas card code.", robots: { index: false } };
 
 const fmtDay = (d: string) => (d ? new Date(`${d}T12:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" }) : "");
 
@@ -58,6 +58,17 @@ export default async function ChristmasTermsPage() {
           </ul>
         </>
       )}
+
+      <h2 id="contest" className="mt-8 scroll-mt-24 text-xl font-bold">Daily bell contest</h2>
+      <ul className="mt-3 list-disc space-y-1.5 ps-5 text-muted">
+        <li>Anyone can play the Christmas show for fun without signing up. To play for the prize, you choose a name for the scoreboard and confirm your WhatsApp number with a code we send you.</li>
+        <li>Each day until 24 December, everyone in the contest plays the same carol of the day at the same length. You get 3 tries a day; your best score that day counts.</li>
+        <li>A score is the number of golden bells you ring. Tries are checked by our server: a try must be started from the contest card, played to the end of the carol, and fit the carol&apos;s rhythm. A try that is stopped or can&apos;t be checked doesn&apos;t count.</li>
+        <li>At midnight Beirut time, the day&apos;s highest score wins. If two scores are equal, the one reached first wins. Each WhatsApp number can win once during the whole contest; if the top player has already won, the next player wins.</li>
+        <li>The prize: the winner picks one product from the ornaments on our show&apos;s tree. We arrange delivery with the winner on WhatsApp. The prize can&apos;t be exchanged for cash.</li>
+        <li>The scoreboard shows only the name you chose; your number is never shown. We use it to confirm it&apos;s you and to contact you if you win. Names that are rude or misleading are removed.</li>
+        <li>SuperYou staff and their families can play for fun but can&apos;t win. We may cancel scores that look automated or unfair.</li>
+      </ul>
 
       <h2 className="mt-8 text-xl font-bold">General</h2>
       <ul className="mt-3 list-disc space-y-2 ps-5">

@@ -41,6 +41,8 @@ export type Xmas = {
   /** "Make it dance" on the homepage: a pop-up and a button; every tap is a new dance and a new jingle,
    *  and the shopper can send it as a Christmas card link (WhatsApp / email) with the card's promo code. */
   dance: { enabled: boolean; popup: boolean };
+  /** Daily bell contest in the show: a WhatsApp-verified name, the carol of the day, 3 tries, top score wins an ornament. */
+  contest?: { enabled: boolean };
   /** Products hung on the show's tree as ornaments (product slugs, up to 15). Empty = the products on the page being viewed. */
   ornaments?: string[];
   /** Promo code printed on the Christmas cards people send (works in the cart while Christmas mode runs). */
@@ -91,6 +93,7 @@ export const xmasSchema = z.object({
   adventLayout: z.enum(["tree", "grid"]),
   adventTitle: z.string().max(90),
   dance: z.object({ enabled: z.boolean(), popup: z.boolean() }),
+  contest: z.object({ enabled: z.boolean() }).optional(),
   ornaments: z.array(z.string().max(160)).max(15).optional(),
   card: z.object({ enabled: z.boolean(), code: z.string().regex(/^[A-Za-z0-9-]{3,24}$/, "Letters, numbers and dashes"), percent: z.number().min(1).max(50), minSubtotal: z.number().min(0).max(1000) }),
   page: z.object({ title: z.string().max(80), intro: z.string().max(400), collection: z.string().max(80) }),
@@ -99,7 +102,7 @@ export const xmasSchema = z.object({
 export function withXmasDefaults(v: Partial<Xmas> | null): Xmas {
   const d = defaultXmas;
   if (!v) return d;
-  return { ...d, ...v, snow: { ...d.snow, ...v.snow }, strip: { ...d.strip, ...v.strip }, hunt: { ...d.hunt, ...v.hunt }, dance: { ...d.dance, ...v.dance }, card: { ...d.card, ...v.card }, page: { ...d.page, ...v.page } };
+  return { ...d, ...v, snow: { ...d.snow, ...v.snow }, strip: { ...d.strip, ...v.strip }, hunt: { ...d.hunt, ...v.hunt }, dance: { ...d.dance, ...v.dance }, contest: { enabled: true, ...v.contest }, card: { ...d.card, ...v.card }, page: { ...d.page, ...v.page } };
 }
 
 /** Where the gifts hide. One per page type; the gift shows up once the shopper has looked around a little. */
@@ -128,6 +131,7 @@ export type XmasPublic = {
   music: "auto" | "button" | "off";
   countdown: boolean;
   dance: { popup: boolean } | null;
+  contest: boolean;
   ornaments: { href: string; src: string; alt: string }[]; // chosen in Admin; empty = use the page's own products
   card: { code: string; percent: number; minSubtotal: number; endsAt: string } | null;
   advent: boolean; // a door to open today (1–24 Dec)

@@ -1,0 +1,221 @@
+"use client";
+
+import Link from "next/link";
+import { useCallback, useEffect, useState } from "react";
+import { art } from "@/lib/xmas-art";
+import type { XmasPublic } from "@/lib/xmas";
+import { useT } from "@/lib/site-context";
+import { trackEvent } from "@/lib/track";
+
+// Daily bell contest card: how to play, today's top 10, joining with a WhatsApp code, and playing a try.
+// The show itself is run by the launcher (play), so this card only talks to /api/xmas/contest.
+
+type Board = {
+  on: boolean; day: string; carol: string; seconds: number; tries: number;
+  top: { name: string; bells: number; me: boolean }[];
+  yesterday: { name: string; bells: number } | null;
+  me: { name: string; left: number; best: number | null; rank: number | null; won: { day: string; bells: number } | null } | null;
+};
+type Played = { completed: boolean; bells: number; total: number; hits: number[] };
+type Result = { bells: number; best: number; rank: number | null; left: number } | { error: string };
+
+const BG = { background: "radial-gradient(120% 90% at 50% 0%,#2c5d47 0%,#173d2f 50%,#0c2219 100%)" };
+const input = "mt-1 w-full rounded-xl border border-white/20 bg-[#123528] px-3 py-2.5 text-sm text-white outline-none focus:border-[#e8c06a]";
+
+export function ContestCard({ x, titles, onClose, play }: {
+  x: XmasPublic;
+  titles: Record<string, string>; // carol id → title
+  onClose: () => void;
+  play: (carol: string, forPrize: boolean) => Promise<Played | null>;
+}) {
+  const t = useT();
+  const [b, setB] = useState<Board | null>(null);
+  const [step, setStep] = useState<"home" | "join" | "code">("home");
+  const [form, setForm] = useState({ name: "", phone: "", consent: false });
+  const [sent, setSent] = useState<{ rid: string; sent: boolean; phoneEnd: string; waNumber: string } | null>(null);
+  const [code, setCode] = useState("");
+  const [err, setErr] = useState("");
+  const [wait, setWait] = useState(false);
+  const [result, setResult] = useState<Result | null>(null);
+  const [hidden, setHidden] = useState(false);
+
+  const load = useCallback(() => fetch("/api/xmas/contest/", { cache: "no-store" }).then((r) => r.json()).then(setB).catch(() => setErr(t("Couldn't load the scoreboard. Try again."))), [t]);
+  useEffect(() => { load(); }, [load]);
+
+  const post = async (body: unknown) => {
+    setErr(""); setWait(true);
+    try {
+      const r = await fetch("/api/xmas/contest/", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) { setErr(d.error || t("Something went wrong. Try again.")); return null; }
+      return d;
+    } finally { setWait(false); }
+  };
+
+  const join = async () => {
+    const d = await post({ join: form });
+    if (d) { setSent(d); setStep("code"); trackEvent("xmas_contest_join", {}); }
+  };
+  const verify = async () => {
+    const d = await post({ verify: { rid: sent?.rid ?? "", code: code.trim() } });
+    if (d) { setStep("home"); setCode(""); trackEvent("xmas_contest_verified", {}); load(); }
+  };
+  const playForPrize = async () => {
+    const d = await post({ start: true });
+    if (!d) return;
+    setResult(null); setHidden(true);
+    trackEvent("xmas_contest_try", { carol: d.carol });
+    const res = await play(d.carol, true);
+    setHidden(false);
+    if (!res) { setResult({ error: t("The try didn't start. Please try again.") }); load(); return; }
+    if (!res.completed) { setResult({ error: t("You stopped before the end, so this try doesn't count.") }); load(); return; }
+    const f = await post({ finish: { id: d.id, rung: res.bells, total: res.total, taps: res.hits } });
+    setResult(f ?? { error: t("This score couldn't be saved.") });
+    if (f) trackEvent("xmas_contest_score", { bells: f.bells, best: f.best });
+    load();
+  };
+  const practise = async () => {
+    if (!b) return;
+    setHidden(true);
+    await play(b.carol, false);
+    setHidden(false);
+  };
+  const pick = async (href: string) => {
+    if (!b?.me?.won) return;
+    const d = await post({ pick: { day: b.me.won.day, href } });
+    if (d) { setResult(null); load(); }
+  };
+
+  if (hidden) return null;
+  const title = b ? t(titles[b.carol] ?? b.carol) : "";
+  const wa = sent ? `https://wa.me/${sent.waNumber}?text=${encodeURIComponent(`BL-${sent.rid} ${t("Please send my bell contest code")}`)}` : "#";
+
+  return (
+    <div className="fixed inset-0 z-[70] grid place-items-center p-4" role="dialog" aria-modal="true" aria-label={t("Daily bell contest")}>
+      <div className="absolute inset-0 bg-black/55" onClick={onClose} />
+      <div className="xd-modal relative max-h-[92dvh] w-full max-w-sm overflow-y-auto rounded-3xl text-[#fbf2df] shadow-2xl" style={BG}>
+        <button onClick={onClose} aria-label={t("Close")} className="absolute end-3 top-3 grid h-9 w-9 place-items-center rounded-full text-xl text-white/70 hover:bg-white/10">×</button>
+        <div className="p-6">
+          <p className="text-center text-4xl" aria-hidden dangerouslySetInnerHTML={{ __html: art("bell") }} />
+          <h2 className="mt-1 text-center font-heading text-2xl font-semibold">{t("Daily bell contest")}</h2>
+          {!b ? <p className="mt-4 text-center text-sm text-white/70">{err || "…"}</p> : !b.on ? (
+            <p className="mt-3 text-center text-sm text-white/75">{t("The bell contest runs every day until 24 December. You can still play any carol for fun from Start the show.")}</p>
+          ) : (
+            <>
+              <p className="mt-1 text-center text-sm text-white/75">
+                {t("Today's carol")}: <b className="text-[#f7dc95]">{title}</b> · {t("about")} {b.seconds} {t("seconds")}
+              </p>
+
+              {/* The winner of an earlier day picks the prize */}
+              {b.me?.won && (
+                <div className="mt-4 rounded-2xl border border-[#e8c06a] bg-[#e8c06a]/15 p-3 text-center">
+                  <p className="font-heading text-lg font-semibold text-[#f7dc95]">🏆 {t("You won on")} {b.me.won.day.slice(8)}/{b.me.won.day.slice(5, 7)}!</p>
+                  {x.ornaments.length ? (
+                    <>
+                      <p className="mt-1 text-xs text-white/80">{t("Pick your prize: one ornament from our tree.")}</p>
+                      <div className="mt-2 grid grid-cols-4 gap-2">
+                        {x.ornaments.map((o) => (
+                          <button key={o.href} disabled={wait} onClick={() => pick(o.href)} title={o.alt} className="aspect-square overflow-hidden rounded-full border-2 border-[#e8c06a] bg-white">
+                            {/* eslint-disable-next-line @next/next/no-img-element */}
+                            <img src={o.src} alt={o.alt} className="h-full w-full object-cover" />
+                          </button>
+                        ))}
+                      </div>
+                    </>
+                  ) : <p className="mt-1 text-xs text-white/80">{t("We'll message you on WhatsApp to choose your prize.")}</p>}
+                </div>
+              )}
+
+              {/* How to play: always on screen before a try */}
+              <div className="mt-4 rounded-2xl bg-white/5 p-3 text-sm">
+                <p className="text-xs uppercase tracking-[0.2em] text-[#e8c06a]">{t("How to play")}</p>
+                <ol className="mt-2 list-decimal space-y-1 ps-5 text-white/85">
+                  <li>{t("Press Play: today's carol starts and the shop dances.")}</li>
+                  <li>{t("Golden bells fly out of the tree. Tap each one before it falls.")}</li>
+                  <li>{t("Every bell you ring is 1 point. You get 3 tries a day; your best counts.")}</li>
+                  <li>{t("Play to the end: a stopped try doesn't count.")}</li>
+                </ol>
+                <p className="mt-2 text-xs text-white/65">{t("At midnight (Beirut time) the top score wins and picks one ornament from our tree. One win per person. Ties go to whoever scored first.")} <Link href="/christmas/terms/#contest" className="underline">{t("Terms")}</Link></p>
+              </div>
+
+              {/* Result of the last try */}
+              {result && (
+                <div className="mt-3 rounded-2xl border border-[#e8c06a]/50 p-3 text-center">
+                  {"error" in result ? <p className="text-sm text-[#ffb4b4]">{result.error}</p> : (
+                    <>
+                      <p className="font-heading text-xl font-semibold">{t("You rang")} {result.bells} {t("bells")}!</p>
+                      <p className="text-xs text-white/75">{t("Best today")}: {result.best}{result.rank ? ` · #${result.rank}` : ""} · {result.left} {t("tries left")}</p>
+                    </>
+                  )}
+                </div>
+              )}
+
+              {/* Today's top 10 */}
+              <div className="mt-4">
+                <p className="text-xs uppercase tracking-[0.2em] text-[#e8c06a]">{t("Today's top 10")}</p>
+                {b.top.length ? (
+                  <ol className="mt-2 space-y-1 text-sm">
+                    {b.top.map((r, i) => (
+                      <li key={i} className={`flex items-center justify-between rounded-lg px-3 py-1.5 ${r.me ? "bg-[#e8c06a]/25 font-bold" : "bg-white/5"}`}>
+                        <span>{i === 0 ? "🥇" : i === 1 ? "🥈" : i === 2 ? "🥉" : `${i + 1}.`} {r.name}</span>
+                        <span className="flex items-center gap-1 text-[#f7dc95]">{r.bells}<span className="text-xs" dangerouslySetInnerHTML={{ __html: art("bell") }} /></span>
+                      </li>
+                    ))}
+                  </ol>
+                ) : <p className="mt-2 text-sm text-white/60">{t("No scores yet today. Be the first!")}</p>}
+                {b.yesterday && <p className="mt-2 text-xs text-white/60">{t("Yesterday's winner")}: {b.yesterday.name} ({b.yesterday.bells})</p>}
+              </div>
+
+              {err && <p className="mt-3 text-center text-sm text-[#ffb4b4]">{err}</p>}
+
+              {step === "home" && (
+                b.me ? (
+                  <div className="mt-4">
+                    <p className="text-center text-xs text-white/70">{t("Playing as")} <b className="text-white">{b.me.name}</b> · {b.me.left} {t("of")} {b.tries} {t("tries left today")}{b.me.best !== null ? ` · ${t("best")} ${b.me.best}` : ""}</p>
+                    <button disabled={wait || b.me.left < 1} onClick={playForPrize} className="mt-2 w-full rounded-full bg-[#e8c06a] py-3 font-bold text-[#1b2a22] disabled:opacity-50">
+                      {b.me.left < 1 ? t("Come back tomorrow for 3 new tries") : `▶ ${t("Play for today's prize")}`}
+                    </button>
+                    <button onClick={practise} className="mt-2 w-full rounded-full border border-white/25 py-2.5 text-sm font-semibold">{t("Practise (doesn't count)")}</button>
+                  </div>
+                ) : (
+                  <div className="mt-4">
+                    <button onClick={() => setStep("join")} className="w-full rounded-full bg-[#e8c06a] py-3 font-bold text-[#1b2a22]">🏆 {t("Join the contest with WhatsApp")}</button>
+                    <button onClick={practise} className="mt-2 w-full rounded-full border border-white/25 py-2.5 text-sm font-semibold">▶ {t("Just play for fun")}</button>
+                    <p className="mt-2 text-center text-[11px] text-white/55">{t("No sign-up needed to play for fun. Join to play for the prize.")}</p>
+                  </div>
+                )
+              )}
+
+              {step === "join" && (
+                <div className="mt-4 space-y-3">
+                  <label className="block text-xs uppercase tracking-[0.2em] text-[#e8c06a]">{t("Name on the scoreboard")}
+                    <input value={form.name} maxLength={16} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder={t("e.g. Maya B")} className={input} />
+                  </label>
+                  <label className="block text-xs uppercase tracking-[0.2em] text-[#e8c06a]">{t("Your WhatsApp number")}
+                    <input value={form.phone} inputMode="tel" onChange={(e) => setForm({ ...form, phone: e.target.value })} placeholder="03 123 456" className={input} />
+                  </label>
+                  <label className="flex cursor-pointer items-start gap-2 text-xs text-white/75">
+                    <input type="checkbox" checked={form.consent} onChange={(e) => setForm({ ...form, consent: e.target.checked })} className="mt-0.5 accent-[#e8c06a]" />
+                    <span>{t("I accept the contest terms. My number is used to check it's me and to contact me if I win; it's never shown.")} <Link href="/christmas/terms/#contest" className="underline">{t("Terms")}</Link></span>
+                  </label>
+                  <button disabled={wait} onClick={join} className="w-full rounded-full bg-[#e8c06a] py-3 font-bold text-[#1b2a22] disabled:opacity-50">{t("Send my code on WhatsApp")}</button>
+                  <button onClick={() => { setStep("home"); setErr(""); }} className="w-full py-1 text-sm text-white/65">{t("Back")}</button>
+                </div>
+              )}
+
+              {step === "code" && sent && (
+                <div className="mt-4 space-y-3">
+                  <p className="text-sm text-white/80">{t("We sent a 6-digit code to the WhatsApp ending")} …{sent.phoneEnd}.</p>
+                  <input value={code} inputMode="numeric" maxLength={6} onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))} placeholder="123456" className={`${input} text-center text-2xl tracking-[0.4em]`} />
+                  <button disabled={wait || code.length < 6} onClick={verify} className="w-full rounded-full bg-[#e8c06a] py-3 font-bold text-[#1b2a22] disabled:opacity-50">{t("Confirm")}</button>
+                  <a href={wa} target="_blank" rel="noreferrer" className="block rounded-full border border-[#25d366] py-2.5 text-center text-sm font-semibold text-[#9ff0be]">{t("Didn't get it? Message us on WhatsApp and we'll reply with it")}</a>
+                  <button onClick={() => { setStep("join"); setErr(""); }} className="w-full py-1 text-sm text-white/65">{t("Change number")}</button>
+                </div>
+              )}
+            </>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}

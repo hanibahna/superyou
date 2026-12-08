@@ -76,6 +76,11 @@ export async function POST(req: NextRequest) {
             await handleInbound(m.from, m.text.body, names.get(m.from));
             continue;
           }
+          // Bell contest: "BL-XXXXXX" from the contest card's tap-to-WhatsApp button → we reply with the code.
+          if (m.text?.body && /\bBL-[A-F0-9]{6}\b/i.test(m.text.body) && (await (await import("@/lib/xmas-contest")).contestTap(m.from, m.text.body).catch((e) => (console.error("[contest]", e), false)))) {
+            await handleInbound(m.from, m.text.body, names.get(m.from));
+            continue;
+          }
           // Christmas gift hunt: "XM-XXXXXX" from the hunt's tap-to-WhatsApp button → we reply with the code.
           if (m.text?.body && /\bXM-[A-Z0-9]{6}\b/i.test(m.text.body) && (await (await import("@/lib/xmas-store")).huntTap(m.from, m.text.body).catch((e) => (console.error("[xmas]", e), false)))) {
             await handleInbound(m.from, m.text.body, names.get(m.from));
