@@ -132,6 +132,8 @@ export type XmasPublic = {
   countdown: boolean;
   dance: { popup: boolean } | null;
   contest: boolean;
+  /** 25 December to the last day: the Christmas button and bubble wish a happy New Year instead. */
+  newYear: boolean;
   ornaments: { href: string; src: string; alt: string }[]; // chosen in Admin; empty = use the page's own products
   card: { code: string; percent: number; minSubtotal: number; endsAt: string } | null;
   advent: boolean; // a door to open today (1–24 Dec)
