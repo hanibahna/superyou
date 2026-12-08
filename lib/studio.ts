@@ -58,4 +58,6 @@ export const postInput = z.object({
 export type PostInput = z.infer<typeof postInput>;
 
 /** The picture URL for one slide (n starts at 1). Version in the query so a changed post is fetched fresh. */
-export const slideUrl = (p: Pick<StudioPost, "id" | "version">, n: number, origin = "https://www.superyoulb.com") => `${origin}/api/studio/${p.id}/${n}.jpg?v=${p.version}`;
+/** Bumped whenever the drawing itself changes, so published and cached pictures pick up the new design. */
+const RENDER = 4;
+export const slideUrl = (p: Pick<StudioPost, "id" | "version">, n: number, origin = "https://www.superyoulb.com") => `${origin}/api/studio/${p.id}/${n}.jpg?v=${p.version}.${RENDER}`;
