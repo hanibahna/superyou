@@ -2,7 +2,7 @@ import SwiftUI
 
 // SuperPrice and SuperPrime in the app, matching the website:
 // - grids show the usual price; the product page reveals the SuperPrice (usual price struck, new price, −$ · %)
-// - the "SuperPrice Guaranteed" card compares every shop, or shows "Lowest price in Lebanon" with a LIVE price watch
+// - the "SuperPrice Guaranteed" card compares every shop, or shows "Best price we found online" with a LIVE price watch
 // - SuperPrime is chosen at checkout: free trial, join for a month, or already a member.
 
 private let plum = Color(hex: "#9b2c50")
@@ -125,11 +125,11 @@ struct SuperPriceCard: View {
         let beaten = sp.shops.filter { $0.price - price > 0.009 }
         let list = beaten.map { "\($0.name) by \(money($0.price - price)) (\(pct(($0.price - price) / $0.price)))" }.joined(separator: ", ")
         let status = sp.lowered ? (sp.partial ? "Extra discount applied, as far as this item allows." : "Cheaper elsewhere, so we went lower.") : ""
-        return (Text(list.isEmpty ? "✓ Same as the lowest price. " : "✓ \(sp.lowered ? "Beats" : "Cheaper than") \(list). ").bold().foregroundColor(okGreen) + Text("\(status) Checked every night.").foregroundColor(.secondary)).font(.caption)
+        return (Text(list.isEmpty ? "✓ Same as the best price we found. " : "✓ \(sp.lowered ? "Beats" : "Cheaper than") \(list). ").bold().foregroundColor(okGreen) + Text("\(status) Checked every night.").foregroundColor(.secondary)).font(.caption)
     }
 }
 
-/// No shop sells it for less: each shop checked ticks off, then "Lowest price in Lebanon".
+/// No shop sells it for less: each shop checked ticks off, then "Best price we found online".
 struct NoCheaper: View {
     let shops: [String]
     @State private var n = 0
@@ -146,7 +146,7 @@ struct NoCheaper: View {
                     Circle().trim(from: 0, to: list.isEmpty ? 1 : CGFloat(min(n, list.count)) / CGFloat(list.count)).stroke(okGreen, style: StrokeStyle(lineWidth: 4, lineCap: .round)).rotationEffect(.degrees(-90))
                 }.frame(width: 44, height: 44).animation(.linear(duration: 0.15), value: n)
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(done ? "🏆 Lowest price in Lebanon" : "Checking \(min(n, list.count))/\(list.count)…").font(.headline)
+                    Text(done ? "🏆 Best price we found online" : "Checking \(min(n, list.count))/\(list.count)…").font(.headline)
                     HStack(spacing: 6) {
                         HStack(spacing: 4) {
                             Circle().fill(.white).frame(width: 6, height: 6).opacity(pulse ? 0.3 : 1)
@@ -161,7 +161,7 @@ struct NoCheaper: View {
                 Button("+\(shops.count - 12) more") { all = true }.font(.caption.bold()).foregroundStyle(plum)
             }
             if done {
-                Text("✓ No online shop in Lebanon beats our price, guaranteed.").font(.footnote.bold()).foregroundStyle(.white)
+                Text("✓ Found it cheaper at another Lebanese shop? We match the price or go cheaper.").font(.footnote.bold()).foregroundStyle(.white)
                     .padding(10).frame(maxWidth: .infinity, alignment: .leading).background(okGreen, in: RoundedRectangle(cornerRadius: 10))
                     .transition(.scale.combined(with: .opacity))
             }

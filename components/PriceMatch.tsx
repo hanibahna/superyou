@@ -160,7 +160,7 @@ function BeatLine({ p, vs, lowered }: { p: SP; vs?: number; lowered: boolean }) 
     : "";
   return (
     <p className="sp-in mt-1.5 text-[11px] leading-relaxed">
-      {list ? <b className="text-[#046c4e]">✓ {lowered ? t("Beats") : t("Cheaper than")} {list}.</b> : <b className="text-[#046c4e]">✓ {t("Same as the lowest price.")}</b>}{" "}
+      {list ? <b className="text-[#046c4e]">✓ {lowered ? t("Beats") : t("Cheaper than")} {list}.</b> : <b className="text-[#046c4e]">✓ {t("Same as the best price we found.")}</b>}{" "}
       <span className="text-muted">{status} {t("Checked twice a day.")}</span>
     </p>
   );
