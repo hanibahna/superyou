@@ -51,6 +51,19 @@ export const POLICY_RULES: PolicyRule[] = [
     re: W(String.raw`breast pumps?|(?:wearable|electric|manual) (?:electric )?pumps?|tire[- ]lait|nasal aspirators?|mouche[- ]bébé|nebuli[sz]ers?|teething gel`),
   },
   {
+    key: "animals",
+    label: "Pet & animal products",
+    why: "Pet shampoos, flea and tick care and other animal products. WhatsApp's commerce policy does not allow products for animals in catalogs.",
+    unless: W(String.raw`cat[- ]?eyes?|cat[- ]?walk|horse chestnut|horsetail|marron d'inde|prêle`),
+    re: W(String.raw`pets?|dogs?|puppy|puppies|cats?|kittens?|chiens?|chats?|flea|fleas|ticks?|puces|tiques|veterinary|vétérinaire|animal care|horse`),
+  },
+  {
+    key: "otc-medicine",
+    label: "Pain relief & over-the-counter medicines",
+    why: "Painkillers, fever and cold medicines, antiseptics and medicated treatments. Meta and WhatsApp do not allow drugs, prescription or not, in catalogs.",
+    re: W(String.raw`paracetamol|acetaminophen|ibuprofen|aspirin|analgesics?|painkillers?|pain relief|anti[- ]inflammatory|antibiotic|antifungal|antihistamine|decongestant|cough syrup|sirop|throat lozenges?|medicated|médicament|drug`),
+  },
+  {
     key: "cannabis",
     label: "CBD, cannabis & tobacco",
     why: "CBD, cannabis and nicotine products. Meta does not allow them in shops.",
