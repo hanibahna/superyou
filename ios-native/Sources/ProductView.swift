@@ -61,7 +61,7 @@ struct ProductView: View {
                         } else {
                             HStack(alignment: .firstTextBaseline, spacing: 8) {
                                 Text(v.price > 0 ? money(v.price) : "Sold out").font(.display(22)).foregroundStyle(v.compareAt != nil ? Color.rose : Color.ink)
-                                if let c = v.compareAt, c > v.price { Text(money(c)).strikethrough().foregroundStyle(.secondary) }
+                                if let c = v.compareAt, c > v.price { Text(money(c)).strikethrough().foregroundStyle(.secondary); SaleTag(pct: (1 - v.price / c) * 100) }
                             }
                         }
                         ShipBadge(origin: v.origin, shipFrom: v.shipFrom, daysMin: v.daysMin, daysMax: v.daysMax)

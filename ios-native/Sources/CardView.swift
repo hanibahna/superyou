@@ -4,11 +4,11 @@ struct CardView: View {
     let card: Card
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            ZStack(alignment: .topLeading) {
+            ZStack(alignment: .topTrailing) {
                 RemoteImage(url: card.image ?? "").padding(8).frame(height: 150).frame(maxWidth: .infinity).background(Color.white)
+                // Same "-X%" tag as the website: red square, top-right, on every sale item.
                 if let c = card.compareAt, c > card.price {
-                    Text("-\(Int(((1 - card.price / c) * 100).rounded()))%").font(.caption2.bold()).foregroundStyle(.white)
-                        .padding(.horizontal, 6).padding(.vertical, 3).background(Color.rose, in: RoundedRectangle(cornerRadius: 6)).padding(6)
+                    SaleTag(pct: (1 - card.price / c) * 100).padding(6)
                 }
             }.clipShape(RoundedRectangle(cornerRadius: 12)).overlay(RoundedRectangle(cornerRadius: 12).stroke(Color(hex: "#eee5ea")))
             Text(card.brand.uppercased()).font(.caption2.weight(.semibold)).foregroundStyle(.secondary).lineLimit(1)
@@ -261,5 +261,17 @@ struct ShopView: View {
                 if menu.isEmpty, let m = (try? await API.config())?.menu { menu = m }
             }
         }
+    }
+}
+
+
+/// The website's discount tag: "-X%" in white on the sale red.
+struct SaleTag: View {
+    let pct: Double
+    var big = false
+    var body: some View {
+        Text("-\(Int(pct.rounded()))%").font(big ? .subheadline.bold() : .caption2.bold()).foregroundStyle(.white)
+            .padding(.horizontal, big ? 10 : 6).padding(.vertical, big ? 5 : 3)
+            .background(Color(hex: "#d23c3c"), in: RoundedRectangle(cornerRadius: 3))
     }
 }
