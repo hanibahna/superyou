@@ -43,8 +43,8 @@ export const defaultSettings: Settings = {
   store: {
     name: "SuperYou",
     tagline: "Reveal the super in you",
-    phone: "+961 81 743 210",
-    whatsapp: "96181743210",
+    phone: "+961 71 512 560",
+    whatsapp: "96171512560",
     waChat: false,
     email: "order@shopsuperyou.com",
     address: "Beirut, Lebanon",

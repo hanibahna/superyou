@@ -4,12 +4,14 @@
 // - Old saved settings holding either earlier number show the new one instead.
 // - +961 76 628 656 stays the website's Cloud API number for automated messages (order updates,
 //   START opt-ins, WhatsApp price codes, live-chat relay); those flows answer only on that number.
-export const CONTACT_PHONE = "+961 81 743 210";
-export const CONTACT_WA = "96181743210";
+// 9 Dec 2026: the contact number moved to the new WhatsApp Business account +961 71 512 560;
+// saved settings still holding 81 743 210 show the new number too.
+export const CONTACT_PHONE = "+961 71 512 560";
+export const CONTACT_WA = "96171512560";
 export const SHOP_PHONE = "+961 76 628 656"; // Cloud API sending number
 export const SHOP_WA = "96176628656";
-const OLD = /(?:\+?\s*961[\s.-]*)?0?(?:70[\s.-]*777[\s.-]*608|76[\s.-]*628[\s.-]*656)/g;
-const isOld = (d: string) => d.endsWith("70777608") || d.endsWith("76628656");
+const OLD = /(?:\+?\s*961[\s.-]*)?0?(?:70[\s.-]*777[\s.-]*608|76[\s.-]*628[\s.-]*656|81[\s.-]*743[\s.-]*210)/g;
+const isOld = (d: string) => d.endsWith("70777608") || d.endsWith("76628656") || d.endsWith("81743210");
 
 /** Text with an earlier number replaced by the contact number. */
 export const noTeamText = (s: string) => (s ? s.replace(OLD, CONTACT_PHONE) : s);

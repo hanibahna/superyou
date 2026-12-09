@@ -31,7 +31,7 @@ export type ChatConfig = {
 
 export const defaultChatConfig: ChatConfig = {
   mode: "popup",
-  number: "96181743210",
+  number: "96171512560",
   title: "SuperYou",
   greeting: "Hi! How can we help?",
   hours: "We usually reply within minutes, Mon–Sat 9:00–20:00",

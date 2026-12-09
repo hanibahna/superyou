@@ -28,7 +28,7 @@ export const defaultOps: Ops = {
     { id: "libanpost", name: "LibanPost", trackingUrl: "https://t.17track.net/en#nums={tracking}", phone: "", api: "track17" },
     { id: "toters", name: "Toters", trackingUrl: "", phone: "" },
   ],
-  invoice: { title: "Invoice", businessName: "", taxId: "", footer: "Thank you for shopping with SuperYou. Questions? WhatsApp us on +961 81 743 210." },
+  invoice: { title: "Invoice", businessName: "", taxId: "", footer: "Thank you for shopping with SuperYou. Questions? WhatsApp us on +961 71 512 560." },
   giftCards: { enabled: true, validMonths: 12 },
   carts: { enabled: true, afterHours: 2, maxAgeHours: 48 },
   testMode: { enabled: true },

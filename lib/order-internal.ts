@@ -11,7 +11,7 @@ import type { Order } from "@/lib/orders";
 
 export const ORDERS_INBOX = process.env.ORDERS_EMAIL || "order@shopsuperyou.com";
 /** The team's WhatsApp for new-order alerts (server-only). */
-export const ORDERS_WHATSAPP = (process.env.ORDERS_WHATSAPP || "96181743210").replace(/\D/g, "");
+export const ORDERS_WHATSAPP = (process.env.ORDERS_WHATSAPP || "96171512560").replace(/\D/g, "");
 
 const pm = (o: Order) => (o.paymentMethod === "cod" ? "Cash on delivery" : o.paymentMethod === "whish" ? "Whish" : "Card");
 /** The full order as the team needs it: customer, address, items, codes, money to collect. */

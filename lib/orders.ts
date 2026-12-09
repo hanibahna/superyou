@@ -288,7 +288,7 @@ export async function createOrder(input: CheckoutInput, opts: { test?: boolean }
   await onOrderCreated(order, input).catch((e) => console.error("[whatsapp] order", e));
   // Internal sheet (cost, supplier, profit) to the orders inbox; never shown to the customer.
   await (await import("@/lib/order-internal")).sendOrderSheet(order).catch((e) => console.error("[order sheet]", e));
-  // Every new order to the team's WhatsApp (+961 81 743 210 by default).
+  // Every new order to the team's WhatsApp (+961 71 512 560 by default).
   await (await import("@/lib/order-internal")).alertTeamWhatsApp(order).catch((e) => console.error("[order alert]", e));
   // Supplier's products: barcode label + pick list to the supplier (Admin › Operations › Fulfilment).
   if (order.status !== "awaiting_payment") await (await import("@/lib/fulfil")).sendToSupplier(order).catch((e) => console.error("[fulfil]", e));
