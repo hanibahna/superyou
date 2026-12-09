@@ -44,6 +44,7 @@ const groups: { title: string; links: { href: string; label: string }[] }[] = [
       { href: "/admin/promotions/", label: "Discounts & codes" },
       { href: "/admin/black-friday/", label: "Black Friday" },
       { href: "/admin/superprice/", label: "SuperPrice" },
+      { href: "/admin/pricing/analysis/", label: "Price analysis vs shops" },
       { href: "/admin/pricing/superprime/", label: "SuperPrime" },
       { href: "/admin/pricing/subscribe/", label: "Subscribe & bulk buy" },
       { href: "/admin/pricing/delivery/", label: "Delivery fees" },

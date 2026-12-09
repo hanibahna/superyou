@@ -18,9 +18,10 @@ const csvCell = (v: unknown) => {
 const row = (a: unknown[]) => a.map(csvCell).join(",");
 const r2 = (n: number) => Math.round(n * 100) / 100;
 
-export async function buildComparison() {
+/** Competitor prices seen in the last `days` days: productId → shop label → record. */
+async function scanPrices(days = 2) {
   const sites = (await getGrowth()).priceMatch.sites.filter((s) => s.enabled);
-  const fresh = Date.now() - 2 * 86400_000;
+  const fresh = Date.now() - days * 86400_000;
   // productId → { shop label → Rec }
   const at = new Map<string, Map<string, Rec>>();
   for (const s of sites) {
@@ -37,6 +38,11 @@ export async function buildComparison() {
       cursor = String(next);
     } while (cursor !== "0");
   }
+  return { sites, at };
+}
+
+export async function buildComparison() {
+  const { sites, at } = await scanPrices();
   const live = await liveProducts();
   const margins = await getMargins();
   const neo = sites.find((s) => /neovitale/i.test(s.domain))?.label ?? "NeoVitale";
@@ -103,4 +109,47 @@ Prices are the shelf prices each shop lists (their promo codes and delivery fees
   const sent: boolean[] = [];
   for (const to of REPORT_TO) sent.push(await sendEmail(to, `SuperYou price comparison ${day}`, text, att).catch(() => false));
   return { sent, summary: s, bytes: r.products.length };
+}
+
+
+export type ShopPrice = { shop: string; price: number; was?: number; url: string; how: Rec["how"]; seen: string; first: string; history: [string, number][] };
+export type ProductComparison = {
+  id: string; slug: string; brand: string; name: string; size: string; category: string; image?: string;
+  price: number; regular: number; cost?: number; marginPct?: number; floor?: number; status: string;
+  supplier?: number; best?: { shop: string; price: number }; gapPct?: number; position: "cheapest" | "same" | "dearer" | "only-us";
+  shops: ShopPrice[];
+};
+
+/** Admin price analysis: every product we sell, with each listed shop's price (internal only). */
+export async function comparisonData(days = 2) {
+  const { sites, at } = await scanPrices(days);
+  const live = await liveProducts();
+  const margins = await getMargins();
+  const neo = sites.find((s) => /neovitale/i.test(s.domain))?.label ?? "NeoVitale";
+  const products: ProductComparison[] = [];
+  for (const p of live.list) {
+    const shops = at.get(p.id);
+    const x = p as typeof p & { matchWas?: number; cmpVs?: number; pmLose?: boolean; slug: string; image?: string };
+    const regular = x.matchWas ?? (p.compareAt && p.compareAt > p.price ? p.compareAt : p.price);
+    const list: ShopPrice[] = [...(shops ?? [])].map(([shop, r]) => ({ shop, price: r2(r.p), was: r.was, url: r.u, how: r.how, seen: r.seen, first: r.first, history: (r.h ?? []).slice(-30) })).sort((a, b) => a.price - b.price);
+    const others = list.filter((s) => s.shop !== neo);
+    const best = others[0];
+    const gap = best ? Math.round(((p.price - best.price) / best.price) * 1000) / 10 : undefined;
+    const position: ProductComparison["position"] = !best ? "only-us" : best.price < p.price - 0.005 ? "dearer" : Math.abs(best.price - p.price) <= 0.005 ? "same" : "cheapest";
+    const floor = floorPrice(p, margins);
+    products.push({
+      id: p.id, slug: x.slug, brand: p.brand, name: p.name, size: (p.variant ?? p.size ?? "") as string, category: p.category, image: x.image,
+      price: r2(p.price), regular: r2(regular), cost: p.cost ? r2(p.cost) : undefined, marginPct: p.cost ? Math.round(((p.price - p.cost) / p.price) * 1000) / 10 : undefined,
+      floor: floor !== undefined ? r2(floor) : undefined,
+      status: x.matchWas ? "SuperPrice" : x.cmpVs ? "Lowest listed" : x.pmLose ? "Hidden (cheaper elsewhere)" : "",
+      supplier: list.find((s) => s.shop === neo)?.price, best: best ? { shop: best.shop, price: best.price } : undefined, gapPct: gap, position, shops: list,
+    });
+  }
+  const shopStats = sites.map((s) => {
+    let n = 0, cheaper = 0, same = 0, dearer = 0; const ratios: number[] = [];
+    for (const p of products) { const sp = p.shops.find((x) => x.shop === s.label); if (!sp) continue; n++; ratios.push(sp.price / p.price); if (sp.price < p.price * 0.995) cheaper++; else if (sp.price > p.price * 1.005) dearer++; else same++; }
+    ratios.sort((a, b) => a - b);
+    return { shop: s.label, supplier: s.label === neo, n, cheaper, same, dearer, median: ratios.length ? Math.round(ratios[Math.floor(ratios.length / 2)] * 1000) / 1000 : null };
+  });
+  return { products, shopStats, neo, days, at: new Date().toISOString() };
 }

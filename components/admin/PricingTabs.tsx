@@ -13,6 +13,7 @@ const TABS = [
   { href: "/admin/promotions/", label: "Discounts & codes" },
   { href: "/admin/black-friday/", label: "Black Friday" },
   { href: "/admin/superprice/", label: "SuperPrice" },
+  { href: "/admin/pricing/analysis/", label: "Price analysis" },
   { href: "/admin/pricing/superprime/", label: "SuperPrime" },
   { href: "/admin/pricing/subscribe/", label: "Subscribe & bulk" },
   { href: "/admin/pricing/delivery/", label: "Delivery fees" },
