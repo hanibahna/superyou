@@ -25,5 +25,6 @@ export function codeShops<T>(p: T): T {
   if (Array.isArray(x.shops)) out.shops = (x.shops as unknown[]).map((s) => (Array.isArray(s) ? [s[0] ? shopCode(String(s[0])) : s[0], ...s.slice(1)] : s));
   if (typeof x.match === "string") out.match = shopCode(x.match);
   if (typeof x.cmpShop === "string") out.cmpShop = shopCode(x.cmpShop);
+  delete out.photosFrom; // internal: where the photos came from
   return out as T;
 }
