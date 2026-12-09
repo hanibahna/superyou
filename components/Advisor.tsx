@@ -111,7 +111,7 @@ export function Advisor({ cfg }: { cfg: Cfg }) {
                         <Link href={`/products/${p.slug}/`} onClick={() => setOpen(false)} className="min-w-0 flex-1">
                           <p className="truncate text-xs text-muted">{p.brand}</p>
                           <p className="line-clamp-2 font-semibold leading-snug">{cleanName(p.name)}</p>
-                          <p className="text-xs font-semibold">{money(p.price)}{p.compareAt ? <span className="ms-1 text-muted line-through">{money(p.compareAt)}</span> : null}</p>
+                          <p className="text-xs font-semibold">{money(p.price)}{p.compareAt && p.compareAt > p.price ? <><span className="ms-1 text-muted line-through">{money(p.compareAt)}</span><span className="ms-1 rounded-[3px] bg-[#d23c3c] px-1 text-[10px] font-bold text-white">-{Math.round((1 - p.price / p.compareAt) * 100)}%</span></> : null}</p>
                         </Link>
                         {(p.variantCount ?? 1) > 1 ? (
                           <Link href={`/products/${p.slug}/`} onClick={() => setOpen(false)} className="shrink-0 rounded-full border border-ink px-3 py-2 text-xs font-semibold">Options</Link>

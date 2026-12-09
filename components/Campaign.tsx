@@ -152,12 +152,11 @@ function HeroVideo({ src, poster, overlay }: { src: string; poster?: string; ove
 function HeroMarquee({ products, tiles, seconds }: { products?: HeroProduct[]; tiles?: Tile[]; seconds: number }) {
   const { add } = useShop();
   const tx = useT();
-  const saleWord = tx("Sale");
   const [added, setAdded] = useState("");
   const items: { key: string; href: string; image?: string; badge: string; title: string; price?: string; was?: string; product?: HeroProduct }[] = products
     ? products.filter((x) => x.image).map((x) => {
         const pct = x.compareAt && x.compareAt > x.price ? Math.round((1 - x.price / x.compareAt) * 100) : 0;
-        return { key: x.id, href: `/products/${x.slug}/`, image: x.image, badge: pct ? saleWord : "", title: x.brand, price: `$${x.price.toFixed(2)}`, was: pct ? `$${x.compareAt!.toFixed(2)}` : undefined, product: x };
+        return { key: x.id, href: `/products/${x.slug}/`, image: x.image, badge: pct ? `-${pct}%` : "", title: x.brand, price: `$${x.price.toFixed(2)}`, was: pct ? `$${x.compareAt!.toFixed(2)}` : undefined, product: x };
       })
     : (tiles ?? []).map((t, i) => ({ key: String(i), href: t.href || "/shop/", image: t.image, badge: t.badge, title: t.title }));
   if (!items.length) return null;
