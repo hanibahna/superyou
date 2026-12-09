@@ -112,6 +112,15 @@ struct Config: Codable {
         struct Advent: Codable { let day: Int; let title: String }
         var on: Bool = false; var newYear: Bool? = nil; var advent: Advent? = nil
         var show: Bool? = nil; var contest: Bool? = nil; var hunt: Bool? = nil; var snow: Bool? = nil
+        enum CodingKeys: String, CodingKey { case on, newYear, advent, show, contest, hunt, snow }
+        // Lenient: a field the app doesn't understand never stops the rest of the settings loading.
+        init(from d: Decoder) throws {
+            let c = try d.container(keyedBy: CodingKeys.self)
+            on = (try? c.decode(Bool.self, forKey: .on)) ?? false
+            newYear = try? c.decode(Bool.self, forKey: .newYear); advent = try? c.decode(Advent.self, forKey: .advent)
+            show = try? c.decode(Bool.self, forKey: .show); contest = try? c.decode(Bool.self, forKey: .contest)
+            hunt = try? c.decode(Bool.self, forKey: .hunt); snow = try? c.decode(Bool.self, forKey: .snow)
+        }
     }
     var xmas: Xmas? = nil
 }
