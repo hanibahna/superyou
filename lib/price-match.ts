@@ -18,7 +18,7 @@ import { brandKey, score, sizesOf, tokensOf } from "@/lib/import/photo-match";
 import type { SourceProduct } from "@/lib/import/shopify-source";
 import { landed } from "@/lib/sourcing";
 import { getSourcing } from "@/lib/site-store";
-import type { PriceMatch, PriceMatchSite } from "@/lib/growth";
+import { SUPPLIER_DOMAINS, type PriceMatch, type PriceMatchSite } from "@/lib/growth";
 
 const STATE = "pm:state";
 const OFFERS = (d: string) => `pm:o:${d}`; // productId → "price|url|how"
@@ -133,7 +133,7 @@ export async function competitorStats() {
 /** Every shop that sells it: [name, price, show name]. */
 export type Shop = [string, number, boolean];
 /** Shops we buy from are compared against but never named to customers. */
-const isSupplier = (d: string) => ["neovitale.com", "skinsociety.me", "nexuscare.me"].includes(d.toLowerCase().replace(/^www\./, ""));
+const isSupplier = (d: string) => SUPPLIER_DOMAINS.includes(d.toLowerCase().replace(/^www\./, ""));
 export type Cmp = { t: number; s: string; show: boolean; all?: Shop[]; lose?: boolean };
 /** What the storefront needs for one product: p = SuperPrice, t = competitor price, s = shop. */
 export type Match = { p: number; t: number; s: string; show: boolean; u: string; est?: boolean; all?: Shop[]; beat?: "full" | "partial" };
@@ -487,7 +487,7 @@ async function apply(sites: PriceMatchSite[], cfg: PriceMatch, siteReports: Site
         const [p, u, how] = flat[i + 1].split("|");
         const t = Number(p);
         // The shop a product is bought from is not a competitor for it (we'd be undercutting our own supplier).
-        const own = cfg.skipOwnSource && (idx.byId.get(flat[i])?.source ?? "").toLowerCase() === site.domain;
+        const own = cfg.skipOwnSource && isSupplier(site.domain) && (idx.byId.get(flat[i])?.source ?? "").toLowerCase() === site.domain;
         if (own) continue;
         // e: what a shopper pays there with the shop's everyday code (Admin → SuperPrice); t stays their shelf price.
         const e = r2(t * (1 - (site.codePct ?? 0) / 100));

@@ -427,7 +427,9 @@ function withDirectory(pm: PriceMatch): PriceMatch {
 /** What the browser needs (no voucher logic, no wheel odds). */
 /** Bulk buy %: its own setting, or the Subscribe & save every-3-months %. */
 /** Shops we buy from: compared against, but never named to customers. */
-export const SUPPLIER_DOMAINS = ["neovitale.com", "skinsociety.me", "nexuscare.me"];
+// Active suppliers only (9 Dec 2026: Skin Society and NexusCare are no longer suppliers, so they are
+// compared and named like any other shop).
+export const SUPPLIER_DOMAINS = ["neovitale.com"];
 export const bulkPct = (g: Growth) => (g.bulk.pct > 0 ? g.bulk.pct : g.subscribe.quarterly);
 
 export function publicGrowth(g: Growth, aiKey?: boolean) {

@@ -59,7 +59,7 @@ function mergeDuplicates(list: ProductLite[], prefer: Growth["dedupe"]["prefer"]
 }
 
 /** Active products with automatic sale prices applied. Cached until the catalog or promotions change. */
-const SUPPLIER_LABELS = new Set(["neovitale", "skin society", "nexuscare"]);
+const SUPPLIER_LABELS = new Set(["neovitale"]);
 export async function liveProducts() {
   const [idx, promos, vis, growth, ratings, sourcing, pm, margins, labels] = await Promise.all([getIndex(), getPromotions(), getVisibility(), getGrowth(), ratingMap(), getSourcing(), priceMatches(), getMargins(), getLabels()]);
   const pmOn = growth.priceMatch.enabled;
