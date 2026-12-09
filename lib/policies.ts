@@ -67,7 +67,7 @@ ${contact}`,
       return {
         title: "Privacy policy",
         body: `Privacy policy
-This policy explains what personal information SuperYou collects and how we use it.
+This policy explains what personal information SuperYou collects, on our website and in the SuperYou app, and how we use it. SuperYou is run by SuperYou SARL, Fanar, Metn, Lebanon.
 
 What we collect
 • Your name, mobile number, email and delivery address when you order or sign up.
@@ -86,17 +86,34 @@ WhatsApp and chat
 • If you use the chat on our website, your messages, your name and your WhatsApp number are kept with the chat and passed to our team on WhatsApp so they can reply. If you leave the page before we answer, our team continues the conversation with you on WhatsApp at that number. Your name and number are added to our WhatsApp contacts; we send you offers and promotions only if you tick the consent box, and you can reply STOP at any time.
 • WhatsApp is run by Meta, which handles your messages under its own privacy policy.
 
+SuperScan (skin scan) and face data
+• SuperScan takes 5 photos of your face to read your skin. They are sent once to our AI provider (Anthropic's Claude) to produce your results, then deleted. SuperYou does not store them, and they are not used to train AI or shared with anyone else.
+• In the iPhone app, SuperScan uses the TrueDepth camera's face tracking (ARKit) only to guide you through the scan on screen. This face data stays on your phone: it is never sent, stored or shared, and never used for advertising, identification or any other purpose.
+• We keep only the result (skin type and routine), and only if you choose to save it to your account.
+
+AI beauty advisor
+The advisor's answers are written by an AI (Anthropic's Claude). What you type is sent to it to answer you; it is not used to train AI. Answers are general beauty advice, not medical advice.
+
+Christmas bell contest
+To play for the daily prize you give a scoreboard name and confirm your email address or WhatsApp number with a code. The scoreboard shows only the name. We use your contact only to check it's you and to contact you if you win, and contest data is deleted automatically within about six weeks, except the winners' records.
+
+Reviews
+Reviews you write are shown with the name you give. Anyone can report a review; reported reviews are hidden until our team checks them.
+
+Analytics and advertising
+Our website uses analytics and advertising tools (Google, Meta, TikTok) to measure visits and our ads. The SuperYou app does not track you across other companies' apps or websites.
+
 Payments
 Card payments are handled by our payment provider; SuperYou never sees or stores your full card number.
 
 Sharing
-We never sell your information. We share only what's needed with the people who help us serve you: delivery companies, payment providers and messaging services.
+We never sell your information. We share only what's needed with the people who help us serve you: our delivery drivers, payment providers, messaging services (WhatsApp by Meta, email), our hosting and database providers, and our AI provider for SuperScan and the advisor.
 
 Social media
 We show videos from our own TikTok, Instagram and YouTube accounts on our shop, using each platform's official player; when you play one, that platform may collect information under its own policy. We read only our own public videos and profile from TikTok, never anyone else's. We share our product catalog (names, photos, prices) with Meta and TikTok so our products can appear on Facebook, Instagram and WhatsApp, and we may use their tools to measure visits from our ads.
 
 Your choices
-You can ask us to show, correct or delete your information at any time.
+You can ask us to show, correct or delete your information at any time. In the SuperYou app you can delete your account yourself under Account; this deletes your profile, addresses and saved results.
 ${contact}`,
       };
     case "terms-conditions":

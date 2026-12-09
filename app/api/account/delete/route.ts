@@ -18,6 +18,10 @@ export async function POST(req: NextRequest) {
   const phone = normPhone(p.data.phone) || p.data.phone;
   await deleteMember(phone).catch(() => false);
   await db.cmd(["DEL", `addr:${phone}`]).catch(() => {});
+  // Saved skin-scan results for this number go too.
+  const scanKey = `scan:p:${phone.replace(/\D/g, "")}`;
+  const scanIds = await db.cmd<string[]>(["ZRANGE", scanKey, "0", "-1"]).catch(() => [] as string[]);
+  if (scanIds?.length) await db.cmd(["DEL", ...scanIds.map((id) => `scan:${id}`), scanKey]).catch(() => {});
   await (await import("@/lib/whatsapp")).deleteContact(phone).catch(() => {});
   return NextResponse.json({ ok: true });
 }

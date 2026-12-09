@@ -35,6 +35,8 @@ export default async function InfoPage({ params, searchParams }: { params: Promi
   const slug = (await params).page;
   // One rewards page: the old short page sends people to the full one.
   if (slug === "rewards") (await import("next/navigation")).redirect("/rewards/");
+  // One privacy policy: the short "privacy" page sends people to the full one.
+  if (slug === "privacy") (await import("next/navigation")).redirect("/pages/privacy-policy/");
   const s = await getSettings();
   const sub = (await (await import("@/lib/growth-store")).getGrowth()).subscribe;
   const builtIn = policyText(slug, s, sub);

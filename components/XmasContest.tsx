@@ -147,7 +147,7 @@ export function ContestCard({ x, titles, onClose, play, watch }: {
                   <li>{t("Every bell you ring is 1 point. You get 3 tries a day; your best counts.")}</li>
                   <li>{t("Play to the end: a stopped try doesn't count.")}</li>
                 </ol>
-                <p className="mt-2 text-xs text-white/65">{t("At midnight (Beirut time) the top score wins and picks one ornament from our tree. One win per person. Ties go to whoever scored first.")} <Link href="/christmas/terms/#contest" className="underline">{t("Terms")}</Link></p>
+                <p className="mt-2 text-xs text-white/65">{t("At midnight (Beirut time) the top score wins and picks one ornament from our tree. One win per person. Ties go to whoever scored first.")} {t("Run by SuperYou only: Apple, Google, Meta and WhatsApp are not sponsors or involved.")} <Link href="/christmas/terms/#contest" className="underline">{t("Terms")}</Link></p>
               </div>
 
               {/* Result of the last try */}

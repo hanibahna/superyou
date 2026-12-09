@@ -8,8 +8,6 @@ struct AccountView: View {
     @State private var busy = false
     @State private var confirmDelete = false
     @State private var party = 0
-    @AppStorage("sy.ownerMode") private var ownerMode = false
-    @State private var ownerTaps = 0
     @AppStorage("sy.myref") private var referral: String?
     @State private var config: Config?
 
@@ -87,20 +85,16 @@ struct AccountView: View {
                         NavigationLink { SitePage(title: pg.title, path: "/pages/\(pg.slug)/") } label: { Text(pg.title) }
                     }
                 }
-                if ownerMode {
-                    Section("Business") {
-                        NavigationLink { OwnerView() } label: { Label("Owner sign-in", systemImage: "lock.shield") }
-                    }
-                }
+                // Staff only, but always visible (App Store rule: no hidden features). Needs the staff password.
+                Section {
+                    NavigationLink { OwnerView() } label: { Label("Staff sign-in", systemImage: "lock.shield") }
+                } header: { Text("SuperYou team") } footer: { Text("For SuperYou staff to manage orders. Shoppers don't need this.") }
                 Section {
                     Link(destination: URL(string: "https://wa.me/\(config?.store.whatsapp ?? "96181743210")")!) { Label("Ask a pharmacist on WhatsApp", systemImage: "message") }
                     Link(destination: URL(string: "https://www.superyoulb.com/pages/privacy-policy/")!) { Label("Privacy policy", systemImage: "lock") }
                 } header: { Text("Help") } footer: {
-                    // Owner sign-in stays out of customers' way: tap the version line 7 times to show it.
                     Text("SuperYou \(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "")")
                         .frame(maxWidth: .infinity)
-                        .contentShape(Rectangle())
-                        .onTapGesture { ownerTaps += 1; if ownerTaps >= 7 { ownerMode = true } }
                 }
             }
             .navigationTitle("Account")

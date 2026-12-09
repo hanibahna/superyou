@@ -137,8 +137,11 @@ struct ReviewsSection: View {
     @State private var write = false
     @State private var showAll = false
     @State private var thanks: String?
+    @AppStorage("sy.hiddenReviews") private var hidden = ""
+    @AppStorage("sy.blockedReviewers") private var blocked = ""
     var body: some View {
-        let list = product.reviews ?? []
+        // Reviews the shopper reported, or from people they blocked, are hidden on this phone at once.
+        let list = (product.reviews ?? []).filter { !hidden.split(separator: ",").contains(Substring($0.id)) && !blocked.split(separator: "|").contains(Substring($0.name.lowercased())) }
         VStack(alignment: .leading, spacing: 12) {
             HStack(alignment: .firstTextBaseline) {
                 Text("Customer reviews").font(.display(20))
@@ -158,7 +161,7 @@ struct ReviewsSection: View {
             if list.isEmpty {
                 Text("No reviews yet. Bought it? Be the first to say how it worked for you.").font(.footnote).foregroundStyle(.secondary)
             } else {
-                ForEach(showAll ? list : Array(list.prefix(3))) { r in ReviewRow(review: r); Divider() }
+                ForEach(showAll ? list : Array(list.prefix(3))) { r in ReviewRow(review: r, slug: product.slug); Divider() }
                 if list.count > 3 && !showAll { Button("Show all \(list.count) reviews") { showAll = true }.font(.subheadline.weight(.semibold)) }
             }
         }
@@ -179,6 +182,10 @@ struct StarsRow: View {
 
 private struct ReviewRow: View {
     let review: Review
+    let slug: String
+    @AppStorage("sy.hiddenReviews") private var hidden = ""
+    @AppStorage("sy.blockedReviewers") private var blocked = ""
+    @State private var confirm = false
     var body: some View {
         VStack(alignment: .leading, spacing: 5) {
             HStack {
@@ -186,6 +193,12 @@ private struct ReviewRow: View {
                 if review.verified { Label("Verified buyer", systemImage: "checkmark.seal.fill").font(.caption2.bold()).foregroundStyle(Color(hex: "#046c4e")) }
                 Spacer()
                 Text(String(review.createdAt.prefix(10))).font(.caption2).foregroundStyle(.secondary)
+                // Report or block (App Store rule for content written by other people).
+                Menu {
+                    Button("Report this review", systemImage: "flag") { confirm = true }
+                    Button("Hide reviews from \(review.name)", systemImage: "hand.raised") { blocked += (blocked.isEmpty ? "" : "|") + review.name.lowercased() }
+                } label: { Image(systemName: "ellipsis").font(.caption).foregroundStyle(.secondary).frame(width: 28, height: 22) }
+                .accessibilityLabel("Report or hide this review")
             }
             if !review.title.isEmpty { Text(review.title).font(.subheadline.bold()) }
             Text(review.body).font(.footnote)
@@ -195,6 +208,15 @@ private struct ReviewRow: View {
                     .background(Color(hex: "#f6f1f3"), in: RoundedRectangle(cornerRadius: 8))
             }
         }
+        .confirmationDialog("Report this review?", isPresented: $confirm, titleVisibility: .visible) {
+            Button("Offensive or abusive", role: .destructive) { report("offensive") }
+            Button("Spam or fake") { report("spam") }
+            Button("Wrong or misleading") { report("misleading") }
+        } message: { Text("We hide it right away and our team checks it within 24 hours.") }
+    }
+    private func report(_ reason: String) {
+        hidden += (hidden.isEmpty ? "" : ",") + review.id
+        Task { _ = try? await API.send("/api/app/v1/review-report", body: ["slug": slug, "id": review.id, "reason": reason]) }
     }
 }
 

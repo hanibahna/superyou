@@ -24,7 +24,7 @@ struct AdvisorView: View {
                         }
                         ForEach(msgs) { m in bubble(m).id(m.id) }
                         if busy { ProgressView().padding(.leading, 6) }
-                        Text("General beauty advice, not a medical diagnosis. For medicines or health worries, ask our pharmacist.").font(.caption2).foregroundStyle(.secondary).padding(.top, 8)
+                        Text("Answers come from an AI (Anthropic's Claude) and may be wrong. General beauty advice, not a medical diagnosis. For medicines or health worries, ask our pharmacist.").font(.caption2).foregroundStyle(.secondary).padding(.top, 8)
                     }.padding()
                 }
                 .onChange(of: msgs.count) { _, _ in if let l = msgs.last { withAnimation { proxy.scrollTo(l.id, anchor: .bottom) } } }

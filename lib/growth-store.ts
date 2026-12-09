@@ -135,6 +135,7 @@ export type Review = {
   status: "pending" | "approved" | "rejected";
   createdAt: string;
   reply?: string; // pharmacist answer
+  reported?: number; // times a shopper reported it (it goes back to "pending" until the team checks it)
 };
 export type RatingSummary = { slug: string; count: number; avg: number };
 
@@ -159,7 +160,7 @@ export async function listReviews(limit = 500): Promise<Review[]> {
   return raws.filter(Boolean).map((r) => JSON.parse(r as string) as Review);
 }
 
-export async function updateReview(slug: string, id: string, patch: Partial<Pick<Review, "status" | "reply">>) {
+export async function updateReview(slug: string, id: string, patch: Partial<Pick<Review, "status" | "reply" | "reported">>) {
   const raw = await db.cmd<string | null>(["HGET", `rv:${slug}`, id]);
   if (!raw) return null;
   const r = { ...(JSON.parse(raw) as Review), ...patch };

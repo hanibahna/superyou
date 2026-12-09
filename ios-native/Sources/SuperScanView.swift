@@ -91,7 +91,7 @@ struct SuperScanView: View {
                 Image(systemName: consent ? "checkmark.square.fill" : "square").font(.system(size: 30)).foregroundStyle(consent ? Color.greenShip : Color.rose)
                 VStack(alignment: .leading, spacing: 4) {
                     Text(consent ? "Thank you, you're ready ✓" : "Tick to agree, then start").font(.headline).foregroundStyle(Color.ink)
-                    Text("I agree that the 5 photos from my SuperScan are sent once to an AI service to read my skin. They aren't stored.").font(.footnote).foregroundStyle(Color.ink).multilineTextAlignment(.leading)
+                    Text("I agree that the 5 photos from my SuperScan are sent once to Anthropic's Claude AI to read my skin. They aren't stored by SuperYou or used to train AI. The 3D face tracking only guides the scan and never leaves this phone.").font(.footnote).foregroundStyle(Color.ink).multilineTextAlignment(.leading)
                 }
             }
             .padding(14).frame(maxWidth: .infinity, alignment: .leading)

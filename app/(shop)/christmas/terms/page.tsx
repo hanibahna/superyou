@@ -68,6 +68,7 @@ export default async function ChristmasTermsPage() {
         <li>The prize: the winner picks one product from the ornaments on our show&apos;s tree. We arrange delivery with the winner by phone, WhatsApp or email. The prize can&apos;t be exchanged for cash.</li>
         <li>The scoreboard shows only the name you chose; your number is never shown. We use it to confirm it&apos;s you and to contact you if you win. Names that are rude or misleading are removed.</li>
         <li>SuperYou staff and their families can play for fun but can&apos;t win. We may cancel scores that look automated or unfair.</li>
+        <li>The contest is run by SuperYou only. Apple, Google, Meta and WhatsApp are not sponsors and are not involved in any way with this contest.</li>
       </ul>
 
       <h2 className="mt-8 text-xl font-bold">General</h2>
