@@ -157,7 +157,8 @@ export const primePromoLive = (p: Prime, now = Date.now()) => !!p.promo?.enabled
 
 // Price guarantee: competitor shops checked nightly; when one sells the same item for less,
 // SuperYou matches it, never below cost + marginPct. Server-only (not in publicGrowth).
-export type PriceMatchSite = { domain: string; label: string; enabled: boolean; showName: boolean };
+// codePct: a discount code this shop always runs (e.g. 10% off everything): counted when we decide how low to go.
+export type PriceMatchSite = { domain: string; label: string; enabled: boolean; showName: boolean; codePct?: number };
 export type PriceMatch = {
   enabled: boolean;
   marginPct: number; // never below cost + this %
@@ -391,7 +392,7 @@ export const growthSchema = z.object({
     enabled: z.boolean(), marginPct: z.number().min(0).max(100), badge: z.boolean(),
     beatPct: z.number().min(0).max(30).default(2), tieBeatPct: z.number().min(0).max(30).default(2), directoryV: z.number().optional(), assumeMarginPct: z.number().min(0).max(80).default(30), maxOffPct: z.number().min(1).max(60).default(25),
     maxUnits: z.number().int().min(1).max(20).default(2), oncePerDay: z.boolean().default(true), skipOwnSource: z.boolean().default(true),
-    sites: z.preprocess((a) => (Array.isArray(a) ? a.filter((x) => x && String(x.domain ?? "").trim()) : a), z.array(z.object({ domain: z.string().trim().toLowerCase().min(3).max(100).regex(/^[a-z0-9.-]+\.[a-z]{2,}$/), label: z.string().trim().min(1).max(40), enabled: z.boolean(), showName: z.boolean() })).max(150)),
+    sites: z.preprocess((a) => (Array.isArray(a) ? a.filter((x) => x && String(x.domain ?? "").trim()) : a), z.array(z.object({ domain: z.string().trim().toLowerCase().min(3).max(100).regex(/^[a-z0-9.-]+\.[a-z]{2,}$/), label: z.string().trim().min(1).max(40), enabled: z.boolean(), showName: z.boolean(), codePct: z.number().min(0).max(50).optional() })).max(150)),
   }).default(defaultPriceMatch),
 });
 

@@ -7,7 +7,7 @@ import type { ProductComparison } from "@/lib/price-report";
 // Internal only (suppliers and costs appear here, never on the shop).
 type Data = {
   products: ProductComparison[];
-  shopStats: { shop: string; domain: string; supplier: boolean; n: number; cheaper: number; same: number; dearer: number; median: number | null; read: { products: number; matched: number; byBarcode: number; error?: string } | null }[];
+  shopStats: { shop: string; domain: string; codePct: number; supplier: boolean; n: number; cheaper: number; same: number; dearer: number; median: number | null; read: { products: number; matched: number; byBarcode: number; error?: string } | null }[];
   neo: string; days: number; at: string; lastCheck: string | null;
 };
 type Pos = "all" | ProductComparison["position"] | "compared";
@@ -132,7 +132,7 @@ export function PriceAnalysis() {
               <tbody>
                 {data.shopStats.map((s) => (
                   <tr key={s.shop} className="border-t border-line">
-                    <td className="px-3 py-2 font-medium">{s.shop}{s.supplier && <span className="ms-2 rounded bg-amber-50 px-1.5 py-0.5 text-[10px] text-amber-700">supplier</span>}</td>
+                    <td className="px-3 py-2 font-medium">{s.shop}{s.codePct > 0 && <span className="ms-2 rounded bg-violet-50 px-1.5 py-0.5 text-[10px] text-violet-700">code −{s.codePct}%</span>}{s.supplier && <span className="ms-2 rounded bg-amber-50 px-1.5 py-0.5 text-[10px] text-amber-700">supplier</span>}</td>
                     <td className="px-3 py-2 text-xs">{!s.read ? <span className="text-red-700">not read</span> : s.read.error && !s.read.products ? <span className="text-red-700" title={s.read.error}>failed: {s.read.error.slice(0, 60)}</span> : <>{s.read.products.toLocaleString()} items read · {s.read.matched.toLocaleString()} matched ({s.read.byBarcode.toLocaleString()} by barcode){s.read.error && <span className="text-amber-700" title={s.read.error}> · stopped part-way</span>}</>}</td>
                     <td className="px-3 py-2">{s.n.toLocaleString()}</td>
                     <td className="px-3 py-2 text-red-700">{s.cheaper.toLocaleString()}</td>
@@ -216,10 +216,10 @@ export function PriceAnalysis() {
                                     return (
                                       <tr key={s.shop} className="border-t border-line/60">
                                         <td className="py-1.5 font-medium">{s.shop}{s.shop === data.neo && <span className="ms-1 text-amber-700">(supplier)</span>}</td>
-                                        <td>{money(s.price)}</td>
+                                        <td>{money(s.price)}{(() => { const cp = data.shopStats.find((x) => x.shop === s.shop)?.codePct ?? 0; return cp > 0 ? <span className="block text-violet-700">{money(Math.round(s.price * (1 - cp / 100) * 100) / 100)} with their code</span> : null; })()}</td>
                                         <td className={d > 0.5 ? "text-red-700" : d < -0.5 ? "text-emerald-700" : ""}>{Math.abs(d) <= 0.5 ? "same" : d > 0 ? `we're ${d.toFixed(1)}% dearer` : `we're ${Math.abs(d).toFixed(1)}% cheaper`}</td>
-                                        <td>{money(s.was ?? s.price)}{!s.was && <span className="text-muted"> (no sale)</span>}</td>
-                                        {(() => { const rb = s.was ?? s.price; const dr = ((p.regular - rb) / rb) * 100; return <td className={dr > 0.5 ? "text-red-700" : dr < -0.5 ? "text-emerald-700" : ""}>{Math.abs(dr) <= 0.5 ? "same" : dr > 0 ? `ours ${dr.toFixed(1)}% higher` : `ours ${Math.abs(dr).toFixed(1)}% lower`}</td>; })()}
+                                        <td>{s.alwaysSale ? <>{money(s.price)} <span className="rounded bg-amber-50 px-1 text-amber-700" title={`Shows ${money(s.was)} crossed out for 30+ days: treated as their real regular price`}>always on sale</span></> : <>{money(s.was ?? s.price)}{!s.was && <span className="text-muted"> (no sale)</span>}</>}</td>
+                                        {(() => { const rb = s.alwaysSale ? s.price : s.was ?? s.price; const dr = ((p.regular - rb) / rb) * 100; return <td className={dr > 0.5 ? "text-red-700" : dr < -0.5 ? "text-emerald-700" : ""}>{Math.abs(dr) <= 0.5 ? "same" : dr > 0 ? `ours ${dr.toFixed(1)}% higher` : `ours ${Math.abs(dr).toFixed(1)}% lower`}</td>; })()}
                                         <td>{s.how === "barcode" ? "Barcode" : s.how === "confirmed" ? "Confirmed by hand" : "Name & size"}</td>
                                         <td>{ago(s.seen)}</td>
                                         <td className="text-muted">{s.history.slice(-6).map(([, v]) => `$${v}`).join(" → ") || "–"}</td>

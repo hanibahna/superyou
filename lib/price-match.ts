@@ -37,7 +37,10 @@ const BCOUNT = (d: string) => `pm:bcount:${d}`; // brand → products
 // Competitor price database (kept across runs): per shop, productId → Rec (price, sale "was" price,
 // link, how it was matched, confidence, first/last seen and the last price changes).
 const DB = (d: string) => `pm:db:${d}`;
-export type Rec = { p: number; was?: number; u: string; how: "barcode" | "name" | "confirmed"; c: number; first: string; seen: string; h: [string, number][] };
+// ws: since when the same crossed-out ("was") price has been shown; a was-price held 30+ days is "always on sale".
+export type Rec = { p: number; was?: number; ws?: string; u: string; how: "barcode" | "name" | "confirmed"; c: number; first: string; seen: string; h: [string, number][] };
+export const ALWAYS_SALE_DAYS = 30;
+export const alwaysOnSale = (r: Pick<Rec, "was" | "ws">, now = Date.now()) => !!r.was && !!r.ws && now - Date.parse(r.ws) >= ALWAYS_SALE_DAYS * 86400_000;
 // Matches to review: name matches below AUTO_OK confidence are not used until someone confirms them.
 const REVIEW = "pm:review"; // key → JSON Review
 const YES = "pm:yes"; // confirmed pairs "productId|domain|variantId"
@@ -270,7 +273,9 @@ async function saveRecs(domain: string, flat: string[]) {
     try { r = old[i] ? (JSON.parse(old[i]!) as Rec) : null; } catch { r = null; }
     const h = r?.h ?? [];
     if (!h.length || Math.abs(h[h.length - 1][1] - price) > 0.004) h.push([now.slice(0, 10), price]);
-    out.push(id, JSON.stringify({ p: price, ...(Number(was) > price ? { was: Number(was) } : {}), u, how: how as Rec["how"], c: Number(c) || 1, first: r?.first ?? now, seen: now, h: h.slice(-12) } satisfies Rec));
+    const w = Number(was) > price ? Number(was) : 0;
+    const ws = w ? (r?.was && Math.abs(r.was - w) < 0.005 ? r.ws ?? r.first : now) : undefined;
+    out.push(id, JSON.stringify({ p: price, ...(w ? { was: w, ws } : {}), u, how: how as Rec["how"], c: Number(c) || 1, first: r?.first ?? now, seen: now, h: h.slice(-12) } satisfies Rec));
   });
   if (out.length) await db.cmd(["HSET", DB(domain), ...out]);
 }
@@ -469,7 +474,7 @@ export async function step(t0 = Date.now()): Promise<{ more: boolean; state: Sta
 async function apply(sites: PriceMatchSite[], cfg: PriceMatch, siteReports: SiteReport[], checkedAt?: string) {
   const idx = await getIndex();
   const sourcing = await getSourcing();
-  const best = new Map<string, { t: number; site: PriceMatchSite; u: string; how: string }>();
+  const best = new Map<string, { t: number; e: number; site: PriceMatchSite; u: string; how: string }>();
   const shops = new Map<string, Shop[]>();
   for (const site of sites) {
     // A shop that stopped part-way (e.g. too many requests) still counts for what was read.
@@ -484,8 +489,10 @@ async function apply(sites: PriceMatchSite[], cfg: PriceMatch, siteReports: Site
         // The shop a product is bought from is not a competitor for it (we'd be undercutting our own supplier).
         const own = cfg.skipOwnSource && (idx.byId.get(flat[i])?.source ?? "").toLowerCase() === site.domain;
         if (own) continue;
+        // e: what a shopper pays there with the shop's everyday code (Admin → SuperPrice); t stays their shelf price.
+        const e = r2(t * (1 - (site.codePct ?? 0) / 100));
         const prev = best.get(flat[i]);
-        if (!prev || t < prev.t) best.set(flat[i], { t, site, u, how });
+        if (!prev || e < prev.e) best.set(flat[i], { t, e, site, u, how });
         (shops.get(flat[i]) ?? shops.set(flat[i], []).get(flat[i])!).push([site.label, r2(t), site.showName && !isSupplier(site.domain)]);
       }
       cursor = String(next);
@@ -501,8 +508,8 @@ async function apply(sites: PriceMatchSite[], cfg: PriceMatch, siteReports: Site
     const p = idx.byId.get(id);
     if (!p || p.status !== "active") continue;
     // Same price as a shop (within 0.5%): go tieBeatPct below them. Cheaper there: beatPct below.
-    const tie = b.t >= p.price - 0.005 && b.t <= p.price * 1.005;
-    if (b.t > p.price * 1.005 || (tie && !cfg.tieBeatPct)) {
+    const tie = b.e >= p.price - 0.005 && b.e <= p.price * 1.005;
+    if (b.e > p.price * 1.005 || (tie && !cfg.tieBeatPct)) {
       cmp.push(id, JSON.stringify({ t: r2(b.t), s: b.site.label, show: b.site.showName && !isSupplier(b.site.domain), all: (shops.get(id) ?? []).sort((x, y) => x[1] - y[1]) } satisfies Cmp));
       continue;
     }
@@ -512,18 +519,18 @@ async function apply(sites: PriceMatchSite[], cfg: PriceMatch, siteReports: Site
     const lose = () => cmp.push(id, JSON.stringify({ t: r2(b.t), s: b.site.label, show: b.site.showName && !isSupplier(b.site.domain), all: (shops.get(id) ?? []).sort((x, y) => x[1] - y[1]), lose: true } satisfies Cmp));
     const flag = (why: Flag["why"], floor = 0) => (lose(), flags.push({ id, name, ours: p.price, theirs: b.t, floor: r2(floor), site: b.site.label, url: b.u, why }));
     // A name match far below our price is more likely a different size or a mistake.
-    if (b.how === "name" && b.t < p.price * 0.5) { flag("check match"); continue; }
+    if (b.how === "name" && b.e < p.price * 0.5) { flag("check match"); continue; }
     const known = !!p.cost && p.cost > 0;
     if (!known && !cfg.assumeMarginPct) { flag("no cost"); continue; }
     const rule = sourcing.sources.find((x) => x.source.toLowerCase() === (p.source ?? "").toLowerCase());
     // No cost on file: estimated from our price and the assumed margin (a trial setting).
     const cost = !known ? p.price * (1 - cfg.assumeMarginPct / 100) : rule?.origin === "international" && rule.pricing ? landed(p.cost!, rule.pricing).landed : p.cost!;
     const floor = r2(cost * (1 + cfg.marginPct / 100));
-    const target = r2(b.t * (1 - (tie ? cfg.tieBeatPct : cfg.beatPct) / 100));
+    const target = r2(b.e * (1 - (tie ? cfg.tieBeatPct : cfg.beatPct) / 100));
     const cap = r2(p.price * (1 - cfg.maxOffPct / 100));
     const sp = Math.max(target, floor, cap);
     // Only when we end up truly cheaper than the competitor (and cheaper than today).
-    if (sp >= b.t - 0.005 || sp >= p.price - 0.005) {
+    if (sp >= b.e - 0.005 || sp >= p.price - 0.005) {
       if (tie) cmp.push(id, JSON.stringify({ t: r2(b.t), s: b.site.label, show: b.site.showName && !isSupplier(b.site.domain), all: (shops.get(id) ?? []).sort((x, y) => x[1] - y[1]) } satisfies Cmp));
       else flag("below floor", Math.max(floor, cap));
       continue;
@@ -685,4 +692,60 @@ export async function shopsRead(): Promise<string[] | null> {
   const list = r.sites.filter((x) => x.products > 0 && !x.error).map((x) => x.label);
   gs.__pmOk = { at: Date.now(), list };
   return list;
+}
+
+/** Best-sellers and products on SuperPrice, re-checked every 3 hours between the full checks:
+ *  each shop's matched page is read again (its public .js), so a flash sale or price rise is caught
+ *  within hours. Only items already matched are re-read; nothing new is matched here. */
+export async function refreshTop(limit = 300, t0 = Date.now()) {
+  const { running } = await getReport();
+  if (running && !stalled(running)) return { skipped: "full check running" };
+  const cfg = (await getGrowth()).priceMatch;
+  if (!cfg.enabled) return { skipped: "SuperPrice off" };
+  const sites = cfg.sites.filter((s) => s.enabled);
+  const idx = await getIndex();
+  const top = new Set<string>();
+  for (const p of idx.all) {
+    if (top.size >= limit) break;
+    if (p.status === "active" && (p.tags ?? []).includes("favorite" as never)) top.add(p.id);
+  }
+  for (const id of (await db.cmd<string[]>(["HKEYS", PRICES])) ?? []) { if (top.size >= limit) break; top.add(id); }
+  const ids = [...top];
+  if (!ids.length) return { ids: 0, checked: 0, changed: 0, gone: 0 };
+  let checked = 0, changed = 0, gone = 0;
+  for (const site of sites) {
+    if (Date.now() - t0 > 240_000) break;
+    const offers = (await db.cmd<(string | null)[]>(["HMGET", OFFERS(site.domain), ...ids])) ?? [];
+    const jobs = ids.map((id, i) => [id, offers[i]] as const).filter(([, o]) => !!o) as [string, string][];
+    const flat: string[] = [];
+    const del: string[] = [];
+    for (let k = 0; k < jobs.length; k += 4) {
+      if (Date.now() - t0 > 240_000) break;
+      await Promise.all(jobs.slice(k, k + 4).map(async ([id, o]) => {
+        const [p, u, how, c] = o.split("|");
+        try {
+          const url = new URL(u);
+          const vid = url.searchParams.get("variant");
+          const res = await fetch(`${url.origin}${url.pathname}.js`, { headers: { "User-Agent": "Mozilla/5.0 (compatible; PriceCheck/1.0)", Accept: "application/json" }, cache: "no-store", signal: AbortSignal.timeout(10_000) });
+          if (res.status === 404) { del.push(id); gone++; return; }
+          if (!res.ok) return;
+          const j = (await res.json()) as { variants?: { id: number; price: number; compare_at_price: number | null; available: boolean }[] };
+          const v = vid ? j.variants?.find((x) => String(x.id) === vid) : j.variants?.find((x) => x.available);
+          checked++;
+          if (!v || !v.available) { del.push(id); gone++; return; } // sold out there: not a lower price anymore
+          const price = r2(v.price / 100); // .js prices are in cents
+          const was = v.compare_at_price ? r2(v.compare_at_price / 100) : 0;
+          if (!(price > 0)) return;
+          if (Math.abs(price - Number(p)) > 0.004) changed++;
+          flat.push(id, `${price}|${u}|${how}|${c}|${was > price ? was : 0}`);
+        } catch { /* skip this one */ }
+      }));
+      await new Promise((ok) => setTimeout(ok, 250));
+    }
+    if (flat.length) { await db.cmd(["HSET", OFFERS(site.domain), ...flat]); await saveRecs(site.domain, flat); }
+    if (del.length) await db.cmd(["HDEL", OFFERS(site.domain), ...del]);
+  }
+  if (changed || gone) await reapply();
+  console.log(`[price-match top] ${ids.length} products, ${checked} offers re-read, ${changed} changed, ${gone} gone`);
+  return { ids: ids.length, checked, changed, gone };
 }

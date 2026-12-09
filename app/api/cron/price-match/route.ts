@@ -11,6 +11,11 @@ export async function GET(req: NextRequest) {
   const self = new URL(req.url).origin;
   const secret = process.env.CRON_SECRET;
   if (secret && req.headers.get("authorization") !== `Bearer ${secret}`) return new NextResponse("Unauthorized", { status: 401 });
+  if (req.nextUrl.searchParams.has("top")) {
+    // Every 3 hours: best-sellers and SuperPrice products only.
+    after(async () => { await (await import("@/lib/price-match")).refreshTop().catch((e) => console.error("[price-match top]", e)); });
+    return NextResponse.json({ ok: true, top: true });
+  }
   const hop = Number(req.nextUrl.searchParams.get("hop") ?? "0");
   after(async () => {
     const pm = await import("@/lib/price-match");

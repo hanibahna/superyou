@@ -9,7 +9,7 @@ import { liveProducts } from "@/lib/pricing";
 import { getMargins, floorPrice } from "@/lib/margins";
 import { REPORT_TO } from "@/lib/neo-sync";
 import { sendEmail } from "@/lib/email";
-import type { Rec } from "@/lib/price-match";
+import { alwaysOnSale, type Rec } from "@/lib/price-match";
 
 const csvCell = (v: unknown) => {
   const s = v === undefined || v === null ? "" : String(v);
@@ -112,7 +112,7 @@ Prices are the shelf prices each shop lists (their promo codes and delivery fees
 }
 
 
-export type ShopPrice = { shop: string; price: number; was?: number; url: string; how: Rec["how"]; seen: string; first: string; history: [string, number][] };
+export type ShopPrice = { shop: string; price: number; was?: number; alwaysSale?: boolean; url: string; how: Rec["how"]; seen: string; first: string; history: [string, number][] };
 export type ProductComparison = {
   id: string; slug: string; brand: string; name: string; size: string; category: string; image?: string;
   price: number; regular: number; cost?: number; marginPct?: number; floor?: number; status: string;
@@ -132,7 +132,7 @@ export async function comparisonData(days = 2) {
     const shops = at.get(p.id);
     const x = p as typeof p & { matchWas?: number; cmpVs?: number; pmLose?: boolean; slug: string; image?: string };
     const regular = x.matchWas ?? (p.compareAt && p.compareAt > p.price ? p.compareAt : p.price);
-    const list: ShopPrice[] = [...(shops ?? [])].map(([shop, r]) => ({ shop, price: r2(r.p), was: r.was, url: r.u, how: r.how, seen: r.seen, first: r.first, history: (r.h ?? []).slice(-30) })).sort((a, b) => a.price - b.price);
+    const list: ShopPrice[] = [...(shops ?? [])].map(([shop, r]) => ({ shop, price: r2(r.p), was: r.was, alwaysSale: alwaysOnSale(r) || undefined, url: r.u, how: r.how, seen: r.seen, first: r.first, history: (r.h ?? []).slice(-30) })).sort((a, b) => a.price - b.price);
     const others = list.filter((s) => s.shop !== neo);
     const best = others[0];
     const gap = best ? Math.round(((p.price - best.price) / best.price) * 1000) / 10 : undefined;
@@ -151,7 +151,7 @@ export async function comparisonData(days = 2) {
     for (const p of products) { const sp = p.shops.find((x) => x.shop === s.label); if (!sp) continue; n++; ratios.push(sp.price / p.price); if (sp.price < p.price * 0.995) cheaper++; else if (sp.price > p.price * 1.005) dearer++; else same++; }
     ratios.sort((a, b) => a - b);
     const rep = report?.sites.find((x) => x.domain === s.domain);
-    return { shop: s.label, domain: s.domain, supplier: s.label === neo, n, cheaper, same, dearer, median: ratios.length ? Math.round(ratios[Math.floor(ratios.length / 2)] * 1000) / 1000 : null,
+    return { shop: s.label, domain: s.domain, codePct: s.codePct ?? 0, supplier: s.label === neo, n, cheaper, same, dearer, median: ratios.length ? Math.round(ratios[Math.floor(ratios.length / 2)] * 1000) / 1000 : null,
       read: rep ? { products: rep.products, matched: rep.matched, byBarcode: rep.byBarcode, error: rep.error } : null };
   });
   return { products, shopStats, neo, days, at: new Date().toISOString(), lastCheck: report?.at ?? null };

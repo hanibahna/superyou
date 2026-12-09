@@ -338,14 +338,18 @@ export function GrowthEditor({ initial, aiReady, emailReady, only }: { initial: 
             <Toggle label="Don't compare a product with the shop we buy it from" hint="Products imported from NeoVitale, Skin Society or HOLDAL are not cut below that same shop's price (we'd be selling under our own buying price)." checked={g.priceMatch.skipOwnSource} onChange={(skipOwnSource) => up("priceMatch", { skipOwnSource })} />
             <Toggle label="One SuperPrice order per customer a day" hint="By phone number. A second order the same day pays the regular price (the customer is told first). Coupons, wheel prizes and member prices never apply on top of a SuperPrice." checked={g.priceMatch.oncePerDay} onChange={(oncePerDay) => up("priceMatch", { oncePerDay })} />
           </Card>
-          <Card title="Shops we compare with" sub="Shopify shops with a public product feed, priced in US dollars. Turn off “Show name” to say “cheaper than other shops” without naming the shop.">
+          <Card title="Shops we compare with" sub="Shopify shops with a public product feed, priced in US dollars. Turn off “Show name” to say “cheaper than other shops” without naming the shop. “Everyday code %”: a code the shop always runs; we go below their price after that code.">
             <div className="space-y-3">
               {g.priceMatch.sites.map((s, i) => {
                 const set = (patch: Partial<typeof s>) => up("priceMatch", { sites: g.priceMatch.sites.map((x, j) => (j === i ? { ...x, ...patch } : x)) });
                 return (
-                  <div key={i} className="grid items-end gap-3 md:grid-cols-[1fr_1fr_auto_auto_auto]">
+                  <div key={i} className="grid items-end gap-3 md:grid-cols-[1fr_1fr_110px_auto_auto_auto]">
                     <Text label={i ? "" : "Web address"} value={s.domain} placeholder="shop.com" onChange={(domain) => set({ domain: domain.trim().toLowerCase().replace(/^https?:\/\//, "").replace(/^www\./, "").replace(/\/.*$/, "") })} />
                     <Text label={i ? "" : "Name shown"} value={s.label} onChange={(label) => set({ label })} />
+                    <label className="block text-sm">
+                      {!i && <span className="mb-1 block text-xs font-semibold text-muted" title="A discount code this shop always runs (e.g. 10% off everything). Counted when we decide how low to go; their shelf price is still what customers see.">Everyday code %</span>}
+                      <input type="number" min={0} max={50} step={1} value={s.codePct ?? ""} placeholder="0" onChange={(e) => set({ codePct: e.target.value === "" ? undefined : Math.max(0, Math.min(50, Number(e.target.value))) })} className="w-full rounded-lg border border-line px-3 py-2" />
+                    </label>
                     <Toggle label="On" checked={s.enabled} onChange={(enabled) => set({ enabled })} />
                     <Toggle label="Show name" checked={s.showName} onChange={(showName) => set({ showName })} />
                     <button type="button" onClick={() => up("priceMatch", { sites: g.priceMatch.sites.filter((_, j) => j !== i) })} className="pb-2 text-sale" aria-label="Remove">✕</button>
