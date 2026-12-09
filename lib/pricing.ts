@@ -1,3 +1,4 @@
+import { shopCode } from "@/lib/shop-codes";
 import "server-only";
 
 // Live shop prices (automatic sales applied) and the authoritative cart quote.
@@ -103,19 +104,20 @@ export async function liveProducts() {
     const m = pmOn ? pm.map.get(p.id) : undefined;
     // Shops we buy from are never named to customers (also for checks stored before this rule).
     const ok = (s: string, show: boolean) => show && !SUPPLIER_LABELS.has(s.toLowerCase());
-    const named = (all?: [string, number, boolean][]) => all?.map(([s, t, show]) => [ok(s, show) ? s : "", t] as [string, number]);
+    // Other shops are shown as 3-letter codes (owner, 10 Dec 2026), never by full name.
+    const named = (all?: [string, number, boolean][]) => all?.map(([s, t, show]) => [ok(s, show) ? shopCode(s) : "", t] as [string, number]);
     const mp = m ? Math.max(m.p, floor ?? 0) : 0;
-    if (m && mp < sold.price - 0.005) return { ...sold, price: mp, matchWas: sold.price, matchVs: m.t, ...(growth.priceMatch.badge ? { match: ok(m.s, m.show) ? m.s : "", shops: named(m.all), beat: m.beat ?? "full" } : {}) };
+    if (m && mp < sold.price - 0.005) return { ...sold, price: mp, matchWas: sold.price, matchVs: m.t, ...(growth.priceMatch.badge ? { match: ok(m.s, m.show) ? shopCode(m.s) : "", shops: named(m.all), beat: m.beat ?? "full" } : {}) };
     // The nightly check compares with our catalogue price; the claim is decided here, against the price
     // the customer actually sees now (Black Friday and other sales included).
     const badge = pmOn && growth.priceMatch.badge;
     if (m) {
       // A sale already took us to (or below) the SuperPrice: if that beats the cheapest shop, say so.
-      if (badge && sold.price <= m.t + 0.005) return { ...sold, cmpVs: m.t, cmpShop: ok(m.s, m.show) ? m.s : "", shops: named(m.all), beat: "none" as const };
+      if (badge && sold.price <= m.t + 0.005) return { ...sold, cmpVs: m.t, cmpShop: ok(m.s, m.show) ? shopCode(m.s) : "", shops: named(m.all), beat: "none" as const };
       return badge ? { ...sold, pmLose: true } : sold;
     }
     const c = badge ? pm.cmp.get(p.id) : undefined;
-    if (c && c.t >= sold.price - 0.005) return { ...sold, cmpVs: c.t, cmpShop: ok(c.s, c.show) ? c.s : "", shops: named(c.all), beat: "none" as const };
+    if (c && c.t >= sold.price - 0.005) return { ...sold, cmpVs: c.t, cmpShop: ok(c.s, c.show) ? shopCode(c.s) : "", shops: named(c.all), beat: "none" as const };
     // A shop is cheaper than what we sell it for now: no "best price" claim on this product.
     if (c) return { ...sold, pmLose: true };
     return sold;

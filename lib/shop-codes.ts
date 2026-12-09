@@ -10,6 +10,7 @@ const FIXED: Record<string, string> = {
 export function shopCode(name: string | null | undefined): string {
   const n = (name ?? "").trim();
   if (!n || /^another shop$/i.test(n)) return "Another shop";
+  if (/^[A-Z0-9]{3}$/.test(n)) return n; // already a code
   const k = n.toLowerCase();
   if (FIXED[k]) return FIXED[k];
   const words = n.replace(/[^A-Za-z0-9 ]/g, " ").split(/\s+/).filter(Boolean);

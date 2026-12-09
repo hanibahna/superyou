@@ -88,7 +88,11 @@ async function withShopsRead<T extends { superPriceShops: string[] }>(pg: T): Pr
   const ok = await (await import("@/lib/price-match")).shopsRead().catch(() => null);
   const svc = await (await import("@/lib/site-store")).getServices();
   const on = { videoCalls: svc.enabled && svc.videoCalls !== false, eventsOn: svc.enabled && svc.eventsOn !== false };
-  return ok ? { ...pg, ...on, superPriceShops: pg.superPriceShops.filter((s) => ok.includes(s)) } : { ...pg, ...on };
+  const { shopCode } = await import("@/lib/shop-codes");
+  const okCodes = ok?.map((s) => shopCode(s));
+  const list = okCodes ? pg.superPriceShops.filter((s) => okCodes.includes(shopCode(s))) : pg.superPriceShops;
+  // Shown as 3-letter codes, never full shop names.
+  return { ...pg, ...on, superPriceShops: [...new Set(list.map((s) => shopCode(s)))] };
 }
 
 
