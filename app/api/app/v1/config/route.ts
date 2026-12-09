@@ -1,3 +1,4 @@
+import { shopCode } from "@/lib/shop-codes";
 import { NextResponse } from "next/server";
 import { checkoutMethods } from "@/lib/payments";
 import { getLayout, getServices, getSettings } from "@/lib/site-store";
@@ -61,7 +62,7 @@ export async function GET() {
       game: g.game.enabled ? { celebrate: g.game.celebrate, checkin: g.game.checkin.enabled ? { days: g.game.checkin.days, points: g.game.checkin.points } : null } : null,
       club: g.club.enabled ? { name: g.club.name, pointsPerDollar: g.club.pointsPerDollar, rewardPoints: g.club.rewardPoints, rewardValue: g.club.rewardValue } : null,
       // SuperPrice: we beat other Lebanese shops' prices; the app shows the comparison on each product.
-      superPrice: g.priceMatch.enabled && g.priceMatch.badge ? { beatPct: g.priceMatch.beatPct, shops: (await (await import("@/lib/price-match")).shopsRead().catch(() => null))?.filter((x) => x !== "NeoVitale") ?? g.priceMatch.sites.filter((x) => x.enabled && x.showName && x.domain !== "neovitale.com").map((x) => x.label) } : null,
+      superPrice: g.priceMatch.enabled && g.priceMatch.badge ? { beatPct: g.priceMatch.beatPct, shops: ((await (await import("@/lib/price-match")).shopsRead().catch(() => null))?.filter((x) => x !== "NeoVitale") ?? g.priceMatch.sites.filter((x) => x.enabled && x.showName && x.domain !== "neovitale.com").map((x) => x.label)).map((x) => shopCode(x)) } : null,
       // SuperPrime: monthly membership with free delivery; joined (or trial started) at checkout.
       prime: g.prime.enabled ? { name: g.prime.name, monthlyPrice: g.prime.monthlyPrice, yearlyPrice: g.prime.yearlyPrice ?? 0, trialMonths: g.prime.trialMonths, trialMinOrder: g.prime.trialMinOrder, freeMin: g.prime.freeMin, unlimitedSuperPrice: g.prime.unlimitedSuperPrice, promoLive: (await import("@/lib/growth")).primePromoLive(g.prime) } : null,
       // Bulk buy: 2+ of a product paid now get this % (same as Subscribe & save every 3 months by default).

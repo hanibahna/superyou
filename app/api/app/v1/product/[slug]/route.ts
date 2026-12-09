@@ -1,3 +1,4 @@
+import { shopCode } from "@/lib/shop-codes";
 import { NextResponse, type NextRequest } from "next/server";
 import { getGroupBySlug, getProductDetail } from "@/lib/catalog";
 import { shopImg } from "@/lib/img-server";
@@ -41,8 +42,8 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ slu
  *  compared. Nothing when a shop is cheaper and we couldn't go lower (no "best price" claim then). */
 function superPriceOf(v: { price: number; matchWas?: number; matchVs?: number; match?: string; cmpVs?: number; cmpShop?: string; shops?: [string, number][]; beat?: string; pmLose?: boolean }) {
   if (v.pmLose) return null;
-  const shops = (v.shops ?? []).map(([name, price]) => ({ name: name || "Another shop", price }));
-  if (v.matchWas && v.match !== undefined) return { lowered: true, was: v.matchWas, vs: v.matchVs ?? null, shop: v.match || "Another shop", shops, partial: v.beat === "partial" };
-  if (v.cmpVs !== undefined) return { lowered: false, was: null, vs: v.cmpVs, shop: v.cmpShop || "Another shop", shops, partial: false };
+  const shops = (v.shops ?? []).map(([name, price]) => ({ name: shopCode(name), price }));
+  if (v.matchWas && v.match !== undefined) return { lowered: true, was: v.matchWas, vs: v.matchVs ?? null, shop: shopCode(v.match), shops, partial: v.beat === "partial" };
+  if (v.cmpVs !== undefined) return { lowered: false, was: null, vs: v.cmpVs, shop: shopCode(v.cmpShop), shops, partial: false };
   return { lowered: false, was: null, vs: null, shop: null, shops: [], partial: false };
 }
