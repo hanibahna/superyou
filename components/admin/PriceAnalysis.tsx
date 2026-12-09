@@ -208,7 +208,7 @@ export function PriceAnalysis() {
                           <td colSpan={8} className="px-3 py-3">
                             {p.shops.length === 0 ? <p className="text-sm text-muted">No shop listing found in this period.</p> : (
                               <table className="w-full text-xs">
-                                <thead className="text-left text-muted"><tr><th className="py-1">Shop</th><th>Their price</th><th>vs ours</th><th>Their was-price</th><th>Matched by</th><th>Last seen</th><th>Recent prices</th><th /></tr></thead>
+                                <thead className="text-left text-muted"><tr><th className="py-1">Shop</th><th>Their price</th><th>vs ours</th><th>Their regular price</th><th>Regular vs regular</th><th>Matched by</th><th>Last seen</th><th>Recent prices</th><th /></tr></thead>
                                 <tbody>
                                   {p.shops.map((s) => {
                                     const d = ((p.price - s.price) / s.price) * 100;
@@ -217,7 +217,8 @@ export function PriceAnalysis() {
                                         <td className="py-1.5 font-medium">{s.shop}{s.shop === data.neo && <span className="ms-1 text-amber-700">(supplier)</span>}</td>
                                         <td>{money(s.price)}</td>
                                         <td className={d > 0.5 ? "text-red-700" : d < -0.5 ? "text-emerald-700" : ""}>{Math.abs(d) <= 0.5 ? "same" : d > 0 ? `we're ${d.toFixed(1)}% dearer` : `we're ${Math.abs(d).toFixed(1)}% cheaper`}</td>
-                                        <td>{s.was ? money(s.was) : "–"}</td>
+                                        <td>{money(s.was ?? s.price)}{!s.was && <span className="text-muted"> (no sale)</span>}</td>
+                                        {(() => { const rb = s.was ?? s.price; const dr = ((p.regular - rb) / rb) * 100; return <td className={dr > 0.5 ? "text-red-700" : dr < -0.5 ? "text-emerald-700" : ""}>{Math.abs(dr) <= 0.5 ? "same" : dr > 0 ? `ours ${dr.toFixed(1)}% higher` : `ours ${Math.abs(dr).toFixed(1)}% lower`}</td>; })()}
                                         <td>{s.how === "barcode" ? "Barcode" : s.how === "confirmed" ? "Confirmed by hand" : "Name & size"}</td>
                                         <td>{ago(s.seen)}</td>
                                         <td className="text-muted">{s.history.slice(-6).map(([, v]) => `$${v}`).join(" → ") || "–"}</td>
@@ -246,7 +247,7 @@ export function PriceAnalysis() {
               <button disabled={page >= pages} onClick={() => setPage(page + 1)} className="rounded border border-line bg-white px-3 py-1 disabled:opacity-40">Next</button>
             </div>
           )}
-          <p className="text-xs text-muted">Read at {new Date(data.at).toLocaleString("en-GB", { timeZone: "Asia/Beirut" })} from prices seen in the last {data.days} day{data.days > 1 ? "s" : ""}. Gap = how far our price is above (+) or below (−) theirs.</p>
+          <p className="text-xs text-muted">Read at {new Date(data.at).toLocaleString("en-GB", { timeZone: "Asia/Beirut" })} from prices seen in the last {data.days} day{data.days > 1 ? "s" : ""}. Gap compares what a customer pays today: our price now (sales and SuperPrice included) against their price now. "Regular vs regular" compares our price before any sale with theirs before any sale.</p>
         </>
       )}
     </div>
