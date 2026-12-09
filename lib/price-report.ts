@@ -38,6 +38,12 @@ async function scanPrices(days = 2) {
       cursor = String(next);
     } while (cursor !== "0");
   }
+  // Copies of the same product from several catalogs share what any copy was matched to.
+  for (const ids of await (await import("@/lib/pricing")).duplicateIdGroups().catch(() => [] as string[][])) {
+    const merged = new Map<string, Rec>();
+    for (const id of ids) for (const [shop, r] of at.get(id) ?? []) { const o = merged.get(shop); if (!o || r.p < o.p) merged.set(shop, r); }
+    if (merged.size) for (const id of ids) at.set(id, new Map(merged));
+  }
   return { sites, at };
 }
 

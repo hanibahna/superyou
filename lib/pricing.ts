@@ -22,7 +22,8 @@ import type { ProductSnap, ServerQuote } from "@/lib/store";
 const g = globalThis as unknown as { __live?: { key: string; list: ProductLite[]; byId: Map<string, ProductLite>; dupOf: Map<string, string> } };
 
 /** Same product in two catalogs → keep one listing (in stock first, then the preferred catalog or the cheapest). */
-function mergeDuplicates(list: ProductLite[], prefer: Growth["dedupe"]["prefer"], preferLocal = true) {
+/** Same product listed from several catalogs: groups of 2+ (brand + size, same name, different source). */
+function groupDuplicates(list: ProductLite[]): ProductLite[][] {
   // Group by brand + size, then cluster names that are the same (allowing small spelling differences).
   const buckets = new Map<string, ProductLite[]>();
   for (const p of list) {
@@ -42,6 +43,19 @@ function mergeDuplicates(list: ProductLite[], prefer: Growth["dedupe"]["prefer"]
       if (g.length > 1) groups.push(g);
     }
   }
+  return groups;
+}
+
+/** Duplicate groups as product ids, for the price check: a competitor price found on one copy
+ *  (e.g. the Skin Society import, which has a barcode) applies to the copy the shop shows. */
+export async function duplicateIdGroups(): Promise<string[][]> {
+  const [idx, growth] = await Promise.all([getIndex(), getGrowth()]);
+  if (!growth.dedupe.enabled) return [];
+  return groupDuplicates(idx.all.filter((p) => p.status === "active")).map((g) => g.map((p) => p.id));
+}
+
+function mergeDuplicates(list: ProductLite[], prefer: Growth["dedupe"]["prefer"], preferLocal = true) {
+  const groups = groupDuplicates(list);
   const drop = new Set<string>();
   const dupOf = new Map<string, string>(); // dropped slug → kept slug
   for (const arr of groups) {

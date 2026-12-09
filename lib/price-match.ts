@@ -499,6 +499,25 @@ async function apply(sites: PriceMatchSite[], cfg: PriceMatch, siteReports: Site
     } while (cursor !== "0");
   }
 
+  // The same product imported from several catalogs: a competitor price found on one copy counts for
+  // every copy, so the one the shop shows (usually NeoVitale's, often without a barcode) gets it too.
+  const groups = await (await import("@/lib/pricing")).duplicateIdGroups().catch(() => [] as string[][]);
+  for (const ids of groups) {
+    const offers = ids.map((id) => best.get(id)).filter((x): x is NonNullable<typeof x> => !!x);
+    if (!offers.length) continue;
+    const top = offers.reduce((a, b) => (b.e < a.e ? b : a));
+    const byShop = new Map<string, Shop>();
+    for (const id of ids) for (const sh of shops.get(id) ?? []) { const o = byShop.get(sh[0]); if (!o || sh[1] < o[1]) byShop.set(sh[0], sh); }
+    for (const id of ids) {
+      // A product is never compared with the supplier it is bought from (skipOwnSource).
+      const src = (idx.byId.get(id)?.source ?? "").toLowerCase();
+      const ok = !(cfg.skipOwnSource && isSupplier(top.site.domain) && src === top.site.domain);
+      const cur = best.get(id);
+      if (ok && (!cur || top.e < cur.e)) best.set(id, top);
+      shops.set(id, [...byShop.values()].filter((sh) => !(cfg.skipOwnSource && src && sh[0] === sites.find((x) => x.domain === src)?.label && isSupplier(src))));
+    }
+  }
+
   const prices: string[] = [];
   const flags: Flag[] = [];
   const supers: Matched[] = [];
@@ -710,6 +729,8 @@ export async function refreshTop(limit = 300, t0 = Date.now()) {
     if (p.status === "active" && (p.tags ?? []).includes("favorite" as never)) top.add(p.id);
   }
   for (const id of (await db.cmd<string[]>(["HKEYS", PRICES])) ?? []) { if (top.size >= limit) break; top.add(id); }
+  // Their offers may sit on another copy of the same product (a duplicate from another catalog).
+  for (const g of await (await import("@/lib/pricing")).duplicateIdGroups().catch(() => [] as string[][])) if (g.some((id) => top.has(id))) for (const id of g) top.add(id);
   const ids = [...top];
   if (!ids.length) return { ids: 0, checked: 0, changed: 0, gone: 0 };
   let checked = 0, changed = 0, gone = 0;
