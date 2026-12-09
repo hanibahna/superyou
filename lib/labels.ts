@@ -111,10 +111,20 @@ export function labelApplies(r: LabelRule, p: LabelProduct, now = Date.now()) {
 /** The ids of the rules that apply to a product, in the admin's order. */
 export const labelIds = (cfg: Labels, p: LabelProduct, now = Date.now()) => (cfg.enabled ? cfg.rules.filter((r) => labelApplies(r, p, now)).map((r) => r.id) : []);
 
-export type ShownLabel = { id: string; corner: Corner; text: string; bg: string; fg: string; shape: "square" | "pill" };
+export type ShownLabel = { id: string; corner: Corner; text: string; bg: string; fg: string; shape: "square" | "pill"; discount?: boolean };
 
 /** What to draw: the first matching label per corner (admin order), discount labels only on sale. */
 export function resolveLabels(ids: string[] | undefined, rules: PublicLabel[] | undefined, pct: number | null | undefined): ShownLabel[] {
+  const out = matchLabels(ids, rules, pct);
+  // Every product on sale shows its "-X%" tag by default, even when labels are off or no discount label matches.
+  if (pct && pct >= 1 && !out.some((l) => l.discount)) {
+    const corner = (["tr", "tl", "br", "bl"] as Corner[]).find((c) => !out.some((l) => l.corner === c));
+    if (corner) out.push({ id: "discount-default", corner, text: `-${Math.round(pct)}%`, bg: "#d23c3c", fg: "#ffffff", shape: "square", discount: true });
+  }
+  return out;
+}
+
+function matchLabels(ids: string[] | undefined, rules: PublicLabel[] | undefined, pct: number | null | undefined): ShownLabel[] {
   if (!ids?.length || !rules?.length) return [];
   const set = new Set(ids);
   const used = new Set<Corner>();
@@ -122,7 +132,7 @@ export function resolveLabels(ids: string[] | undefined, rules: PublicLabel[] | 
   for (const r of rules) {
     if (!set.has(r.id) || used.has(r.corner)) continue;
     if (r.kind === "discount" && (!pct || pct < Math.max(1, r.minPct))) continue;
-    out.push({ id: r.id, corner: r.corner, text: r.kind === "discount" ? r.text.replace("{pct}", String(Math.round(pct!))) : r.text, bg: r.bg, fg: r.fg, shape: r.shape });
+    out.push({ id: r.id, corner: r.corner, text: r.kind === "discount" ? r.text.replace("{pct}", String(Math.round(pct!))) : r.text, bg: r.bg, fg: r.fg, shape: r.shape, discount: r.kind === "discount" });
     used.add(r.corner);
     if (out.length === 4) break;
   }
