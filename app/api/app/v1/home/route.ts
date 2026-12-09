@@ -1,3 +1,4 @@
+import { codeShops } from "@/lib/shop-codes";
 import { NextResponse } from "next/server";
 import { cardsByTag, cardsFor, liveCards, queryShop } from "@/lib/listing";
 import { getLanding, getSettings } from "@/lib/site-store";
@@ -13,7 +14,7 @@ const abs = (u?: string) => (!u ? "" : u.startsWith("http") ? u : `${siteUrl()}$
 // iOS can't draw SVG: the app gets the PNG copies of our home artwork.
 const png = (u?: string) => abs(u && /^\/brand\/home\/[\w-]+\.svg$/.test(u) ? u.replace("/brand/home/", "/brand/home/png/").replace(/\.svg$/, ".png") : u);
 const tile = (t: Tile) => ({ title: t.title, text: t.text, cta: t.cta, href: t.href, image: png(t.image), bg: t.bg, badge: t.badge });
-const card = <T extends { image?: string }>(p: T) => ({ ...p, image: abs(p.image) });
+const card = <T extends { image?: string }>(p: T) => codeShops({ ...p, image: abs(p.image) });
 const hrefFor = (s: ProductSource) =>
   s.kind === "tag" ? `/shop/?tag=${s.value}` : s.kind === "category" ? `/shop/?category=${s.value.split(",")[0]}` : s.kind === "brand" ? `/shop/?brand=${encodeURIComponent(s.value.split(",")[0])}`
     : s.kind === "search" ? `/shop/?q=${encodeURIComponent(s.value)}` : s.kind === "sale" ? "/shop/?sale=1" : s.kind === "concern" ? `/shop/?concern=${s.value.split(",")[0]}` : s.kind === "collection" ? `/collections/${s.value}/` : "/shop/";
