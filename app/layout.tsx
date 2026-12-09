@@ -1,3 +1,4 @@
+import { headers } from "next/headers";
 import type { Metadata, Viewport } from "next";
 import { AutoTranslate } from "@/components/AutoTranslate";
 import { liveNav, shopNav } from "@/lib/live-nav";
@@ -74,7 +75,8 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           {children}
         </SiteProvider>
         {lang !== "en" && <AutoTranslate lang={lang} />}
-        <Tracking t={publicTracking(marketing)} />
+        {/* No ad or analytics tags inside the iPhone app's web pages: the app does not track (App Store rules). */}
+        {!/SuperYouApp/.test((await headers()).get("user-agent") ?? "") && <Tracking t={publicTracking(marketing)} />}
         <AppBridge />
       </body>
     </html>
