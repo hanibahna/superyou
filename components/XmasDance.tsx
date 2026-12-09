@@ -819,7 +819,7 @@ function CardComposer({ routine, carol, onClose }: { routine: number; carol?: st
 }
 
 /** Homepage & Christmas page: the "Make it dance" button, the first-visit pop-up, and the card at the end. */
-export function DanceLauncher({ x }: { x: XmasPublic }) {
+export function DanceLauncher({ x, app = false }: { x: XmasPublic; app?: boolean }) {
   const t = useT();
   const path = usePathname();
   const sp = useSearchParams();
@@ -837,7 +837,7 @@ export function DanceLauncher({ x }: { x: XmasPublic }) {
   // A speech bubble over the Christmas button says what it is; "×" hides it for this visit, "Don't show again" for good.
   const [bubble, setBubble] = useState(false);
   useEffect(() => {
-    if (!here) return;
+    if (!here || app) return;
     try { if (localStorage.getItem("xd-bubble") === "never") return; } catch { /* private mode: still show */ }
     const id = setTimeout(() => setBubble(true), 1800);
     return () => clearTimeout(id);
@@ -956,12 +956,12 @@ export function DanceLauncher({ x }: { x: XmasPublic }) {
         </div>
       )}
       {/* The Christmas button: show, playlist or card, with the sound switch beside it */}
-      {!busy && here && tucked && (
+      {!app && !busy && here && tucked && (
         <button onClick={() => tuck(false)} aria-label={t("Show the Christmas button")} title={t("Show the Christmas button")} className="xd-gold fixed bottom-[calc(5.5rem+env(safe-area-inset-bottom))] start-0 z-[38] flex items-center gap-1 overflow-hidden rounded-e-full py-2 pe-3 ps-2 text-lg shadow-xl md:bottom-20">
           <span aria-hidden>🎄</span><span aria-hidden className="text-xs text-[#1b2a22]">›</span>
         </button>
       )}
-      {!busy && here && !tucked && (
+      {!app && !busy && here && !tucked && (
         <div ref={menuRef} className="fixed bottom-[calc(5.5rem+env(safe-area-inset-bottom))] start-3 z-[38] md:bottom-20 md:start-6">
           {mini && (
             <div className="xd-modal mb-2 w-60 overflow-hidden rounded-2xl border border-[#e8c06a]/40 p-1.5 text-sm text-[#fbf2df] shadow-2xl" style={{ background: "linear-gradient(160deg,#1b4434,#0f2a20)" }} role="menu">

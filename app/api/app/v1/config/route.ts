@@ -37,7 +37,11 @@ export async function GET() {
   const fix = async (l: M[]): Promise<M[]> => Promise.all(l.map(async (x) => ({ ...x, href: await native(x.href), children: await fix(x.children) })));
   const menu = await fix(menu0 as M[]);
   const pal = buildPalette(theme) as Record<string, string>;
+  // Christmas mode, so the app dresses up with the website: advent door of the day, show, contest, gift hunt.
+  const xp = await (await import("@/lib/xmas-store")).xmasPublic().catch(() => null);
+  const xmas = xp?.on ? { on: true, newYear: xp.newYear, advent: xp.adventHero ? { day: xp.adventHero.day, title: xp.adventHero.title } : null, show: xp.dance, contest: xp.contest, hunt: !!xp.hunt, snow: !!xp.snow } : null;
   return NextResponse.json({
+    xmas,
     store: { name: s.store.name, tagline: s.store.tagline, whatsapp: s.store.whatsapp, phone: s.store.phone, email: s.store.email },
     social: s.social,
     menu,

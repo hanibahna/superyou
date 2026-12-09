@@ -52,9 +52,12 @@ export default async function ShopLayout({ children }: { children: React.ReactNo
     return (
       <ShopNavProvider nav={menus}>
         <ShopProvider>
+          {xmas?.on && <XmasStyle x={xmas} />}
           <main className="min-h-[60vh] pb-10">{children}</main>
           <CartDrawer />
           <Presence />
+          {/* The app opens the Christmas show and contest with ?dance=1 / ?contest=1; no launcher button in the app. */}
+          {xmas?.dance && <Suspense fallback={null}><DanceLauncher x={xmas} app /></Suspense>}
         </ShopProvider>
       </ShopNavProvider>
     );

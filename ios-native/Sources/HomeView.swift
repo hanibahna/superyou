@@ -15,10 +15,12 @@ struct HomeView: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 24) {
+                    // December: the advent calendar takes the main banner's place, as on the website.
+                    if home != nil, let x = cfg?.xmas, x.on { XmasHero(x: x) }
                     if home != nil, cfg?.features?.game?.checkin != nil { DailyTip(days: cfg?.features?.game?.checkin?.days ?? 7, points: cfg?.features?.game?.checkin?.points ?? 0) }
                     if let h = home, let secs = h.sections, !secs.isEmpty {
                         // Same blocks, same order as the website's home page.
-                        ForEach(secs) { sec in HomeSectionView(sec: sec, open: open, see: { t, href in link = Link(title: t, query: query(fromHref: href)) }, actions: { quickActions }) }
+                        ForEach(xmasSkip(secs)) { sec in HomeSectionView(sec: sec, open: open, see: { t, href in link = Link(title: t, query: query(fromHref: href)) }, actions: { quickActions }) }
                     } else if let h = home {
                         Promise()
                         quickActions
@@ -33,7 +35,10 @@ struct HomeView: View {
             }
             .refreshable { await load() }
             .navigationTitle("SuperYou")
-            .toolbar { ToolbarItem(placement: .topBarLeading) { MenuButton() } }
+            .toolbar {
+                ToolbarItem(placement: .topBarLeading) { MenuButton() }
+                if cfg?.xmas?.on == true { ToolbarItem(placement: .principal) { XmasTitle() } }
+            }
             .navigationBarTitleDisplayMode(.inline)
             .navigationDestination(for: Card.self) { ProductView(slug: $0.slug) }
             .navigationDestination(item: $link) { ProductListView(title: $0.title, query: $0.query) }
@@ -46,6 +51,12 @@ struct HomeView: View {
             .sheet(isPresented: $showWheel, onDismiss: { wheelShown = true }) { if let w = cfg?.features?.wheel { SpinWheel(wheel: w) } }
             .onChange(of: router.pendingLink) { _, l in if let l { router.pendingLink = nil; open(l, "SuperYou") } }
         }
+    }
+
+    /// With the advent banner on top, the website's first main banner steps aside (same as the website).
+    func xmasSkip(_ secs: [HomeSection]) -> [HomeSection] {
+        guard cfg?.xmas?.advent != nil, let i = secs.firstIndex(where: { $0.type == "campaign" || $0.type == "banners" }) else { return secs }
+        var out = secs; out.remove(at: i); return out
     }
 
     func load() async {

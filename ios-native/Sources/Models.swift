@@ -107,6 +107,13 @@ struct Config: Codable {
     /// The website's header menu (☰ in the app).
     var menu: [MenuItem]? = nil
     var deliveryPolicy: String? = nil
+    /// Christmas mode on the website (null outside the season): the app dresses up to match.
+    struct Xmas: Codable {
+        struct Advent: Codable { let day: Int; let title: String }
+        var on: Bool = false; var newYear: Bool? = nil; var advent: Advent? = nil
+        var show: Bool? = nil; var contest: Bool? = nil; var hunt: Bool? = nil; var snow: Bool? = nil
+    }
+    var xmas: Xmas? = nil
 }
 
 struct MenuItem: Codable, Hashable, Identifiable {
