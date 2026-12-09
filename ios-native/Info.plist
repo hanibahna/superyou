@@ -7,6 +7,8 @@
 		<string>SpaceGrotesk-Bold.ttf</string>
 		<string>SpaceGrotesk-Medium.ttf</string>
 	</array>
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
 	<key>UILaunchScreen</key>
 	<dict>
 		<key>UIColorName</key>
