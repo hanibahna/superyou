@@ -127,7 +127,7 @@ export function PriceAnalysis() {
           <div className="overflow-x-auto rounded-xl border border-line bg-white">
             <table className="w-full text-sm">
               <thead className="bg-neutral-50 text-left text-xs text-muted">
-                <tr><th className="px-3 py-2">Shop</th><th className="px-3 py-2">Last check</th><th className="px-3 py-2">Products in common</th><th className="px-3 py-2">Cheaper than us</th><th className="px-3 py-2">Same</th><th className="px-3 py-2">Dearer</th><th className="px-3 py-2">Typical gap</th><th /></tr>
+                <tr><th className="px-3 py-2">Shop</th><th className="px-3 py-2">Last check</th><th className="px-3 py-2">Products in common</th><th className="px-3 py-2">Cheaper than us</th><th className="px-3 py-2">Same</th><th className="px-3 py-2">More expensive than us</th><th className="px-3 py-2">Typical gap</th><th /></tr>
               </thead>
               <tbody>
                 {data.shopStats.map((s) => (
@@ -138,7 +138,7 @@ export function PriceAnalysis() {
                     <td className="px-3 py-2 text-red-700">{s.cheaper.toLocaleString()}</td>
                     <td className="px-3 py-2">{s.same.toLocaleString()}</td>
                     <td className="px-3 py-2 text-emerald-700">{s.dearer.toLocaleString()}</td>
-                    <td className="px-3 py-2">{s.median === null ? "–" : s.median < 1 ? `${Math.round((1 - s.median) * 100)}% cheaper` : `${Math.round((s.median - 1) * 100)}% dearer`}</td>
+                    <td className="px-3 py-2">{s.median === null ? "–" : s.median < 1 ? `usually ${Math.round((1 - s.median) * 100)}% cheaper than us` : s.median > 1 ? `usually ${Math.round((s.median - 1) * 100)}% more expensive than us` : "usually the same"}</td>
                     <td className="px-3 py-2 text-right"><button onClick={() => { setShop(s.shop); setPos("all"); }} className="text-xs underline">Show products</button></td>
                   </tr>
                 ))}
@@ -165,7 +165,7 @@ export function PriceAnalysis() {
               {cats.map((c) => <option key={c} value={c}>{c}</option>)}
             </select>
             <select value={sort} onChange={(e) => setSort(e.target.value as Sort)} className="rounded-lg border border-line bg-white px-3 py-2 text-sm">
-              <option value="gap-desc">We&apos;re dearest first</option>
+              <option value="gap-desc">Most expensive vs others first</option>
               <option value="gap-asc">We&apos;re cheapest first</option>
               <option value="shops">Most shops first</option>
               <option value="margin">Lowest margin first</option>
@@ -217,7 +217,7 @@ export function PriceAnalysis() {
                                       <tr key={s.shop} className="border-t border-line/60">
                                         <td className="py-1.5 font-medium">{s.shop}{s.shop === data.neo && <span className="ms-1 text-amber-700">(supplier)</span>}</td>
                                         <td>{money(s.price)}{(() => { const cp = data.shopStats.find((x) => x.shop === s.shop)?.codePct ?? 0; return cp > 0 ? <span className="block text-violet-700">{money(Math.round(s.price * (1 - cp / 100) * 100) / 100)} with their code</span> : null; })()}</td>
-                                        <td className={d > 0.5 ? "text-red-700" : d < -0.5 ? "text-emerald-700" : ""}>{Math.abs(d) <= 0.5 ? "same" : d > 0 ? `we're ${d.toFixed(1)}% dearer` : `we're ${Math.abs(d).toFixed(1)}% cheaper`}</td>
+                                        <td className={d > 0.5 ? "text-red-700" : d < -0.5 ? "text-emerald-700" : ""}>{Math.abs(d) <= 0.5 ? "same" : d > 0 ? `we're ${d.toFixed(1)}% more expensive` : `we're ${Math.abs(d).toFixed(1)}% cheaper`}</td>
                                         <td>{s.alwaysSale ? <>{money(s.price)} <span className="rounded bg-amber-50 px-1 text-amber-700" title={`Shows ${money(s.was)} crossed out for 30+ days: treated as their real regular price`}>always on sale</span></> : <>{money(s.was ?? s.price)}{!s.was && <span className="text-muted"> (no sale)</span>}</>}</td>
                                         {(() => { const rb = s.alwaysSale ? s.price : s.was ?? s.price; const dr = ((p.regular - rb) / rb) * 100; return <td className={dr > 0.5 ? "text-red-700" : dr < -0.5 ? "text-emerald-700" : ""}>{Math.abs(dr) <= 0.5 ? "same" : dr > 0 ? `ours ${dr.toFixed(1)}% higher` : `ours ${Math.abs(dr).toFixed(1)}% lower`}</td>; })()}
                                         <td>{s.how === "barcode" ? "Barcode" : s.how === "confirmed" ? "Confirmed by hand" : "Name & size"}</td>
