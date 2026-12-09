@@ -31,7 +31,7 @@ changes in the shop until you press it. Most pages also have **Preview
 
 **Daily routine**
 
-- [ ] Morning: from +961 81 743 210, send “hi” to +961 76 628 656 so
+- [ ] Morning: from +961 71 512 560, send “hi” to +961 76 628 656 so
   website chat messages reach that phone for 24 hours.
 
 - [ ] Dashboard: read “Orders to handle” and “Running low”.
