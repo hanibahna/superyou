@@ -244,6 +244,7 @@ export const DICT: Record<string, [fr: string, ar: string]> = {
   "Join the contest": ["Participer au concours", "انضم إلى المسابقة"],
   "Run by SuperYou only: Apple, Google, Meta and WhatsApp are not sponsors or involved.": ["Organisé par SuperYou uniquement : Apple, Google, Meta et WhatsApp ne sont ni sponsors ni impliqués.", "تنظّمه SuperYou وحدها: آبل وغوغل وميتا وواتساب ليست راعية ولا علاقة لها بالمسابقة."],
   "Same as the best price we found.": ["Identique au meilleur prix trouvé.", "مثل أفضل سعر وجدناه."],
+  "No lower price found at the shops we check.": ["Aucun prix plus bas trouvé dans les boutiques que nous suivons.", "لم نجد سعراً أقل في المتاجر التي نتابعها."],
   "Start the show": ["Lancer le spectacle", "ابدأ العرض"],
   "Stop the show": ["Arrêter", "أوقف العرض"],
   "That was the show": ["C'était le spectacle", "انتهى العرض"],

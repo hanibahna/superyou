@@ -2,7 +2,7 @@ import SwiftUI
 
 // SuperPrice and SuperPrime in the app, matching the website:
 // - grids show the usual price; the product page reveals the SuperPrice (usual price struck, new price, −$ · %)
-// - the "SuperPrice Guaranteed" card compares every shop, or shows "Best price we found online" with a LIVE price watch
+// - the "SuperPrice Guaranteed" card compares every shop, or shows "No lower price found online" with a LIVE price watch
 // - SuperPrime is chosen at checkout: free trial, join for a month, or already a member.
 
 private let plum = Color(hex: "#9b2c50")
@@ -129,7 +129,7 @@ struct SuperPriceCard: View {
     }
 }
 
-/// No shop sells it for less: each shop checked ticks off, then "Best price we found online".
+/// No shop sells it for less: each shop checked ticks off, then "No lower price found online".
 struct NoCheaper: View {
     let shops: [String]
     @State private var n = 0
@@ -146,7 +146,7 @@ struct NoCheaper: View {
                     Circle().trim(from: 0, to: list.isEmpty ? 1 : CGFloat(min(n, list.count)) / CGFloat(list.count)).stroke(okGreen, style: StrokeStyle(lineWidth: 4, lineCap: .round)).rotationEffect(.degrees(-90))
                 }.frame(width: 44, height: 44).animation(.linear(duration: 0.15), value: n)
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(done ? "🏆 Best price we found online" : "Checking \(min(n, list.count))/\(list.count)…").font(.headline)
+                    Text(done ? "🏆 No lower price found online" : "Checking \(min(n, list.count))/\(list.count)…").font(.headline)
                     HStack(spacing: 6) {
                         HStack(spacing: 4) {
                             Circle().fill(.white).frame(width: 6, height: 6).opacity(pulse ? 0.3 : 1)

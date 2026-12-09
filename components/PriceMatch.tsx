@@ -249,7 +249,7 @@ function NoCheaper() {
       </ul>
       {done && (
         <p className="sp-pop mt-2 rounded-lg bg-[#046c4e] px-2.5 py-1.5 text-[12px] font-semibold text-white">
-          ✓ {t("Price matched, or cheaper.")}
+          ✓ {t("No lower price found at the shops we check.")}
         <span className="mt-0.5 block text-[11px] font-normal text-white/90">{t("We compare the shelf prices these shops list, checked daily (their promo codes and delivery fees aren't included). If one lists it for less, we go")} {g.superPriceBeat ?? 3}% {t("below their price.")}</span></p>
       )}
     </div>

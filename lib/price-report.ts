@@ -126,6 +126,7 @@ export async function comparisonData(days = 2) {
   const live = await liveProducts();
   const margins = await getMargins();
   const neo = sites.find((s) => /neovitale/i.test(s.domain))?.label ?? "NeoVitale";
+  const report = (await (await import("@/lib/price-match")).getReport().catch(() => ({ report: null }))).report;
   const products: ProductComparison[] = [];
   for (const p of live.list) {
     const shops = at.get(p.id);
@@ -149,7 +150,9 @@ export async function comparisonData(days = 2) {
     let n = 0, cheaper = 0, same = 0, dearer = 0; const ratios: number[] = [];
     for (const p of products) { const sp = p.shops.find((x) => x.shop === s.label); if (!sp) continue; n++; ratios.push(sp.price / p.price); if (sp.price < p.price * 0.995) cheaper++; else if (sp.price > p.price * 1.005) dearer++; else same++; }
     ratios.sort((a, b) => a - b);
-    return { shop: s.label, supplier: s.label === neo, n, cheaper, same, dearer, median: ratios.length ? Math.round(ratios[Math.floor(ratios.length / 2)] * 1000) / 1000 : null };
+    const rep = report?.sites.find((x) => x.domain === s.domain);
+    return { shop: s.label, domain: s.domain, supplier: s.label === neo, n, cheaper, same, dearer, median: ratios.length ? Math.round(ratios[Math.floor(ratios.length / 2)] * 1000) / 1000 : null,
+      read: rep ? { products: rep.products, matched: rep.matched, byBarcode: rep.byBarcode, error: rep.error } : null };
   });
-  return { products, shopStats, neo, days, at: new Date().toISOString() };
+  return { products, shopStats, neo, days, at: new Date().toISOString(), lastCheck: report?.at ?? null };
 }

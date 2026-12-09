@@ -7,8 +7,8 @@ import type { ProductComparison } from "@/lib/price-report";
 // Internal only (suppliers and costs appear here, never on the shop).
 type Data = {
   products: ProductComparison[];
-  shopStats: { shop: string; supplier: boolean; n: number; cheaper: number; same: number; dearer: number; median: number | null }[];
-  neo: string; days: number; at: string;
+  shopStats: { shop: string; domain: string; supplier: boolean; n: number; cheaper: number; same: number; dearer: number; median: number | null; read: { products: number; matched: number; byBarcode: number; error?: string } | null }[];
+  neo: string; days: number; at: string; lastCheck: string | null;
 };
 type Pos = "all" | ProductComparison["position"] | "compared";
 type Sort = "gap-desc" | "gap-asc" | "shops" | "margin" | "name" | "price";
@@ -127,12 +127,13 @@ export function PriceAnalysis() {
           <div className="overflow-x-auto rounded-xl border border-line bg-white">
             <table className="w-full text-sm">
               <thead className="bg-neutral-50 text-left text-xs text-muted">
-                <tr><th className="px-3 py-2">Shop</th><th className="px-3 py-2">Products in common</th><th className="px-3 py-2">Cheaper than us</th><th className="px-3 py-2">Same</th><th className="px-3 py-2">Dearer</th><th className="px-3 py-2">Typical gap</th><th /></tr>
+                <tr><th className="px-3 py-2">Shop</th><th className="px-3 py-2">Last check</th><th className="px-3 py-2">Products in common</th><th className="px-3 py-2">Cheaper than us</th><th className="px-3 py-2">Same</th><th className="px-3 py-2">Dearer</th><th className="px-3 py-2">Typical gap</th><th /></tr>
               </thead>
               <tbody>
                 {data.shopStats.map((s) => (
                   <tr key={s.shop} className="border-t border-line">
                     <td className="px-3 py-2 font-medium">{s.shop}{s.supplier && <span className="ms-2 rounded bg-amber-50 px-1.5 py-0.5 text-[10px] text-amber-700">supplier</span>}</td>
+                    <td className="px-3 py-2 text-xs">{!s.read ? <span className="text-red-700">not read</span> : s.read.error && !s.read.products ? <span className="text-red-700" title={s.read.error}>failed: {s.read.error.slice(0, 60)}</span> : <>{s.read.products.toLocaleString()} items read · {s.read.matched.toLocaleString()} matched ({s.read.byBarcode.toLocaleString()} by barcode){s.read.error && <span className="text-amber-700" title={s.read.error}> · stopped part-way</span>}</>}</td>
                     <td className="px-3 py-2">{s.n.toLocaleString()}</td>
                     <td className="px-3 py-2 text-red-700">{s.cheaper.toLocaleString()}</td>
                     <td className="px-3 py-2">{s.same.toLocaleString()}</td>
@@ -247,7 +248,7 @@ export function PriceAnalysis() {
               <button disabled={page >= pages} onClick={() => setPage(page + 1)} className="rounded border border-line bg-white px-3 py-1 disabled:opacity-40">Next</button>
             </div>
           )}
-          <p className="text-xs text-muted">Read at {new Date(data.at).toLocaleString("en-GB", { timeZone: "Asia/Beirut" })} from prices seen in the last {data.days} day{data.days > 1 ? "s" : ""}. Gap compares what a customer pays today: our price now (sales and SuperPrice included) against their price now. "Regular vs regular" compares our price before any sale with theirs before any sale.</p>
+          <p className="text-xs text-muted">{data.lastCheck && <>Last price check {new Date(data.lastCheck).toLocaleString("en-GB", { timeZone: "Asia/Beirut" })}. </>}Read at {new Date(data.at).toLocaleString("en-GB", { timeZone: "Asia/Beirut" })} from prices seen in the last {data.days} day{data.days > 1 ? "s" : ""}. Gap compares what a customer pays today: our price now (sales and SuperPrice included) against their price now. "Regular vs regular" compares our price before any sale with theirs before any sale.</p>
         </>
       )}
     </div>

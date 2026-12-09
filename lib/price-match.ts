@@ -178,13 +178,15 @@ async function currencyOf(domain: string): Promise<string> {
 // ── Matching ────────────────────────────────────────────────
 
 type Ours = { p: ProductLite; tokens: Set<string>; sizes: Set<string> };
-type Book = { byBarcode: Map<string, ProductLite[]>; byBrand: Map<string, Ours[]>; byVariant: Map<string, ProductLite[]> };
+type Book = { byBarcode: Map<string, ProductLite[]>; byBrand: Map<string, Ours[]>; byVariant: Map<string, ProductLite[]>; noSize: Map<string, Ours[]> };
 
 export function bookOf(all: ProductLite[], domain: string, excludeSource?: string): Book {
   const byBarcode = new Map<string, ProductLite[]>();
   // Items we imported from this very shop carry its variant id in their SKU ("NEO-4567…").
   const byVariant = new Map<string, ProductLite[]>();
   const byBrand = new Map<string, Ours[]>();
+  // Shades and sets with no size: matched on brand + name + shade words, and always checked by a person.
+  const noSize = new Map<string, Ours[]>();
   for (const p of all) {
     if (p.status !== "active" || p.brand === "SuperYou Clinic") continue;
     if (excludeSource && (p.source ?? "").toLowerCase() === excludeSource) continue;
@@ -193,11 +195,15 @@ export function bookOf(all: ProductLite[], domain: string, excludeSource?: strin
     const vid = (p.source ?? "").toLowerCase() === domain ? p.sku.match(/-(\d{6,})$/)?.[1] : undefined;
     if (vid) (byVariant.get(vid) ?? byVariant.set(vid, []).get(vid)!).push(p);
     const sizes = sizesOf([p.name, p.variant ?? "", p.size ?? ""].join(" "));
-    if (!sizes.size) continue; // shades and sets without a size: barcode only
     const k = brandKey(p.brand);
+    if (!sizes.size) {
+      const t = tokensOf(`${p.name} ${p.variant ?? ""}`, p.brand);
+      if (t.size >= 2) (noSize.get(k) ?? noSize.set(k, []).get(k)!).push({ p, tokens: t, sizes });
+      continue;
+    }
     (byBrand.get(k) ?? byBrand.set(k, []).get(k)!).push({ p, tokens: tokensOf(p.name, p.brand), sizes });
   }
-  return { byBarcode, byBrand, byVariant };
+  return { byBarcode, byBrand, byVariant, noSize };
 }
 
 /** Our products that are the same item as this competitor variant. */
@@ -216,7 +222,7 @@ export function matchVariant(book: Book, sp: SourceProduct, v: SourceProduct["va
   if (!cands) return null;
   const vt = v.title && v.title !== "Default Title" ? v.title : "";
   const sizes = sizesOf(sp.variants.length > 1 ? vt || sp.title : `${sp.title} ${vt}`);
-  if (!sizes.size) return null;
+  if (!sizes.size) return shadeMatch(book, k, sp, vt);
   const theirs = { tokens: tokensOf(sp.title, sp.vendor), sizes };
   let best: Ours[] = [];
   let bestScore = 0.9; // strict: a wrong match would sell at the wrong price
@@ -228,6 +234,24 @@ export function matchVariant(book: Book, sp: SourceProduct, v: SourceProduct["va
   }
   // Two of ours tie for the same competitor item: ambiguous, so it can only go to review.
   return best.length ? { ids: best.map((o) => o.p.id), how: "name", score: Math.min(1, best.length > 1 ? Math.min(bestScore, AUTO_OK - 0.01) : bestScore) } : null;
+}
+
+/** No size on their side: a shade or set. Every word of our name and shade must be in theirs; the
+ *  match is never used on its own (score under AUTO_OK), so it waits for a person in Review. */
+function shadeMatch(book: Book, k: string, sp: SourceProduct, vt: string): { ids: string[]; how: "name"; score: number } | null {
+  let cands = book.noSize.get(k);
+  if (!cands && k.length >= 4) for (const [kk, list] of book.noSize) if (kk.includes(k) || k.includes(kk)) cands = [...(cands ?? []), ...list];
+  if (!cands?.length) return null;
+  const theirs = { tokens: tokensOf(`${sp.title} ${vt}`, sp.vendor), sizes: new Set<string>() };
+  let best: Ours[] = [];
+  let bestScore = 0.85;
+  for (const o of cands) {
+    if (![...o.tokens].every((t) => theirs.tokens.has(t))) continue; // shade number/name must agree
+    const sc = score(o, theirs);
+    if (sc > bestScore + 1e-9) (best = [o]), (bestScore = sc);
+    else if (Math.abs(sc - bestScore) < 1e-9 && best.length) best.push(o);
+  }
+  return best.length ? { ids: best.map((o) => o.p.id), how: "name", score: Math.min(bestScore, AUTO_OK - 0.01) } : null;
 }
 
 // ── Competitor price database ───────────────────────────────
