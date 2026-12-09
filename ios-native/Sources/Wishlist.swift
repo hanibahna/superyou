@@ -30,12 +30,11 @@ struct WishlistView: View {
             } else {
                 ScrollView {
                     LazyVGrid(columns: [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)], spacing: 16) {
-                        ForEach(wishlist.items) { c in NavigationLink(value: c) { CardView(card: c) }.buttonStyle(.plain) }
+                        ForEach(wishlist.items) { c in NavigationLink { ProductView(slug: c.slug) } label: { CardView(card: c) }.buttonStyle(.plain) }
                     }.padding()
                 }
             }
         }
         .navigationTitle("Wishlist")
-        .navigationDestination(for: Card.self) { ProductView(slug: $0.slug) }
     }
 }

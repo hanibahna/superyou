@@ -68,7 +68,7 @@ struct ProductListView: View {
                 }.foregroundStyle(Color.ink).padding(.horizontal)
                 LazyVGrid(columns: [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)], spacing: 18) {
                     ForEach(items) { c in
-                        NavigationLink(value: c) { CardView(card: c) }.buttonStyle(.plain)
+                        NavigationLink { ProductView(slug: c.slug) } label: { CardView(card: c) }.buttonStyle(.plain)
                             .onAppear { if c == items.last && page < pages { Task { await load(page + 1) } } }
                     }
                 }.padding(.horizontal)
@@ -84,7 +84,6 @@ struct ProductListView: View {
             }.padding(.vertical)
         }
         .navigationTitle(title)
-        .navigationDestination(for: Card.self) { ProductView(slug: $0.slug) }
         .task {
             imported = (await API.sharedConfig())?.features?.imported == true
             if !imported { origin = "" }

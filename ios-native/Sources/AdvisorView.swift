@@ -37,7 +37,6 @@ struct AdvisorView: View {
             }.padding(10).background(.bar)
         }
         .navigationTitle(advisor?.name ?? "AI advisor").navigationBarTitleDisplayMode(.inline)
-        .navigationDestination(for: Card.self) { ProductView(slug: $0.slug) }
         .task { advisor = await API.sharedConfig()?.features?.advisor }
     }
 
@@ -52,7 +51,7 @@ struct AdvisorView: View {
                     HStack(alignment: .top, spacing: 10) {
                         ForEach(m.products) { c in
                             VStack(alignment: .leading, spacing: 6) {
-                                NavigationLink(value: c) { CardView(card: c).frame(width: 150) }.buttonStyle(.plain)
+                                NavigationLink { ProductView(slug: c.slug) } label: { CardView(card: c).frame(width: 150) }.buttonStyle(.plain)
                                 Button("Add to bag") { bag.addCard(c) }.font(.caption.weight(.semibold)).buttonStyle(.bordered)
                             }
                         }

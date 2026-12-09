@@ -161,7 +161,7 @@ struct ResultsView: View {
                     Text("\(i + 1). \(s.name)  ·  \(s.time == "both" ? "AM + PM" : s.time.uppercased())").font(.headline)
                     Text(s.tip).font(.footnote).foregroundStyle(.secondary)
                     if let p = s.picks.first {
-                        NavigationLink(value: p) {
+                        NavigationLink { ProductView(slug: p.slug) } label: {
                             HStack {
                                 RemoteImage(url: p.image ?? "").frame(width: 54, height: 54).background(Color.white, in: RoundedRectangle(cornerRadius: 8))
                                 VStack(alignment: .leading) { Text(p.brand).font(.caption).foregroundStyle(.secondary); Text(p.name).font(.footnote.weight(.semibold)).lineLimit(2); Text(money(p.price)).font(.footnote) }
@@ -186,7 +186,6 @@ struct ResultsView: View {
                 }.buttonStyle(.bordered).tint(Color.brand)
             }
         }
-        .navigationDestination(for: Card.self) { ProductView(slug: $0.slug) }
         .sheet(isPresented: $sendOpen) { SendRoutineSheet(result: result) }
         .task { shareImage = renderShareCard() }
     }
