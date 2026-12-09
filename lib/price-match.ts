@@ -181,7 +181,7 @@ async function currencyOf(domain: string): Promise<string> {
 // ── Matching ────────────────────────────────────────────────
 
 type Ours = { p: ProductLite; tokens: Set<string>; sizes: Set<string> };
-type Book = { byBarcode: Map<string, ProductLite[]>; byBrand: Map<string, Ours[]>; byVariant: Map<string, ProductLite[]>; noSize: Map<string, Ours[]> };
+type Book = { domain: string; byBarcode: Map<string, ProductLite[]>; byBrand: Map<string, Ours[]>; byVariant: Map<string, ProductLite[]>; noSize: Map<string, Ours[]> };
 
 export function bookOf(all: ProductLite[], domain: string, excludeSource?: string): Book {
   const byBarcode = new Map<string, ProductLite[]>();
@@ -206,7 +206,7 @@ export function bookOf(all: ProductLite[], domain: string, excludeSource?: strin
     }
     (byBrand.get(k) ?? byBrand.set(k, []).get(k)!).push({ p, tokens: tokensOf(p.name, p.brand), sizes });
   }
-  return { byBarcode, byBrand, byVariant, noSize };
+  return { domain, byBarcode, byBrand, byVariant, noSize };
 }
 
 /** Our products that are the same item as this competitor variant. */
@@ -219,17 +219,38 @@ export function matchVariant(book: Book, sp: SourceProduct, v: SourceProduct["va
     const hit = book.byBarcode.get(b);
     if (hit?.length) return { ids: hit.map((p) => p.id), how: "barcode", score: 1 };
   }
+  return nameMatch(book, sp, v);
+}
+
+/** Every product of ours that is this competitor item. Our own import of their catalog (same variant id)
+ *  is usually hidden on the shop, so we keep looking for the copy we show: barcode first, then name. */
+export function matchAll(book: Book, sp: SourceProduct, v: SourceProduct["variants"][number]): { ids: string[]; how: "barcode" | "name"; score: number }[] {
+  const out: { ids: string[]; how: "barcode" | "name"; score: number }[] = [];
+  const own = (book.byVariant.get(String(v.id)) ?? []).map((p) => p.id);
+  if (own.length) out.push({ ids: own, how: "barcode", score: 1 });
+  const b = digits(v.barcode || (v.sku && /^\d{8,14}$/.test(v.sku.trim()) ? v.sku : ""));
+  const bc = b.length >= 8 ? (book.byBarcode.get(b) ?? []).map((p) => p.id).filter((id) => !own.includes(id)) : [];
+  if (bc.length) out.push({ ids: bc, how: "barcode", score: 1 });
+  // Name match for the rest: our copies from other catalogs (NeoVitale's often have no barcode).
+  const nm = nameMatch(book, sp, v, true);
+  if (nm) { const ids = nm.ids.filter((id) => !own.includes(id) && !bc.includes(id)); if (ids.length) out.push({ ...nm, ids }); }
+  return out;
+}
+
+/** Brand + name + size (or shade) match. `skipOwn`: leave out our copies imported from this very shop. */
+function nameMatch(book: Book, sp: SourceProduct, v: SourceProduct["variants"][number], skipOwn = false): { ids: string[]; how: "name"; score: number } | null {
   const k = brandKey(sp.vendor || "");
   let cands = book.byBrand.get(k);
   if (!cands && k.length >= 4) for (const [kk, list] of book.byBrand) if (kk.includes(k) || k.includes(kk)) cands = [...(cands ?? []), ...list];
   if (!cands) return null;
   const vt = v.title && v.title !== "Default Title" ? v.title : "";
   const sizes = sizesOf(sp.variants.length > 1 ? vt || sp.title : `${sp.title} ${vt}`);
-  if (!sizes.size) return shadeMatch(book, k, sp, vt);
+  if (!sizes.size) return shadeMatch(book, k, sp, vt, skipOwn);
   const theirs = { tokens: tokensOf(sp.title, sp.vendor), sizes };
   let best: Ours[] = [];
   let bestScore = 0.9; // strict: a wrong match would sell at the wrong price
   for (const o of cands) {
+    if (skipOwn && (o.p.source ?? "").toLowerCase() === book.domain) continue;
     if (![...o.sizes].some((x) => sizes.has(x))) continue;
     const s = score(o, theirs);
     if (s > bestScore + 1e-9) (best = [o]), (bestScore = s);
@@ -241,7 +262,7 @@ export function matchVariant(book: Book, sp: SourceProduct, v: SourceProduct["va
 
 /** No size on their side: a shade or set. Every word of our name and shade must be in theirs; the
  *  match is never used on its own (score under AUTO_OK), so it waits for a person in Review. */
-function shadeMatch(book: Book, k: string, sp: SourceProduct, vt: string): { ids: string[]; how: "name"; score: number } | null {
+function shadeMatch(book: Book, k: string, sp: SourceProduct, vt: string, skipOwn = false): { ids: string[]; how: "name"; score: number } | null {
   let cands = book.noSize.get(k);
   if (!cands && k.length >= 4) for (const [kk, list] of book.noSize) if (kk.includes(k) || k.includes(kk)) cands = [...(cands ?? []), ...list];
   if (!cands?.length) return null;
@@ -249,6 +270,7 @@ function shadeMatch(book: Book, k: string, sp: SourceProduct, vt: string): { ids
   let best: Ours[] = [];
   let bestScore = 0.85;
   for (const o of cands) {
+    if (skipOwn && (o.p.source ?? "").toLowerCase() === book.domain) continue;
     if (![...o.tokens].every((t) => theirs.tokens.has(t))) continue; // shade number/name must agree
     const sc = score(o, theirs);
     if (sc > bestScore + 1e-9) (best = [o]), (bestScore = sc);
@@ -390,8 +412,7 @@ export async function step(t0 = Date.now()): Promise<{ more: boolean; state: Sta
           for (const v of sp.variants ?? []) {
             const price = Number(v.price);
             if (!v.available || !(price > 0)) continue;
-            const m = matchVariant(book, sp, v);
-            if (!m) continue;
+            for (const m of matchAll(book, sp, v)) {
             const url = `https://${site.domain}/products/${sp.handle}${sp.variants.length > 1 ? `?variant=${v.id}` : ""}`;
             const was = Number((v as { compare_at_price?: string | null }).compare_at_price ?? 0);
             for (const id of m.ids) {
@@ -414,6 +435,7 @@ export async function step(t0 = Date.now()): Promise<{ more: boolean; state: Sta
               }
               const prev = best.get(id);
               if (!prev || price < prev[0]) best.set(id, [price, url, how, c, was > price ? was : 0]);
+            }
             }
           }
         }
