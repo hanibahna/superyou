@@ -109,6 +109,27 @@ export function PostStudio() {
     await run(to, { publish: { id: p.id, to } });
   };
 
+  // Rebuild an uploaded graphic as SuperYou pages: Claude rewrites its message into our layouts.
+  const [reusePhoto, setReusePhoto] = useState(false);
+  const [rbProduct, setRbProduct] = useState("");
+  const rebuild = async (image: string) => {
+    if (!d) return;
+    const hasContent = d.slides.some((x) => x.title || x.body || x.items.length) || d.caption;
+    if (hasContent && !window.confirm("Replace this post's pages and caption with a version rebuilt from the picture?")) return;
+    setBusy("rebuild"); setMsg("Reading the picture and rebuilding it in our layout… (about 20 seconds)");
+    const r = await fetch("/api/admin/studio/", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ rebuild: { image, usePhoto: reusePhoto, format: d.format, ...(rbProduct.trim() ? { product: rbProduct.trim() } : {}) } }) }).then((x) => x.json()).catch(() => ({ error: "Rebuild failed" }));
+    setBusy("");
+    if (r.slides?.length) { edit({ slides: r.slides, ...(d.format !== "story" && r.caption ? { caption: r.caption } : {}) }); setMsg(`Rebuilt as ${r.slides.length} page${r.slides.length > 1 ? "s" : ""}. Check the wording before publishing.${r.note ? ` ${r.note}` : ""}`); }
+    else setMsg(r.error || "Rebuild failed");
+  };
+  const rebuildUpload = async (file: File) => {
+    setBusy("rebuild"); setMsg("Uploading…");
+    const f = new FormData(); f.append("file", file);
+    const r = await fetch("/api/admin/upload/", { method: "POST", body: f }).then((x) => x.json()).catch(() => ({ error: "Upload failed" }));
+    setBusy("");
+    if (r.url) await rebuild(r.url); else setMsg(r.error || "Upload failed");
+  };
+
   const upload = async (i: number, file: File) => {
     setBusy(`up-${i}`);
     const f = new FormData(); f.append("file", file);
@@ -182,6 +203,16 @@ export function PostStudio() {
           {!story && <label className="text-xs font-semibold text-muted sm:col-span-2">Caption (Instagram and Facebook text, hashtags included)<textarea value={d.caption} onChange={(e) => edit({ caption: e.target.value })} rows={5} maxLength={2200} className={box} /></label>}
         </div>
 
+        <div className="rounded-xl border border-dashed border-brand-300 bg-brand-50/40 p-4">
+          <p className="font-semibold">Rebuild from a picture</p>
+          <p className="mt-1 text-xs text-muted">Upload any graphic (an infographic, a brand visual, a screenshot). Its message is rewritten in our words and laid out in our design, over as many pages as it needs. Nothing is published until you press Publish.</p>
+          <div className="mt-3 flex flex-wrap items-center gap-3">
+            <label className={`cursor-pointer rounded-lg bg-ink px-4 py-2 text-sm font-semibold text-white ${busy === "rebuild" ? "opacity-60" : ""}`}>{busy === "rebuild" ? "Rebuilding…" : "Upload a picture to rebuild"}<input type="file" accept="image/*" className="hidden" disabled={busy === "rebuild"} onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) rebuildUpload(f); }} /></label>
+            <input value={rbProduct} onChange={(e) => setRbProduct(e.target.value)} placeholder="Product to feature (optional)" className={`${box} max-w-xs`} />
+            <label className="flex items-center gap-2 text-xs"><input type="checkbox" checked={reusePhoto} onChange={(e) => setReusePhoto(e.target.checked)} /> We may reuse its photo (our own picture, or we have permission)</label>
+          </div>
+        </div>
+
         {d.slides.map((s, i) => (
           <div key={i} className="rounded-xl border border-line bg-white p-4">
             <div className="mb-3 flex items-center gap-2">
@@ -199,6 +230,7 @@ export function PostStudio() {
               <div className="flex flex-wrap items-center gap-2">
                 <input value={s.image} onChange={(e) => editSlide(i, { image: e.target.value.trim() })} placeholder="Picture link (https://…) or upload →" className={`${box} min-w-0 flex-1`} />
                 <label className="cursor-pointer rounded-lg border border-line px-3 py-2 text-sm font-semibold hover:border-brand-500">{busy === `up-${i}` ? "Uploading…" : "Upload"}<input type="file" accept="image/*" className="hidden" onChange={(e) => e.target.files?.[0] && upload(i, e.target.files[0])} /></label>
+                {s.image && <button onClick={() => rebuild(s.image)} disabled={busy === "rebuild"} className="rounded-lg border border-brand-300 px-3 py-2 text-sm font-semibold text-brand-700 disabled:opacity-50" title="Rewrite this picture's message into our layout (replaces the pages)">Rebuild from this picture</button>}
                 {s.image && <>
                   <select value={s.fit} onChange={(e) => editSlide(i, { fit: e.target.value as Slide["fit"] })} className="rounded-lg border border-line px-2 py-2 text-sm"><option value="contain">Whole picture on ivory (products)</option><option value="cover">Fill the frame (photos)</option></select>
                   <button onClick={() => editSlide(i, { image: "" })} className="text-sm text-red-600">Remove picture</button>
