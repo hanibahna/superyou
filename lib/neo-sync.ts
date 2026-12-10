@@ -26,7 +26,7 @@ export const REPORT_TO = ["order@shopsuperyou.com", "hani.bahna@gmail.com"];
 type Line = string;
 type Run = {
   startedAt: string; page: number; done: boolean; seen: string[];
-  added: Line[]; addedSoldOut: Line[]; priceUp: Line[]; priceDown: Line[]; costFixed: number;
+  added: Line[]; addedSoldOut: Line[]; addedSkus?: string[]; priceUp: Line[]; priceDown: Line[]; costFixed: number;
   backInStock: Line[]; nowSoldOut: Line[]; gone: Line[]; errors: string[]; finishedAt?: string; retries?: number; dupesHidden?: string[]; dupesKept?: string[];
 };
 
@@ -42,18 +42,22 @@ const save = (r: Run) => db.cmd(["SET", STATE, JSON.stringify(r), "EX", 86400]);
 const EXCLUDED = "neo:excluded"; // NeoVitale variant ids we removed by hand: never re-added by the sync
 
 /** Remember NeoVitale items deleted in Admin, so the sync doesn't bring them back. */
-export async function excludeDeleted(products: { sku?: string; source?: string }[]) {
-  const vids = products
+export async function excludeDeleted(products: { sku?: string; source?: string; brand?: string; name?: string; variant?: string }[]) {
+  const rows = products
     .filter((p) => (p.source ?? "").toLowerCase() === "neovitale.com" || /^neo-\d+$/i.test(p.sku ?? ""))
-    .map((p) => (p.sku ?? "").match(/^neo-(\d+)$/i)?.[1])
-    .filter((v): v is string => !!v);
-  if (vids.length) await db.cmd(["SADD", EXCLUDED, ...vids]);
-  return vids.length;
+    .map((p) => ({ vid: (p.sku ?? "").match(/^neo-(\d+)$/i)?.[1], name: p.brand && p.name ? label({ brand: p.brand, name: p.name, variant: p.variant }) : "" }))
+    .filter((r): r is { vid: string; name: string } => !!r.vid);
+  if (rows.length) {
+    await db.cmd(["SADD", EXCLUDED, ...rows.map((r) => r.vid)]);
+    const named = rows.filter((r) => r.name).flatMap((r) => [r.vid, r.name]);
+    if (named.length) await db.cmd(["HSET", "neo:excluded:names", ...named]);
+  }
+  return rows.length;
 }
 
 /** Let an excluded NeoVitale item be added again at the next sync. */
 export async function unexclude(variantIds: string[]) {
-  if (variantIds.length) await db.cmd(["SREM", EXCLUDED, ...variantIds]);
+  if (variantIds.length) await db.pipeline([["SREM", EXCLUDED, ...variantIds], ["HDEL", "neo:excluded:names", ...variantIds]]);
 }
 
 export async function excludedIds() {
@@ -154,6 +158,7 @@ export async function stepSync(): Promise<{ more: boolean }> {
       if (rows.length) {
         const rep = await upsertProducts(rows);
         if (rep.errors.length) run.errors.push(...rep.errors.slice(0, 5).map((e) => JSON.stringify(e).slice(0, 200)));
+        run.addedSkus = [...(run.addedSkus ?? []), ...rows.map((r) => String(r.sku ?? "")).filter(Boolean)];
         for (const row of rows) (Number(row.price) > 0 ? run.added : run.addedSoldOut).push(label({ brand: String(row.brand), name: String(row.name), variant: row.variant as string | undefined }) + (Number(row.price) > 0 ? ` · $${row.price}` : ""));
       }
     }
@@ -224,3 +229,30 @@ export async function lastSync(): Promise<Run | null> {
   return s ? (JSON.parse(s) as Run) : null;
 }
 export async function currentSync() { return load(); }
+
+/** Products the last sync added, as catalog products (by SKU when recorded, else by their report line). */
+export async function lastAdded() {
+  const last = await lastSync();
+  if (!last) return { at: null as string | null, items: [] as { id: string; sku: string; label: string; price: number; inStock: boolean; image?: string }[] };
+  const idx = await getIndex();
+  const neo = idx.all.filter((p) => p.source === "neovitale.com");
+  const bySku = new Map(neo.map((p) => [p.sku.toLowerCase(), p]));
+  const byLabel = new Map(neo.map((p) => [label(p).toLowerCase(), p]));
+  const found = new Map<string, (typeof neo)[number]>();
+  for (const s of last.addedSkus ?? []) { const p = bySku.get(s.toLowerCase()); if (p) found.set(p.id, p); }
+  for (const line of [...last.added, ...last.addedSoldOut]) {
+    const p = byLabel.get(line.replace(/ · \$[\d.]+$/, "").toLowerCase());
+    if (p) found.set(p.id, p);
+  }
+  return {
+    at: last.finishedAt ?? null,
+    items: [...found.values()].map((p) => ({ id: p.id, sku: p.sku, label: label(p), price: p.price, inStock: p.inStock, image: (p as { image?: string }).image })),
+  };
+}
+
+/** Excluded items, for the list in Admin (variant id + the last name we knew, when we still have it). */
+export async function excludedList() {
+  const names = (await db.cmd<Record<string, string> | string[] | null>(["HGETALL", "neo:excluded:names"]).catch(() => null)) ?? {};
+  const map = Array.isArray(names) ? Object.fromEntries(names.flatMap((_, i, a) => (i % 2 ? [] : [[a[i], a[i + 1]]]))) : names;
+  return (await excludedIds()).map((v) => ({ vid: v, label: map[v] ?? `NeoVitale item ${v}` }));
+}
