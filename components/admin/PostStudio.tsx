@@ -294,7 +294,7 @@ export function PostStudio() {
                 <label className="flex items-center gap-2"><input type="checkbox" checked={sugPrice} onChange={(e) => setSugPrice(e.target.checked)} /> Show prices</label>
                 <button onClick={() => addProducts()} disabled={!pickedSugs.size} className="rounded-lg bg-ink px-4 py-2 font-semibold text-white disabled:opacity-40">Add {pickedSugs.size || ""} to the post</button>
               </div>
-              <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3">
+              <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2 md:grid-cols-3">
                 {sugs.map((p) => (
                   <label key={p.slug} className={`flex cursor-pointer gap-2 rounded-lg border p-2 text-xs ${pickedSugs.has(p.slug) ? "border-brand-500 bg-brand-50" : "border-line"}`}>
                     <input type="checkbox" checked={pickedSugs.has(p.slug)} onChange={() => setPickedSugs((s) => { const n = new Set(s); if (n.has(p.slug)) n.delete(p.slug); else n.add(p.slug); setSugCount(String(n.size)); return n; })} />
@@ -339,7 +339,7 @@ export function PostStudio() {
         <p className="text-xs text-muted">Rules: true price claims only (&ldquo;we match the price or cheaper&rdquo;), no medical claims, no other shops&rsquo; names, no supplier names or logos in pictures.</p>
       </div>
 
-      <div className="space-y-4 xl:sticky xl:top-4 xl:self-start">
+      <div id="studio-preview" className="scroll-mt-20 space-y-4 xl:sticky xl:top-4 xl:self-start">
         <div className="flex gap-3 overflow-x-auto rounded-xl border border-line bg-gray-50 p-3">
           {d.slides.map((_, i) => (
             <div key={i} className="shrink-0">
@@ -377,6 +377,13 @@ export function PostStudio() {
           {msg && <p className="mt-3 text-sm">{msg}</p>}
         </div>
       </div>
+      {/* Phones and tablets: Save and the preview/publish buttons are always one tap away. */}
+      <div className="fixed inset-x-0 bottom-0 z-30 flex items-center gap-2 border-t border-line bg-white/95 px-4 py-3 pb-[calc(12px+env(safe-area-inset-bottom))] backdrop-blur xl:hidden">
+        <button disabled={!!busy || !dirty} onClick={save} className="rounded-full bg-ink px-5 py-2 text-sm font-semibold text-white disabled:opacity-40">{busy === "save" ? "Saving…" : dirty ? "Save" : "Saved"}</button>
+        <a href="#studio-preview" className="rounded-full border border-line px-4 py-2 text-sm font-semibold">Preview &amp; publish ↓</a>
+        {msg && <span className="min-w-0 flex-1 truncate text-xs text-muted">{msg}</span>}
+      </div>
+      <div className="h-20 xl:hidden" />
     </div>
   );
 }
