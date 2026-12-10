@@ -55,10 +55,12 @@ export async function POST(req: NextRequest) {
       return new NextResponse(new Uint8Array(jpg), { headers: { "Content-Type": "image/jpeg", "Cache-Control": "no-store" } });
     }
     // Rebuild an uploaded graphic as SuperYou pages (message rewritten, our layouts).
-    const rb = z.object({ rebuild: z.object({ image: z.string().url().startsWith("https://"), usePhoto: z.boolean().optional(), format: z.enum(["feed", "story", "square"]), product: z.string().max(160).optional() }) }).safeParse(raw);
+    const rb = z.object({ rebuild: z.object({ image: z.string().url().startsWith("https://").optional(), images: z.array(z.string().url().startsWith("https://")).min(1).max(10).optional(), usePhoto: z.boolean().optional(), format: z.enum(["feed", "story", "square"]), product: z.string().max(160).optional() }) }).safeParse(raw);
     if (rb.success) {
       const { rebuildFromImage } = await import("@/lib/studio-rebuild");
-      return NextResponse.json(await rebuildFromImage(rb.data.rebuild.image, rb.data.rebuild));
+      const imgs = rb.data.rebuild.images ?? (rb.data.rebuild.image ? [rb.data.rebuild.image] : []);
+      if (!imgs.length) return NextResponse.json({ error: "No picture" }, { status: 400 });
+      return NextResponse.json(await rebuildFromImage(imgs, rb.data.rebuild));
     }
     const sv = z.object({ save: postInput }).safeParse(raw);
     if (sv.success) return NextResponse.json({ post: await savePost(sv.data.save) });
