@@ -7,7 +7,7 @@ import { ensureSeeded } from "@/lib/catalog";
 import { db } from "@/lib/db";
 import {
   defaultCollections, type Collections,
-  defaultLanding, defaultPromotions, defaultSearchSettings, defaultVideoLibrary, withDefaults,
+  defaultLanding, defaultPromotions, defaultSearchSettings, defaultVideoLibrary, syncFreeOver, withDefaults,
   type Landing, type Promotions, type SearchSettings, type Settings, type VideoLibrary,
 } from "@/lib/site";
 import { defaultLayout, type LayoutOptions } from "@/lib/layouts";
@@ -63,7 +63,7 @@ async function tiktokOff() {
   cache.clear();
 }
 
-export const getSettings = async () => { await tiktokOff(); return read<Settings>("settings", withDefaults(null), (v) => withDefaults(v)); };
+export const getSettings = async () => { await tiktokOff(); return read<Settings>("settings", withDefaults(null), (v) => withDefaults(v)).then((x) => syncFreeOver(x)); };
 export const saveSettings = (v: Settings) => write("settings", v);
 
 export const getLanding = async () => { await tiktokOff(); return read<Landing>("landing", defaultLanding); };

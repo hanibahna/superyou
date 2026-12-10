@@ -64,7 +64,7 @@ const stat = (field: string, by = 1) => db.cmd(["HINCRBY", K.stats, field, by]).
 /** Send the code to WhatsApp: the authentication template when Meta approved it, else free text (works only
  *  inside a 24-hour chat window). Returns how it went out, or null. */
 async function deliver(c: WapCode): Promise<"template" | "chat" | null> {
-  return pushCode(c.phone, c.code, codeText(c), "waprice", c.name, `WhatsApp price code ${c.code}`);
+  return pushCode(c.phone, c.code, await codeText(c), "waprice", c.name, `WhatsApp price code ${c.code}`);
 }
 
 /** Push a code to a WhatsApp number: the authentication template (works any time once Meta approved it), else a
@@ -90,8 +90,9 @@ export async function pushCode(phone: string, code: string, text: string, kind: 
 /** The number shoppers message us on (tap-to-WhatsApp links). */
 export const waNumber = () => (process.env.WHATSAPP_DISPLAY_NUMBER || "96176628656").replace(/\D/g, "");
 
-function codeText(c: WapCode) {
-  return `Hi ${c.name.split(" ")[0] || "there"}! Your SuperYou WhatsApp price code: *${c.code}*\n\nIt gives your first order our WhatsApp price on every product, with free delivery over $100. One order, valid until ${c.expires.slice(0, 10)}, with this WhatsApp number.\n\nEnter it on superyoulb.com in the pop-up or at checkout.`;
+async function codeText(c: WapCode) {
+  const free = (await (await import("@/lib/site-store")).getSettings().catch(() => null))?.delivery.freeThreshold ?? 100;
+  return `Hi ${c.name.split(" ")[0] || "there"}! Your SuperYou WhatsApp price code: *${c.code}*\n\nIt gives your first order our WhatsApp price on every product, ${free > 0 ? `with free delivery over $${free}` : "with delivery across Lebanon"}. One order, valid until ${c.expires.slice(0, 10)}, with this WhatsApp number.\n\nEnter it on superyoulb.com in the pop-up or at checkout.`;
 }
 
 /** Pop-up step 1: name, email, WhatsApp number. Creates (or re-sends) the code. */
@@ -140,7 +141,7 @@ export async function tapRequest(from: string, text: string): Promise<boolean> {
     c.phone = sender;
   }
   const { sendText } = await import("@/lib/whatsapp");
-  const r = await sendText(c.phone, codeText(c), "waprice");
+  const r = await sendText(c.phone, await codeText(c), "waprice");
   if (!r.error) (c.sentVia = "chat"), (c.sentAt = new Date().toISOString()), await stat("sent");
   await saveCode(c, cfg.validDays);
   return true;

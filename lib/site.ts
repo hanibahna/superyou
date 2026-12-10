@@ -642,3 +642,23 @@ export const collectionsSchema = z.object({
     image: z.string().max(500), rule: z.string().max(200), brands: z.array(z.string().max(80)).max(50), hidden: z.boolean(),
   })).max(3000),
 });
+
+/** Free-delivery wording follows Admin → Settings → Delivery: any "free … over $N" about delivery in the shop's
+ *  own texts (trust strip, announcement bar, info pages) is rewritten to the current threshold. Sample/gift
+ *  offers with their own threshold are left alone. */
+export function freeOverText(text: string, threshold: number): string {
+  if (!text || !(threshold > 0)) return text;
+  const n = Number.isInteger(threshold) ? String(threshold) : threshold.toFixed(2);
+  return text.replace(/(free\b[^.·|\n$]{0,40}?\bover\s*)\$\s?\d+(?:\.\d+)?/gi, (m, lead: string) => (/sample|gift|present|pouch/i.test(lead) ? m : `${lead}$${n}`));
+}
+
+export function syncFreeOver<T extends { delivery: { freeThreshold: number }; announcement: { text: string }; trust: { title: string; text: string }[] }>(s: T): T {
+  const t = s.delivery.freeThreshold;
+  const anyS = s as T & { pages?: Record<string, { body?: string }> };
+  return {
+    ...s,
+    announcement: { ...s.announcement, text: freeOverText(s.announcement.text, t) },
+    trust: s.trust.map((x) => ({ ...x, title: freeOverText(x.title, t), text: freeOverText(x.text, t) })),
+    ...(anyS.pages && typeof anyS.pages === "object" ? { pages: Object.fromEntries(Object.entries(anyS.pages).map(([k, p]) => [k, p && typeof p.body === "string" ? { ...p, body: freeOverText(p.body, t) } : p])) } : {}),
+  };
+}

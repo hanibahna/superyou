@@ -6,7 +6,8 @@
 
 import { useEffect, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
-import { useGrowth, useT } from "@/lib/site-context";
+import { useGrowth, useSettings, useT } from "@/lib/site-context";
+import { freeOverText } from "@/lib/site";
 import { useShop } from "@/lib/store";
 import { celebrateLevel } from "./Celebrate";
 
@@ -20,6 +21,7 @@ export const openWaPrice = () => window.dispatchEvent(new Event("waprice:open"))
 
 export function WaPricePopup() {
   const wp = useGrowth().waPrice;
+  const freeOver = useSettings().delivery.freeThreshold;
   const tx = useT();
   const path = usePathname();
   const router = useRouter();
@@ -159,7 +161,7 @@ export function WaPricePopup() {
                     <p className="wap-hint mt-5 text-sm font-semibold text-white/80">👆 {tx("Tap the gift to open it")}</p>
                   ) : (
                     <div className="offer-pop mt-5">
-                      <p className="text-sm text-white/80">{wp.text}</p>
+                      <p className="text-sm text-white/80">{freeOverText(wp.text, freeOver)}</p>
                       <button onClick={() => setStage("form")} className="mt-5 w-full rounded-full bg-white py-3.5 text-sm font-black uppercase tracking-wider text-ink hover:bg-[#ffe3ec]">{tx("Unlock my WhatsApp price")} →</button>
                     </div>
                   )}
@@ -180,7 +182,7 @@ export function WaPricePopup() {
                   </label>
                   {err && <p className="rounded-lg bg-red-500/20 p-2 text-sm text-red-100">{err}</p>}
                   <button disabled={busy} className="w-full rounded-full bg-[#25d366] py-3.5 text-sm font-black uppercase tracking-wider text-ink disabled:opacity-60">{busy ? tx("Sending…") : `${tx("Send my code to WhatsApp")}`}</button>
-                  <p className="text-center text-[11px] text-white/50">{tx("One order per customer · Free delivery over $100 · Code valid")} {wp.validDays} {tx("days")}</p>
+                  <p className="text-center text-[11px] text-white/50">{tx("One order per customer · Free delivery over $100 · Code valid").replace(/\$\s?100\b/, `$${freeOver}`)} {wp.validDays} {tx("days")}</p>
                 </form>
               )}
 
