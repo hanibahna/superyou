@@ -55,7 +55,7 @@ export async function POST(req: NextRequest) {
       return new NextResponse(new Uint8Array(jpg), { headers: { "Content-Type": "image/jpeg", "Cache-Control": "no-store" } });
     }
     // Rebuild an uploaded graphic as SuperYou pages (message rewritten, our layouts).
-    const rb = z.object({ rebuild: z.object({ image: z.string().url().startsWith("https://"), usePhoto: z.boolean(), format: z.enum(["feed", "story", "square"]), product: z.string().max(160).optional() }) }).safeParse(raw);
+    const rb = z.object({ rebuild: z.object({ image: z.string().url().startsWith("https://"), usePhoto: z.boolean().optional(), format: z.enum(["feed", "story", "square"]), product: z.string().max(160).optional() }) }).safeParse(raw);
     if (rb.success) {
       const { rebuildFromImage } = await import("@/lib/studio-rebuild");
       return NextResponse.json(await rebuildFromImage(rb.data.rebuild.image, rb.data.rebuild));

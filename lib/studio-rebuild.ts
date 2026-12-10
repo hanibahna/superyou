@@ -20,7 +20,7 @@ type Seen = {
 
 const clip = (s: unknown, n: number) => String(s ?? "").replace(/\s+/g, " ").trim().slice(0, n);
 
-export async function rebuildFromImage(url: string, opts: { usePhoto: boolean; format: Format; product?: string }): Promise<Out> {
+export async function rebuildFromImage(url: string, opts: { usePhoto?: boolean; format: Format; product?: string }): Promise<Out> {
   const res = await fetch(url, { cache: "no-store", signal: AbortSignal.timeout(20_000) });
   if (!res.ok) throw new Error(`Couldn't open the picture (${res.status})`);
   const src = Buffer.from(await res.arrayBuffer());
@@ -41,7 +41,7 @@ Rules:
 - Use one page per idea; split a long list over two steps pages. The last page ends with a cta.
 - caption: 2-4 short lines for Instagram in our voice, then 4-8 relevant hashtags (#SuperYouLB first). No medical claims.
 ${opts.product ? `- The post is meant to feature this product of ours: ${opts.product}. Mention it on the last page.` : ""}
-- photo: if the picture contains a real photograph (not just text or icons), give the tightest box around that photograph WITHOUT any of the overlaid text, as fractions 0-1 of the image (x,y = top-left). Else null. Set usePhoto true on the ONE page where that photo fits best (usually the cover).
+- photo: ALWAYS give a box, as fractions 0-1 of the image (x,y = top-left). Pick the best visual part of the picture to reuse: the product, face, texture or photograph, as large as possible while leaving out overlaid text, logos, handles and watermarks. If text sits on top of the photo, choose the largest area with the least text. Only if the picture is pure text, return the most visual area anyway. Set usePhoto true on the page(s) where it fits best: always the cover, plus at most one more.
 - note: one short line for the admin about anything you left out or couldn't read.
 
 Reply with JSON only:
@@ -64,22 +64,24 @@ Reply with JSON only:
   if (!m) throw new Error("Claude didn't return a layout, try again");
   const seen = JSON.parse(m[0]) as Seen;
 
-  // The photo inside the graphic, cropped clear of its text: only when the admin confirmed we may reuse it.
+  // The photo inside the graphic, always reused: cropped to the part Claude judged best, clear of its text.
   let photoUrl = "";
-  const b = seen.photo;
-  if (opts.usePhoto && b && b.w > 0.08 && b.h > 0.08) {
+  const b = seen.photo && seen.photo.w > 0.05 && seen.photo.h > 0.05 ? seen.photo : { x: 0, y: 0, w: 1, h: 1 };
+  if (opts.usePhoto !== false) {
     const meta = await sharp(src).rotate().metadata();
     const W = meta.width ?? 0, H = meta.height ?? 0;
     const left = Math.max(0, Math.round(b.x * W)), top = Math.max(0, Math.round(b.y * H));
     const width = Math.min(W - left, Math.round(b.w * W)), height = Math.min(H - top, Math.round(b.h * H));
-    if (width > 80 && height > 80) {
+    if (width > 60 && height > 60) {
       const crop = await sharp(src).rotate().extract({ left, top, width, height }).jpeg({ quality: 90 }).toBuffer();
       if (process.env.BLOB_READ_WRITE_TOKEN) photoUrl = (await put("studio/rebuilt.jpg", crop, { access: "public", addRandomSuffix: true, contentType: "image/jpeg" })).url;
     }
   }
 
   const max = opts.format === "story" ? 3 : 6;
-  const slides: Slide[] = (seen.pages ?? []).slice(0, max).map((p) => {
+  const pages = (seen.pages ?? []).slice(0, max);
+  if (pages.length && !pages.some((p) => p.usePhoto)) pages[0].usePhoto = true;
+  const slides: Slide[] = pages.map((p) => {
     const layout: Slide["layout"] = ["cover", "text", "steps", "image"].includes(p.layout) ? p.layout : "text";
     const withPhoto = !!photoUrl && !!p.usePhoto;
     const s: Slide = {
@@ -95,6 +97,6 @@ Reply with JSON only:
     return slideSchema.parse(s) as Slide;
   });
   if (!slides.length) throw new Error("Nothing readable in this picture");
-  const note = [clip(seen.note, 200), !opts.usePhoto && seen.photo ? "The photo in the picture wasn't reused: add your own picture to a page, or tick “we may reuse its photo”." : ""].filter(Boolean).join(" ");
+  const note = clip(seen.note, 200);
   return { slides, caption: String(seen.caption ?? "").trim().slice(0, 2200), note };
 }

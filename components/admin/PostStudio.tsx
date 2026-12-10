@@ -110,14 +110,13 @@ export function PostStudio() {
   };
 
   // Rebuild an uploaded graphic as SuperYou pages: Claude rewrites its message into our layouts.
-  const [reusePhoto, setReusePhoto] = useState(false);
   const [rbProduct, setRbProduct] = useState("");
   const rebuild = async (image: string) => {
     if (!d) return;
     const hasContent = d.slides.some((x) => x.title || x.body || x.items.length) || d.caption;
     if (hasContent && !window.confirm("Replace this post's pages and caption with a version rebuilt from the picture?")) return;
     setBusy("rebuild"); setMsg("Reading the picture and rebuilding it in our layout… (about 20 seconds)");
-    const r = await fetch("/api/admin/studio/", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ rebuild: { image, usePhoto: reusePhoto, format: d.format, ...(rbProduct.trim() ? { product: rbProduct.trim() } : {}) } }) }).then((x) => x.json()).catch(() => ({ error: "Rebuild failed" }));
+    const r = await fetch("/api/admin/studio/", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ rebuild: { image, format: d.format, ...(rbProduct.trim() ? { product: rbProduct.trim() } : {}) } }) }).then((x) => x.json()).catch(() => ({ error: "Rebuild failed" }));
     setBusy("");
     if (r.slides?.length) { edit({ slides: r.slides, ...(d.format !== "story" && r.caption ? { caption: r.caption } : {}) }); setMsg(`Rebuilt as ${r.slides.length} page${r.slides.length > 1 ? "s" : ""}. Check the wording before publishing.${r.note ? ` ${r.note}` : ""}`); }
     else setMsg(r.error || "Rebuild failed");
@@ -209,7 +208,6 @@ export function PostStudio() {
           <div className="mt-3 flex flex-wrap items-center gap-3">
             <label className={`cursor-pointer rounded-lg bg-ink px-4 py-2 text-sm font-semibold text-white ${busy === "rebuild" ? "opacity-60" : ""}`}>{busy === "rebuild" ? "Rebuilding…" : "Upload a picture to rebuild"}<input type="file" accept="image/*" className="hidden" disabled={busy === "rebuild"} onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) rebuildUpload(f); }} /></label>
             <input value={rbProduct} onChange={(e) => setRbProduct(e.target.value)} placeholder="Product to feature (optional)" className={`${box} max-w-xs`} />
-            <label className="flex items-center gap-2 text-xs"><input type="checkbox" checked={reusePhoto} onChange={(e) => setReusePhoto(e.target.checked)} /> We may reuse its photo (our own picture, or we have permission)</label>
           </div>
         </div>
 
