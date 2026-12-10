@@ -158,6 +158,7 @@ The admin asks for these changes:
 """${input.request}"""
 
 Apply exactly what is asked and keep everything else as it is. Rules:
+- Keep the post in the language it is written in (if it is in Arabic, write in natural Arabic, keeping brand names in Latin letters).
 - No medical claims ("cures", "treats", "heals", "prevents"); use "can help", "may feel", "looks".
 - Never name another shop, website or social account.
 - Layouts: "cover", "steps" (2-6 short items), "text", "image" (a picture with a short title; only on a page with a picture).
@@ -192,4 +193,50 @@ Reply with JSON only:
   });
   if (!slides.length) throw new Error("The update came back empty, try again");
   return { slides, caption: String(out.caption ?? input.caption).trim().slice(0, 2200), note: clip(out.note, 200) };
+}
+
+/** Arabic version of a post: not word-for-word. Claude takes each page's whole meaning and writes it the way a
+ *  Lebanese beauty brand would in Arabic, then fits it to the same layouts. Pictures stay on the same pages. */
+export async function translatePost(input: { slides: Slide[]; caption: string; format: Format }): Promise<{ slides: Slide[]; caption: string; note: string }> {
+  const key = await (await import("@/lib/extras")).anthropicKey();
+  if (!key) throw new Error("No Claude API key set (Admin → Settings)");
+  const pages = input.slides.map((s, i) => ({ page: i, layout: s.layout, kicker: s.kicker, title: s.title, body: s.body, items: s.items, cta: s.cta }));
+  const prompt = `You are a senior Arabic copywriter for SuperYou, an online beauty and parapharmacy shop in Lebanon (original products, delivered in 2-5 days, paid on delivery). Its customers are mostly Lebanese women and men who read Arabic on Instagram and Facebook.
+
+Write the Arabic version of this ${input.format === "story" ? "story sequence" : "post"}. This is transcreation, not translation:
+- First understand what each page is trying to say and make the reader feel. Then write it from scratch in natural, fluent Arabic, as if it had been written in Arabic first. Never follow the English word order or sentence structure, never translate idioms literally, and restructure sentences freely.
+- Register: clear, warm Modern Standard Arabic that reads naturally to Lebanese readers (light and friendly, never stiff or academic; no heavy dialect, no Egyptian or Gulf slang). Address the reader in the feminine singular (تِ / ي) when the English says "you", unless the content is clearly for men or for babies/parents, then use a neutral form.
+- Keep brand names, product names and ingredient names that are brands (e.g. "La Roche-Posay", "Bioderma Atoderm") in Latin letters exactly as written. Common ingredients can be in Arabic with the familiar name (e.g. حمض الهيالورونيك, السيراميد, فيتامين C).
+- Keep every price, number, %, size and date exactly; write prices as "$34". Keep "superyoulb.com" as is. Hashtags: keep #SuperYouLB and the English hashtags, and add 2-4 Arabic hashtags that people actually use (e.g. #عناية_بالبشرة).
+- No medical claims (no يعالج، يشفي، يمنع). Use يساعد، قد، يمنح مظهراً... Never name another shop or website.
+- Fit the design: Arabic headlines short and punchy. kicker ≤ 30 characters, title ≤ 60, body ≤ 200, each item ≤ 80, cta ≤ 20 (e.g. "تسوّقي الآن", "اسحبي للمزيد", "احفظي المنشور"). Same number of pages and items, same layouts, page by page.
+- caption: rewrite the caption in Arabic the same way (not a translation), same length or shorter, emojis allowed where the English has them.
+
+Pages (JSON):
+${JSON.stringify(pages)}
+Caption: ${JSON.stringify(input.caption)}
+
+Reply with JSON only:
+{"pages":[{"kicker":"","title":"","body":"","items":[],"cta":""}],"caption":"","note":"one short line in English for the admin about any choice worth checking"}`;
+  const r = await fetch("https://api.anthropic.com/v1/messages", {
+    method: "POST",
+    headers: { "x-api-key": key, "anthropic-version": "2023-06-01", "content-type": "application/json" },
+    body: JSON.stringify({ model: process.env.ANTHROPIC_STUDIO_MODEL || "claude-sonnet-5-5", max_tokens: 5000, messages: [{ role: "user", content: prompt }] }),
+    signal: AbortSignal.timeout(180_000),
+  });
+  if (!r.ok) throw new Error(`Claude couldn't translate the post (${r.status})`);
+  const j = (await r.json()) as { content?: { type: string; text?: string }[] };
+  const m = (j.content?.find((c) => c.type === "text")?.text ?? "").match(/\{[\s\S]*\}/);
+  if (!m) throw new Error("Claude didn't return the Arabic version, try again");
+  const out = JSON.parse(m[0]) as { pages?: { kicker?: string; title?: string; body?: string; items?: string[]; cta?: string }[]; caption?: string; note?: string };
+  const slides = input.slides.map((s, i) => {
+    const a = out.pages?.[i] ?? {};
+    return slideSchema.parse({
+      ...s,
+      kicker: clip(a.kicker, 60), title: clip(a.title, 140), body: clip(a.body, 600),
+      items: s.items.map((_, k) => clip(a.items?.[k], 140)).filter(Boolean).slice(0, 6),
+      cta: clip(a.cta, 60),
+    }) as Slide;
+  });
+  return { slides, caption: String(out.caption ?? "").trim().slice(0, 2200), note: clip(out.note, 200) };
 }

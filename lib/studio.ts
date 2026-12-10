@@ -22,6 +22,9 @@ export type Slide = {
 };
 
 export type Published = { id: string; link?: string; at: string; version: number };
+export type Lang = "en" | "ar";
+/** How to publish: English only, Arabic only, both as two separate posts, or both in one post (English pages, then Arabic). */
+export type PostLang = "en" | "ar" | "both" | "one";
 export type StudioPost = {
   id: string;
   name: string;
@@ -29,9 +32,11 @@ export type StudioPost = {
   theme: Theme;
   slides: Slide[];
   caption: string;
+  /** Arabic version: same pictures, the message rebuilt in Arabic (editable). */
+  ar?: { slides: Slide[]; caption: string };
   version: number; // bumps on every save, so pictures refresh
   updatedAt: string;
-  published: { ig?: Published; fb?: Published; igStory?: Published[]; fbStory?: Published[] };
+  published: { ig?: Published; fb?: Published; igStory?: Published[]; fbStory?: Published[]; igAr?: Published; fbAr?: Published; igStoryAr?: Published[]; fbStoryAr?: Published[] };
 };
 
 export const blankSlide = (layout: Layout = "cover"): Slide => ({ layout, kicker: "", title: "", body: "", items: [], image: "", fit: "contain", cta: "" });
@@ -54,10 +59,11 @@ export const postInput = z.object({
   theme: z.enum(["christmas", "everyday"]),
   slides: z.array(slideSchema).min(1).max(10),
   caption: z.string().max(2200),
+  ar: z.object({ slides: z.array(slideSchema).min(1).max(10), caption: z.string().max(2200) }).optional(),
 });
 export type PostInput = z.infer<typeof postInput>;
 
 /** The picture URL for one slide (n starts at 1). Version in the query so a changed post is fetched fresh. */
 /** Bumped whenever the drawing itself changes, so published and cached pictures pick up the new design. */
 const RENDER = 4;
-export const slideUrl = (p: Pick<StudioPost, "id" | "version">, n: number, origin = "https://www.superyoulb.com") => `${origin}/api/studio/${p.id}/${n}.jpg?v=${p.version}.${RENDER}`;
+export const slideUrl = (p: Pick<StudioPost, "id" | "version">, n: number, origin = "https://www.superyoulb.com", lang: Lang = "en") => `${origin}/api/studio/${p.id}/${n}.jpg?v=${p.version}.${RENDER}${lang === "ar" ? "&l=ar" : ""}`;

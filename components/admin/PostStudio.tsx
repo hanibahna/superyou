@@ -1,13 +1,18 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { blankSlide, slideUrl, type Format, type Layout, type Slide, type StudioPost, type Theme } from "@/lib/studio";
+import { blankSlide, slideUrl, type Format, type Lang, type Layout, type PostLang, type Slide, type StudioPost, type Theme } from "@/lib/studio";
 
 // Admin → Marketing → Post studio. Type the words, add pictures, pick single or multi-page; the server draws every
 // slide in the SuperYou design (fonts, colours, frame, logo, sizes fitted to the text). Save, check the preview,
 // then publish to Instagram and/or Facebook. Changed it later? Update the Facebook text in place, or replace the post.
 
-type Draft = { id?: string; name: string; format: Format; theme: Theme; slides: Slide[]; caption: string };
+// slides/caption are the language being edited (view); "other" holds the other language's version, if any.
+type Version = { slides: Slide[]; caption: string };
+type Draft = { id?: string; name: string; format: Format; theme: Theme; slides: Slide[]; caption: string; view?: Lang; other?: Version };
+const split = (d: Draft): { en: Version; ar?: Version } => d.view === "ar"
+  ? { en: d.other ?? { slides: d.slides, caption: d.caption }, ar: { slides: d.slides, caption: d.caption } }
+  : { en: { slides: d.slides, caption: d.caption }, ar: d.other };
 
 const STARTERS: { label: string; make: () => Draft }[] = [
   { label: "Announcement (3 pages)", make: () => ({ name: "New announcement", format: "feed", theme: "christmas", caption: "", slides: [
@@ -52,7 +57,27 @@ export function PostStudio() {
   const load = useCallback(() => fetch("/api/admin/studio/", { cache: "no-store" }).then((r) => r.json()).then((x) => setPosts(x.posts ?? [])), []);
   useEffect(() => { load(); }, [load]);
 
-  const open = (p: StudioPost) => { setD({ id: p.id, name: p.name, format: p.format, theme: p.theme, slides: p.slides, caption: p.caption }); setSaved(p); setDirty(false); setMsg(""); };
+  const open = (p: StudioPost) => { setD({ id: p.id, name: p.name, format: p.format, theme: p.theme, slides: p.slides, caption: p.caption, view: "en", other: p.ar }); setSaved(p); setDirty(false); setMsg(""); setPostLang(p.ar ? "both" : "en"); };
+  const [postLang, setPostLang] = useState<PostLang>("en");
+  // Switch the language being edited (the other version is kept aside, untouched).
+  const switchView = (lang: Lang) => setD((x) => {
+    if (!x || (x.view ?? "en") === lang || !x.other) return x;
+    return { ...x, view: lang, slides: x.other.slides, caption: x.other.caption, other: { slides: x.slides, caption: x.caption } };
+  });
+  const translate = async () => {
+    if (!d) return;
+    const { en, ar } = split(d);
+    if (ar && !window.confirm("Replace the Arabic version with a fresh one from the English?")) return;
+    setBusy("translate"); setMsg("Writing the Arabic version… (about 30 seconds)");
+    try {
+      const r = await api({ translate: { slides: en.slides, caption: en.caption, format: d.format } });
+      const arV: Version = { slides: r.slides, caption: r.caption };
+      setD((x) => (x ? { ...x, view: "ar", slides: arV.slides, caption: arV.caption, other: en } : x));
+      setDirty(true);
+      if (postLang === "en") setPostLang("both");
+      setMsg(`Arabic version ready: check it, edit anything, then Save.${r.note ? ` ${r.note}` : ""}`);
+    } catch (e) { setMsg((e as Error).message); } finally { setBusy(""); }
+  };
   const edit = (patch: Partial<Draft>) => { setD((x) => (x ? { ...x, ...patch } : x)); setDirty(true); };
   const editSlide = (i: number, patch: Partial<Slide>) => d && edit({ slides: d.slides.map((s, j) => (j === i ? { ...s, ...patch } : s)) });
 
@@ -63,7 +88,7 @@ export function PostStudio() {
     timer.current = setTimeout(async () => {
       const of = d.format === "story" ? 1 : d.slides.length;
       const urls = await Promise.all(d.slides.map(async (slide, i) => {
-        const r = await fetch("/api/admin/studio/", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ preview: { format: d.format, theme: d.theme, slide, n: i + 1, of } }) }).catch(() => null);
+        const r = await fetch("/api/admin/studio/", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ preview: { format: d.format, theme: d.theme, slide, n: i + 1, of, lang: d.view ?? "en" } }) }).catch(() => null);
         if (!r?.ok || !r.headers.get("content-type")?.includes("image")) return "";
         return URL.createObjectURL(await r.blob());
       }));
@@ -75,7 +100,8 @@ export function PostStudio() {
     if (!d) return null;
     setBusy("save"); setMsg("");
     try {
-      const { post } = await api({ save: d });
+      const { en, ar } = split(d);
+      const { post } = await api({ save: { id: d.id, name: d.name, format: d.format, theme: d.theme, slides: en.slides, caption: en.caption, ...(ar ? { ar } : {}) } });
       setSaved(post); setD((x) => (x ? { ...x, id: post.id } : x)); setDirty(false); load();
       return post as StudioPost;
     } catch (e) { setMsg((e as Error).message); return null; } finally { setBusy(""); }
@@ -95,18 +121,21 @@ export function PostStudio() {
   const publish = async (to: "ig" | "fb") => {
     const p = dirty || !saved ? await save() : saved;
     if (!p) return;
+    if (postLang !== "en" && !p.ar) { setMsg("Translate to Arabic first (and Save), or choose English."); return; }
     const where = to === "ig" ? "Instagram" : "Facebook";
-    const what = p.format === "story" ? `${p.slides.length} stor${p.slides.length > 1 ? "ies" : "y"}` : p.slides.length > 1 ? `a ${p.slides.length}-page post` : "a post";
-    await run(to, { publish: { id: p.id, to } }, `Publish ${what} to ${where} now? It goes live straight away.`);
+    const n = postLang === "ar" ? p.ar?.slides.length ?? 0 : postLang === "one" ? p.slides.length + (p.ar?.slides.length ?? 0) : p.slides.length;
+    const what = p.format === "story" ? `${n} stor${n > 1 ? "ies" : "y"}` : n > 1 ? `a ${n}-page post` : "a post";
+    const how = { en: `${what} in English`, ar: `${what} in Arabic`, both: `two posts (English and Arabic)`, one: `${what} with English then Arabic pages` }[postLang];
+    await run(to, { publish: { id: p.id, to, lang: postLang } }, `Publish ${how} to ${where} now? It goes live straight away.`);
   };
 
-  const replace = async (to: "ig" | "fb") => {
+  const replace = async (to: "ig" | "fb", lang: Lang = "en") => {
     const p = dirty || !saved ? await save() : saved;
     if (!p) return;
     const where = to === "ig" ? "Instagram" : "Facebook";
     if (!window.confirm(`Replace the live ${where} post with this version? The old one is removed and the new one is published (likes and comments on the old one are lost).`)) return;
-    await run(`un-${to}`, { unpublish: { id: p.id, from: to } });
-    await run(to, { publish: { id: p.id, to } });
+    await run(`un-${to}`, { unpublish: { id: p.id, from: to, lang } });
+    await run(to, { publish: { id: p.id, to, lang } });
   };
 
   // Rebuild an uploaded graphic as SuperYou pages: Claude rewrites its message into our layouts.
@@ -227,17 +256,33 @@ export function PostStudio() {
   }
 
   const live = saved?.published ?? {};
-  const onIg = !!(live.ig || live.igStory?.length);
-  const onFb = !!(live.fb || live.fbStory?.length);
+  const onIgEn = !!(live.ig || live.igStory?.length), onIgAr = !!(live.igAr || live.igStoryAr?.length);
+  const onFbEn = !!(live.fb || live.fbStory?.length), onFbAr = !!(live.fbAr || live.fbStoryAr?.length);
+  // A publish button shows while the chosen language isn't live yet on that network.
+  const want = postLang === "ar" ? ["ar"] : postLang === "both" ? ["en", "ar"] : ["en"];
+  const onIg = want.every((l) => (l === "ar" ? onIgAr : onIgEn));
+  const onFb = want.every((l) => (l === "ar" ? onFbAr : onFbEn));
+  const anyLive = onIgEn || onIgAr || onFbEn || onFbAr;
+  const view = d.view ?? "en";
+  const hasAr = view === "ar" || !!d.other;
   const story = d.format === "story";
 
   return (
-    <div className="mt-6 grid gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
-      <div className="space-y-4">
+    <div className="mt-6 grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+      <div className="min-w-0 space-y-4">
         <div className="flex items-center gap-2">
           <button onClick={() => { if (!dirty || window.confirm("Leave without saving?")) { setD(null); setSaved(null); } }} className="text-sm text-muted hover:underline">← All posts</button>
           {dirty && <span className="text-xs text-amber-700">Unsaved changes</span>}
         </div>
+        <div className="flex flex-wrap items-center gap-2 rounded-xl border border-line bg-white p-3">
+          <div className="flex rounded-full border border-line p-0.5 text-sm font-semibold">
+            <button onClick={() => switchView("en")} className={`rounded-full px-4 py-1.5 ${view === "en" ? "bg-ink text-white" : ""}`}>English</button>
+            <button onClick={() => (hasAr ? switchView("ar") : translate())} disabled={busy === "translate"} className={`rounded-full px-4 py-1.5 ${view === "ar" ? "bg-ink text-white" : ""}`}>العربية</button>
+          </div>
+          <button onClick={translate} disabled={busy === "translate"} className="rounded-full border border-brand-300 px-4 py-1.5 text-sm font-semibold text-brand-700 disabled:opacity-50">{busy === "translate" ? "Writing Arabic…" : hasAr ? "Re-translate from English" : "Translate to Arabic"}</button>
+          <span className="w-full text-xs text-muted">{view === "ar" ? "Editing the Arabic version. Pictures and layout match the English; changes here don't touch the English." : hasAr ? "Editing the English version. An Arabic version exists: switch to العربية to check or edit it." : "Write in English, then Translate to Arabic: it's rewritten for Arabic readers, not word by word."}</span>
+        </div>
+
         <div className="grid gap-3 rounded-xl border border-line bg-white p-4 sm:grid-cols-2">
           <label className="text-xs font-semibold text-muted sm:col-span-2">Name (only you see it)<input value={d.name} onChange={(e) => edit({ name: e.target.value })} className={box} /></label>
           <label className="text-xs font-semibold text-muted">Format
@@ -253,7 +298,7 @@ export function PostStudio() {
               <option value="everyday">SuperYou everyday (plum and rose)</option>
             </select>
           </label>
-          {!story && <label className="text-xs font-semibold text-muted sm:col-span-2">Caption (Instagram and Facebook text, hashtags included)<textarea value={d.caption} onChange={(e) => edit({ caption: e.target.value })} rows={5} maxLength={2200} className={box} /></label>}
+          {!story && <label className="text-xs font-semibold text-muted sm:col-span-2">Caption (Instagram and Facebook text, hashtags included)<textarea dir={view === "ar" ? "rtl" : "ltr"} value={d.caption} onChange={(e) => edit({ caption: e.target.value })} rows={5} maxLength={2200} className={box} /></label>}
         </div>
 
         <div className="rounded-xl border border-brand-300 bg-white p-4">
@@ -318,10 +363,10 @@ export function PostStudio() {
               <button disabled={d.slides.length === 1} onClick={() => edit({ slides: d.slides.filter((_, j) => j !== i) })} className="rounded px-2 text-lg text-red-600 disabled:opacity-30" aria-label="Remove page">×</button>
             </div>
             <div className="grid gap-2">
-              <input value={s.kicker} maxLength={60} onChange={(e) => editSlide(i, { kicker: e.target.value })} placeholder="Small line above the title (optional)" className={box} />
-              <textarea value={s.title} maxLength={140} rows={2} onChange={(e) => editSlide(i, { title: e.target.value })} placeholder="Title" className={`${box} font-semibold`} />
-              <textarea value={s.body} maxLength={600} rows={3} onChange={(e) => editSlide(i, { body: e.target.value })} placeholder="Text (optional)" className={box} />
-              {s.layout === "steps" && <textarea value={s.items.join("\n")} rows={4} onChange={(e) => editSlide(i, { items: e.target.value.split("\n").slice(0, 6) })} placeholder={"One step or point per line (up to 6)"} className={box} />}
+              <input dir="auto" value={s.kicker} maxLength={60} onChange={(e) => editSlide(i, { kicker: e.target.value })} placeholder="Small line above the title (optional)" className={box} />
+              <textarea dir="auto" value={s.title} maxLength={140} rows={2} onChange={(e) => editSlide(i, { title: e.target.value })} placeholder="Title" className={`${box} font-semibold`} />
+              <textarea dir="auto" value={s.body} maxLength={600} rows={3} onChange={(e) => editSlide(i, { body: e.target.value })} placeholder="Text (optional)" className={box} />
+              {s.layout === "steps" && <textarea dir="auto" value={s.items.join("\n")} rows={4} onChange={(e) => editSlide(i, { items: e.target.value.split("\n").slice(0, 6) })} placeholder={"One step or point per line (up to 6)"} className={box} />}
               <div className="flex flex-wrap items-center gap-2">
                 <input value={s.image} onChange={(e) => editSlide(i, { image: e.target.value.trim() })} placeholder="Picture link (https://…) or upload →" className={`${box} min-w-0 flex-1`} />
                 <label className="cursor-pointer rounded-lg border border-line px-3 py-2 text-sm font-semibold hover:border-brand-500">{busy === `up-${i}` ? "Uploading…" : "Upload"}<input type="file" accept="image/*" className="hidden" onChange={(e) => e.target.files?.[0] && upload(i, e.target.files[0])} /></label>
@@ -331,7 +376,7 @@ export function PostStudio() {
                   <button onClick={() => editSlide(i, { image: "" })} className="text-sm text-red-600">Remove picture</button>
                 </>}
               </div>
-              <input value={s.cta} maxLength={60} onChange={(e) => editSlide(i, { cta: e.target.value })} placeholder="Button line at the bottom (optional), e.g. Shop now" className={box} />
+              <input dir="auto" value={s.cta} maxLength={60} onChange={(e) => editSlide(i, { cta: e.target.value })} placeholder="Button line at the bottom (optional), e.g. Shop now" className={box} />
             </div>
           </div>
         ))}
@@ -339,36 +384,51 @@ export function PostStudio() {
         <p className="text-xs text-muted">Rules: true price claims only (&ldquo;we match the price or cheaper&rdquo;), no medical claims, no other shops&rsquo; names, no supplier names or logos in pictures.</p>
       </div>
 
-      <div id="studio-preview" className="scroll-mt-20 space-y-4 xl:sticky xl:top-4 xl:self-start">
-        <div className="flex gap-3 overflow-x-auto rounded-xl border border-line bg-gray-50 p-3">
+      <div id="studio-preview" className="min-w-0 scroll-mt-20 space-y-4 xl:sticky xl:top-4 xl:self-start">
+        {d.slides.length > 1 && <p className="text-xs text-muted xl:hidden">Swipe sideways to see every page →</p>}
+        <div className="-mx-1 flex snap-x snap-mandatory gap-3 overflow-x-auto overscroll-x-contain rounded-xl border border-line bg-gray-50 p-3 [-webkit-overflow-scrolling:touch]">
           {d.slides.map((_, i) => (
-            <div key={i} className="shrink-0">
+            <div key={i} className="shrink-0 snap-center">
               {prev[i]
                 // eslint-disable-next-line @next/next/no-img-element
-                ? <img src={prev[i]} alt={`Page ${i + 1}`} className={`${story ? "h-[440px]" : d.format === "square" ? "h-[300px]" : "h-[380px]"} rounded-lg shadow`} />
+                ? <img src={prev[i]} alt={`Page ${i + 1}`} className={`${story ? "h-[440px]" : d.format === "square" ? "h-[300px]" : "h-[380px]"} max-w-none rounded-lg shadow`} />
                 : <div className={`${story ? "h-[440px] w-[248px]" : d.format === "square" ? "h-[300px] w-[300px]" : "h-[380px] w-[304px]"} grid place-items-center rounded-lg bg-white text-xs text-muted`}>Drawing…</div>}
               {prev[i] && <a href={prev[i]} download={`${d.name.replace(/[^a-z0-9]+/gi, "-")}-${i + 1}.jpg`} className="mt-1 block text-center text-xs text-muted hover:underline">Download</a>}
             </div>
           ))}
         </div>
         <div className="rounded-xl border border-line bg-white p-4">
+          <label className="mb-3 flex flex-wrap items-center gap-2 text-sm font-semibold">Post in
+            <select value={postLang} onChange={(e) => setPostLang(e.target.value as PostLang)} className={`${box} w-auto`}>
+              <option value="en">English</option>
+              <option value="ar" disabled={!hasAr}>Arabic{hasAr ? "" : " (translate first)"}</option>
+              <option value="both" disabled={!hasAr}>Both, as two separate posts</option>
+              <option value="one" disabled={!hasAr || story}>Both in one post (English pages, then Arabic)</option>
+            </select>
+          </label>
           <div className="flex flex-wrap gap-2">
             <button disabled={!!busy || !dirty} onClick={save} className="rounded-full bg-ink px-5 py-2 text-sm font-semibold text-white disabled:opacity-40">{busy === "save" ? "Saving…" : dirty ? "Save" : "Saved"}</button>
             {!onIg && <button disabled={!!busy} onClick={() => publish("ig")} className="rounded-full bg-gradient-to-r from-pink-600 to-orange-500 px-5 py-2 text-sm font-semibold text-white disabled:opacity-40">{busy === "ig" ? "Publishing…" : "Publish to Instagram"}</button>}
             {!onFb && <button disabled={!!busy} onClick={() => publish("fb")} className="rounded-full bg-blue-600 px-5 py-2 text-sm font-semibold text-white disabled:opacity-40">{busy === "fb" ? "Publishing…" : "Publish to Facebook"}</button>}
           </div>
-          {(onIg || onFb) && (
+          {anyLive && (
             <div className="mt-4 space-y-2 text-sm">
               <p className="font-semibold">Live</p>
               {live.ig && <p>Instagram post {live.ig.link ? <a href={live.ig.link} target="_blank" rel="noreferrer" className="text-brand-600 underline">open</a> : null} · version {live.ig.version}</p>}
               {live.igStory?.length ? <p>Instagram: {live.igStory.length} stor{live.igStory.length > 1 ? "ies" : "y"} (stories disappear after 24 hours)</p> : null}
               {live.fb && <p>Facebook post <a href={live.fb.link} target="_blank" rel="noreferrer" className="text-brand-600 underline">open</a> · version {live.fb.version}</p>}
               {live.fbStory?.length ? <p>Facebook: {live.fbStory.length} stor{live.fbStory.length > 1 ? "ies" : "y"}</p> : null}
+              {live.igAr && <p>Instagram Arabic post {live.igAr.link ? <a href={live.igAr.link} target="_blank" rel="noreferrer" className="text-brand-600 underline">open</a> : null} · version {live.igAr.version}</p>}
+              {live.igStoryAr?.length ? <p>Instagram Arabic: {live.igStoryAr.length} stor{live.igStoryAr.length > 1 ? "ies" : "y"}</p> : null}
+              {live.fbAr && <p>Facebook Arabic post <a href={live.fbAr.link} target="_blank" rel="noreferrer" className="text-brand-600 underline">open</a> · version {live.fbAr.version}</p>}
+              {live.fbStoryAr?.length ? <p>Facebook Arabic: {live.fbStoryAr.length} stor{live.fbStoryAr.length > 1 ? "ies" : "y"}</p> : null}
               <p className="text-xs text-muted">To update: change it here, then</p>
               <div className="flex flex-wrap gap-2">
                 {live.fb && <button disabled={!!busy} onClick={async () => { const p = dirty ? await save() : saved; if (p) run("cap", { caption: { id: p.id } }); }} className="rounded-full border border-line px-4 py-1.5 font-semibold disabled:opacity-40">Update Facebook text only</button>}
-                {onIg && <button disabled={!!busy} onClick={() => replace("ig")} className="rounded-full border border-line px-4 py-1.5 font-semibold disabled:opacity-40">Replace on Instagram</button>}
-                {onFb && <button disabled={!!busy} onClick={() => replace("fb")} className="rounded-full border border-line px-4 py-1.5 font-semibold disabled:opacity-40">Replace on Facebook</button>}
+                {onIgEn && <button disabled={!!busy} onClick={() => replace("ig")} className="rounded-full border border-line px-4 py-1.5 font-semibold disabled:opacity-40">Replace on Instagram</button>}
+                {onFbEn && <button disabled={!!busy} onClick={() => replace("fb")} className="rounded-full border border-line px-4 py-1.5 font-semibold disabled:opacity-40">Replace on Facebook</button>}
+                {onIgAr && <button disabled={!!busy} onClick={() => replace("ig", "ar")} className="rounded-full border border-line px-4 py-1.5 font-semibold disabled:opacity-40">Replace Arabic on Instagram</button>}
+                {onFbAr && <button disabled={!!busy} onClick={() => replace("fb", "ar")} className="rounded-full border border-line px-4 py-1.5 font-semibold disabled:opacity-40">Replace Arabic on Facebook</button>}
               </div>
               <p className="text-xs text-muted">Instagram doesn&rsquo;t let apps change a picture or caption once posted, so &ldquo;Replace&rdquo; removes the old post and publishes the new version.</p>
             </div>

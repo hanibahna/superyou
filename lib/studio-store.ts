@@ -22,7 +22,7 @@ export async function savePost(input: PostInput): Promise<StudioPost> {
   const old = input.id ? await getPost(input.id) : null;
   const p: StudioPost = {
     id: old?.id ?? randomBytes(8).toString("hex"),
-    name: input.name, format: input.format, theme: input.theme, slides: input.slides, caption: input.caption,
+    name: input.name, format: input.format, theme: input.theme, slides: input.slides, caption: input.caption, ...(input.ar ? { ar: input.ar } : {}),
     version: (old?.version ?? 0) + 1, updatedAt: new Date().toISOString(), published: old?.published ?? {},
   };
   await db.cmd(["HSET", KEY, p.id, JSON.stringify(p)]);

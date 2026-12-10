@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
 import { adminGuard } from "@/lib/admin-auth";
-import { postInput, slideSchema, slideUrl, type Published, type StudioPost } from "@/lib/studio";
+import { postInput, slideSchema, slideUrl, type PostLang, type Published, type StudioPost } from "@/lib/studio";
 import { deletePost, getPost, listPosts, savePost, setPublished } from "@/lib/studio-store";
 import { renderSlide } from "@/lib/studio-render";
 
@@ -14,34 +14,43 @@ export async function GET() {
   return NextResponse.json({ posts: await listPosts() }, { headers: { "Cache-Control": "no-store" } });
 }
 
-const preview = z.object({ preview: z.object({ format: z.enum(["feed", "story", "square"]), theme: z.enum(["christmas", "everyday"]), slide: slideSchema, n: z.number().int().min(1).max(10), of: z.number().int().min(1).max(10) }) });
-const publish = z.object({ publish: z.object({ id: z.string(), to: z.enum(["ig", "fb"]) }) });
+const preview = z.object({ preview: z.object({ format: z.enum(["feed", "story", "square"]), theme: z.enum(["christmas", "everyday"]), slide: slideSchema, n: z.number().int().min(1).max(10), of: z.number().int().min(1).max(10), lang: z.enum(["en", "ar"]).optional() }) });
+const publish = z.object({ publish: z.object({ id: z.string(), to: z.enum(["ig", "fb"]), lang: z.enum(["en", "ar", "both", "one"]).optional() }) });
 const caption = z.object({ caption: z.object({ id: z.string() }) });
-const unpublish = z.object({ unpublish: z.object({ id: z.string(), from: z.enum(["ig", "fb"]) }) });
+const unpublish = z.object({ unpublish: z.object({ id: z.string(), from: z.enum(["ig", "fb"]), lang: z.enum(["en", "ar"]).optional() }) });
 const remove = z.object({ remove: z.object({ id: z.string() }) });
 
 const now = () => new Date().toISOString();
 
-async function post(p: StudioPost, to: "ig" | "fb") {
-  const urls = p.slides.map((_, i) => slideUrl(p, i + 1));
+// One publish run: English, Arabic, both as two posts, or both in one post (English pages then Arabic, both captions).
+async function post(p: StudioPost, to: "ig" | "fb", lang: PostLang = "en"): Promise<StudioPost | null> {
+  if (lang !== "en" && !p.ar) throw new Error("There's no Arabic version yet: press “Translate to Arabic” first, then Save");
+  if (lang === "both") { await post(p, to, "en"); return post((await getPost(p.id)) ?? p, to, "ar"); }
+  const ar = lang === "ar";
+  const enUrls = p.slides.map((_, i) => slideUrl(p, i + 1));
+  const arUrls = (p.ar?.slides ?? []).map((_, i) => slideUrl(p, i + 1, undefined, "ar"));
+  const urls = lang === "one" ? [...enUrls, ...arUrls] : ar ? arUrls : enUrls;
+  if (urls.length > 10) throw new Error(`That's ${urls.length} pages together; one post holds 10. Publish them as two posts instead`);
+  const text = lang === "one" ? [p.caption, p.ar?.caption].filter(Boolean).join("\n\n— — —\n\n") : ar ? p.ar?.caption ?? "" : p.caption;
+  const k = (base: "ig" | "fb" | "igStory" | "fbStory") => (ar ? `${base}Ar` : base) as keyof StudioPost["published"];
   if (to === "ig") {
     const ig = await import("@/lib/instagram");
     if (p.format === "story") {
       const out: Published[] = [];
       for (const u of urls) out.push({ ...(await ig.igPostStory(u, "image")), at: now(), version: p.version });
-      return setPublished(p.id, { igStory: out });
+      return setPublished(p.id, { [k("igStory")]: out });
     }
-    const r = urls.length === 1 ? await ig.igPostImage(urls[0], p.caption) : await ig.igPostCarousel(urls, p.caption);
-    return setPublished(p.id, { ig: { ...r, at: now(), version: p.version } });
+    const r = urls.length === 1 ? await ig.igPostImage(urls[0], text) : await ig.igPostCarousel(urls, text);
+    return setPublished(p.id, { [k("ig")]: { ...r, at: now(), version: p.version } });
   }
   const fb = await import("@/lib/facebook");
   if (p.format === "story") {
     const out: Published[] = [];
     for (const u of urls) out.push({ ...(await fb.fbPhotoStory(u)), at: now(), version: p.version });
-    return setPublished(p.id, { fbStory: out });
+    return setPublished(p.id, { [k("fbStory")]: out });
   }
-  const r = await fb.fbPostPhotos(urls, p.caption);
-  return setPublished(p.id, { fb: { id: r.id, link: `https://www.facebook.com/${r.id}`, at: now(), version: p.version } });
+  const r = await fb.fbPostPhotos(urls, text);
+  return setPublished(p.id, { [k("fb")]: { id: r.id, link: `https://www.facebook.com/${r.id}`, at: now(), version: p.version } });
 }
 
 export async function POST(req: NextRequest) {
@@ -67,6 +76,11 @@ export async function POST(req: NextRequest) {
       const { revisePost } = await import("@/lib/studio-rebuild");
       return NextResponse.json(await revisePost(rv.data.revise as Parameters<typeof revisePost>[0]));
     }
+    const tr = z.object({ translate: z.object({ slides: z.array(slideSchema).min(1).max(10), caption: z.string().max(2200), format: z.enum(["feed", "story", "square"]) }) }).safeParse(raw);
+    if (tr.success) {
+      const { translatePost } = await import("@/lib/studio-rebuild");
+      return NextResponse.json(await translatePost(tr.data.translate as Parameters<typeof translatePost>[0]));
+    }
     const sg = z.object({ suggest: z.object({ searches: z.array(z.string().min(2).max(60)).min(1).max(6) }) }).safeParse(raw);
     if (sg.success) {
       const { suggestProducts } = await import("@/lib/studio-rebuild");
@@ -78,7 +92,7 @@ export async function POST(req: NextRequest) {
     if (pb.success) {
       const p = await getPost(pb.data.publish.id);
       if (!p) return NextResponse.json({ error: "Post not found" }, { status: 404 });
-      return NextResponse.json({ post: await post(p, pb.data.publish.to) });
+      return NextResponse.json({ post: await post(p, pb.data.publish.to, pb.data.publish.lang ?? "en") });
     }
     const cp = caption.safeParse(raw);
     if (cp.success) {
@@ -92,13 +106,15 @@ export async function POST(req: NextRequest) {
       const p = await getPost(up.data.unpublish.id);
       if (!p) return NextResponse.json({ error: "Post not found" }, { status: 404 });
       const from = up.data.unpublish.from;
-      const ids = from === "ig" ? [p.published.ig, ...(p.published.igStory ?? [])] : [p.published.fb, ...(p.published.fbStory ?? [])];
+      const arL = up.data.unpublish.lang === "ar";
+      const L = p.published;
+      const ids = from === "ig" ? (arL ? [L.igAr, ...(L.igStoryAr ?? [])] : [L.ig, ...(L.igStory ?? [])]) : arL ? [L.fbAr, ...(L.fbStoryAr ?? [])] : [L.fb, ...(L.fbStory ?? [])];
       const errors: string[] = [];
       for (const x of ids.filter(Boolean) as Published[]) {
         try { if (from === "ig") await (await import("@/lib/instagram")).igDelete(x.id); else await (await import("@/lib/facebook")).fbDelete(x.id); }
         catch (e) { errors.push((e as Error).message); }
       }
-      const post = await setPublished(p.id, from === "ig" ? { ig: undefined, igStory: undefined } : { fb: undefined, fbStory: undefined });
+      const post = await setPublished(p.id, from === "ig" ? (arL ? { igAr: undefined, igStoryAr: undefined } : { ig: undefined, igStory: undefined }) : arL ? { fbAr: undefined, fbStoryAr: undefined } : { fb: undefined, fbStory: undefined });
       return NextResponse.json({ post, errors });
     }
     const rm = remove.safeParse(raw);
