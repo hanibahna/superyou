@@ -10,7 +10,8 @@ import { slideSchema, type Format, type Slide } from "@/lib/studio";
 // may (our own picture or one we have the rights to); otherwise the pages are text-only and a picture can be
 // added after.
 
-type Out = { slides: Slide[]; caption: string; note: string };
+export type Suggestion = { id: string; slug: string; brand: string; name: string; price: number; image: string; why: string };
+type Out = { slides: Slide[]; caption: string; note: string; suggestions: Suggestion[] };
 type Box = { x: number; y: number; w: number; h: number };
 type Seen = {
   pages: { layout: Slide["layout"]; kicker?: string; title: string; body?: string; items?: string[]; cta?: string; photo?: number | null; usePhoto?: boolean }[];
@@ -18,12 +19,13 @@ type Seen = {
   photos?: ({ i?: number } & Box)[] | null;
   photo?: Box | null;
   note?: string;
+  searches?: string[];
 };
 
 const clip = (s: unknown, n: number) => String(s ?? "").replace(/\s+/g, " ").trim().slice(0, n);
 
 /** One or several pictures (e.g. every page of a carousel) are read together and rebuilt as one post. */
-export async function rebuildFromImage(urls: string | string[], opts: { usePhoto?: boolean; format: Format; product?: string }): Promise<Out> {
+export async function rebuildFromImage(urls: string | string[], opts: { usePhoto?: boolean; format: Format; product?: string; pages?: number }): Promise<Out> {
   const list = (Array.isArray(urls) ? urls : [urls]).slice(0, 10);
   const srcs = await Promise.all(list.map(async (url) => {
     const res = await fetch(url, { cache: "no-store", signal: AbortSignal.timeout(20_000) });
@@ -36,7 +38,7 @@ export async function rebuildFromImage(urls: string | string[], opts: { usePhoto
 
   const key = await (await import("@/lib/extras")).anthropicKey();
   if (!key) throw new Error("No Claude API key set (Admin → Settings)");
-  const pagesHint = opts.format === "story" ? (n > 1 ? `1 to ${Math.min(10, n + 1)} stories` : "1 to 3 stories") : n > 1 ? `${Math.min(n, 10)} to ${Math.min(10, n + 2)} pages (a carousel)` : "1 to 4 pages (a carousel)";
+  const pagesHint = opts.pages ? `exactly ${opts.pages} ${opts.format === "story" ? "stories" : "pages (a carousel)"}${n > opts.pages ? `: condense the ${n} pictures, merging related points and dropping repeats, but keep every key idea` : ""}` : opts.format === "story" ? (n > 1 ? `1 to ${Math.min(10, n + 1)} stories` : "1 to 3 stories") : n > 1 ? `${Math.min(n, 10)} to ${Math.min(10, n + 2)} pages (a carousel)` : "1 to 4 pages (a carousel)";
   const prompt = `You are SuperYou's social media designer. SuperYou is an online beauty and parapharmacy shop in Lebanon (original products, delivered in 2-5 days, paid on delivery).
 ${n > 1 ? `These ${n} pictures (numbered 0 to ${n - 1} in the order given) are social media graphics someone sent us as inspiration. Treat them as ONE post (often the pages of one carousel, in order). Rebuild their combined MESSAGE` : "This picture is a social media graphic someone sent us as inspiration. Rebuild its MESSAGE"} as SuperYou ${pagesHint} for Instagram/Facebook in our own layouts.
 
@@ -51,10 +53,11 @@ Rules:
 ${opts.product ? `- The post is meant to feature this product of ours: ${opts.product}. Mention it on the last page.` : ""}
 - photos: for EVERY picture give one box {"i": picture number, x, y, w, h} as fractions 0-1 of that picture (x,y = top-left). Pick its best visual part to reuse: the product, face, texture or photograph, as large as possible while leaving out overlaid text, logos, handles and watermarks. If text sits on top of the photo, choose the largest area with the least text. If a picture is pure text, return its most visual area anyway.
 - On each page set "photo" to the number of the picture whose photo fits that page best, or null for a text-only page. The cover always gets a photo; use each picture's photo at least once where it makes sense, and keep at least every other page photo-free if the text is long.
+- searches: 3 to 6 short shop search phrases (2-4 words each, e.g. "hyaluronic acid serum", "ceramide moisturizer", "gentle cleanser") for product TYPES that fit this topic and that a beauty/parapharmacy shop sells. Product types and key ingredients, not brand names.
 - note: one short line for the admin about anything you left out or couldn't read.
 
 Reply with JSON only:
-{"pages":[{"layout":"cover","kicker":"","title":"","body":"","items":[],"cta":"","photo":0}],"caption":"","photos":[{"i":0,"x":0,"y":0,"w":1,"h":0.5}],"note":""}`;
+{"pages":[{"layout":"cover","kicker":"","title":"","body":"","items":[],"cta":"","photo":0}],"caption":"","photos":[{"i":0,"x":0,"y":0,"w":1,"h":0.5}],"searches":[""],"note":""}`;
 
   const r = await fetch("https://api.anthropic.com/v1/messages", {
     method: "POST",
@@ -89,7 +92,7 @@ Reply with JSON only:
     return (await put("studio/rebuilt.jpg", crop, { access: "public", addRandomSuffix: true, contentType: "image/jpeg" })).url;
   }));
 
-  const max = n > 1 ? 10 : opts.format === "story" ? 3 : 6;
+  const max = opts.pages ?? (n > 1 ? 10 : opts.format === "story" ? 3 : 6);
   const pages = (seen.pages ?? []).slice(0, max);
   const pick = (p: Seen["pages"][number]) => (typeof p.photo === "number" && p.photo >= 0 && p.photo < n ? p.photo : p.usePhoto ? 0 : -1);
   if (pages.length && pick(pages[0]) < 0) pages[0].photo = 0;
@@ -112,5 +115,26 @@ Reply with JSON only:
   });
   if (!slides.length) throw new Error("Nothing readable in this picture");
   const note = clip(seen.note, 200);
-  return { slides, caption: String(seen.caption ?? "").trim().slice(0, 2200), note };
+  const suggestions = await suggestProducts((seen.searches ?? []).map((q) => clip(q, 60)).filter(Boolean).slice(0, 6)).catch(() => []);
+  return { slides, caption: String(seen.caption ?? "").trim().slice(0, 2200), note, suggestions };
+}
+
+/** Products from our shop that fit the post's topic: the best in-stock matches for each search, with a photo. */
+export async function suggestProducts(searches: string[], limit = 12): Promise<Suggestion[]> {
+  if (!searches.length) return [];
+  const [{ getProducts, getTaxonomy }, { searchProducts }, { getSearchSettings }] = await Promise.all([import("@/lib/catalog"), import("@/lib/search"), import("@/lib/site-store")]);
+  const [all, tax, ss] = await Promise.all([getProducts(), getTaxonomy(), getSearchSettings()]);
+  const pool = all.filter((p) => p.inStock && p.image);
+  const per = searches.map((q) => searchProducts(pool, q, tax, ss).slice(0, 6).map((p) => ({ p, q })));
+  const out: Suggestion[] = [];
+  const seen = new Set<string>();
+  // Round-robin over the searches so each product type is represented.
+  for (let r = 0; r < 6 && out.length < limit; r++)
+    for (const list of per) {
+      const hit = list[r];
+      if (!hit || seen.has(hit.p.slug) || out.length >= limit) continue;
+      seen.add(hit.p.slug);
+      out.push({ id: hit.p.id, slug: hit.p.slug, brand: hit.p.brand, name: hit.p.name, price: hit.p.price, image: hit.p.image ?? "", why: hit.q });
+    }
+  return out;
 }

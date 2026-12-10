@@ -111,15 +111,47 @@ export function PostStudio() {
 
   // Rebuild an uploaded graphic as SuperYou pages: Claude rewrites its message into our layouts.
   const [rbProduct, setRbProduct] = useState("");
+  const [rbPages, setRbPages] = useState("");
+  type Sug = { id: string; slug: string; brand: string; name: string; price: number; image: string; why: string };
+  const [sugs, setSugs] = useState<Sug[]>([]);
+  const [pickedSugs, setPickedSugs] = useState<Set<string>>(new Set());
+  const [sugCount, setSugCount] = useState("");
+  const [sugMode, setSugMode] = useState<"each" | "list">("each");
+  const [sugTopic, setSugTopic] = useState("");
+  const setCount = (v: string) => { setSugCount(v); const k = Math.max(0, Math.min(sugs.length, Number(v) || 0)); setPickedSugs(new Set(sugs.slice(0, k).map((x) => x.slug))); };
+  const findProducts = async () => {
+    const q = sugTopic.split(",").map((x) => x.trim()).filter((x) => x.length > 1).slice(0, 6);
+    if (!q.length) return;
+    setBusy("suggest");
+    const r = await fetch("/api/admin/studio/", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ suggest: { searches: q } }) }).then((x) => x.json()).catch(() => ({}));
+    setBusy(""); setSugs(r.suggestions ?? []); setPickedSugs(new Set()); setSugCount("");
+    if (!r.suggestions?.length) setMsg("No matching products in stock.");
+  };
+  const addProducts = () => {
+    if (!d) return;
+    const chosen = sugs.filter((x) => pickedSugs.has(x.slug));
+    if (!chosen.length) return;
+    const money = (n: number) => `$${n.toFixed(2).replace(/\.00$/, "")}`;
+    // Product pages go before the last page (which carries the call to action), when there is one.
+    const last = d.slides.length > 1 ? d.slides[d.slides.length - 1] : null;
+    const head = last ? d.slides.slice(0, -1) : d.slides;
+    const pages: Slide[] = sugMode === "each"
+      ? chosen.map((p) => ({ layout: "image", kicker: p.brand.slice(0, 60), title: p.name.slice(0, 140), body: `${money(p.price)} on superyoulb.com`, items: [], image: p.image, fit: "contain", cta: "Shop now" }))
+      : [{ layout: "steps", kicker: "Shop the routine", title: "Our picks for this", body: "", items: chosen.slice(0, 6).map((p) => `${p.brand} ${p.name} · ${money(p.price)}`.slice(0, 140)), image: "", fit: "contain", cta: "Shop now" }];
+    const next = [...head, ...pages, ...(last ? [last] : [])];
+    if (next.length > 10) { setMsg(`That makes ${next.length} pages; a post holds 10. Pick fewer products, or choose "one list page".`); return; }
+    edit({ slides: next });
+    setMsg(`Added ${chosen.length} product${chosen.length > 1 ? "s" : ""}${sugMode === "list" ? " on one page" : ""}.${sugMode === "list" && chosen.length > 6 ? " A list page holds 6: the first 6 were used." : ""}`);
+  };
   const rebuild = async (images: string | string[]) => {
     const list = Array.isArray(images) ? images : [images];
     if (!d) return;
     const hasContent = d.slides.some((x) => x.title || x.body || x.items.length) || d.caption;
     if (hasContent && !window.confirm(`Replace this post's pages and caption with a version rebuilt from ${list.length > 1 ? `the ${list.length} pictures` : "the picture"}?`)) return;
     setBusy("rebuild"); setMsg(`Reading ${list.length > 1 ? `the ${list.length} pictures` : "the picture"} and rebuilding in our layout… (about ${list.length > 1 ? "a minute" : "20 seconds"})`);
-    const r = await fetch("/api/admin/studio/", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ rebuild: { images: list, format: d.format, ...(rbProduct.trim() ? { product: rbProduct.trim() } : {}) } }) }).then((x) => x.json()).catch(() => ({ error: "Rebuild failed" }));
+    const r = await fetch("/api/admin/studio/", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ rebuild: { images: list, format: d.format, ...(rbProduct.trim() ? { product: rbProduct.trim() } : {}), ...(Number(rbPages) > 0 ? { pages: Math.min(10, Math.round(Number(rbPages))) } : {}) } }) }).then((x) => x.json()).catch(() => ({ error: "Rebuild failed" }));
     setBusy("");
-    if (r.slides?.length) { edit({ slides: r.slides, ...(d.format !== "story" && r.caption ? { caption: r.caption } : {}) }); setMsg(`Rebuilt as ${r.slides.length} page${r.slides.length > 1 ? "s" : ""}. Check the wording before publishing.${r.note ? ` ${r.note}` : ""}`); }
+    if (r.slides?.length) { setSugs(r.suggestions ?? []); setPickedSugs(new Set()); setSugCount(""); edit({ slides: r.slides, ...(d.format !== "story" && r.caption ? { caption: r.caption } : {}) }); setMsg(`Rebuilt as ${r.slides.length} page${r.slides.length > 1 ? "s" : ""}. Check the wording before publishing.${r.note ? ` ${r.note}` : ""}`); }
     else setMsg(r.error || "Rebuild failed");
   };
   const rebuildUpload = async (files: File[]) => {
@@ -216,7 +248,38 @@ export function PostStudio() {
           <div className="mt-3 flex flex-wrap items-center gap-3">
             <label className={`cursor-pointer rounded-lg bg-ink px-4 py-2 text-sm font-semibold text-white ${busy === "rebuild" ? "opacity-60" : ""}`}>{busy === "rebuild" ? "Rebuilding…" : "Upload pictures to rebuild"}<input type="file" accept="image/*" multiple className="hidden" disabled={busy === "rebuild"} onChange={(e) => { const f = [...(e.target.files ?? [])]; e.target.value = ""; if (f.length) rebuildUpload(f); }} /></label>
             <input value={rbProduct} onChange={(e) => setRbProduct(e.target.value)} placeholder="Product to feature (optional)" className={`${box} max-w-xs`} />
+            <label className="flex items-center gap-2 text-sm">Fit into<input type="number" min={1} max={10} value={rbPages} onChange={(e) => setRbPages(e.target.value)} placeholder="auto" className={`${box} w-20`} />pages</label>
           </div>
+        </div>
+
+        <div className="rounded-xl border border-line bg-white p-4">
+          <p className="font-semibold">Feature products from our shop</p>
+          <p className="mt-1 text-xs text-muted">After a rebuild, products that fit the topic are suggested here. Or type product types (comma separated) and search. Then say how many to add.</p>
+          <div className="mt-3 flex flex-wrap items-center gap-2">
+            <input value={sugTopic} onChange={(e) => setSugTopic(e.target.value)} onKeyDown={(e) => e.key === "Enter" && findProducts()} placeholder="e.g. ceramide moisturizer, gentle cleanser" className={`${box} min-w-0 flex-1`} />
+            <button onClick={findProducts} disabled={busy === "suggest"} className="rounded-lg border border-line px-3 py-2 text-sm font-semibold">{busy === "suggest" ? "Searching…" : "Find products"}</button>
+          </div>
+          {sugs.length > 0 && (
+            <>
+              <div className="mt-3 flex flex-wrap items-center gap-3 text-sm">
+                <label className="flex items-center gap-2">How many?<input type="number" min={0} max={sugs.length} value={sugCount} onChange={(e) => setCount(e.target.value)} className={`${box} w-20`} /></label>
+                <select value={sugMode} onChange={(e) => setSugMode(e.target.value as "each" | "list")} className={`${box} w-auto`}>
+                  <option value="each">One page per product</option>
+                  <option value="list">One list page (up to 6)</option>
+                </select>
+                <button onClick={addProducts} disabled={!pickedSugs.size} className="rounded-lg bg-ink px-4 py-2 font-semibold text-white disabled:opacity-40">Add {pickedSugs.size || ""} to the post</button>
+              </div>
+              <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3">
+                {sugs.map((p) => (
+                  <label key={p.slug} className={`flex cursor-pointer gap-2 rounded-lg border p-2 text-xs ${pickedSugs.has(p.slug) ? "border-brand-500 bg-brand-50" : "border-line"}`}>
+                    <input type="checkbox" checked={pickedSugs.has(p.slug)} onChange={() => setPickedSugs((s) => { const n = new Set(s); if (n.has(p.slug)) n.delete(p.slug); else n.add(p.slug); setSugCount(String(n.size)); return n; })} />
+                    {p.image && <img src={p.image} alt="" className="h-12 w-12 shrink-0 rounded object-contain" />}
+                    <span className="min-w-0"><span className="block truncate font-semibold">{p.brand}</span><span className="line-clamp-2">{p.name}</span><span className="text-muted">${p.price} · {p.why}</span></span>
+                  </label>
+                ))}
+              </div>
+            </>
+          )}
         </div>
 
         {d.slides.map((s, i) => (
