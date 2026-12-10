@@ -28,6 +28,8 @@ export async function PATCH(req: NextRequest) {
   }
   if (!Array.isArray(ids) || !ids.length) return NextResponse.json({ error: "No products selected" }, { status: 400 });
   if (action === "delete") {
+    // NeoVitale items removed by hand stay out: the nightly NeoVitale sync won't add them back.
+    await (await import("@/lib/neo-sync")).excludeDeleted(await getProductsDetailed(ids)).catch((e) => console.error("[neo-exclude]", e));
     await deleteProducts(ids);
   } else if (action === "activate" || action === "draft") {
     const changed = (await getProductsDetailed(ids)).map((p) => ({ ...p, status: action === "activate" ? ("active" as const) : ("draft" as const) }));

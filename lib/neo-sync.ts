@@ -39,6 +39,27 @@ async function load(): Promise<Run | null> {
 }
 const save = (r: Run) => db.cmd(["SET", STATE, JSON.stringify(r), "EX", 86400]);
 
+const EXCLUDED = "neo:excluded"; // NeoVitale variant ids we removed by hand: never re-added by the sync
+
+/** Remember NeoVitale items deleted in Admin, so the sync doesn't bring them back. */
+export async function excludeDeleted(products: { sku?: string; source?: string }[]) {
+  const vids = products
+    .filter((p) => (p.source ?? "").toLowerCase() === "neovitale.com" || /^neo-\d+$/i.test(p.sku ?? ""))
+    .map((p) => (p.sku ?? "").match(/^neo-(\d+)$/i)?.[1])
+    .filter((v): v is string => !!v);
+  if (vids.length) await db.cmd(["SADD", EXCLUDED, ...vids]);
+  return vids.length;
+}
+
+/** Let an excluded NeoVitale item be added again at the next sync. */
+export async function unexclude(variantIds: string[]) {
+  if (variantIds.length) await db.cmd(["SREM", EXCLUDED, ...variantIds]);
+}
+
+export async function excludedIds() {
+  return (await db.cmd<string[] | null>(["SMEMBERS", EXCLUDED]).catch(() => null)) ?? [];
+}
+
 export async function startSync() {
   const r: Run = { startedAt: new Date().toISOString(), page: 1, done: false, seen: [], added: [], addedSoldOut: [], priceUp: [], priceDown: [], costFixed: 0, backInStock: [], nowSoldOut: [], gone: [], errors: [] };
   await save(r);
@@ -64,6 +85,7 @@ export async function stepSync(): Promise<{ more: boolean }> {
   await getMargins(); // loads NeoVitale rates edited in Admin → Margins
   // Duplicates hidden by /api/admin/neo-dupes (a cheaper copy is sold instead): left as they are.
   const dupes = new Set((await db.cmd<string[] | null>(["SMEMBERS", "neo:dupes"]).catch(() => null)) ?? []);
+  const excluded = new Set(await excludedIds());
   const { brandName } = await import("@/lib/brand-names");
   const known = brandName(idx.all);
   const seen = new Set(run.seen);
@@ -84,7 +106,8 @@ export async function stepSync(): Promise<{ more: boolean }> {
     const updates = new Map<string, { price?: number; cost?: number; inStock?: boolean }>();
     for (const p of list) {
       if (houseItem(p)) continue;
-      const newVariants = p.variants.filter((v) => !idx.skuToId.has(`${SKU}-${v.id}`.toLowerCase()));
+      // New on NeoVitale and not one we removed by hand (Admin delete keeps it excluded).
+      const newVariants = p.variants.filter((v) => !idx.skuToId.has(`${SKU}-${v.id}`.toLowerCase()) && !excluded.has(String(v.id)));
       if (newVariants.length) fresh.push({ ...p, variants: newVariants });
       for (const v of p.variants) {
         seen.add(String(v.id));
