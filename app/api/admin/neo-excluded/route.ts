@@ -4,11 +4,12 @@ import { adminGuard } from "@/lib/admin-auth";
 import { deleteProducts, getProductsDetailed } from "@/lib/catalog";
 
 // Admin → Products → NeoVitale removals: what the last sync added (to remove again) and what stays excluded.
-export async function GET() {
+export async function GET(req: NextRequest) {
   const denied = await adminGuard();
   if (denied) return denied;
   const s = await import("@/lib/neo-sync");
-  const [added, excluded] = await Promise.all([s.lastAdded(), s.excludedList()]);
+  const all = req.nextUrl.searchParams.get("all") === "1";
+  const [added, excluded] = await Promise.all([all ? s.allNeo().then((items) => ({ at: null, items })) : s.lastAdded(), s.excludedList()]);
   return NextResponse.json({ added, excluded }, { headers: { "Cache-Control": "no-store" } });
 }
 

@@ -13,8 +13,9 @@ export function NeoRemovals() {
   const [q, setQ] = useState("");
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState("");
-  const load = () => fetch("/api/admin/neo-excluded/", { cache: "no-store" }).then((r) => r.json()).then(setD);
-  useEffect(() => { load(); }, []);
+  const [all, setAll] = useState(false);
+  const load = () => fetch(`/api/admin/neo-excluded/${all ? "?all=1" : ""}`, { cache: "no-store" }).then((r) => r.json()).then(setD);
+  useEffect(() => { setD(null); setSel(new Set()); load(); }, [all]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const items = useMemo(() => {
     const w = q.toLowerCase().split(/\s+/).filter(Boolean);
@@ -42,7 +43,8 @@ export function NeoRemovals() {
 
       <section className="rounded-xl border border-line bg-white p-4">
         <div className="flex flex-wrap items-center gap-2">
-          <h2 className="font-semibold">Added by the last sync{d?.added.at && <span className="ms-2 text-xs font-normal text-muted">{new Date(d.added.at).toLocaleString("en-GB", { timeZone: "Asia/Beirut" })}</span>}</h2>
+          <div className="flex rounded-lg border border-line text-sm"><button onClick={() => setAll(false)} className={`px-3 py-1.5 ${!all ? "bg-ink text-white" : ""}`}>Last sync</button><button onClick={() => setAll(true)} className={`px-3 py-1.5 ${all ? "bg-ink text-white" : ""}`}>All NeoVitale products</button></div>
+          <h2 className="font-semibold">{all ? "NeoVitale products in the shop" : "Added by the last sync"}{!all && d?.added.at && <span className="ms-2 text-xs font-normal text-muted">{new Date(d.added.at).toLocaleString("en-GB", { timeZone: "Asia/Beirut" })}</span>}</h2>
           <span className="text-xs text-muted">{d ? `${d.added.items.length} products` : "Loading…"}</span>
           <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search" className="ms-auto rounded-lg border border-line px-3 py-1.5 text-sm" />
           <button onClick={() => setSel(new Set(items.map((x) => x.id)))} className="rounded-lg border border-line px-3 py-1.5 text-sm">Select all shown</button>
@@ -50,7 +52,7 @@ export function NeoRemovals() {
           <button disabled={!sel.size || busy} onClick={() => post({ remove: [...sel] }, `Remove ${sel.size} product(s) from the shop and keep them out of future NeoVitale syncs?`)} className="rounded-lg bg-red-600 px-3 py-1.5 text-sm font-semibold text-white disabled:opacity-40">Remove {sel.size || ""} and keep out</button>
         </div>
         <div className="mt-3 max-h-[60vh] divide-y divide-line overflow-y-auto">
-          {items.map((x) => (
+          {items.slice(0, 600).map((x) => (
             <label key={x.id} className="flex cursor-pointer items-center gap-3 py-2 text-sm">
               <input type="checkbox" checked={sel.has(x.id)} onChange={() => toggle(x.id)} />
               {x.image ? <img src={x.image} alt="" className="h-10 w-10 rounded object-contain" /> : <span className="h-10 w-10 rounded bg-neutral-100" />}

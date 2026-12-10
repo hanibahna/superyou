@@ -250,6 +250,12 @@ export async function lastAdded() {
   };
 }
 
+/** Every NeoVitale product in the shop, for excluding any of them by hand. */
+export async function allNeo() {
+  const idx = await getIndex();
+  return idx.all.filter((p) => p.source === "neovitale.com").map((p) => ({ id: p.id, sku: p.sku, label: label(p), price: p.price, inStock: p.inStock, image: (p as { image?: string }).image }));
+}
+
 /** Excluded items, for the list in Admin (variant id + the last name we knew, when we still have it). */
 export async function excludedList() {
   const names = (await db.cmd<Record<string, string> | string[] | null>(["HGETALL", "neo:excluded:names"]).catch(() => null)) ?? {};
