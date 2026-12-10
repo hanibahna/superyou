@@ -124,12 +124,15 @@ export function PostStudio() {
     if (!q.length) return;
     setBusy("suggest");
     const r = await fetch("/api/admin/studio/", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ suggest: { searches: q } }) }).then((x) => x.json()).catch(() => ({}));
-    setBusy(""); setSugs(r.suggestions ?? []); setPickedSugs(new Set()); setSugCount("");
-    if (!r.suggestions?.length) setMsg("No matching products in stock.");
+    setBusy("");
+    const found: Sug[] = r.suggestions ?? [];
+    if (!found.length) { setMsg("No matching products in stock."); return; }
+    // New results go first; ticked products from earlier searches stay.
+    setSugs((old) => [...found, ...old.filter((x) => pickedSugs.has(x.slug) && !found.some((f) => f.slug === x.slug))]);
   };
-  const addProducts = () => {
+  const addProducts = (only?: Sug) => {
     if (!d) return;
-    const chosen = sugs.filter((x) => pickedSugs.has(x.slug));
+    const chosen = only ? [only] : sugs.filter((x) => pickedSugs.has(x.slug));
     if (!chosen.length) return;
     const money = (n: number) => `$${n.toFixed(2).replace(/\.00$/, "")}`;
     // Product pages go before the last page (which carries the call to action), when there is one.
@@ -254,10 +257,10 @@ export function PostStudio() {
 
         <div className="rounded-xl border border-line bg-white p-4">
           <p className="font-semibold">Feature products from our shop</p>
-          <p className="mt-1 text-xs text-muted">After a rebuild, products that fit the topic are suggested here. Or type product types (comma separated) and search. Then say how many to add.</p>
+          <p className="mt-1 text-xs text-muted">After a rebuild, products that fit the topic are suggested here. Or search any product by name, brand or type (commas for several searches). Then say how many to add.</p>
           <div className="mt-3 flex flex-wrap items-center gap-2">
-            <input value={sugTopic} onChange={(e) => setSugTopic(e.target.value)} onKeyDown={(e) => e.key === "Enter" && findProducts()} placeholder="e.g. ceramide moisturizer, gentle cleanser" className={`${box} min-w-0 flex-1`} />
-            <button onClick={findProducts} disabled={busy === "suggest"} className="rounded-lg border border-line px-3 py-2 text-sm font-semibold">{busy === "suggest" ? "Searching…" : "Find products"}</button>
+            <input value={sugTopic} onChange={(e) => setSugTopic(e.target.value)} onKeyDown={(e) => e.key === "Enter" && findProducts()} placeholder="Search a product, brand or type (e.g. Cicaplast, CeraVe, gentle cleanser)" className={`${box} min-w-0 flex-1`} />
+            <button onClick={findProducts} disabled={busy === "suggest"} className="rounded-lg border border-line px-3 py-2 text-sm font-semibold">{busy === "suggest" ? "Searching…" : "Search"}</button>
           </div>
           {sugs.length > 0 && (
             <>
@@ -267,14 +270,15 @@ export function PostStudio() {
                   <option value="each">One page per product</option>
                   <option value="list">One list page (up to 6)</option>
                 </select>
-                <button onClick={addProducts} disabled={!pickedSugs.size} className="rounded-lg bg-ink px-4 py-2 font-semibold text-white disabled:opacity-40">Add {pickedSugs.size || ""} to the post</button>
+                <button onClick={() => addProducts()} disabled={!pickedSugs.size} className="rounded-lg bg-ink px-4 py-2 font-semibold text-white disabled:opacity-40">Add {pickedSugs.size || ""} to the post</button>
               </div>
               <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3">
                 {sugs.map((p) => (
                   <label key={p.slug} className={`flex cursor-pointer gap-2 rounded-lg border p-2 text-xs ${pickedSugs.has(p.slug) ? "border-brand-500 bg-brand-50" : "border-line"}`}>
                     <input type="checkbox" checked={pickedSugs.has(p.slug)} onChange={() => setPickedSugs((s) => { const n = new Set(s); if (n.has(p.slug)) n.delete(p.slug); else n.add(p.slug); setSugCount(String(n.size)); return n; })} />
                     {p.image && <img src={p.image} alt="" className="h-12 w-12 shrink-0 rounded object-contain" />}
-                    <span className="min-w-0"><span className="block truncate font-semibold">{p.brand}</span><span className="line-clamp-2">{p.name}</span><span className="text-muted">${p.price} · {p.why}</span></span>
+                    <span className="min-w-0"><span className="block truncate font-semibold">{p.brand}</span><span className="line-clamp-2">{p.name}</span><span className="text-muted">${p.price} · {p.why}</span>
+                      <button type="button" onClick={(e) => { e.preventDefault(); addProducts(p); }} className="mt-1 block font-semibold text-brand-700 underline">+ Add this one</button></span>
                   </label>
                 ))}
               </div>
