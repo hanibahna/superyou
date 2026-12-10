@@ -62,6 +62,11 @@ export async function POST(req: NextRequest) {
       if (!imgs.length) return NextResponse.json({ error: "No picture" }, { status: 400 });
       return NextResponse.json(await rebuildFromImage(imgs, rb.data.rebuild));
     }
+    const rv = z.object({ revise: z.object({ slides: z.array(slideSchema).min(1).max(10), caption: z.string().max(2200), format: z.enum(["feed", "story", "square"]), request: z.string().min(2).max(2000) }) }).safeParse(raw);
+    if (rv.success) {
+      const { revisePost } = await import("@/lib/studio-rebuild");
+      return NextResponse.json(await revisePost(rv.data.revise as Parameters<typeof revisePost>[0]));
+    }
     const sg = z.object({ suggest: z.object({ searches: z.array(z.string().min(2).max(60)).min(1).max(6) }) }).safeParse(raw);
     if (sg.success) {
       const { suggestProducts } = await import("@/lib/studio-rebuild");

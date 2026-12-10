@@ -112,12 +112,23 @@ export function PostStudio() {
   // Rebuild an uploaded graphic as SuperYou pages: Claude rewrites its message into our layouts.
   const [rbProduct, setRbProduct] = useState("");
   const [rbPages, setRbPages] = useState("");
+  const [changeReq, setChangeReq] = useState("");
+  const [prevVersion, setPrevVersion] = useState<{ slides: Slide[]; caption: string } | null>(null);
+  const revise = async () => {
+    if (!d || !changeReq.trim()) return;
+    setBusy("revise"); setMsg("Updating the post… (about 20 seconds)");
+    const r = await fetch("/api/admin/studio/", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ revise: { slides: d.slides, caption: d.caption, format: d.format, request: changeReq.trim() } }) }).then((x) => x.json()).catch(() => ({ error: "Update failed" }));
+    setBusy("");
+    if (r.slides?.length) { setPrevVersion({ slides: d.slides, caption: d.caption }); edit({ slides: r.slides, caption: r.caption ?? d.caption }); setChangeReq(""); setMsg(`Updated: ${r.slides.length} page${r.slides.length > 1 ? "s" : ""}. ${r.note ?? ""} Not saved yet.`); }
+    else setMsg(r.error || "Update failed");
+  };
   type Sug = { id: string; slug: string; brand: string; name: string; price: number; image: string; why: string };
   const [sugs, setSugs] = useState<Sug[]>([]);
   const [pickedSugs, setPickedSugs] = useState<Set<string>>(new Set());
   const [sugCount, setSugCount] = useState("");
   const [sugMode, setSugMode] = useState<"each" | "list">("each");
   const [sugTopic, setSugTopic] = useState("");
+  const [sugPrice, setSugPrice] = useState(true);
   const setCount = (v: string) => { setSugCount(v); const k = Math.max(0, Math.min(sugs.length, Number(v) || 0)); setPickedSugs(new Set(sugs.slice(0, k).map((x) => x.slug))); };
   const findProducts = async () => {
     const q = sugTopic.split(",").map((x) => x.trim()).filter((x) => x.length > 1).slice(0, 6);
@@ -139,8 +150,8 @@ export function PostStudio() {
     const last = d.slides.length > 1 ? d.slides[d.slides.length - 1] : null;
     const head = last ? d.slides.slice(0, -1) : d.slides;
     const pages: Slide[] = sugMode === "each"
-      ? chosen.map((p) => ({ layout: "image", kicker: p.brand.slice(0, 60), title: p.name.slice(0, 140), body: `${money(p.price)} on superyoulb.com`, items: [], image: p.image, fit: "contain", cta: "Shop now" }))
-      : [{ layout: "steps", kicker: "Shop the routine", title: "Our picks for this", body: "", items: chosen.slice(0, 6).map((p) => `${p.brand} ${p.name} · ${money(p.price)}`.slice(0, 140)), image: "", fit: "contain", cta: "Shop now" }];
+      ? chosen.map((p) => ({ layout: "image", kicker: p.brand.slice(0, 60), title: p.name.slice(0, 140), body: sugPrice ? `${money(p.price)} on superyoulb.com` : "On superyoulb.com", items: [], image: p.image, fit: "contain", cta: "Shop now" }))
+      : [{ layout: "steps", kicker: "Shop the routine", title: "Our picks for this", body: "", items: chosen.slice(0, 6).map((p) => `${p.brand} ${p.name}${sugPrice ? ` · ${money(p.price)}` : ""}`.slice(0, 140)), image: "", fit: "contain", cta: "Shop now" }];
     const next = [...head, ...pages, ...(last ? [last] : [])];
     if (next.length > 10) { setMsg(`That makes ${next.length} pages; a post holds 10. Pick fewer products, or choose "one list page".`); return; }
     edit({ slides: next });
@@ -245,6 +256,16 @@ export function PostStudio() {
           {!story && <label className="text-xs font-semibold text-muted sm:col-span-2">Caption (Instagram and Facebook text, hashtags included)<textarea value={d.caption} onChange={(e) => edit({ caption: e.target.value })} rows={5} maxLength={2200} className={box} /></label>}
         </div>
 
+        <div className="rounded-xl border border-brand-300 bg-white p-4">
+          <p className="font-semibold">Ask for changes</p>
+          <p className="mt-1 text-xs text-muted">Say what to change in plain words, e.g. "make it 5 pages", "shorter text on page 3", "warmer tone", "move the products before the last page". Claude updates the pages and caption; nothing is saved until you press Save.</p>
+          <textarea value={changeReq} onChange={(e) => setChangeReq(e.target.value)} rows={3} placeholder="What should change?" className={`${box} mt-3 w-full`} />
+          <div className="mt-2 flex flex-wrap gap-2">
+            <button onClick={revise} disabled={busy === "revise" || !changeReq.trim()} className="rounded-lg bg-ink px-4 py-2 text-sm font-semibold text-white disabled:opacity-40">{busy === "revise" ? "Updating…" : "Update"}</button>
+            {prevVersion && <button onClick={() => { edit(prevVersion); setPrevVersion(null); setMsg("Back to the version before the update."); }} className="rounded-lg border border-line px-4 py-2 text-sm font-semibold">Undo update</button>}
+          </div>
+        </div>
+
         <div className="rounded-xl border border-dashed border-brand-300 bg-brand-50/40 p-4">
           <p className="font-semibold">Rebuild from a picture</p>
           <p className="mt-1 text-xs text-muted">Upload one graphic or several (up to 10, e.g. every page of a carousel, in order). They are read together as one post. Its message is rewritten in our words and laid out in our design, over as many pages as it needs. Nothing is published until you press Publish.</p>
@@ -270,6 +291,7 @@ export function PostStudio() {
                   <option value="each">One page per product</option>
                   <option value="list">One list page (up to 6)</option>
                 </select>
+                <label className="flex items-center gap-2"><input type="checkbox" checked={sugPrice} onChange={(e) => setSugPrice(e.target.checked)} /> Show prices</label>
                 <button onClick={() => addProducts()} disabled={!pickedSugs.size} className="rounded-lg bg-ink px-4 py-2 font-semibold text-white disabled:opacity-40">Add {pickedSugs.size || ""} to the post</button>
               </div>
               <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3">

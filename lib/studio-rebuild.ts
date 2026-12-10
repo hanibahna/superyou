@@ -122,9 +122,11 @@ Reply with JSON only:
 /** Products from our shop that fit the post's topic: the best in-stock matches for each search, with a photo. */
 export async function suggestProducts(searches: string[], limit = 12): Promise<Suggestion[]> {
   if (!searches.length) return [];
-  const [{ getProducts, getTaxonomy }, { searchProducts }, { getSearchSettings }] = await Promise.all([import("@/lib/catalog"), import("@/lib/search"), import("@/lib/site-store")]);
-  const [all, tax, ss] = await Promise.all([getProducts(), getTaxonomy(), getSearchSettings()]);
-  const pool = all.filter((p) => p.inStock && p.image);
+  // Exactly what customers can see and buy: the live storefront catalog (active, not hidden, duplicate copies
+  // folded, excluded/removed items gone, live prices), in stock and with a photo.
+  const [{ getTaxonomy }, { liveProducts }, { searchProducts }, { getSearchSettings }] = await Promise.all([import("@/lib/catalog"), import("@/lib/pricing"), import("@/lib/search"), import("@/lib/site-store")]);
+  const [live, tax, ss] = await Promise.all([liveProducts(), getTaxonomy(), getSearchSettings()]);
+  const pool = live.list.filter((p) => p.status === "active" && p.inStock && p.image && p.price > 0);
   const per = searches.map((q) => searchProducts(pool, q, tax, ss).slice(0, 6).map((p) => ({ p, q })));
   const out: Suggestion[] = [];
   const seen = new Set<string>();
@@ -132,9 +134,62 @@ export async function suggestProducts(searches: string[], limit = 12): Promise<S
   for (let r = 0; r < 6 && out.length < limit; r++)
     for (const list of per) {
       const hit = list[r];
-      if (!hit || seen.has(hit.p.slug) || out.length >= limit) continue;
-      seen.add(hit.p.slug);
+      if (!hit) continue;
+      const nk = `${hit.p.brand} ${hit.p.name}`.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+      if (seen.has(hit.p.slug) || seen.has(nk) || out.length >= limit) continue;
+      seen.add(hit.p.slug); seen.add(nk);
       out.push({ id: hit.p.id, slug: hit.p.slug, brand: hit.p.brand, name: hit.p.name, price: hit.p.price, image: hit.p.image ?? "", why: hit.q });
     }
   return out;
+}
+
+/** "Update": the admin asks for changes in plain words and Claude revises the current pages and caption.
+ *  Pictures stay attached to their pages (a page can keep, move or drop a picture, never invent one). */
+export async function revisePost(input: { slides: Slide[]; caption: string; format: Format; request: string }): Promise<{ slides: Slide[]; caption: string; note: string }> {
+  const key = await (await import("@/lib/extras")).anthropicKey();
+  if (!key) throw new Error("No Claude API key set (Admin → Settings)");
+  const current = input.slides.map((s, i) => ({ page: i, layout: s.layout, kicker: s.kicker, title: s.title, body: s.body, items: s.items, cta: s.cta, hasPicture: !!s.image }));
+  const prompt = `You are SuperYou's social media designer. SuperYou is an online beauty and parapharmacy shop in Lebanon (original products, delivered in 2-5 days, paid on delivery).
+Here is a ${input.format === "story" ? "story sequence" : "carousel post"} (JSON), and its caption:
+${JSON.stringify(current)}
+Caption: ${JSON.stringify(input.caption)}
+
+The admin asks for these changes:
+"""${input.request}"""
+
+Apply exactly what is asked and keep everything else as it is. Rules:
+- No medical claims ("cures", "treats", "heals", "prevents"); use "can help", "may feel", "looks".
+- Never name another shop, website or social account.
+- Layouts: "cover", "steps" (2-6 short items), "text", "image" (a picture with a short title; only on a page with a picture).
+- Lengths: kicker ≤ 40, title ≤ 70, body ≤ 220, each item ≤ 90, cta ≤ 24. At most 10 pages.
+- Pictures: for each page set "picture" to the page number of the ORIGINAL page whose picture it should show (usually its own), or null. Only original pages with hasPicture true have one. Never invent pictures.
+- Keep product names and prices exactly as written.
+- caption: change only if asked or if the pages changed so much that it no longer fits.
+
+Reply with JSON only:
+{"pages":[{"layout":"cover","kicker":"","title":"","body":"","items":[],"cta":"","picture":0}],"caption":"","note":"one short line on what you changed"}`;
+  const r = await fetch("https://api.anthropic.com/v1/messages", {
+    method: "POST",
+    headers: { "x-api-key": key, "anthropic-version": "2023-06-01", "content-type": "application/json" },
+    body: JSON.stringify({ model: process.env.ANTHROPIC_STUDIO_MODEL || "claude-sonnet-5-5", max_tokens: 4000, messages: [{ role: "user", content: prompt }] }),
+    signal: AbortSignal.timeout(180_000),
+  });
+  if (!r.ok) throw new Error(`Claude couldn't update the post (${r.status})`);
+  const j = (await r.json()) as { content?: { type: string; text?: string }[] };
+  const m = (j.content?.find((c) => c.type === "text")?.text ?? "").match(/\{[\s\S]*\}/);
+  if (!m) throw new Error("Claude didn't return the update, try again");
+  const out = JSON.parse(m[0]) as { pages?: (Seen["pages"][number] & { picture?: number | null })[]; caption?: string; note?: string };
+  const slides: Slide[] = (out.pages ?? []).slice(0, 10).map((p) => {
+    const from = typeof p.picture === "number" ? input.slides[p.picture] : undefined;
+    const image = from?.image ?? "";
+    const layout: Slide["layout"] = ["cover", "text", "steps", "image"].includes(p.layout) ? p.layout : "text";
+    return slideSchema.parse({
+      layout: layout === "image" && !image ? "text" : layout,
+      kicker: clip(p.kicker, 60), title: clip(p.title, 140), body: clip(p.body, 600),
+      items: (p.items ?? []).map((x) => clip(x, 140)).filter(Boolean).slice(0, 6),
+      image, fit: image ? from?.fit ?? "cover" : "contain", cta: clip(p.cta, 60),
+    }) as Slide;
+  });
+  if (!slides.length) throw new Error("The update came back empty, try again");
+  return { slides, caption: String(out.caption ?? input.caption).trim().slice(0, 2200), note: clip(out.note, 200) };
 }
