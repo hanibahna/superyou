@@ -106,8 +106,8 @@ export function Header({ taxonomy: { categories: all, concerns } }: { taxonomy: 
           </button>
         </nav>
       </div>
-      {/* Phones: on the home page, search sits in plain view under the logo. */}
-      {path === "/" && <div className="container-x pb-2 lg:hidden"><SearchBox /></div>}
+      {/* Phones: search sits in plain view under the logo on every page (not at checkout). */}
+      {!/^\/checkout/.test(path ?? "") && <div className="container-x pb-2 lg:hidden"><SearchBox /></div>}
       {/* Phones: what we sell, one swipe row under the search (the desktop menu, as chips). */}
       {path === "/" && (
         <div className="relative lg:hidden">
