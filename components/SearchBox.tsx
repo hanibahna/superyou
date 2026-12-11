@@ -8,6 +8,7 @@ import { money } from "@/lib/format";
 import { imgUrl } from "@/lib/img";
 import { useSite, useT } from "@/lib/site-context";
 import { SearchIcon } from "./Icons";
+import { PhotoSearch } from "./PhotoSearch";
 
 type Suggest = {
   products: { slug: string; name: string; brand: string; price: number; image?: string }[];
@@ -85,6 +86,7 @@ export function SearchBox({ onDone, className = "", autoFocus = false }: { onDon
             aria-label={tx("Search")}
             className="min-w-0 w-full bg-transparent py-1 text-sm outline-none placeholder:text-muted"
           />
+          <PhotoSearch />
           <button type="submit" className="shrink-0 rounded-full bg-brand-600 px-4 py-1.5 text-sm font-bold text-white hover:bg-brand-700">{tx("Search")}</button>
         </label>
       </form>
