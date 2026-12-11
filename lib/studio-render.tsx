@@ -159,7 +159,8 @@ export async function renderSlide(o: { slide: Slide; format: Format; theme: Them
                 </div>
               )}
             </div>
-          ) : <>
+          ) : (
+          <div style={{ display: "flex", flexDirection: "column", alignItems: cover ? "center" : "flex-start", textAlign: cover ? "center" : "left", width: inner }}>
           {s.kicker && <div style={{ display: "flex", fontSize: 26, fontWeight: 700, letterSpacing: 6, textTransform: "uppercase", color: p.accent, marginBottom: 26 }}>{s.kicker}</div>}
           {s.title && <div style={{ display: "flex", fontFamily: "Crimson", fontWeight: 600, fontSize: titleSize, lineHeight: 1.06, color: p.text }}>{s.title}</div>}
           {s.body && <div style={{ display: "flex", fontSize: bodySize, lineHeight: 1.35, fontWeight: 500, color: p.sub, marginTop: 28, maxWidth: inner }}>{s.body}</div>}
@@ -173,7 +174,8 @@ export async function renderSlide(o: { slide: Slide; format: Format; theme: Them
               ))}
             </div>
           )}
-          </>}
+          </div>
+          )}
           </div>
           {s.cta && (
             <div style={{ display: "flex", marginTop: 30, alignSelf: s.layout === "cover" ? "center" : side, padding: A?.cta ? "18px 48px" : "22px 48px", borderRadius: 999, background: p.cta, color: p.ctaText, fontSize: 34, fontWeight: 700 }}>{A?.cta ? pic(A.cta) : s.cta}</div>
