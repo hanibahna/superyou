@@ -133,7 +133,7 @@ export default async function HomePage() {
   }
   const jumpCats = ["skincare", "makeup", "hair", "suncare", "body", "supplements", "baby"];
   const bfCount = cards.filter((c) => c.bf && c.inStock).length;
-  const bf = await bfPublic(Date.now(), (await (await import("next/headers")).cookies()).get("bfcat")?.value ?? "");
+  const bf = await bfPublic(Date.now(), "");
   const xmas = await xmasPublic().catch(() => null);
   const jumps = [
     ...(xmas?.on ? [{ label: `🎄 ${t("Christmas")}`, href: "/christmas/", hot: true }] : []),

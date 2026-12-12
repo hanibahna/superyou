@@ -763,3 +763,7 @@ button.sp-roll.is-sp, [data-preset] button.sp-roll.is-sp { background-color: #9b
 @media (prefers-reduced-motion: reduce) { .wap-bounce, .wap-glow, .wap-pulse, .wap-hint, .wap-tab-gift { animation: none; } }
 html[data-motion="off"] .wap-bounce, html[data-motion="off"] .wap-glow, html[data-motion="off"] .wap-pulse, html[data-motion="off"] .wap-hint, html[data-motion="off"] .wap-tab-gift { animation: none; }
 
+
+/* iPhone app: site chrome hidden before paint (components/WebOnly.tsx); the app has its own header and tab bar. */
+html[data-app] .web-only { display: none !important; }
+html[data-app] main#main { padding-bottom: 2.5rem; }

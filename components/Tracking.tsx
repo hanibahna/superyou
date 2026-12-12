@@ -7,7 +7,14 @@ import type { PublicTracking } from "@/lib/marketing";
 import { captureAttribution } from "@/lib/track";
 
 // Loads the ad platforms' tags set in Admin → Campaigns & ads, and remembers campaign clicks for the order.
+/** No ad or analytics tags inside the iPhone app's web pages: the app does not track (App Store rules).
+ *  Decided in the browser so the page HTML is the same for app and web (and can be cached). */
 export function Tracking({ t }: { t: PublicTracking }) {
+  if (typeof navigator !== "undefined" && /SuperYouApp/.test(navigator.userAgent)) return null;
+  return <TrackingTags t={t} />;
+}
+
+function TrackingTags({ t }: { t: PublicTracking }) {
   const path = usePathname();
   useEffect(() => captureAttribution(), [path]);
   // Single-page navigation: tell the platforms about each new page.

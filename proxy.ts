@@ -35,7 +35,16 @@ export async function proxy(req: NextRequest) {
     res.cookies.set("sy_ig", "1", { path: "/", maxAge: 60 * 60 * 6, sameSite: "lax" });
     return res;
   }
-  if (!/^\/(ar|fr)(\/|$)/.test(path)) return NextResponse.next();
+  // The page in the address decides the language, so every address always shows the same page (and can be cached).
+  // A visitor who chose French or Arabic and opens a plain address is sent to its /fr/ or /ar/ version.
+  const pageGet = (req.method === "GET" || req.method === "HEAD") && !/^\/(api|_next|admin)\b/.test(path) && !/\.[a-z0-9]{2,5}$/i.test(path);
+  const chosen = req.cookies.get("lang")?.value;
+  if (pageGet && (chosen === "fr" || chosen === "ar") && !/^\/(ar|fr)(\/|$)/.test(path) && !isRsc(req)) {
+    const to = req.nextUrl.clone();
+    to.pathname = `/${chosen}${path === "/" ? "/" : path}`;
+    return NextResponse.redirect(to, 307);
+  }
+  if (!/^\/(ar|fr)(\/|$)/.test(path)) return cacheable(req, path, pw) ? withCdnCache(NextResponse.next()) : NextResponse.next();
 
   // French and Arabic pages live at /fr/… and /ar/… so Google can index them. The same pages are served,
   // with the Arabic interface switched on (see app/layout.tsx).
@@ -47,6 +56,23 @@ export async function proxy(req: NextRequest) {
   const res = NextResponse.rewrite(url, { request: { headers: h } });
   // Remember the choice so in-page requests (cart, routine finder…) answer in the same language.
   if (req.cookies.get("lang")?.value !== lang) res.cookies.set("lang", lang, { path: "/", maxAge: 31536000, sameSite: "lax" });
+  else if (cacheable(req, url.pathname, pw)) withCdnCache(res);
+  return res;
+}
+
+// Shop pages are the same for every visitor (cart, account and prices per person load in the browser), so the
+// CDN keeps each one for a minute and serves a slightly older copy while it refreshes: pages open in milliseconds
+// and Admin changes show within about a minute. Personal pages, checkout and live pages are never cached.
+const NO_CACHE = /^\/(cart|checkout|order|pay|account|review|wishlist|subscription|call|site-lock|skin-scan\/r|card|gift-cards|christmas|advent|ig|login|unsubscribe)(\/|$)/;
+const isRsc = (req: NextRequest) => req.headers.has("rsc") || req.headers.has("next-router-prefetch") || req.nextUrl.searchParams.has("_rsc");
+function cacheable(req: NextRequest, path: string, pw: string | undefined | null) {
+  if (pw || (req.method !== "GET" && req.method !== "HEAD")) return false;
+  if (/^\/(api|_next|admin)\b/.test(path) || /\.[a-z0-9]{2,5}$/i.test(path) || NO_CACHE.test(path)) return false;
+  if (isRsc(req) || /SuperYouApp/.test(req.headers.get("user-agent") ?? "") || req.nextUrl.searchParams.has("preview")) return false;
+  return true;
+}
+function withCdnCache(res: NextResponse) {
+  res.headers.set("Vercel-CDN-Cache-Control", "max-age=60, stale-while-revalidate=600");
   return res;
 }
 

@@ -19,7 +19,7 @@ import { WaChat } from "@/components/WaChat";
 import { publicChat } from "@/lib/wa-chat-config";
 import { getChatConfig, liveReady } from "@/lib/wa-chat";
 import { BfStrip } from "@/components/BlackFriday";
-import { headers } from "next/headers";
+import { WebOnly } from "@/components/WebOnly";
 import { bfPublic } from "@/lib/bf-public";
 import { XmasFx, XmasStrip } from "@/components/Xmas";
 import { DanceLauncher } from "@/components/XmasDance";
@@ -47,39 +47,34 @@ export default async function ShopLayout({ children }: { children: React.ReactNo
   const bfNow = await bfPublic().catch(() => null);
   const bfOn = !!bfNow && bfNow.fx.strip && (bfNow.phase === "soon" || bfNow.phase === "live") && Date.parse(bfNow.endsAt) > Date.now();
   const xmas = await xmasPublic().catch(() => null);
-  const inApp = /SuperYouApp/.test((await headers()).get("user-agent") ?? "");
-  if (inApp)
-    return (
-      <ShopNavProvider nav={menus}>
-        <ShopProvider>
-          {xmas?.on && <XmasStyle x={xmas} />}
-          <main className="min-h-[60vh] pb-10">{children}</main>
-          <CartDrawer />
-          <Presence />
-          {/* The app opens the Christmas show and contest with ?dance=1 / ?contest=1; no launcher button in the app. */}
-          {xmas?.dance && <Suspense fallback={null}><DanceLauncher x={xmas} app /></Suspense>}
-        </ShopProvider>
-      </ShopNavProvider>
-    );
   return (
     <ShopNavProvider nav={menus}>
     <ShopProvider>
       {xmas?.on && <XmasStyle x={xmas} />}
-      {bfOn ? <div className="min-h-[44px] bg-black sm:min-h-[48px]"><BfStrip /></div> : xmas?.strip ? <XmasStrip x={xmas} /> : <><BfStrip /><AnnouncementBar /></>}
-      <Header taxonomy={taxonomy} />
-      <main className="min-h-[60vh]">{children}</main>
-      <TrustStrip />
-      <Footer categories={taxonomy.categories} />
+      {/* Inside the iPhone app (its web pages say "SuperYouApp"): no site header, footer, tab bar or pop-ups; the app has its own.
+          The HTML is the same for app and web so pages can be cached; WebOnly and html[data-app] hide these in the app. */}
+      <WebOnly>
+        {bfOn ? <div className="min-h-[44px] bg-black sm:min-h-[48px]"><BfStrip /></div> : xmas?.strip ? <XmasStrip x={xmas} /> : <><BfStrip /><AnnouncementBar /></>}
+        <Header taxonomy={taxonomy} />
+      </WebOnly>
+      <main id="main" tabIndex={-1} className="min-h-[60vh] outline-none">{children}</main>
+      <WebOnly>
+        <TrustStrip />
+        <Footer categories={taxonomy.categories} />
+      </WebOnly>
       <CartDrawer />
-      {chat ? <WaChat cfg={chat} stacked={!!aiCfg} /> : waOn ? <FloatingWidgets /> : null}
-      {aiCfg && <Advisor cfg={aiCfg} />}
-      <SignupPopup />
-      <WaPricePopup />
-      <RefCapture />
-      <Motion />
-      <ScrollCue />
-      <MobileTabBar />
-      {xmas?.on && <XmasFx x={xmas} />}
+      <WebOnly>
+        {chat ? <WaChat cfg={chat} stacked={!!aiCfg} /> : waOn ? <FloatingWidgets /> : null}
+        {aiCfg && <Advisor cfg={aiCfg} />}
+        <SignupPopup />
+        <WaPricePopup />
+        <RefCapture />
+        <Motion />
+        <ScrollCue />
+        <MobileTabBar />
+        {xmas?.on && <XmasFx x={xmas} />}
+      </WebOnly>
+      {/* The app opens the Christmas show and contest with ?dance=1 / ?contest=1; no launcher button in the app. */}
       {xmas?.dance && <Suspense fallback={null}><DanceLauncher x={xmas} /></Suspense>}
       <Presence />
     </ShopProvider>

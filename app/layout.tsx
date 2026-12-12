@@ -1,4 +1,3 @@
-import { headers } from "next/headers";
 import type { Metadata, Viewport } from "next";
 import { AutoTranslate } from "@/components/AutoTranslate";
 import { liveNav, shopNav } from "@/lib/live-nav";
@@ -57,8 +56,10 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const frame = `:root{--frame-bg:${growth.images.frame === "grey" ? "#f5f5f5" : "#ffffff"};--frame-pad:${growth.images.padding}%}`;
   const palette = buildPalette(theme);
   return (
-    <html lang={lang} dir={dirOf(lang)} data-motion={growth.motion === false ? "off" : "on"} {...layoutAttrs(layout)}>
+    <html suppressHydrationWarning lang={lang} dir={dirOf(lang)} data-motion={growth.motion === false ? "off" : "on"} {...layoutAttrs(layout)}>
       <head>
+        {/* iPhone app pages: mark <html data-app> before paint so the site chrome is hidden at once (see WebOnly). */}
+        <script dangerouslySetInnerHTML={{ __html: "if(/SuperYouApp/.test(navigator.userAgent))document.documentElement.setAttribute('data-app','1')" }} />
         <style id="shop-theme" dangerouslySetInnerHTML={{ __html: paletteCss(palette) + layoutCss(layout) + frame }} />
         {layoutFontsHref(layout) && <><link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" /><link rel="stylesheet" href={layoutFontsHref(layout)!} /></>}
         {lang === "ar" && <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" />}
@@ -76,7 +77,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         </SiteProvider>
         {lang !== "en" && <AutoTranslate lang={lang} />}
         {/* No ad or analytics tags inside the iPhone app's web pages: the app does not track (App Store rules). */}
-        {!/SuperYouApp/.test((await headers()).get("user-agent") ?? "") && <Tracking t={publicTracking(marketing)} />}
+        <Tracking t={publicTracking(marketing)} />
         <AppBridge />
       </body>
     </html>

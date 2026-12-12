@@ -819,7 +819,8 @@ function CardComposer({ routine, carol, onClose }: { routine: number; carol?: st
 }
 
 /** Homepage & Christmas page: the "Make it dance" button, the first-visit pop-up, and the card at the end. */
-export function DanceLauncher({ x, app = false }: { x: XmasPublic; app?: boolean }) {
+export function DanceLauncher({ x, app: appProp = false }: { x: XmasPublic; app?: boolean }) {
+  const app = appProp || (typeof navigator !== "undefined" && /SuperYouApp/.test(navigator.userAgent));
   const t = useT();
   const path = usePathname();
   const sp = useSearchParams();
