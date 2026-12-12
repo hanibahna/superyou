@@ -20,6 +20,7 @@ import { publicChat } from "@/lib/wa-chat-config";
 import { getChatConfig, liveReady } from "@/lib/wa-chat";
 import { BfStrip } from "@/components/BlackFriday";
 import { WebOnly } from "@/components/WebOnly";
+import { PageViews } from "@/components/PageViews";
 import { bfPublic } from "@/lib/bf-public";
 import { XmasFx, XmasStrip } from "@/components/Xmas";
 import { DanceLauncher } from "@/components/XmasDance";
@@ -67,6 +68,7 @@ export default async function ShopLayout({ children }: { children: React.ReactNo
       <WebOnly>
         {chat ? <WaChat cfg={chat} stacked={!!aiCfg} /> : waOn ? <FloatingWidgets /> : null}
         {aiCfg && <Advisor cfg={aiCfg} />}
+        <PageViews />
         <SignupPopup />
         <WaPricePopup />
         <RefCapture />

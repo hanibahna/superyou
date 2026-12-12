@@ -5,6 +5,7 @@
 // Shown only while the pricing scenario that holds the offer is live (Admin → Pricing scenarios).
 
 import { useEffect, useRef, useState } from "react";
+import { claimAutoOpen, mayAutoOpen } from "@/lib/popup-gate";
 import { usePathname, useRouter } from "next/navigation";
 import { useGrowth, useSettings, useT } from "@/lib/site-context";
 import { freeOverText } from "@/lib/site";
@@ -57,7 +58,7 @@ export function WaPricePopup() {
     // Link from the WhatsApp launch message (?wap=1): open right away.
     if (new URLSearchParams(window.location.search).has("wap") && !shown.current) { shown.current = true; put({ at: Date.now() }); setOpen(true); setStage(s.done ? "done" : "gift"); return; }
     if (s.done || (s.at && Date.now() - s.at < 3 * 864e5)) return;
-    const t = window.setTimeout(() => { if (shown.current) return; shown.current = true; put({ at: Date.now() }); setOpen(true); }, Math.max(0, wp.delaySeconds) * 1000);
+    const t = window.setTimeout(() => { if (shown.current || !mayAutoOpen()) return; shown.current = true; claimAutoOpen("waprice"); put({ at: Date.now() }); setOpen(true); }, Math.max(0, wp.delaySeconds) * 1000);
     return () => window.clearTimeout(t);
   }, [wp?.enabled, wp?.delaySeconds, blocked]);
   useEffect(() => {

@@ -1,6 +1,7 @@
 "use client";
 
 import { cleanName } from "@/lib/data/catalog";
+import { TOWNS } from "@/lib/towns";
 import { LinePlan } from "@/components/SubscribePlan";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -146,7 +147,8 @@ export function CheckoutForm({ methods }: { methods: Method[] }) {
                 <option value="" disabled>{tx("Area")}</option>
                 {settings.delivery.zones.map((z) => <option key={z.name} value={z.name}>{z.name}{z.fee !== undefined ? ` (delivery $${z.fee})` : ""}</option>)}
               </select>
-              <input name="city" required placeholder={tx("Town / neighbourhood")} aria-label={tx("Town / neighbourhood")} className={input} />
+              <input name="city" required list="sy-towns" autoComplete="address-level2" placeholder={tx("Town / neighbourhood")} aria-label={tx("Town / neighbourhood")} className={input} />
+              <datalist id="sy-towns">{(TOWNS[zone] ?? []).map((t) => <option key={t} value={t} />)}</datalist>
               <input name="address" required placeholder={tx("Street / road")} aria-label={tx("Street / road")} autoComplete="address-line1" className={`${input} sm:col-span-2`} />
               <input name="building" required placeholder={tx("Building (name or number)")} aria-label={tx("Building (name or number)")} className={input} />
               <input name="floor" required placeholder={tx("Floor & apartment")} aria-label={tx("Floor & apartment")} className={input} />

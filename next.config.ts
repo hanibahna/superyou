@@ -13,6 +13,10 @@ const nextConfig: NextConfig = {
   },
   async headers() {
     return [{
+      // The admin never appears in search results, even if a link to it leaks.
+      source: "/admin/:path*",
+      headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }],
+    }, {
       // Social post images: readable by Facebook / Instagram composers when uploading.
       source: "/fb/:path*",
       headers: [{ key: "Access-Control-Allow-Origin", value: "*" }],
@@ -20,6 +24,8 @@ const nextConfig: NextConfig = {
       source: "/:path*",
       headers: [
         { key: "X-Content-Type-Options", value: "nosniff" },
+        // HTTPS only, on every subdomain too, and eligible for the browsers' built-in HTTPS list (hstspreload.org).
+        { key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains; preload" },
         { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
         { key: "X-Frame-Options", value: "SAMEORIGIN" },
         // Content Security Policy in report-only mode: nothing is blocked yet; browsers report what

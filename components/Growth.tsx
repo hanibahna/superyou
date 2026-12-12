@@ -5,6 +5,7 @@
 // recently viewed.
 
 import { ScanIcon } from "./ScanIcon";
+import { claimAutoOpen, mayAutoOpen } from "@/lib/popup-gate";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
@@ -252,8 +253,9 @@ export function SignupPopup() {
     const last = Number(get("sy:popup") ?? 0);
     if (Date.now() - last < 7 * 864e5) return;
     const fire = () => {
-      if (shown.current) return;
+      if (shown.current || !mayAutoOpen()) return;
       shown.current = true;
+      claimAutoOpen("signup");
       set("sy:popup", String(Date.now()));
       setOpen("popup");
     };
