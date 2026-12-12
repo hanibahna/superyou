@@ -5,13 +5,20 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import type { PublicTracking } from "@/lib/marketing";
 import { captureAttribution } from "@/lib/track";
+import { SpeedInsights } from "@vercel/speed-insights/next";
 
 // Loads the ad platforms' tags set in Admin → Campaigns & ads, and remembers campaign clicks for the order.
 /** No ad or analytics tags inside the iPhone app's web pages: the app does not track (App Store rules).
  *  Decided in the browser so the page HTML is the same for app and web (and can be cached). */
 export function Tracking({ t }: { t: PublicTracking }) {
   if (typeof navigator !== "undefined" && /SuperYouApp/.test(navigator.userAgent)) return null;
-  return <Consented t={t} />;
+  return (
+    <>
+      <Consented t={t} />
+      {/* Real-visitor page speed (Vercel Speed Insights): no cookies, no personal data, so no consent needed. Admin pages are left out. */}
+      <SpeedInsights beforeSend={(e) => (/\/admin(\/|$)/.test(new URL(e.url).pathname) ? null : e)} />
+    </>
+  );
 }
 
 // Visitors browsing from Europe (EU privacy rules, many diaspora customers) choose first: ad and analytics tags
