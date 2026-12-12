@@ -15,6 +15,7 @@ const body = z.union([
   z.object({ write: z.array(z.string()).min(1).max(10) }),
   z.object({ approve: z.array(z.object({ id: z.string(), description: z.string().min(20).max(4000), howToUse: z.string().max(1000) })).min(1).max(200) }),
   z.object({ discard: z.array(z.string()).min(1).max(200) }),
+  z.object({ save: z.array(z.object({ id: z.string(), description: z.string().min(20).max(4000), howToUse: z.string().max(1000) })).min(1).max(200) }),
 ]);
 
 export async function POST(req: NextRequest) {
@@ -26,6 +27,7 @@ export async function POST(req: NextRequest) {
   try {
     if ("write" in b.data) return NextResponse.json({ written: await d.writeDrafts(b.data.write) });
     if ("approve" in b.data) return NextResponse.json({ approved: await d.approve(b.data.approve) });
+    if ("save" in b.data) return NextResponse.json({ saved: await d.saveDrafts(b.data.save) });
     await d.discard(b.data.discard);
     return NextResponse.json({ ok: true });
   } catch (e) {

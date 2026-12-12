@@ -94,3 +94,11 @@ export async function approve(list: { id: string; description: string; howToUse:
 export async function discard(ids: string[]) {
   if (ids.length) await db.cmd(["HDEL", DRAFTS, ...ids]);
 }
+
+/** Edit a draft before approval (still not on the site); a reviewed draft loses its "check" flag. */
+export async function saveDrafts(list: { id: string; description: string; howToUse: string }[]) {
+  if (!list.length) return 0;
+  const at = new Date().toISOString();
+  await db.cmd(["HSET", DRAFTS, ...list.flatMap((x) => [x.id, JSON.stringify({ description: x.description.trim(), howToUse: x.howToUse.trim(), at } satisfies Draft)])]);
+  return list.length;
+}

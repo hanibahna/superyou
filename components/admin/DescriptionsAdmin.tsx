@@ -58,6 +58,7 @@ export function DescriptionsAdmin() {
         <button disabled={!!busy || !pending.length} onClick={() => writeNext(10, 1)} className="rounded-lg bg-ink px-4 py-2 text-sm font-semibold text-white disabled:opacity-40">{busy === "write" ? "Writing…" : "Write the next 10 drafts"}</button>
         <button disabled={!!busy || !pending.length} onClick={() => writeNext(10, 5)} className="rounded-lg border border-line px-4 py-2 text-sm font-semibold disabled:opacity-40">Write the next 50</button>
         <button disabled={!!busy || !drafted.length} onClick={() => approve(drafted.filter((i) => i.draft?.note !== "check"))} className="rounded-lg border border-emerald-600 px-4 py-2 text-sm font-semibold text-emerald-700 disabled:opacity-40">Approve all drafts not flagged</button>
+        <button disabled={!!busy || !drafted.length} onClick={() => approve(drafted)} className="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-40">Approve all {drafted.length || ""} drafts</button>
         <span className="self-center text-sm text-muted">{items ? `${drafted.length} drafts to review · ${pending.length} still to write` : "Loading…"}</span>
       </div>
       <div className="space-y-4">
