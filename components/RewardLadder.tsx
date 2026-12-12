@@ -46,7 +46,7 @@ export function RewardLadder() {
       <div className="relative mt-3 h-2 rounded-full bg-line">
         <div className="absolute inset-y-0 left-0 rounded-full bg-gradient-to-r from-brand-500 to-sale transition-all duration-700" style={{ width: `${Math.min(100, (subtotal / max) * 100)}%` }} />
         {steps.map((s) => (
-          <span key={s.label + s.at} title={`${s.label} at ${money(s.at)}`} className={`absolute top-1/2 grid h-6 w-6 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full border-2 text-[11px] transition ${subtotal >= s.at ? "border-brand-500 bg-brand-500 text-white scale-110" : "border-line bg-white"}`} style={{ left: `${Math.min(97, Math.max(3, (s.at / max) * 100))}%` }}>{s.icon}</span>
+          <span key={s.label + s.at} title={`${s.label} at ${money(s.at)}`} className={`absolute top-1/2 grid h-6 w-6 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full border-2 text-xs transition ${subtotal >= s.at ? "border-brand-500 bg-brand-500 text-white scale-110" : "border-line bg-white"}`} style={{ left: `${Math.min(97, Math.max(3, (s.at / max) * 100))}%` }}>{s.icon}</span>
         ))}
       </div>
       <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted">

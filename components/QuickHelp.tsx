@@ -23,7 +23,7 @@ export function QuickHelp({ className = "" }: { className?: string }) {
   const pill = `${base} border-line bg-white hover:border-ink`;
   return (
     <div className={`no-scrollbar flex gap-2 overflow-x-auto ${className}`}>
-      {scanOn && <Link href="/skin-scan/" className={`${base} scan-glow border-transparent text-white`}><ScanIcon size={16} />{t("SuperScan")}<span className="rounded-full bg-white/25 px-1.5 text-[10px] font-bold">NEW</span></Link>}
+      {scanOn && <Link href="/skin-scan/" className={`${base} scan-glow border-transparent text-white`}><ScanIcon size={16} />{t("SuperScan")}<span className="rounded-full bg-white/25 px-1.5 text-xs font-bold">NEW</span></Link>}
       {video ? (
         <>
           <Link href="/services/?book=video-consult" className={`${base} border-ink bg-ink text-white hover:bg-black`}><Icon d={I.video} />{t("Video call a pharmacist")}</Link>

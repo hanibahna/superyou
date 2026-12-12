@@ -24,14 +24,14 @@ export function AdventHero({ day, title, layout = "tree" }: { day: number; title
 
   const door = (n: number, size: string) => {
     const open = n < day, today = n === day;
-    const cls = `advent-door relative flex-none overflow-hidden rounded-xl border font-serif font-semibold ${size} ${today ? "border-[#e8c06a] text-white shadow-[0_0_24px_rgba(232,192,106,.55)]" : open ? "border-white/20 text-white/90" : "border-white/10 text-white/40"}`;
+    const cls = `advent-door relative flex-none overflow-hidden rounded-xl border font-serif font-semibold ${size} ${today ? "border-[#e8c06a] text-white shadow-[0_0_24px_rgba(232,192,106,.55)]" : open ? "border-white/20 text-white/90" : "border-white/10 text-white/60"}`;
     const style: CSSProperties = { background: open ? "rgba(255,255,255,.07)" : n % 2 ? "linear-gradient(160deg,#b2283a,#7d1522)" : "linear-gradient(160deg,#245a44,#123528)" };
     const inner: ReactNode = (
       <>
         {!open && <span aria-hidden className="absolute inset-y-0 left-1/2 w-1 -translate-x-1/2 bg-gradient-to-b from-[#f7dc95] to-[#c99a3e] opacity-80 md:w-1.5" />}
         {!open && <span aria-hidden className="absolute inset-x-0 top-1/2 h-1 -translate-y-1/2 bg-gradient-to-r from-[#f7dc95] to-[#c99a3e] opacity-80 md:h-1.5" />}
         <span className="relative grid h-full place-items-center"><span className={`rounded-full px-1.5 ${!open ? "bg-black/30" : ""}`}>{n}</span></span>
-        {today && <span className={`absolute bottom-0.5 left-0 right-0 text-center font-sans text-[7px] font-semibold uppercase tracking-widest md:text-[9px] ${tree ? "hidden md:block" : ""}`}>{tx("Today")}</span>}
+        {today && <span className={`absolute bottom-0.5 left-0 right-0 text-center font-sans text-[7px] font-semibold uppercase tracking-widest md:text-xs ${tree ? "hidden md:block" : ""}`}>{tx("Today")}</span>}
       </>
     );
     return n <= day ? (
@@ -70,7 +70,7 @@ export function AdventHero({ day, title, layout = "tree" }: { day: number; title
         <div className="text-center md:text-start">
           {/* The page's main heading for search engines says what the shop is; the advent line is the visible title. */}
           <h1 className="sr-only">{tx("SuperYou: original beauty and parapharmacy in Lebanon")}</h1>
-          <p className="text-[11px] uppercase tracking-[0.2em] text-[#e8c06a] md:tracking-[0.35em]">{tx("SuperYou advent calendar")} · 1–24 {tx("December")}</p>
+          <p className="text-xs uppercase tracking-[0.2em] text-[#e8c06a] md:tracking-[0.35em]">{tx("SuperYou advent calendar")} · 1–24 {tx("December")}</p>
           <h2 className="mt-3 font-serif text-3xl font-semibold leading-tight md:text-5xl">{tx(title)}</h2>
           <p className="mt-3 text-white/75">{tx("Door {n} is open: today's surprise is waiting.").replace("{n}", String(day))}</p>
           <ContestStrip />

@@ -43,8 +43,8 @@ export function GamePanel({ game }: { game: GameState }) {
           {game.badges.map((b) => (
             <div key={b.id} title={`${b.name}: ${b.text}${b.points ? ` (+${b.points} points)` : ""}`} className="text-center">
               <div className={`mx-auto grid h-14 w-14 place-items-center rounded-full text-2xl transition ${b.earned ? "bg-brand-50 ring-2 ring-brand-500" : "bg-line/60 opacity-40 grayscale"}`}>{ICONS[b.icon] ?? "✦"}</div>
-              <p className="mt-1.5 text-[11px] font-semibold leading-tight">{b.name}</p>
-              {!b.earned && b.points > 0 && <p className="text-[10px] text-muted">+{b.points}</p>}
+              <p className="mt-1.5 text-xs font-semibold leading-tight">{b.name}</p>
+              {!b.earned && b.points > 0 && <p className="text-xs text-muted">+{b.points}</p>}
             </div>
           ))}
         </div>

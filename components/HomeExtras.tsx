@@ -92,7 +92,7 @@ export function ScanBanner({ t }: { t: (s: string) => string }) {
           <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M4 8V6a2 2 0 012-2h2M16 4h2a2 2 0 012 2v2M20 16v2a2 2 0 01-2 2h-2M8 20H6a2 2 0 01-2-2v-2" /><path d="M9 10h.01M15 10h.01M9.5 15a3.5 3.5 0 005 0" /></svg>
         </span>
         <span className="min-w-[11rem] flex-1">
-          <span className="inline-block whitespace-nowrap rounded-full bg-white/25 px-2 py-0.5 text-[11px] font-bold uppercase tracking-wider">{t("New · free")}</span>
+          <span className="inline-block whitespace-nowrap rounded-full bg-white/25 px-2 py-0.5 text-xs font-bold uppercase tracking-wider">{t("New · free")}</span>
           <span className="mt-1 block text-xl font-bold leading-tight md:text-2xl">{t("SuperScan: the 3D AI skin scan. Turn your head, get your routine")}</span>
           <span className="mt-1 block text-sm text-white/85">{t("Reads your skin type, shine, redness and spots in seconds, then picks products in stock. Photos aren't stored.")}</span>
         </span>

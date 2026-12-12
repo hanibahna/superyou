@@ -58,7 +58,7 @@ export function SendRoutine({ analysis, steps }: { analysis: Analysis; steps: St
       </div>
       {err && <p className="mt-2 text-sm text-sale">{err}</p>}
       <button onClick={send} disabled={busy || (!f.phone && !f.email) || (f.samples && !f.phone)} className="mt-3 min-h-[48px] w-full rounded-full bg-ink font-semibold text-white disabled:opacity-40 sm:w-auto sm:px-6">{busy ? t("Sending…") : t("Send me my routine")}</button>
-      <p className="mt-2 text-[11px] text-muted">{t("By sending, you agree to get your results and a rescan reminder from SuperYou. Reply STOP any time.")}</p>
+      <p className="mt-2 text-xs text-muted">{t("By sending, you agree to get your results and a rescan reminder from SuperYou. Reply STOP any time.")}</p>
     </div>
   );
 }
@@ -124,7 +124,7 @@ export function ShareScan({ analysis, steps }: { analysis: Analysis; steps: Step
         <a href={fb} target="_blank" rel="noreferrer" className="inline-flex min-h-[44px] items-center rounded-full border border-line bg-white px-5 text-sm font-semibold">Facebook</a>
         <a href={`https://wa.me/?text=${encodeURIComponent(`${t("Try SuperScan, the free 3D AI skin scan by SuperYou:")} ${url}`)}`} target="_blank" rel="noreferrer" className="inline-flex min-h-[44px] items-center rounded-full border border-line bg-white px-5 text-sm font-semibold">WhatsApp</a>
       </div>
-      <p className="mt-2 text-[11px] text-muted">{t("On a computer the picture downloads: post it from your phone or Instagram.")}</p>
+      <p className="mt-2 text-xs text-muted">{t("On a computer the picture downloads: post it from your phone or Instagram.")}</p>
     </div>
   );
 }

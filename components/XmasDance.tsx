@@ -797,8 +797,8 @@ function CardComposer({ routine, carol, onClose }: { routine: number; carol?: st
           <h2 className="mt-1 font-heading text-2xl font-semibold">{t("Send this dance as a Christmas card")} 💌</h2>
           <p className="mt-1 text-sm text-white/70">{t("They open the link, tap, and their card plays the Christmas show.")}</p>
           <div className="mt-4 grid grid-cols-2 gap-2">
-            <input value={to} onChange={(e) => setTo(e.target.value)} maxLength={30} placeholder={t("To (their name)")} className="rounded-xl border border-white/20 bg-white/10 px-3 py-2.5 text-sm text-white placeholder:text-white/40 outline-none focus:border-[#e8c06a]" />
-            <input value={from} onChange={(e) => setFrom(e.target.value)} maxLength={30} placeholder={t("From (your name)")} className="rounded-xl border border-white/20 bg-white/10 px-3 py-2.5 text-sm text-white placeholder:text-white/40 outline-none focus:border-[#e8c06a]" />
+            <input value={to} onChange={(e) => setTo(e.target.value)} maxLength={30} placeholder={t("To (their name)")} className="rounded-xl border border-white/20 bg-white/10 px-3 py-2.5 text-sm text-white placeholder:text-white/60 outline-none focus:border-[#e8c06a]" />
+            <input value={from} onChange={(e) => setFrom(e.target.value)} maxLength={30} placeholder={t("From (your name)")} className="rounded-xl border border-white/20 bg-white/10 px-3 py-2.5 text-sm text-white placeholder:text-white/60 outline-none focus:border-[#e8c06a]" />
           </div>
           <div className="mt-3 grid gap-1.5">
             {MSGS.map((msg, k) => (
@@ -945,11 +945,11 @@ export function DanceLauncher({ x, app: appProp = false }: { x: XmasPublic; app?
                 {(["short", "medium", "full"] as const).map((v) => (
                   <button key={v} onClick={() => setMode(v)} className={`rounded-xl border px-1 py-2 text-xs font-semibold ${mode === v ? "border-[#e8c06a] bg-[#e8c06a]/20 text-[#f7dc95]" : "border-white/15 bg-white/5 text-white/80"}`}>
                     {t(v === "short" ? "Short" : v === "medium" ? "Medium" : "Full carol")}
-                    {pickT >= 0 && <span className="block text-[10px] font-normal opacity-70">{(() => { const n = showSeconds(pickT, v); return `${Math.floor(n / 60)}:${String(n % 60).padStart(2, "0")}`; })()}</span>}
+                    {pickT >= 0 && <span className="block text-xs font-normal opacity-70">{(() => { const n = showSeconds(pickT, v); return `${Math.floor(n / 60)}:${String(n % 60).padStart(2, "0")}`; })()}</span>}
                   </button>
                 ))}
               </div>
-              <p className="mt-1 text-[11px] text-white/50">{t("Short and medium play the carol's biggest part once and end on its last note.")}</p>
+              <p className="mt-1 text-xs text-white/70">{t("Short and medium play the carol's biggest part once and end on its last note.")}</p>
               <button onClick={start} className="mt-5 w-full rounded-full bg-[#e8c06a] py-3 font-bold text-[#1b2a22]">{t("Start the show")} ✨</button>
               <button onClick={() => setChoose(false)} className="mt-2 w-full rounded-full py-2 text-sm text-white/70">{t("Not now")}</button>
             </div>
@@ -967,14 +967,14 @@ export function DanceLauncher({ x, app: appProp = false }: { x: XmasPublic; app?
           {mini && (
             <div className="xd-modal mb-2 w-60 overflow-hidden rounded-2xl border border-[#e8c06a]/40 p-1.5 text-sm text-[#fbf2df] shadow-2xl" style={{ background: "linear-gradient(160deg,#1b4434,#0f2a20)" }} role="menu">
               <div className="flex items-center justify-between ps-3 pe-1 pt-1">
-                <span className="text-[11px] font-semibold uppercase tracking-wider text-[#e8c06a]/80">{t("Christmas")}</span>
+                <span className="text-xs font-semibold uppercase tracking-wider text-[#e8c06a]/80">{t("Christmas")}</span>
                 <span className="flex">
                   <button onClick={() => setMini(false)} aria-label={t("Minimise")} title={t("Minimise")} className="grid h-8 w-8 place-items-center rounded-full text-lg leading-none text-white/70 hover:bg-white/10">–</button>
                   <button onClick={() => tuck(true)} aria-label={t("Hide the Christmas button")} title={t("Hide the Christmas button")} className="grid h-8 w-8 place-items-center rounded-full text-lg leading-none text-white/70 hover:bg-white/10">×</button>
                 </span>
               </div>
               {x.contest
-                ? <button role="menuitem" onClick={() => { setMini(false); setContest(true); }} className="flex w-full items-center gap-2 rounded-xl px-3 py-2.5 text-start font-semibold text-[#f7dc95] hover:bg-white/10">✨ {t("Show & daily contest")}<span className="ms-auto rounded-full bg-[#a3202c] px-1.5 py-0.5 text-[9px] font-extrabold uppercase text-white">{t("Win")}</span></button>
+                ? <button role="menuitem" onClick={() => { setMini(false); setContest(true); }} className="flex w-full items-center gap-2 rounded-xl px-3 py-2.5 text-start font-semibold text-[#f7dc95] hover:bg-white/10">✨ {t("Show & daily contest")}<span className="ms-auto rounded-full bg-[#a3202c] px-1.5 py-0.5 text-xs font-extrabold uppercase text-white">{t("Win")}</span></button>
                 : <button role="menuitem" onClick={() => { setMini(false); go(); }} className="flex w-full items-center gap-2 rounded-xl px-3 py-2.5 text-start font-semibold hover:bg-white/10">✨ {t("Start the show")}</button>}
               {x.music !== "off" && <button role="menuitem" onClick={() => { setMini(false); playlist(); }} className="flex w-full items-center gap-2 rounded-xl px-3 py-2.5 text-start font-semibold hover:bg-white/10">🎶 {t("Play the playlist")}</button>}
               <button role="menuitem" onClick={() => { setMini(false); setCard({ routine: Math.floor(Math.random() * ROUTINES.length) }); }} className="flex w-full items-center gap-2 rounded-xl px-3 py-2.5 text-start font-semibold hover:bg-white/10">💌 {t("Send a Christmas card")}</button>
@@ -987,15 +987,15 @@ export function DanceLauncher({ x, app: appProp = false }: { x: XmasPublic; app?
               <p className="mt-0.5 text-[13px] leading-snug text-white/85">{x.contest ? t("Watch the shop dance, ring the golden bells and win a prize every day.") : x.newYear ? t("Thank you for a wonderful season. Watch the shop dance once more, or send a New Year card.") : t("Watch the shop dance to a carol, play our playlist or send a card.")}</p>
               <div className="mt-2 flex items-center justify-between gap-2">
                 <button onClick={() => { hideBubble(false); setMini(true); }} className="rounded-full bg-[#e8c06a] px-3 py-1.5 text-xs font-bold text-[#1b2a22]">{t("Open")} ↓</button>
-                <button onClick={() => hideBubble(true)} className="text-[11px] text-white/60 underline">{t("Don't show this again")}</button>
+                <button onClick={() => hideBubble(true)} className="text-xs text-white/60 underline">{t("Don't show this again")}</button>
               </div>
               <span aria-hidden className="absolute -bottom-2 start-8 h-4 w-4 rotate-45 border-b border-e border-[#e8c06a]" style={{ background: "#0f2a20" }} />
             </div>
           )}
           <div className="flex items-center gap-2">
             <span className="relative"><button onMouseEnter={() => { if (!mini) setBubble(true); }} onClick={() => { setMini((v) => !v); if (bubble) hideBubble(false); }} aria-expanded={mini} className={`${mini ? "xd-launch" : "xd-glow"} xd-gold relative flex h-12 w-12 items-center justify-center gap-2 overflow-hidden rounded-full text-[15px] font-bold text-[#1b2a22] shadow-xl md:h-auto md:w-auto md:px-5 md:py-3`} aria-label={t("Christmas: show, playlist or card")}>
-              <span aria-hidden className="text-xl md:text-lg">{x.newYear ? "✨" : "🎄"}</span><span className="hidden md:inline">{x.newYear ? t("New Year") : t("Christmas")}</span>{x.contest && <span className="hidden rounded-full bg-[#a3202c] px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wide text-white md:inline">{t("Win")}</span>}<span aria-hidden className="hidden text-xs opacity-70 md:inline">{mini ? "▾" : "▴"}</span>
-            </button>{x.contest && <span aria-hidden className="pointer-events-none absolute -end-2 -top-2 rounded-full border-2 border-white bg-[#a3202c] px-1.5 py-0.5 text-[9px] font-extrabold uppercase text-white md:hidden">{t("Win")}</span>}</span>
+              <span aria-hidden className="text-xl md:text-lg">{x.newYear ? "✨" : "🎄"}</span><span className="hidden md:inline">{x.newYear ? t("New Year") : t("Christmas")}</span>{x.contest && <span className="hidden rounded-full bg-[#a3202c] px-2 py-0.5 text-xs font-extrabold uppercase tracking-wide text-white md:inline">{t("Win")}</span>}<span aria-hidden className="hidden text-xs opacity-70 md:inline">{mini ? "▾" : "▴"}</span>
+            </button>{x.contest && <span aria-hidden className="pointer-events-none absolute -end-2 -top-2 rounded-full border-2 border-white bg-[#a3202c] px-1.5 py-0.5 text-xs font-extrabold uppercase text-white md:hidden">{t("Win")}</span>}</span>
             <MuteButton className="grid h-9 w-9 place-items-center md:h-10 md:w-10 rounded-full border border-[#e8c06a]/60 text-base shadow-xl [background:linear-gradient(135deg,#1d4a37,#123528)]" />
           </div>
         </div>

@@ -110,7 +110,7 @@ export function GiftCardBuy({ amounts, methods, enabled, validMonths }: { amount
               <div className="flex items-start justify-between">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src="/brand/superyou-logo-white.svg" alt="SuperYou" className="h-4 w-auto" />
-                <span className="text-[10px] font-bold uppercase tracking-[0.3em] text-white/60">{tx("Gift card")}</span>
+                <span className="text-xs font-bold uppercase tracking-[0.3em] text-white/60">{tx("Gift card")}</span>
               </div>
               <div>
                 <p className="text-5xl font-black text-sale">{money(value || 0)}</p>

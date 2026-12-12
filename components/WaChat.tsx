@@ -159,7 +159,7 @@ function Panel({ cfg, onClose, children, footer }: { cfg: PublicChat; onClose: (
 /** WhatsApp-style ticks: ✓ sent, ✓✓ delivered to the team's phone, blue ✓✓ read, clock = waiting for the team. */
 const Ticks = ({ st }: { st?: string }) => {
   if (!st) return null;
-  if (st === "queued") return <span className="ms-1 inline-block align-bottom text-[11px] text-black/40" title="Waiting for our team" aria-label="Waiting for our team">🕓</span>;
+  if (st === "queued") return <span className="ms-1 inline-block align-bottom text-xs text-black/40" title="Waiting for our team" aria-label="Waiting for our team">🕓</span>;
   const two = st === "delivered" || st === "read";
   return (
     <span className={`ms-1 inline-block align-bottom text-[12px] font-bold leading-none ${st === "read" ? "text-[#34B7F1]" : "text-black/40"}`} title={st === "read" ? "Read" : two ? "Delivered" : "Sent"} aria-label={st === "read" ? "Read" : two ? "Delivered" : "Sent"}>
@@ -197,7 +197,7 @@ const Bubble = ({ mine, children, at, st, by, media, src }: { mine?: boolean; ch
       {by && !mine && media?.kind !== "sticker" && <span className={`block text-[12px] font-bold leading-tight text-[#075E54] ${media ? "px-1.5 pb-1" : ""}`}>{by} · SuperYou</span>}
       {media && src && <MediaView media={media} src={src} />}
       {media && children ? <span className="block whitespace-pre-wrap px-1.5">{children}</span> : children}
-      {at && <span className="ms-2 inline-block align-bottom text-[10px] leading-snug text-black/40">{new Date(at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</span>}
+      {at && <span className="ms-2 inline-block align-bottom text-xs leading-snug text-black/40">{new Date(at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</span>}
       {mine && <Ticks st={st} />}
     </div>
   </div>
@@ -341,7 +341,7 @@ function LiveChat({ cfg, open, onClose, setUnread }: { cfg: PublicChat; open: bo
       footer={
         <div className="border-t border-black/5 bg-white p-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] group-data-[kb=true]/chat:pb-2 md:pb-3">
           {me?.name && me?.phone && !editing && (
-            <p className="mb-2 text-[11px] text-muted group-data-[kb=true]/chat:hidden">
+            <p className="mb-2 text-xs text-muted group-data-[kb=true]/chat:hidden">
               {t("Chatting as")} <b>{me.name}</b> · {me.phone} · <button type="button" onClick={() => setEditing(true)} className="underline">{t("Change")}</button>
             </p>
           )}
@@ -351,8 +351,8 @@ function LiveChat({ cfg, open, onClose, setUnread }: { cfg: PublicChat; open: bo
                 <input value={name} onChange={(e) => setName(e.target.value)} placeholder={t("Your name")} aria-label={t("Your name")} required autoComplete="name" maxLength={60} className="min-w-0 rounded-full border border-line px-3 py-2 text-[16px] md:text-sm" />
                 <input value={phone} onChange={(e) => setPhone(e.target.value)} placeholder={t("WhatsApp number")} aria-label={t("WhatsApp number")} required type="tel" autoComplete="tel" inputMode="tel" maxLength={20} className="min-w-0 rounded-full border border-line px-3 py-2 text-[16px] md:text-sm" />
               </div>
-              <p className="mt-1.5 text-[11px] text-muted">{t("If you leave the page, our team will continue with you on WhatsApp.")}</p>
-              <label className="mt-1.5 flex items-start gap-2 text-[11px] leading-snug text-ink">
+              <p className="mt-1.5 text-xs text-muted">{t("If you leave the page, our team will continue with you on WhatsApp.")}</p>
+              <label className="mt-1.5 flex items-start gap-2 text-xs leading-snug text-ink">
                 <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} className="mt-0.5 h-3.5 w-3.5 shrink-0 accent-[#25D366]" />
                 <span>{t("Yes, SuperYou may contact me on WhatsApp for follow-ups, order status, offers and promotions. I can reply STOP at any time.")}</span>
               </label>
@@ -373,7 +373,7 @@ function LiveChat({ cfg, open, onClose, setUnread }: { cfg: PublicChat; open: bo
             </button>
           </form>
           {err && <p className="mt-1.5 text-xs text-red-700">{err}</p>}
-          <p className="mt-2 text-center text-[11px] text-muted group-data-[kb=true]/chat:hidden">
+          <p className="mt-2 text-center text-xs text-muted group-data-[kb=true]/chat:hidden">
             {t("Your messages go to our team on WhatsApp.")} <Link href="/pages/privacy-policy/" className="underline">{t("Privacy")}</Link> · <a href={waLink(cfg.number)} target="_blank" rel="noreferrer" className="underline">{t("Open WhatsApp instead")}</a> · <SoundToggle />
           </p>
         </div>
@@ -390,7 +390,7 @@ function LiveChat({ cfg, open, onClose, setUnread }: { cfg: PublicChat; open: bo
         </div>
       )}
       {msgs.map((m, i) => <Bubble key={i} mine={m.from === "you"} at={m.at} st={ticks[i]} by={m.by} media={m.media} src={m.media && me?.sid ? `/api/chat/media/?sid=${me.sid}&i=${i}` : undefined}>{m.text || null}</Bubble>)}
-      {started && msgs[msgs.length - 1].from === "you" && <p className="mt-1 text-center text-[11px] text-black/50">{t("Sent to our team. We'll reply here, or on WhatsApp if you leave the page.")}</p>}
+      {started && msgs[msgs.length - 1].from === "you" && <p className="mt-1 text-center text-xs text-black/50">{t("Sent to our team. We'll reply here, or on WhatsApp if you leave the page.")}</p>}
       <div ref={end} />
     </Panel>
   );

@@ -131,7 +131,7 @@ export function WaPricePopup() {
             <div className="wap-glow pointer-events-none absolute -inset-20" aria-hidden />
             <button onClick={close} aria-label={tx("Close")} className="absolute end-3 top-3 z-10 grid h-9 w-9 place-items-center rounded-full bg-white/10 text-lg hover:bg-white/20">×</button>
             <div className="relative">
-              <p className="inline-block rounded-full bg-gradient-to-r from-[#c0587a] to-[#e48aa9] px-3 py-1 text-[11px] font-bold uppercase tracking-[0.2em]">{tx("Launch offer")}</p>
+              <p className="inline-block rounded-full bg-gradient-to-r from-[#c0587a] to-[#e48aa9] px-3 py-1 text-xs font-bold uppercase tracking-[0.2em]">{tx("Launch offer")}</p>
 
               {stage === "gift" && (
                 <div className="mt-4 text-center">
@@ -182,7 +182,7 @@ export function WaPricePopup() {
                   </label>
                   {err && <p className="rounded-lg bg-red-500/20 p-2 text-sm text-red-100">{err}</p>}
                   <button disabled={busy} className="w-full rounded-full bg-[#25d366] py-3.5 text-sm font-black uppercase tracking-wider text-ink disabled:opacity-60">{busy ? tx("Sending…") : `${tx("Send my code to WhatsApp")}`}</button>
-                  <p className="text-center text-[11px] text-white/50">{tx("One order per customer · Free delivery over $100 · Code valid").replace(/\$\s?100\b/, `$${freeOver}`)} {wp.validDays} {tx("days")}</p>
+                  <p className="text-center text-xs text-white/70">{tx("One order per customer · Free delivery over $100 · Code valid").replace(/\$\s?100\b/, `$${freeOver}`)} {wp.validDays} {tx("days")}</p>
                 </form>
               )}
 
@@ -214,7 +214,7 @@ export function WaPricePopup() {
                   <p className="offer-pop mt-2 text-6xl">🔓</p>
                   <h2 className="mt-2 text-2xl font-black">{done?.name ? `${tx("Unlocked")}, ${done.name}!` : tx("Your WhatsApp price is unlocked")}</h2>
                   <p className="mt-2 text-sm text-white/75">{tx("It's applied to your bag: every product in your next order at your WhatsApp price, free delivery over $100.")}{(done?.expires || get().expires) && ` ${tx("Valid until")} ${until(done?.expires || get().expires)}.`}</p>
-                  <p className="mt-1 text-xs text-white/50">{tx("Your code")}: <b className="tracking-widest text-white">{done?.code || get().code}</b> · {tx("we also emailed you the details")}</p>
+                  <p className="mt-1 text-xs text-white/70">{tx("Your code")}: <b className="tracking-widest text-white">{done?.code || get().code}</b> · {tx("we also emailed you the details")}</p>
                   <button onClick={() => { close(); if (count > 0) router.push("/checkout/"); }} className="mt-5 w-full rounded-full bg-white py-3.5 text-sm font-black uppercase tracking-wider text-ink">{count > 0 ? tx("Go to checkout") : tx("Start shopping")} →</button>
                 </div>
               )}
@@ -230,7 +230,7 @@ function Steps({ at }: { at: number }) {
   const tx = useT();
   const s = [tx("Your details"), tx("WhatsApp code"), tx("Unlocked")];
   return (
-    <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-wider">
+    <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider">
       {s.map((l, i) => (
         <span key={l} className={`flex items-center gap-1 ${i + 1 <= at ? "text-white" : "text-white/35"}`}>
           <span className={`grid h-5 w-5 place-items-center rounded-full ${i + 1 < at ? "bg-[#25d366] text-ink" : i + 1 === at ? "bg-[#c0587a]" : "bg-white/15"}`}>{i + 1 < at ? "✓" : i + 1}</span>

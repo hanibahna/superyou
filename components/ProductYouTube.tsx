@@ -64,7 +64,7 @@ export function ProductYouTube({ slug }: { slug: string }) {
             <div className="p-3">
               <p className="line-clamp-2 text-sm font-semibold leading-snug">{v.title}</p>
               {v.channel && <p className="mt-1 text-xs text-muted">{v.channel}</p>}
-              <div className="mt-2 flex flex-wrap items-center gap-1.5 text-[11px]">
+              <div className="mt-2 flex flex-wrap items-center gap-1.5 text-xs">
                 {v.lang && <span className="rounded-full bg-white px-2 py-1 font-medium">🔊 {langName(v.lang)}</span>}
                 <label className="inline-flex items-center gap-1 rounded-full bg-white px-2 py-1 font-medium">
                   <span aria-hidden>CC</span>
@@ -76,7 +76,7 @@ export function ProductYouTube({ slug }: { slug: string }) {
                 <button type="button" onClick={() => setVoice(voice === v.id ? "" : v.id)} className="rounded-full bg-white px-2 py-1 font-medium" aria-expanded={voice === v.id}>🎧 {tx("Voice")}</button>
               </div>
               {voice === v.id && (
-                <p className="sp-in mt-2 rounded-lg bg-white p-2 text-[11px] leading-relaxed text-muted">
+                <p className="sp-in mt-2 rounded-lg bg-white p-2 text-xs leading-relaxed text-muted">
                   {tx("Play the video, then tap the gear icon › Audio track to switch to a dubbed voice when YouTube offers one for this video. In Chrome you can also turn on Live Translate in the browser settings for on-device translation.")}
                 </p>
               )}

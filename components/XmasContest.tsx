@@ -197,7 +197,7 @@ export function ContestCard({ x, titles, onClose, play, watch }: {
                   <div className="mt-4">
                     <button onClick={() => setStep("join")} className="w-full rounded-full bg-[#e8c06a] py-3 font-bold text-[#1b2a22]">🏆 {t("Join the contest")}</button>
                     <button onClick={practise} className="mt-2 w-full rounded-full border border-white/25 py-2.5 text-sm font-semibold">▶ {t("Just play for fun")}</button>
-                    <p className="mt-2 text-center text-[11px] text-white/55">{t("No sign-up needed to play for fun. Join to play for the prize.")}</p>
+                    <p className="mt-2 text-center text-xs text-white/55">{t("No sign-up needed to play for fun. Join to play for the prize.")}</p>
                     {watch && <button onClick={watch} className="mt-2 w-full rounded-full py-2 text-sm font-semibold text-[#f7dc95] underline-offset-4 hover:underline">✨ {t("Or just watch the full show")}</button>}
                   </div>
                 )
@@ -269,7 +269,7 @@ export function ContestStrip() {
     <Link href="/?contest=1" scroll={false} onClick={() => trackEvent("xmas_contest_strip", {})} className="mx-auto mt-4 flex max-w-md items-center gap-3 rounded-2xl border border-[#e8c06a]/50 bg-black/20 px-4 py-2.5 text-start text-sm hover:bg-black/30 md:mx-0">
       <span aria-hidden className="text-2xl">🏆</span>
       <span className="min-w-0 flex-1">
-        <span className="block text-[11px] font-semibold uppercase tracking-[0.18em] text-[#e8c06a]">{t("Today's bell contest")}</span>
+        <span className="block text-xs font-semibold uppercase tracking-[0.18em] text-[#e8c06a]">{t("Today's bell contest")}</span>
         <span className="block truncate text-white/90">
           {b.top.length ? b.top.slice(0, 3).map((r, i) => `${["🥇", "🥈", "🥉"][i]} ${r.name} ${r.bells}`).join("  ") : t("No scores yet today. Be the first!")}
         </span>

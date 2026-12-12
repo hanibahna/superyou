@@ -26,12 +26,12 @@ export function BulkOffer({ price, qty, onQty }: { price: number; qty: number; o
             <button key={n} type="button" onClick={() => onQty(n)} aria-pressed={on} className={`rounded-xl border-2 px-2 py-2 text-center transition ${on ? "border-[#9b2c50] bg-white shadow-sm" : "border-transparent bg-white/70 hover:border-[#f3c4d2]"}`}>
               <span className="block text-xs font-semibold text-muted">{n} {n === 1 ? t("item") : t("items")}</span>
               <span className="block text-base font-bold">{money(full - off)}</span>
-              {off > 0 ? <span className="mt-0.5 inline-block rounded-full bg-[#046c4e] px-1.5 text-[10px] font-bold text-white">Save {money(off)}</span> : <span className="block text-[10px] text-muted">&nbsp;</span>}
+              {off > 0 ? <span className="mt-0.5 inline-block rounded-full bg-[#046c4e] px-1.5 text-xs font-bold text-white">Save {money(off)}</span> : <span className="block text-xs text-muted">&nbsp;</span>}
             </button>
           );
         })}
       </div>
-      {biz?.business ? <p className="mt-2 text-[11px] leading-snug text-muted">{t("Your approved business price, applied at checkout.")}</p> : <p className="mt-2 text-[11px] leading-snug text-muted">{t("Same saving as Subscribe & save, without subscribing: paid now, on this order.")} {t("Up to")} {b.maxUnits} {t("per product a day")}.</p>}
+      {biz?.business ? <p className="mt-2 text-xs leading-snug text-muted">{t("Your approved business price, applied at checkout.")}</p> : <p className="mt-2 text-xs leading-snug text-muted">{t("Same saving as Subscribe & save, without subscribing: paid now, on this order.")} {t("Up to")} {b.maxUnits} {t("per product a day")}.</p>}
     </div>
   );
 }
@@ -47,11 +47,11 @@ export function BulkNote({ productId, qty, every, className = "" }: { productId:
   if (l?.matchWas) return null; // SuperPrice items already have their own price
   const info = l?.bulk;
   if (info && info.saving > 0)
-    return <p className={`sp-in rounded-lg bg-[#e6f4ee] px-2 py-1 text-[11px] font-semibold text-[#046c4e] ${className}`}>📦 {info.business ? t("Business price") : t("Bulk buy")} −{info.pct}% {t("on")} {info.units} · {t("you save")} {money(info.saving)}</p>;
-  if (info && info.left === 0) return <p className={`text-[11px] text-muted ${className}`}>{t("Bulk discount already used today for this product")}</p>;
+    return <p className={`sp-in rounded-lg bg-[#e6f4ee] px-2 py-1 text-xs font-semibold text-[#046c4e] ${className}`}>📦 {info.business ? t("Business price") : t("Bulk buy")} −{info.pct}% {t("on")} {info.units} · {t("you save")} {money(info.saving)}</p>;
+  if (info && info.left === 0) return <p className={`text-xs text-muted ${className}`}>{t("Bulk discount already used today for this product")}</p>;
   // One nudge per bag, on the first single item, not on every line.
   const first = quote?.lines.find((x) => cart.find((c) => c.productId === x.productId && !c.every)?.qty === 1 && !x.matchWas && !(x.bulk && (x.bulk.saving > 0 || x.bulk.left === 0)))?.productId;
   if (quote && first && first !== productId) return null;
-  if (qty === 1 && !quote?.bulk?.business) return <p className={`text-[11px] font-semibold text-[#9b2c50] ${className}`}>📦 {t("Add 1 more and save")} {b.pct}% {t("(bulk buy, paid now)")}</p>;
+  if (qty === 1 && !quote?.bulk?.business) return <p className={`text-xs font-semibold text-[#9b2c50] ${className}`}>📦 {t("Add 1 more and save")} {b.pct}% {t("(bulk buy, paid now)")}</p>;
   return null;
 }

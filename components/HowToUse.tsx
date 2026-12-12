@@ -46,7 +46,7 @@ function PressModal({ r, i, onClose }: { r: Press; i: number; onClose: () => voi
           {r.author && <><dt className="text-muted">{t("Written by")}</dt><dd className="font-semibold">{r.author}</dd></>}
           {r.domain && <><dt className="text-muted">{t("Website")}</dt><dd className="font-semibold">{r.domain}</dd></>}
         </dl>
-        <div className="mt-2 flex flex-wrap gap-1.5 text-[11px]">
+        <div className="mt-2 flex flex-wrap gap-1.5 text-xs">
           {r.verdict && <span className={`rounded-full px-2 py-0.5 font-bold ${VERDICT[r.verdict] ?? "bg-[#f2f2f2]"}`}>{t(r.verdict)}</span>}
           {r.rating && <span className="rounded-full bg-[#fff4e5] px-2 py-0.5 font-bold text-[#9a5b00]">★ {r.rating}</span>}
           {r.date && <span className="rounded-full bg-[#f2f2f2] px-2 py-0.5 font-medium text-muted">{r.date}</span>}
@@ -80,7 +80,7 @@ function PressModal({ r, i, onClose }: { r: Press; i: number; onClose: () => voi
         </div>
         {r.long && !full && <button onClick={() => setFull(true)} className="mt-2 w-full rounded-full border-2 border-ink py-2.5 text-sm font-semibold">{t("Read the full review here")}</button>}
         <button onClick={onClose} className="mt-2 w-full rounded-full bg-ink py-3 text-sm font-semibold text-white">{t("Back to the product")}</button>
-        <p className="mt-2 text-center text-[11px] text-muted">{t("Written by SuperYou from the review by")} {by}. <a href={r.url} target="_blank" rel="noopener noreferrer nofollow" className="underline">{t("Source")}</a></p>
+        <p className="mt-2 text-center text-xs text-muted">{t("Written by SuperYou from the review by")} {by}. <a href={r.url} target="_blank" rel="noopener noreferrer nofollow" className="underline">{t("Source")}</a></p>
       </div>
     </div>
   );
@@ -164,7 +164,7 @@ export function HowToUse({ slug, how, tips, initialGuide, ours = [] }: { slug: s
         </ul>
       )}
 
-      <p className="mt-3 text-[11px] text-muted">{steps.length ? (guide?.source ? `${t("Based on the manufacturer's directions")} (${guide.source}), ${t("formatted by SuperYou AI. Always read the label.")}` : t("Formatted by SuperYou AI from this product's details. Always read the label.")) : t("Always read the label; ask our pharmacist if unsure.")}</p>
+      <p className="mt-3 text-xs text-muted">{steps.length ? (guide?.source ? `${t("Based on the manufacturer's directions")} (${guide.source}), ${t("formatted by SuperYou AI. Always read the label.")}` : t("Formatted by SuperYou AI from this product's details. Always read the label.")) : t("Always read the label; ask our pharmacist if unsure.")}</p>
       </div>
     </section>
     {playing && <VideoModal id={playing} title={videos?.find((v) => v.id === playing)?.title ?? "Video"} lang={videos?.find((v) => v.id === playing)?.lang} onClose={() => setPlaying("")} />}
@@ -191,10 +191,10 @@ export function HowToUse({ slug, how, tips, initialGuide, ours = [] }: { slug: s
             <li key={r.url}>
               <button type="button" onClick={() => setReading(r)} className="flex w-full items-start gap-3 py-2.5 text-start hover:bg-[#faf7f8]">
                 <span className="min-w-0 flex-1">
-                  <span className="block text-[11px] font-bold uppercase tracking-wider text-[#d13f74]">{r.site}</span>
+                  <span className="block text-xs font-bold uppercase tracking-wider text-[#d13f74]">{r.site}</span>
                   <span className="mt-0.5 line-clamp-2 block text-sm font-semibold leading-snug">{r.title}</span>
                 </span>
-                {r.verdict && <span className={`mt-1 shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold ${VERDICT[r.verdict] ?? "bg-[#f2f2f2]"}`}>{t(r.verdict)}</span>}
+                {r.verdict && <span className={`mt-1 shrink-0 rounded-full px-2 py-0.5 text-xs font-bold ${VERDICT[r.verdict] ?? "bg-[#f2f2f2]"}`}>{t(r.verdict)}</span>}
               </button>
             </li>
           ))}
@@ -237,8 +237,8 @@ export function HowToUse({ slug, how, tips, initialGuide, ours = [] }: { slug: s
                         <img src={`https://i.ytimg.com/vi/${v.id}/mqdefault.jpg`} alt="" loading="lazy" className="h-full w-full object-cover opacity-90 transition group-hover:opacity-100" />
                         <span className="absolute inset-0 grid place-items-center"><span className="grid h-8 w-8 place-items-center rounded-full bg-white/95 shadow"><svg width="12" height="12" viewBox="0 0 24 24" fill="#2e2229" aria-hidden><path d="M8 5v14l11-7z" /></svg></span></span>
                       </span>
-                      <span className="mt-1 line-clamp-2 block min-h-[2.5em] text-[11px] font-medium leading-tight" lang={v.lang}>{v.related && <b className="me-1 rounded bg-[#f6f1f3] px-1 text-[9px] uppercase">{t("Related")}</b>}{v.title}</span>
-                      {v.channel && <span className="block truncate text-[10px] text-muted">{v.channel}</span>}
+                      <span className="mt-1 line-clamp-2 block min-h-[2.5em] text-xs font-medium leading-tight" lang={v.lang}>{v.related && <b className="me-1 rounded bg-[#f6f1f3] px-1 text-xs uppercase">{t("Related")}</b>}{v.title}</span>
+                      {v.channel && <span className="block truncate text-xs text-muted">{v.channel}</span>}
                     </button>
                     <ShareMenu className="absolute end-1 top-1 z-10" size={26} text={`🎬 ${v.title}\nhttps://youtu.be/${v.id}${typeof window !== "undefined" ? `\n${window.location.href.split("#")[0]}` : ""}`} />
                     </div>
@@ -247,7 +247,7 @@ export function HowToUse({ slug, how, tips, initialGuide, ours = [] }: { slug: s
               </>
             );
           })()}
-          <p className="mt-3 rounded-xl bg-[#f6f1f3] p-2.5 text-[11px] leading-snug text-muted">{t("Disclaimer: these videos are made by independent creators on YouTube, not by SuperYou or the brand, and are shown for information only. Opinions, claims and results in them are the creators' own and may not apply to you. Always follow the product label and directions, patch-test new products, and ask our pharmacist or your doctor if you're unsure. SuperYou isn't responsible for third-party content.")}</p>
+          <p className="mt-3 rounded-xl bg-[#f6f1f3] p-2.5 text-xs leading-snug text-muted">{t("Disclaimer: these videos are made by independent creators on YouTube, not by SuperYou or the brand, and are shown for information only. Opinions, claims and results in them are the creators' own and may not apply to you. Always follow the product label and directions, patch-test new products, and ask our pharmacist or your doctor if you're unsure. SuperYou isn't responsible for third-party content.")}</p>
         </div>
       </section>
     )}
@@ -269,7 +269,7 @@ export function HowToUse({ slug, how, tips, initialGuide, ours = [] }: { slug: s
                 {v.thumbnail && <img src={v.thumbnail} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover opacity-90 transition group-hover:opacity-100" />}
                 <span className="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent" />
                 <span className="absolute left-1/2 top-1/2 grid h-9 w-9 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full bg-white/95 text-ink shadow">▶</span>
-                <span className="absolute inset-x-2 bottom-2 line-clamp-2 text-[11px] font-semibold leading-tight">{cleanCaption(v.title)}</span>
+                <span className="absolute inset-x-2 bottom-2 line-clamp-2 text-xs font-semibold leading-tight">{cleanCaption(v.title)}</span>
               </button>
             ))}
           </div>

@@ -189,7 +189,7 @@ export function SkinScan({ intro, ready }: { intro: string; ready: boolean }) {
     <div className="container-x max-w-5xl py-4 md:py-10">
       <div className="flex items-end justify-between gap-3">
         <div>
-          <p className="text-[11px] font-bold uppercase tracking-[0.3em] text-sale">{tx("New")} · {tx("3D AI skin scan")}</p>
+          <p className="text-xs font-bold uppercase tracking-[0.3em] text-sale">{tx("New")} · {tx("3D AI skin scan")}</p>
           <h1 className="mt-0.5 text-3xl font-black md:text-4xl">SuperScan</h1>
         </div>
         <button onClick={() => setInfo(true)} className="tap shrink-0 rounded-full border border-line px-4 text-sm font-semibold md:hidden">{tx("How it works")}</button>

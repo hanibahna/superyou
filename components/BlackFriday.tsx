@@ -63,7 +63,7 @@ function Flip({ v, label, hot }: { v: number; label: string; hot?: boolean }) {
           <span key={`${i}${c}`} className={`bf-anim inline-block w-[1.15em] rounded-[5px] py-1 text-center font-mono text-[15px] font-bold tabular-nums shadow-[inset_0_-1px_0_rgba(0,0,0,.4)] sm:text-base ${hot ? "bg-sale text-white" : "bg-white/12 text-white"}`} style={{ animation: "bf-flip .45s ease-out", background: hot ? undefined : "linear-gradient(#2a2a2e 50%,#1c1c20 50%)" }}>{c}</span>
         ))}
       </span>
-      <span className="mt-0.5 text-[11px] uppercase tracking-widest text-white/50">{label}</span>
+      <span className="mt-0.5 text-xs uppercase tracking-widest text-white/70">{label}</span>
     </span>
   );
 }
@@ -113,7 +113,7 @@ export function BfStrip() {
           <span key={msg} className="bf-anim truncate text-sm font-medium" style={{ animation: "bf-rise .5s ease-out" }}>{line}</span>
         </div>
         <span className="flex shrink-0 items-center gap-1.5">
-          <span className="me-1 hidden text-[11px] font-bold uppercase tracking-widest text-white/60 sm:inline">{b.phase === "soon" ? t("Starts in") : t("Ends in")}</span>
+          <span className="me-1 hidden text-xs font-bold uppercase tracking-widest text-white/60 sm:inline">{b.phase === "soon" ? t("Starts in") : t("Ends in")}</span>
           <span dir="ltr" className="flex items-start gap-1">
             {l.d > 0 && <Flip v={l.d} label={t("days")} hot={finalHours} />}
             <Flip v={l.h} label={t("hrs")} hot={finalHours} />
@@ -175,8 +175,8 @@ export function BfDoors({ b }: { b: BfPublic }) {
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
         {b.doors.map((d) => d.open && d.deal ? (
           <Link key={d.day} href={`/products/${d.deal.slug}/`} className={`bf-anim group relative flex flex-col rounded-2xl border bg-white p-3 transition hover:shadow-lg ${d.today ? "border-black ring-2 ring-black sm:col-span-2 lg:col-span-2" : "border-line"}`} style={{ animation: "bf-pop .6s ease-out both" }}>
-            <span className="absolute start-2 top-2 z-10 rounded-full bg-black px-2 py-0.5 text-[11px] font-bold text-white">{d.today ? t("Today") : `${t("Day")} ${d.day}`}</span>
-            <span className="absolute end-2 top-2 z-10 rounded-full bg-sale px-2 py-0.5 text-[11px] font-bold text-white">−{d.deal.pct}%</span>
+            <span className="absolute start-2 top-2 z-10 rounded-full bg-black px-2 py-0.5 text-xs font-bold text-white">{d.today ? t("Today") : `${t("Day")} ${d.day}`}</span>
+            <span className="absolute end-2 top-2 z-10 rounded-full bg-sale px-2 py-0.5 text-xs font-bold text-white">−{d.deal.pct}%</span>
             {/* eslint-disable-next-line @next/next/no-img-element */}
             {d.deal.image ? <img src={d.deal.image} alt="" className={`w-full rounded-xl object-contain ${d.today ? "aspect-[4/3]" : "aspect-square"}`} /> : <div className="aspect-square rounded-xl bg-line" />}
             <p className="mt-2 truncate text-xs font-semibold uppercase text-muted">{d.deal.brand}</p>
@@ -231,7 +231,7 @@ export function BfProductTag({ slug, price, was }: { slug: string; price: number
       <div className="flex flex-wrap items-center gap-2">
         <BfLogo variant="pill" className="h-7 w-auto" />
         {pct ? <span className="bf-anim rounded-full px-3 py-1 text-sm font-black text-black" style={{ background: "linear-gradient(100deg,#f9a8c0,#fde68a,#f9a8c0)", backgroundSize: "300% 100%", animation: "bf-shine 3s linear infinite" }}>−{pct}%</span> : null}
-        {isToday && <span className="bf-anim rounded-full bg-white px-2 py-0.5 text-[11px] font-bold text-black" style={{ animation: "bf-pulse 1.2s ease-in-out infinite" }}>🎁 {t("Today's door deal")}</span>}
+        {isToday && <span className="bf-anim rounded-full bg-white px-2 py-0.5 text-xs font-bold text-black" style={{ animation: "bf-pulse 1.2s ease-in-out infinite" }}>🎁 {t("Today's door deal")}</span>}
         <span className="ms-auto text-xs">{t("Price ends in")} <b><Clock to={b.endsAt} /></b></span>
       </div>
       {b.fx.stamps && <p className="mt-2 text-xs text-white/75">✦ {t("Order today to collect your day")} {b.day} {t("stamp")} (+{b.fx.stampPoints} {t("Club points")}).</p>}

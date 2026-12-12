@@ -69,7 +69,7 @@ export function VideoStrip({ videos, title, eyebrow }: { videos: StripVideo[]; t
               {/* eslint-disable-next-line @next/next/no-img-element */}
               {t ? <img src={t} alt="" className="absolute inset-0 h-full w-full object-cover opacity-90 transition group-hover:scale-105" /> : <span className="absolute inset-0 bg-gradient-to-b from-brand-500 to-ink" />}
               <span className="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent" />
-              <span className="absolute left-2 top-2 rounded bg-black/50 px-1.5 py-0.5 text-[10px] font-semibold">{badge[kind]}</span>
+              <span className="absolute left-2 top-2 rounded bg-black/50 px-1.5 py-0.5 text-xs font-semibold">{badge[kind]}</span>
               <span className="absolute left-1/2 top-1/2 grid h-12 w-12 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full bg-white/90 text-ink shadow">▶</span>
               <span className="absolute bottom-2 left-2 right-2 line-clamp-3 text-xs font-semibold">{v.title}</span>
             </button>

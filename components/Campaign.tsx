@@ -13,10 +13,11 @@ import { useShop } from "@/lib/store";
 import { ChevronLeft, ChevronRight } from "./Icons";
 import { BfLogo } from "./BfLogo";
 
-const Img = ({ src, w, className = "", eager = false }: { src: string; w: number; className?: string; eager?: boolean }) =>
+// width/height = the size asked for (square crops): the browser reserves the space before the picture arrives.
+const Img = ({ src, w, className = "", eager = false, alt = "" }: { src: string; w: number; className?: string; eager?: boolean; alt?: string }) =>
   src ? (
     // eslint-disable-next-line @next/next/no-img-element
-    <img src={imgUrl(src, w)} alt="" loading={eager ? "eager" : "lazy"} fetchPriority={eager ? "high" : undefined} className={className} />
+    <img src={imgUrl(src, w)} alt={alt} width={w} height={w} decoding="async" loading={eager ? "eager" : "lazy"} fetchPriority={eager ? "high" : undefined} className={className} />
   ) : (
     <span className={`block bg-brand-50 ${className}`} />
   );
@@ -71,7 +72,7 @@ export function CampaignHero(p: { eyebrow: string; title: string; text: string; 
               {parts.map(([k, v]) => (
                 <div key={k} className="text-center">
                   <div key={live ? `${k}${v}` : k} className={`bf-count w-16 rounded bg-white/10 py-2 text-3xl font-bold tabular-nums ${live ? "bf-tick" : ""}`}>{String(v).padStart(2, "0")}</div>
-                  <div className="mt-1 text-[11px] uppercase tracking-widest text-white/60">{{ d: tx("days"), h: tx("hours"), m: tx("mins"), s: tx("secs") }[k]}</div>
+                  <div className="mt-1 text-xs uppercase tracking-widest text-white/60">{{ d: tx("days"), h: tx("hours"), m: tx("mins"), s: tx("secs") }[k]}</div>
                 </div>
               ))}
             </div>
@@ -174,17 +175,17 @@ function HeroMarquee({ products, tiles, seconds }: { products?: HeroProduct[]; t
           {[...row, ...row].map((t, i) => (
             <div key={`${t.key}-${i}`} aria-hidden={i >= row.length} className="hero-card group relative aspect-square w-40 shrink-0 overflow-hidden rounded-lg bg-white text-ink sm:w-48 lg:w-52">
               <Link href={t.href} tabIndex={i >= row.length ? -1 : 0} aria-label={[t.product ? `${t.product.brand} ${t.product.name}` : t.title, t.price].filter(Boolean).join(", ")} className="block h-full w-full">
-                <Img eager={r <= 1 && i < 3} src={t.image ?? ""} w={420} className="h-full w-full object-contain p-4 pb-12 transition duration-500 group-hover:scale-105" />
+                <Img eager={r <= 1 && i < 3} alt={i < row.length && t.product ? `${t.product.brand} ${t.product.name}` : ""} src={t.image ?? ""} w={420} className="h-full w-full object-contain p-4 pb-12 transition duration-500 group-hover:scale-105" />
               </Link>
               {t.badge && <span className="pointer-events-none absolute start-2 top-2 rounded bg-sale px-2 py-1 text-xs font-bold uppercase tracking-wide text-white">{t.badge}</span>}
               <div className="pointer-events-none absolute inset-x-0 bottom-0 flex items-end justify-between gap-1 bg-gradient-to-t from-black/75 to-transparent px-3 pb-2 pt-8 text-white">
                 <div className="min-w-0 flex-1 text-xs leading-tight">
-                  {t.product && <p className="hidden truncate text-[10px] text-white/80 sm:block">{t.product.brand}</p>}
+                  {t.product && <p className="hidden truncate text-xs text-white/80 sm:block">{t.product.brand}</p>}
                   <p className="line-clamp-1 font-semibold sm:line-clamp-2">{t.product ? t.product.name : t.title}</p>
                   {t.price && <p><b>{t.price}</b>{t.was && <span className="ms-1 text-white/60 line-through">{t.was}</span>}</p>}
                 </div>
                 {t.product && t.product.inStock && (t.product.variantCount ?? 1) <= 1 && (
-                  <button onClick={() => buy(t.product!, t.key)} tabIndex={i >= row.length ? -1 : 0} aria-label={`Add ${t.product.name} to bag`} className="hero-add pointer-events-auto absolute end-2 top-2 hidden rounded-full bg-ink sm:block px-2.5 py-1 text-[11px] font-bold text-white shadow hover:opacity-90">{added === t.key ? "✓" : "+ Add"}</button>
+                  <button onClick={() => buy(t.product!, t.key)} tabIndex={i >= row.length ? -1 : 0} aria-label={`Add ${t.product.name} to bag`} className="hero-add pointer-events-auto absolute end-2 top-2 hidden rounded-full bg-ink sm:block px-2.5 py-1 text-xs font-bold text-white shadow hover:opacity-90">{added === t.key ? "✓" : "+ Add"}</button>
                 )}
               </div>
               {/* On a computer, hovering the picture shows what you can do with it */}
@@ -392,7 +393,7 @@ export function OffersGrid({ eyebrow, title, items }: { eyebrow: string; title: 
               <Img src={t.image} w={280} className="h-full w-full object-contain p-2 mix-blend-multiply" />
             </span>
             <span className="flex min-w-0 flex-col">
-              {t.badge && <span className="mb-1 w-fit rounded bg-sale px-1.5 py-0.5 text-[11px] font-bold uppercase tracking-wider text-white">{t.badge}</span>}
+              {t.badge && <span className="mb-1 w-fit rounded bg-sale px-1.5 py-0.5 text-xs font-bold uppercase tracking-wider text-white">{t.badge}</span>}
               <span className="font-bold leading-snug">{t.title}</span>
               {t.text && <span className="mt-1 text-sm text-muted">{t.text}</span>}
               {t.cta && <span className="mt-auto pt-2 text-sm font-bold group-hover:underline">{t.cta} ▸</span>}

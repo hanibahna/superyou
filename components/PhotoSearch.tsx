@@ -53,7 +53,7 @@ export function PhotoSearch({ className = "" }: { className?: string }) {
       <button type="button" onClick={() => input.current?.click()} aria-label={tx("Search with a photo")} title={tx("Search with a photo")} className={`grid h-8 w-8 shrink-0 place-items-center rounded-full text-brand-600 hover:bg-brand-50 ${className}`}>
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M4 8h3l1.5-2h7L17 8h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z" /><circle cx="12" cy="13" r="3.5" /></svg>
       </button>
-      <input ref={input} type="file" accept="image/*" capture="environment" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; pick(f); }} />
+      <input ref={input} type="file" aria-label={tx("Search with a photo")} tabIndex={-1} accept="image/*" capture="environment" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; pick(f); }} />
       {open && (
         <div className="fixed inset-0 z-[90] flex items-end justify-center bg-black/50 sm:items-center" onClick={close}>
           <div onClick={(e) => e.stopPropagation()} className="max-h-[88vh] w-full max-w-lg overflow-y-auto rounded-t-2xl bg-white p-5 text-ink shadow-xl sm:rounded-2xl" role="dialog" aria-modal="true" aria-label={tx("Search with a photo")}>

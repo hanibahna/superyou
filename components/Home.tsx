@@ -117,7 +117,7 @@ export function Countdown({ eyebrow, title, endsAt, href }: { eyebrow: string; t
         {parts.map(([label, v]) => (
           <div key={label} className="w-20 rounded-xl bg-ink py-3 text-white">
             <p className="text-2xl font-bold tabular-nums">{left === null ? "--" : String(v).padStart(2, "0")}</p>
-            <p className="text-[10px] uppercase tracking-wider opacity-70">{label}</p>
+            <p className="text-xs uppercase tracking-wider opacity-70">{label}</p>
           </div>
         ))}
       </div>

@@ -232,7 +232,7 @@ export function XmasCountdown({ variant = "big" }: { variant?: "strip" | "big" |
             <div className={`xmas-digit grid place-items-center rounded-xl border border-[#e8c06a]/35 bg-white/[0.06] font-serif font-semibold tabular-nums text-[#fbf2df] shadow-inner ${big ? "h-16 w-14 text-3xl md:h-24 md:w-20 md:text-5xl" : "h-11 w-11 text-xl md:h-12 md:w-12 md:text-2xl"}`}>
               <span key={v ?? -1} className="xmas-tick">{v === null ? "··" : pad(v)}</span>
             </div>
-            <p className={`absolute left-1/2 top-full mt-1.5 -translate-x-1/2 whitespace-nowrap uppercase tracking-[0.2em] text-[#e8c06a]/85 ${big ? "text-[10px] md:text-xs" : "text-[9px]"}`}>{label}</p>
+            <p className={`absolute left-1/2 top-full mt-1.5 -translate-x-1/2 whitespace-nowrap uppercase tracking-[0.2em] text-[#e8c06a]/85 ${big ? "text-xs md:text-xs" : "text-xs"}`}>{label}</p>
           </div>
           {i < 3 && <span className={`px-0.5 font-serif text-[#e8c06a]/60 ${big ? "pt-4 text-2xl md:pt-6 md:text-4xl" : "pt-2 text-lg"}`}>:</span>}
         </div>
@@ -248,7 +248,7 @@ export function XmasBand({ x }: { x: XmasPublic }) {
     <section className="container-x my-6">
       <Link href="/christmas/" className="relative flex flex-col items-center justify-between gap-4 overflow-hidden rounded-2xl px-5 py-5 text-[#fbf2df] md:flex-row md:px-8" style={{ background: "radial-gradient(120% 140% at 0% 0%,#2a5a45 0%,#163a2d 50%,#0d241b 100%)" }}>
         <div className="text-center md:text-start">
-          <p className="text-[11px] uppercase tracking-[0.3em] text-[#e8c06a]">{t("Christmas is coming")}</p>
+          <p className="text-xs uppercase tracking-[0.3em] text-[#e8c06a]">{t("Christmas is coming")}</p>
           <p className="mt-1 font-serif text-2xl font-semibold">{t("Gifts for everyone on your list")}</p>
           {x.hunt && <p className="mt-1 text-sm text-white/70">🎁 {t("Find the")} {HUNT_SPOTS.length} {t("hidden gifts on our site and unwrap")} {t(huntOffer(x.hunt))}</p>}
         </div>
@@ -474,7 +474,7 @@ export function HuntPanel({ x }: { x: XmasPublic }) {
               <li key={s.id}>
                 <Link href={s.href} className={`flex items-center justify-between rounded-xl border px-4 py-3 text-sm transition ${got ? "border-[#e8c06a]/50 bg-[#e8c06a]/10" : "border-white/10 bg-white/5 hover:bg-white/10"}`}>
                   <span className="flex items-center gap-3"><span className={got ? "" : "opacity-40 grayscale"}><GiftBox size={26} /></span>{t(s.label)}</span>
-                  <span className={got ? "font-semibold text-[#e8c06a]" : "text-white/50"}>{got ? `✓ ${t("Found")}` : t("Look here")}</span>
+                  <span className={got ? "font-semibold text-[#e8c06a]" : "text-white/70"}>{got ? `✓ ${t("Found")}` : t("Look here")}</span>
                 </Link>
               </li>
             );
@@ -504,13 +504,13 @@ export function HuntPanel({ x }: { x: XmasPublic }) {
               </div>
               <p className="text-xs text-white/55">{t("Your code works for one order, with this WhatsApp number.")} <Link href="/christmas/terms/" className="underline underline-offset-2">{t("Terms apply")}</Link></p>
               {err && <p className="text-sm text-[#ffb4a8]">{err}</p>}
-              <button type="button" onClick={() => { setSent(null); setErr(""); }} className="text-xs text-white/50 underline">{t("Use another number")}</button>
+              <button type="button" onClick={() => { setSent(null); setErr(""); }} className="text-xs text-white/70 underline">{t("Use another number")}</button>
             </form>
           ) : (
             <form onSubmit={claim} className="mx-auto flex max-w-md flex-col gap-3 text-center">
               <p className="text-lg font-semibold">🎉 {t("You found them all! Enter your WhatsApp number to unwrap your gift.")}</p>
               <div className="flex gap-2">
-                <input value={phone} onChange={(e) => setPhone(e.target.value)} inputMode="tel" required placeholder="70 123 456" className="min-w-0 flex-1 rounded-full border border-white/20 bg-white/10 px-4 py-2.5 text-white placeholder:text-white/40 outline-none focus:border-[#e8c06a]" />
+                <input value={phone} onChange={(e) => setPhone(e.target.value)} inputMode="tel" required placeholder="70 123 456" className="min-w-0 flex-1 rounded-full border border-white/20 bg-white/10 px-4 py-2.5 text-white placeholder:text-white/60 outline-none focus:border-[#e8c06a]" />
                 <button disabled={busy} className="rounded-full bg-[#e8c06a] px-5 font-bold text-[#1b2a22] disabled:opacity-60">{busy ? "…" : t("Unwrap")}</button>
               </div>
               <p className="text-xs text-white/55">{t("We send your code to this WhatsApp number. One gift per person, one order.")}</p>

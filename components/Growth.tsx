@@ -429,7 +429,7 @@ export function SignupPopup() {
                     {err && <p className="text-sm text-sale">{err}</p>}
                   </form>
                   {wheelOn && <p className="mt-3 text-xs text-muted md:hidden">{tx("Every spin wins:")} {g.wheel.join(" · ")}</p>}
-                  <p className="mt-4 text-[11px] text-muted">{tx("By signing up you agree to receive offers by")} {channel === "whatsapp" ? "WhatsApp" : "text message"}{email.trim() ? " and email" : ""}. Unsubscribe anytime (reply STOP on WhatsApp).</p>
+                  <p className="mt-4 text-xs text-muted">{tx("By signing up you agree to receive offers by")} {channel === "whatsapp" ? "WhatsApp" : "text message"}{email.trim() ? " and email" : ""}. Unsubscribe anytime (reply STOP on WhatsApp).</p>
                   <button onClick={close} className="mt-2 text-xs text-muted underline">{t("No thanks")}</button>
                 </>
               )}

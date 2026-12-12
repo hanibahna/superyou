@@ -263,7 +263,7 @@ function StockAlert({ productId }: { productId: string }) {
   if (!open)
     return (
       <button onClick={() => setOpen(true)} className="tap flex flex-1 items-center justify-center gap-2 rounded-lg bg-ink py-3 font-semibold text-white hover:bg-black">
-        <span className="rounded-full bg-white/15 px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide">{t("Sold out")}</span>
+        <span className="rounded-full bg-white/15 px-2 py-0.5 text-xs font-bold uppercase tracking-wide">{t("Sold out")}</span>
         🔔 {t("Notify me when it's back")}
       </button>
     );

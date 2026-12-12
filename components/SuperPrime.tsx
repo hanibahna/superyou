@@ -13,7 +13,7 @@ const fmt = (iso?: string) => (iso ? new Date(iso).toLocaleDateString("en-GB", {
 export function SuperPrimeBadge({ className = "", tone = "dark" }: { className?: string; tone?: "dark" | "light" }) {
   const name = useGrowth().prime?.name ?? "SuperPrime";
   if (/^super\s*prime$/i.test(name)) return <PrimeLogo tone={tone} className={`inline-block h-6 w-auto ${className}`} />;
-  return <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-black uppercase tracking-wider ${tone === "dark" ? "bg-ink text-white" : "bg-white text-ink"} ${className}`}><span className="text-[#e8b4c4]">✦</span>{name}</span>;
+  return <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-black uppercase tracking-wider ${tone === "dark" ? "bg-ink text-white" : "bg-white text-ink"} ${className}`}><span className="text-[#e8b4c4]">✦</span>{name}</span>;
 }
 
 export function SuperPrimeBox() {
@@ -46,7 +46,7 @@ export function SuperPrimeBox() {
         <span className="text-xs text-muted">{money(pr.monthlyPrice)}/{t("month")}</span>
       </div>
       <p className="mt-2 font-semibold">{t("Free delivery on every order")}{pr.freeMin > 0 ? ` ${t("from")} ${money(pr.freeMin)}` : ""}{pr.unlimitedSuperPrice ? `, ${t("SuperPrice with no daily limit")}` : ""}.</p>
-      {trialAvail && q?.trialOk && pr.promoLive && <p className="mt-2 inline-block rounded-full bg-[#c0587a] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-white">{t("Limited time: free trial, no minimum")}</p>}
+      {trialAvail && q?.trialOk && pr.promoLive && <p className="mt-2 inline-block rounded-full bg-[#c0587a] px-2 py-0.5 text-xs font-bold uppercase tracking-wide text-white">{t("Limited time: free trial, no minimum")}</p>}
       {trialAvail && q?.trialOk && (
         <label className="mt-3 flex cursor-pointer items-start gap-2 rounded-lg bg-[#fff5f8] p-3">
           <input type="checkbox" checked={primeChoice === "trial"} onChange={(e) => setPrimeChoice(e.target.checked ? "trial" : "")} className="mt-0.5" />
@@ -66,7 +66,7 @@ export function SuperPrimeBox() {
           <span>{t("Or a full year for")} <b>{money(pr.yearlyPrice)}</b>{pr.yearlyPrice < pr.monthlyPrice * 12 ? <> ({t("save")} {money(pr.monthlyPrice * 12 - pr.yearlyPrice)})</> : null}. {t("Paid with this order; it never renews by itself.")}</span>
         </label>
       )}
-      {!q?.known && <p className="mt-1 text-[11px] text-muted">{t("Already a member? Enter your mobile number above.")}</p>}
+      {!q?.known && <p className="mt-1 text-xs text-muted">{t("Already a member? Enter your mobile number above.")}</p>}
     </div>
   );
 }

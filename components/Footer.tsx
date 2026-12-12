@@ -75,7 +75,7 @@ export function Footer({ categories }: { categories: Category[] }) {
           <p className="mb-3 font-semibold text-white">{tx("Newsletter")}</p>
           <p className="text-sm">{tx("Offers, new arrivals and skincare tips.")}</p>
           <NewsletterForm dark />
-          <p className="mt-5 text-xs text-white/50">{tx("We accept:")} {accepted}</p>
+          <p className="mt-5 text-xs text-white/70">{tx("We accept:")} {accepted}</p>
           <p className="mt-4 flex flex-wrap gap-x-4 gap-y-1 text-sm">
             <Link href="/faq/" className="hover:text-white">{tx("FAQ")}</Link>
             <Link href="/guides/" className="hover:text-white">{tx("Buying guides")}</Link>
@@ -83,7 +83,7 @@ export function Footer({ categories }: { categories: Category[] }) {
           </p>
         </div>
       </div>
-      <div className="border-t border-white/10 py-5 text-center text-xs text-white/50">
+      <div className="border-t border-white/10 py-5 text-center text-xs text-white/70">
         © {new Date().getFullYear()} {store.name}. All rights reserved.
         <span className="mx-2" aria-hidden>·</span>
         Made by{" "}

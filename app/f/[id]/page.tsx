@@ -30,7 +30,7 @@ export default async function Parcel({ params, searchParams }: { params: Promise
   const cod = o.paymentMethod === "cod" && o.total > 0;
   const steps: [string, string | undefined][] = [["Sent to supplier", o.fulfil?.sentAt], ["Ready for pickup", o.fulfil?.readyAt], ["Picked up", o.fulfil?.pickedAt], ["Delivered", o.fulfil?.deliveredAt]];
   const Steps = () => (
-    <ol className="mt-3 grid grid-cols-4 gap-1 text-center text-[11px] print:hidden">
+    <ol className="mt-3 grid grid-cols-4 gap-1 text-center text-xs print:hidden">
       {steps.map(([l, at]) => (
         <li key={l} className={`rounded-lg px-1 py-2 ${at ? "bg-[#e6f4ee] font-semibold text-[#046c4e]" : "bg-[#f2f2f2] text-muted"}`}>{at ? "✓ " : ""}{l}{at && <span className="block font-normal">{new Date(at).toLocaleString("en-GB", { timeZone: "Asia/Beirut", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}</span>}</li>
       ))}
@@ -55,8 +55,8 @@ export default async function Parcel({ params, searchParams }: { params: Promise
         <h1 className="text-2xl font-bold">Parcel {po}</h1>
         <Steps />
         <section className="mt-5 grid grid-cols-2 rounded-xl border-2 border-ink p-4 text-sm">
-          <p><span className="block text-[10px] font-bold uppercase tracking-widest text-muted">Items</span><b className="text-lg">{items}</b></p>
-          <p className="text-right"><span className="block text-[10px] font-bold uppercase tracking-widest text-muted">Collect</span><b className="text-lg">{cod ? `${money(o.total)} cash` : "Nothing (paid)"}</b></p>
+          <p><span className="block text-xs font-bold uppercase tracking-widest text-muted">Items</span><b className="text-lg">{items}</b></p>
+          <p className="text-right"><span className="block text-xs font-bold uppercase tracking-widest text-muted">Collect</span><b className="text-lg">{cod ? `${money(o.total)} cash` : "Nothing (paid)"}</b></p>
           <p className="col-span-2 mt-2 text-xs text-muted">The customer&apos;s name, address and phone are in your WhatsApp. Pick up at: {f.supplierName}{f.supplierAddress ? `, ${f.supplierAddress}` : ""}</p>
         </section>
         {sample ? <Sample /> : <FulfilActions id={o.id} t={sp.t!} role="c" stage={stage} pod={o.fulfil?.pod} po={po} />}
@@ -105,7 +105,7 @@ export default async function Parcel({ params, searchParams }: { params: Promise
       <section id="label" className="mt-6 rounded-xl border-2 border-ink bg-white p-4 text-ink">
         <div className="flex items-center justify-between border-b-2 border-ink pb-2">
           <p className="text-xl font-black tracking-[0.2em]">SUPERYOU</p>
-          <p className="text-right text-[11px] leading-tight">superyoulb.com<br />+961 76 628 656</p>
+          <p className="text-right text-xs leading-tight">superyoulb.com<br />+961 76 628 656</p>
         </div>
         <div className="mt-2 flex justify-center [&_svg]:h-auto [&_svg]:w-full [&_svg]:max-w-[320px]" dangerouslySetInnerHTML={{ __html: bar }} />
         <p className="mt-1 text-center font-mono text-2xl font-black tracking-[0.15em]">{po}</p>
@@ -117,12 +117,12 @@ export default async function Parcel({ params, searchParams }: { params: Promise
           </table>
           <div className="w-28 text-center [&_svg]:h-auto [&_svg]:w-full">
             <div dangerouslySetInnerHTML={{ __html: qr }} />
-            <p className="mt-1 text-[9px] font-semibold leading-tight">Courier: scan with your phone to get the delivery details on WhatsApp</p>
+            <p className="mt-1 text-xs font-semibold leading-tight">Courier: scan with your phone to get the delivery details on WhatsApp</p>
           </div>
         </div>
         <div className="mt-2 flex items-end justify-between border-t-2 border-ink pt-2">
-          <p className="text-sm"><span className="block text-[10px] font-bold uppercase tracking-widest text-muted">Items</span><b className="text-lg">{items}</b></p>
-          <p className="text-right"><span className="block text-[10px] font-bold uppercase tracking-widest text-muted">Collect from customer</span><b className="text-2xl">{cod ? money(o.total) : "PAID"}</b></p>
+          <p className="text-sm"><span className="block text-xs font-bold uppercase tracking-widest text-muted">Items</span><b className="text-lg">{items}</b></p>
+          <p className="text-right"><span className="block text-xs font-bold uppercase tracking-widest text-muted">Collect from customer</span><b className="text-2xl">{cod ? money(o.total) : "PAID"}</b></p>
         </div>
       </section>
       <PrintButton target="label" label="🖨️ Print parcel label (for the courier)" />

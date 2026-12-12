@@ -78,7 +78,7 @@ export function Header({ taxonomy: { categories: all, concerns } }: { taxonomy: 
             <img src="/brand/superyou-logo-white.svg" alt="" aria-hidden className="logo-on-dark h-5 w-auto md:h-7" />
             {/* Phones & tablets: our address right under the name */}
             {/* Letters spread to exactly the width of the wordmark, on every screen size */}
-            <SiteUrl className="site-id-sm hidden w-full justify-between text-[11px] font-extrabold leading-none md:flex xl:hidden">
+            <SiteUrl className="site-id-sm hidden w-full justify-between text-xs font-extrabold leading-none md:flex xl:hidden">
               {"SUPERYOULB.COM".split("").map((ch, i) => <span key={i} aria-hidden className={i > 7 ? "sy-accent" : undefined}>{ch}</span>)}
             </SiteUrl>
             {/* Tablets: the promise sits under the address, lined up with the logo (doesn't widen it) */}
@@ -261,7 +261,7 @@ function SiteUrl({ children, className = "" }: { children: React.ReactNode; clas
         {children}
       </span>
       {done && (
-        <span role="status" onClick={(e) => { e.preventDefault(); e.stopPropagation(); }} className="sp-in absolute start-0 top-full z-50 mt-1.5 flex items-center gap-2 whitespace-nowrap rounded-full bg-ink px-3 py-1.5 text-[11px] font-semibold normal-case tracking-normal text-white shadow-lg">
+        <span role="status" onClick={(e) => { e.preventDefault(); e.stopPropagation(); }} className="sp-in absolute start-0 top-full z-50 mt-1.5 flex items-center gap-2 whitespace-nowrap rounded-full bg-ink px-3 py-1.5 text-xs font-semibold normal-case tracking-normal text-white shadow-lg">
           ✓ {t("Link copied")}
           <span role="button" tabIndex={0} onClick={() => window.open(`https://wa.me/?text=${encodeURIComponent(`SuperYou: original beauty & pharmacy, paid on delivery. ${url}`)}`, "_blank", "noopener")} className="cursor-pointer rounded-full bg-[#25d366] px-2 py-0.5 text-white">WhatsApp</span>
         </span>

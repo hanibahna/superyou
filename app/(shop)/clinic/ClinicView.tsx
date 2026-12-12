@@ -20,7 +20,7 @@ export function ClinicView({ partner, mock, note, items }: { partner: string; mo
       <h1 className="mt-1 text-4xl font-black">{t("Clinic treatments")}</h1>
       <p className="mt-3 max-w-2xl text-muted">{t("Your home routine prepares and maintains your skin; clinic treatments do what creams can't. Start with a dermatologist consultation, then follow the plan. Book here, and we confirm your date on WhatsApp.")}</p>
       <p className="mt-3 inline-flex flex-wrap items-center gap-2 rounded-full bg-[#f6f1f3] px-4 py-2 text-sm">
-        <b>{partner}</b>{mock && <span className="rounded-full bg-amber-200 px-2 py-0.5 text-[11px] font-bold uppercase">{t("Mock-up")}</span>}<span className="text-muted">{t("Partner clinic, Beirut")}</span>
+        <b>{partner}</b>{mock && <span className="rounded-full bg-amber-200 px-2 py-0.5 text-xs font-bold uppercase">{t("Mock-up")}</span>}<span className="text-muted">{t("Partner clinic, Beirut")}</span>
       </p>
 
       <ol className="mt-8 grid gap-3 sm:grid-cols-3">
@@ -94,7 +94,7 @@ export function BookTreatment({ item, partner, onClose }: { item: ClinicItem; pa
             <textarea aria-label={t("Notes (optional)")} placeholder={t("Notes (optional): preferred time, questions")} value={f.notes} onChange={(e) => setF({ ...f, notes: e.target.value })} className="min-h-[80px] w-full rounded-xl border border-line p-3 text-base outline-none focus:border-ink md:text-sm" />
             {msg && <p className="text-sm text-sale">{msg}</p>}
             <button onClick={send} disabled={busy || f.name.length < 2 || f.phone.length < 6 || !f.date} className="min-h-[48px] rounded-full bg-ink font-semibold text-white disabled:opacity-40">{busy ? t("Sending…") : t("Request this date")}</button>
-            <p className="text-[11px] text-muted">{t("Our team confirms your date on WhatsApp. Prices are estimates, confirmed by the clinic after your consultation.")}</p>
+            <p className="text-xs text-muted">{t("Our team confirms your date on WhatsApp. Prices are estimates, confirmed by the clinic after your consultation.")}</p>
           </div>
         )}
       </div>

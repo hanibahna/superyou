@@ -51,7 +51,7 @@ export function Advent({ title, intro, doors, today, year, wa }: { title: string
             {(!d.open || d.day === today) && <span aria-hidden className="absolute inset-y-0 left-1/2 w-2 -translate-x-1/2 bg-gradient-to-b from-[#f7dc95] to-[#c99a3e] opacity-80" />}
             {(!d.open || d.day === today) && <span aria-hidden className="absolute inset-x-0 top-1/2 h-2 -translate-y-1/2 bg-gradient-to-r from-[#f7dc95] to-[#c99a3e] opacity-80" />}
             <span className="relative grid h-full place-items-center"><span className={`rounded-full px-2 ${!d.open || d.day === today ? "bg-black/30" : ""}`}>{d.day}</span></span>
-            <span className="absolute bottom-2 left-0 right-0 font-sans text-[10px] font-semibold uppercase tracking-widest">{d.open ? (d.day === today ? tx("Today") : tx("Open")) : tx("Locked")}</span>
+            <span className="absolute bottom-2 left-0 right-0 font-sans text-xs font-semibold uppercase tracking-widest">{d.open ? (d.day === today ? tx("Today") : tx("Open")) : tx("Locked")}</span>
           </button>
         ))}
       </div>

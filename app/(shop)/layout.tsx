@@ -53,6 +53,7 @@ export default async function ShopLayout({ children }: { children: React.ReactNo
       {xmas?.on && <XmasStyle x={xmas} />}
       {/* Inside the iPhone app (its web pages say "SuperYouApp"): no site header, footer, tab bar or pop-ups; the app has its own.
           The HTML is the same for app and web so pages can be cached; WebOnly and html[data-app] hide these in the app. */}
+      <a href="#main" className="sr-only z-[100] rounded-full bg-ink px-4 py-2 text-sm font-bold text-white focus:not-sr-only focus:fixed focus:start-3 focus:top-3">{lang === "ar" ? "انتقل إلى المحتوى" : lang === "fr" ? "Aller au contenu" : "Skip to content"}</a>
       <WebOnly>
         {bfOn ? <div className="min-h-[44px] bg-black sm:min-h-[48px]"><BfStrip /></div> : xmas?.strip ? <XmasStrip x={xmas} /> : <><BfStrip /><AnnouncementBar /></>}
         <Header taxonomy={taxonomy} />

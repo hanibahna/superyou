@@ -70,7 +70,7 @@ export function CarolPlayer() {
     <div role="dialog" aria-label={t("Christmas playlist")} className="fixed inset-x-3 bottom-24 z-[66] mx-auto max-h-[calc(100dvh-7rem)] max-w-sm overflow-y-auto rounded-3xl text-[#fbf2df] shadow-2xl md:inset-x-auto md:bottom-6 md:start-6 md:w-[22rem]" style={{ background: "radial-gradient(120% 90% at 50% 0%,#2c5d47 0%,#173d2f 55%,#0c2219 100%)" }}>
       <div className="flex items-start justify-between gap-3 px-5 pt-5">
         <div>
-          <p className="text-[10px] uppercase tracking-[0.3em] text-[#e8c06a]">{t("Christmas playlist")} · {t("instrumental")}</p>
+          <p className="text-xs uppercase tracking-[0.3em] text-[#e8c06a]">{t("Christmas playlist")} · {t("instrumental")}</p>
           <p className="mt-1 font-serif text-xl font-semibold leading-tight">{t(cur.title)}</p>
           <p className="mt-0.5 text-xs text-white/60">{s.track + 1} / {PLAYLIST.length}</p>
         </div>
@@ -91,7 +91,7 @@ export function CarolPlayer() {
         <button onClick={() => setMusicMuted(!s.muted)} aria-pressed={s.muted} className={`rounded-full border px-4 py-1.5 text-xs font-semibold ${s.muted ? "border-[#e8c06a] bg-[#e8c06a]/20 text-[#f7dc95]" : "border-white/25 text-white/85 hover:bg-white/10"}`}>{s.muted ? `🔇 ${t("Muted: tap for sound")}` : `🔊 ${t("Mute")}`}</button>
         {s.on && <button onClick={() => stopMusic(true)} className="rounded-full border border-white/25 px-4 py-1.5 text-xs font-semibold text-white/85 hover:bg-white/10">■ {t("Stop the music")}</button>}
       </div>
-      <p className="mt-2 px-5 text-center text-[11px] text-white/55">{s.on ? t("To stop: pause, Stop the music, or close with ×.") : t("The music is off. Press play to start it.")}</p>
+      <p className="mt-2 px-5 text-center text-xs text-white/55">{s.on ? t("To stop: pause, Stop the music, or close with ×.") : t("The music is off. Press play to start it.")}</p>
       <ol className="mt-3 max-h-36 overflow-y-auto px-3 [scrollbar-width:thin]">
         {PLAYLIST.map((c, i) => (
           <li key={c.id}>
@@ -102,7 +102,7 @@ export function CarolPlayer() {
           </li>
         ))}
       </ol>
-      <p className="mx-5 mt-2 text-[11px] text-white/50">{t("Plays every carol in order, then starts again")}</p>
+      <p className="mx-5 mt-2 text-xs text-white/70">{t("Plays every carol in order, then starts again")}</p>
       <div className="mx-5 mt-3 border-t border-white/10 pt-3">
         <p className="text-xs font-semibold text-[#f7dc95]">🎄 {t("Send it to a friend for Christmas Eve dinner")}</p>
         <div className="mt-2 grid grid-cols-2 gap-2">
@@ -112,7 +112,7 @@ export function CarolPlayer() {
       </div>
       <label className="mx-5 mt-3 flex cursor-pointer items-start gap-2 border-t border-white/10 pt-3 text-xs text-white/75">
         <input type="checkbox" checked={s.background} onChange={(e) => setMusicBackground(e.target.checked)} className="mt-0.5 accent-[#e8c06a]" />
-        <span>{t("Keep playing in the background")}<span className="block text-white/50">{t("Carry on while you use other apps or tabs, or lock your phone.")}</span></span>
+        <span>{t("Keep playing in the background")}<span className="block text-white/70">{t("Carry on while you use other apps or tabs, or lock your phone.")}</span></span>
       </label>
       <label className="mx-5 mb-4 mt-2 flex cursor-pointer items-center gap-2 text-xs text-white/75">
         <input type="checkbox" checked={never} onChange={(e) => dontShow(e.target.checked)} className="accent-[#e8c06a]" />

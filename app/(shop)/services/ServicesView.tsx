@@ -86,7 +86,7 @@ export function ServicesView(p: Props) {
                   {e.image && <img src={imgUrl(e.image, 600)} alt="" className="absolute inset-0 h-full w-full object-contain p-6 mix-blend-multiply" loading="lazy" />}
                   <span className="absolute left-3 top-3 rounded bg-black px-3 py-2 text-center text-white">
                     <span className="block text-2xl font-black leading-none">{new Date(`${e.date}T12:00:00`).getDate()}</span>
-                    <span className="text-[10px] font-bold uppercase tracking-widest">{new Date(`${e.date}T12:00:00`).toLocaleDateString("en-GB", { month: "short" })}</span>
+                    <span className="text-xs font-bold uppercase tracking-widest">{new Date(`${e.date}T12:00:00`).toLocaleDateString("en-GB", { month: "short" })}</span>
                   </span>
                 </div>
                 <div className="p-5">

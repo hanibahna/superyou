@@ -14,7 +14,7 @@ export function ProductLabels({ ids, pct, size = "sm" }: { ids?: string[]; pct?:
       {shown.map((l) => (
         <span
           key={l.id}
-          className={`plabel pointer-events-none absolute z-[5] font-bold leading-none tracking-wide ${POS[l.corner]} ${l.shape === "pill" ? "rounded-full" : "rounded-[3px]"} ${size === "lg" ? "px-3 py-1.5 text-sm" : "px-2 py-1 text-[11px]"}`}
+          className={`plabel pointer-events-none absolute z-[5] font-bold leading-none tracking-wide ${POS[l.corner]} ${l.shape === "pill" ? "rounded-full" : "rounded-[3px]"} ${size === "lg" ? "px-3 py-1.5 text-sm" : "px-2 py-1 text-xs"}`}
           style={{ background: l.bg, color: l.fg }}
         >
           {l.text}

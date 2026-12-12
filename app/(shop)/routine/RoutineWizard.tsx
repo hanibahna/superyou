@@ -198,7 +198,7 @@ export function RoutineWizard({ title, intro, skinTypes, concerns, goals, labels
                 <button onClick={understand} disabled={reading || about.trim().length < 5} className="min-h-[44px] rounded-full bg-ink px-5 text-sm font-semibold text-white disabled:opacity-40">{reading ? tx("Reading…") : tx("Fill in the answers for me")}</button>
                 {readErr && <span className="text-sm text-sale">{readErr}</span>}
               </div>
-              <p className="mt-2 text-[11px] text-muted">{tx("Our AI fills in the questions; you can check and change them before building your routine.")}</p>
+              <p className="mt-2 text-xs text-muted">{tx("Our AI fills in the questions; you can check and change them before building your routine.")}</p>
             </div>
           )}
         </div>

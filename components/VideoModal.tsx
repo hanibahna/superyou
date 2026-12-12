@@ -44,12 +44,12 @@ export function VideoModal({ id, title, lang, onClose }: { id: string; title: st
         <div className="mt-3 flex flex-wrap items-end gap-3 text-xs text-white">
           {lang && (
             <span className="flex flex-col gap-1">
-              <span className="text-[11px] font-semibold uppercase tracking-wider text-white/80">🔊 {t("Voice-over language")}</span>
+              <span className="text-xs font-semibold uppercase tracking-wider text-white/80">🔊 {t("Voice-over language")}</span>
               <span className="min-w-[12rem] rounded-full bg-white px-3 py-2 text-sm font-semibold text-ink">{native(lang)} · {t("original voice")}</span>
             </span>
           )}
           <label className="flex flex-col gap-1">
-            <span className="text-[11px] font-semibold uppercase tracking-wider text-white/80">CC {t("Closed caption language")}</span>
+            <span className="text-xs font-semibold uppercase tracking-wider text-white/80">CC {t("Closed caption language")}</span>
             <select aria-label={t("Closed caption language")} value={cc} onChange={(e) => pickCc(e.target.value)} className="min-w-[12rem] rounded-full bg-white px-3 py-2 text-sm font-semibold text-ink outline-none">
               <option value="off">{t("Captions off")}</option>
               {CODES.map((c) => <option key={c} value={c}>{native(c)}</option>)}

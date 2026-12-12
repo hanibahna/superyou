@@ -36,7 +36,7 @@ const Mark = () => (
 /** Small pill: "SuperPrice" (+ the shop on larger sizes). */
 export function PriceMatchBadge({ p, size = "sm", className = "" }: { p: SP; size?: "sm" | "md"; className?: string }) {
   const t = useT();
-  if (p.spLimit) return <span className={`inline-flex rounded-full bg-[#fdecef] px-2 py-0.5 text-[11px] font-semibold text-[#9b2c50] ${className}`}>{t("SuperPrice on the first")} {p.spLimit}{t(", the rest at our regular price")}</span>;
+  if (p.spLimit) return <span className={`inline-flex rounded-full bg-[#fdecef] px-2 py-0.5 text-xs font-semibold text-[#9b2c50] ${className}`}>{t("SuperPrice on the first")} {p.spLimit}{t(", the rest at our regular price")}</span>;
   const cls = size === "md" ? "px-2.5 py-1 text-xs" : "px-2 py-0.5 text-[11px]";
   // Product page: one sticker for every shop we're cheaper than (SuperPrice or already cheaper).
   if (size === "md" && p.shops?.length && p.price) {
@@ -111,14 +111,14 @@ export function SuperPriceCard({ p, className = "" }: { p: SP; className?: strin
                 {stage < 2 ? (
                   <span className="sp-scan relative mt-1 block h-0.5 w-full overflow-hidden rounded-full bg-[#f3c4d2]" aria-hidden />
                 ) : d > 0.009 ? (
-                  <div className="sp-pop mt-0.5 flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5 text-[11px]" style={{ animationDelay: `${i * 0.15}s` }}>
+                  <div className="sp-pop mt-0.5 flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5 text-xs" style={{ animationDelay: `${i * 0.15}s` }}>
                     <span className={`rounded-full px-1.5 py-px font-semibold ${tookOff ? "bg-[#9b2c50] text-white" : "bg-[#e6f4ee] text-[#046c4e]"}`}>
                       {tookOff ? (Math.abs(price - before) < 0.01 * price ? t("Same price → we took extra off") : t("Cheaper there → we took extra off")) : t("Already cheaper here")}
                     </span>
                     <span className="font-bold text-[#046c4e]">{t("Beaten by")} {money(d)} · {fmtPct(d / price)}</span>
                   </div>
                 ) : (
-                  <div className="sp-pop mt-0.5 text-[11px] font-semibold text-ink">{t("Same price")}</div>
+                  <div className="sp-pop mt-0.5 text-xs font-semibold text-ink">{t("Same price")}</div>
                 )}
               </li>
             );
@@ -159,7 +159,7 @@ function BeatLine({ p, vs, lowered }: { p: SP; vs?: number; lowered: boolean }) 
         : t("Cheaper elsewhere, so we went lower.")
     : "";
   return (
-    <p className="sp-in mt-1.5 text-[11px] leading-relaxed">
+    <p className="sp-in mt-1.5 text-xs leading-relaxed">
       {list ? <b className="text-[#046c4e]">✓ {lowered ? t("Beats") : t("Cheaper than")} {list}.</b> : <b className="text-[#046c4e]">✓ {t("Same as the best price we found.")}</b>}{" "}
       <span className="text-muted">{status} {t("Checked twice a day.")}</span>
     </p>
@@ -210,7 +210,7 @@ function NoCheaper() {
     }, 110);
     return () => clearInterval(id);
   }, [list.length]);
-  if (!shops.length) return <p className="sp-in mt-1.5 text-[11px] text-muted">{t("No lower price found in the latest check. Checked twice a day.")}</p>;
+  if (!shops.length) return <p className="sp-in mt-1.5 text-xs text-muted">{t("No lower price found in the latest check. Checked twice a day.")}</p>;
   const done = n > list.length;
   return (
     <div className="sp-in mt-2">
@@ -223,8 +223,8 @@ function NoCheaper() {
           <p className="text-[15px] font-bold leading-tight text-ink">
             {done ? <span className="sp-pop">🏆 {t("We match the price, or go cheaper")}</span> : <>{t("Checking")} {Math.min(n, list.length)}/{list.length}…</>}
           </p>
-          <p className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[11px] text-muted">
-            <span className="inline-flex items-center gap-1 rounded-full bg-[#d92d20] px-1.5 py-px text-[10px] font-black uppercase tracking-wider text-white">
+          <p className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs text-muted">
+            <span className="inline-flex items-center gap-1 rounded-full bg-[#d92d20] px-1.5 py-px text-xs font-black uppercase tracking-wider text-white">
               <span className="relative flex h-1.5 w-1.5"><span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-white opacity-75" /><span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-white" /></span>
               Live
             </span>
@@ -234,14 +234,14 @@ function NoCheaper() {
       </div>
       <ul className="mt-2 flex flex-wrap gap-1.5">
         {list.map((name, i) => (
-          <li key={name} className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-medium transition-all duration-300 ${i < n ? "border-[#bfe3d2] bg-[#e6f4ee] text-[#046c4e]" : "border-[#f3c4d2] bg-white text-muted opacity-60"}`}>
+          <li key={name} className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-medium transition-all duration-300 ${i < n ? "border-[#bfe3d2] bg-[#e6f4ee] text-[#046c4e]" : "border-[#f3c4d2] bg-white text-muted opacity-60"}`}>
             {i < n ? <span className="sp-pop" aria-hidden>✓</span> : <span className="h-1.5 w-1.5 rounded-full bg-[#f3c4d2]" aria-hidden />}
             {name}
           </li>
         ))}
         {!all && shops.length > SHOW && (
           <li>
-            <button type="button" onClick={() => setAll(true)} className="rounded-full border border-[#f3c4d2] bg-[#fdecef] px-2 py-0.5 text-[11px] font-semibold text-[#9b2c50]">
+            <button type="button" onClick={() => setAll(true)} className="rounded-full border border-[#f3c4d2] bg-[#fdecef] px-2 py-0.5 text-xs font-semibold text-[#9b2c50]">
               +{shops.length - SHOW} {t("more")}
             </button>
           </li>
@@ -250,7 +250,7 @@ function NoCheaper() {
       {done && (
         <p className="sp-pop mt-2 rounded-lg bg-[#046c4e] px-2.5 py-1.5 text-[12px] font-semibold text-white">
           ✓ {t("No lower price found at the shops we check.")}
-        <span className="mt-0.5 block text-[11px] font-normal text-white/90">{t("We compare the shelf prices these shops list, checked daily (their promo codes and delivery fees aren't included). If one lists it for less, we go")} {g.superPriceBeat ?? 3}% {t("below their price.")}</span></p>
+        <span className="mt-0.5 block text-xs font-normal text-white/90">{t("We compare the shelf prices these shops list, checked daily (their promo codes and delivery fees aren't included). If one lists it for less, we go")} {g.superPriceBeat ?? 3}% {t("below their price.")}</span></p>
       )}
     </div>
   );
@@ -311,7 +311,7 @@ export function SuperPriceSticker({ p }: { p: SP }) {
         type="button"
         onClick={(e) => (e.stopPropagation(), setOpen((o) => !o))}
         aria-expanded={open}
-        className="sp-sticker flex items-center gap-1 whitespace-nowrap rounded-full border border-[#f3c4d2] bg-[#fdecef] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-[#9b2c50] shadow-sm"
+        className="sp-sticker flex items-center gap-1 whitespace-nowrap rounded-full border border-[#f3c4d2] bg-[#fdecef] px-2 py-0.5 text-xs font-bold uppercase tracking-wide text-[#9b2c50] shadow-sm"
       >
         <span className="sp-spin inline-grid"><Mark /></span> SuperPrice {t("Guaranteed")}
       </button>

@@ -46,9 +46,9 @@ export function SubscribeChoice({ price, value, onChange, life, start, onStart, 
             </span>
             {/* What is charged today: the campaign's first-order % if one is live, otherwise full price (the % is earned). */}
             {fast && promo?.firstPct ? (
-              <span className="text-end text-sm font-semibold"><span className="text-[#b42318]">{money(price * (1 - promo.firstPct / 100))}</span> <s className="text-xs font-normal text-muted">{money(price)}</s><span className="block text-[11px] font-normal text-muted">{t("today, then")} {money(price * (1 - pct / 100))}</span></span>
+              <span className="text-end text-sm font-semibold"><span className="text-[#b42318]">{money(price * (1 - promo.firstPct / 100))}</span> <s className="text-xs font-normal text-muted">{money(price)}</s><span className="block text-xs font-normal text-muted">{t("today, then")} {money(price * (1 - pct / 100))}</span></span>
             ) : (
-              <span className="text-end text-sm font-semibold">{money(price)}<span className="block text-[11px] font-normal text-muted">{t("then")} {money(price * (1 - pct / 100))}</span></span>
+              <span className="text-end text-sm font-semibold">{money(price)}<span className="block text-xs font-normal text-muted">{t("then")} {money(price * (1 - pct / 100))}</span></span>
             )}
           </label>
           {value !== 0 && (

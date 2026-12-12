@@ -73,6 +73,7 @@ function cacheable(req: NextRequest, path: string, pw: string | undefined | null
 }
 function withCdnCache(res: NextResponse) {
   res.headers.set("Vercel-CDN-Cache-Control", "max-age=60, stale-while-revalidate=600");
+  res.headers.set("x-sy-cdn", "60");
   return res;
 }
 
