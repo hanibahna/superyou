@@ -265,13 +265,9 @@ function Contacts() {
     load();
   }
   async function importCsv(file: File) {
-    const text = await file.text();
-    const lines = text.replace(/^﻿/, "").split(/\r?\n/).filter(Boolean);
-    const head = lines[0].toLowerCase().split(/[,;\t]/).map((h) => h.replace(/"/g, "").trim());
-    const pi = head.findIndex((h) => /phone|mobile|whatsapp|number/.test(h));
-    const ni = head.findIndex((h) => /name/.test(h));
-    const ei = head.findIndex((h) => /mail/.test(h));
-    const rows = lines.slice(pi >= 0 ? 1 : 0).map((l) => l.split(/[,;\t]/).map((x) => x.replace(/^"|"$/g, "").trim())).map((c) => ({ phone: c[pi >= 0 ? pi : 0], name: ni >= 0 ? c[ni] : undefined, email: ei >= 0 ? c[ei] : undefined })).filter((r) => r.phone);
+    const { parseContactFile } = await import("@/lib/contact-file");
+    const rows = parseContactFile(file.name, await file.text());
+    if (!rows.length) return setImporting("No phone numbers found in this file.");
     setImporting(`Importing ${rows.length}…`);
     const r = await fetch("/api/admin/whatsapp/contacts/", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ rows, offers: consent }) }).then((x) => x.json());
     setImporting(`Imported ${r.ok}${r.bad ? `, ${r.bad} invalid numbers skipped` : ""}`);
@@ -317,9 +313,9 @@ function Contacts() {
           </div>
         )}
       </Card>
-      <Card title="Import contacts" sub="CSV or Excel export with a phone column (name and email optional). Lebanese numbers like 03 123 456 are converted to +961 automatically.">
+      <Card title="Import contacts" sub="A CSV (Excel or Google Contacts) with a phone column, or a .vcf contacts file exported from iPhone / iCloud. Name and email are optional. Lebanese numbers like 03 123 456 are converted to +961 automatically.">
         <label className="mb-3 flex items-start gap-2 text-sm"><input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} className="mt-0.5" /> These people agreed to receive offers from us on WhatsApp (required by WhatsApp's rules — otherwise they're imported for order updates only)</label>
-        <input type="file" accept=".csv,.txt" onChange={(e) => e.target.files?.[0] && importCsv(e.target.files[0])} className="text-sm" />
+        <input type="file" accept=".csv,.txt,.vcf,text/vcard,text/x-vcard" onChange={(e) => { const f = e.target.files?.[0]; if (f) importCsv(f); e.target.value = ""; }} className="text-sm" />
         {importing && <p className="mt-2 text-sm">{importing}</p>}
       </Card>
     </div>
