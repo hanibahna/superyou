@@ -13,6 +13,14 @@ const nextConfig: NextConfig = {
   },
   async headers() {
     return [{
+      // Shop pages are the same for every visitor (cart, account and per-person prices load in the browser), so
+      // Vercel's CDN keeps each page for a minute and serves it while refreshing: pages open in milliseconds and
+      // Admin changes show within about a minute. Personal, checkout and live pages are never cached; nor are
+      // in-app navigation requests (RSC) or anything that sets a cookie (Vercel never caches those).
+      source: "/:path((?![^?]*\\.[a-zA-Z0-9]{2,5}$)(?!(?:fr/|ar/)?(?:api|_next|admin|img|brand|fb|feeds|opengraph-image|icon|apple-icon|sitemap|robots|llms|studio|f|cart|checkout|order|pay|account|review|wishlist|subscription|call|site-lock|skin-scan/r|card|gift-cards|christmas|advent|ig|login|unsubscribe)(?:/|$)).*)",
+      missing: [{ type: "header", key: "rsc" }, { type: "header", key: "next-router-prefetch" }, { type: "query", key: "_rsc" }, { type: "query", key: "preview" }],
+      headers: [{ key: "Vercel-CDN-Cache-Control", value: "max-age=60, stale-while-revalidate=600" }],
+    }, {
       // The admin never appears in search results, even if a link to it leaks.
       source: "/admin/:path*",
       headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }],
