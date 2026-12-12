@@ -18,6 +18,13 @@ export async function proxy(req: NextRequest) {
   if (/(^|\.)shopsuperyou\.com$/.test(host) && (req.method === "GET" || req.method === "HEAD" || !path.startsWith("/api/")) && !/^\/(api\/cron\/|tiktok\w+\.txt|google[0-9a-f]+\.html|BingSiteAuth\.xml|robots\.txt|\.well-known\/)/.test(path)) {
     return NextResponse.redirect(`https://www.superyoulb.com${path}${req.nextUrl.search}`, 301);
   }
+  // The bare address (superyoulb.com) forwards to www here rather than in Vercel's domain settings, so the forward
+  // itself carries the full HTTPS policy (needed for the browsers' HTTPS preload list, hstspreload.org).
+  if (host === "superyoulb.com") {
+    const res = NextResponse.redirect(`https://www.superyoulb.com${path}${req.nextUrl.search}`, 308);
+    res.headers.set("Strict-Transport-Security", "max-age=63072000; includeSubDomains; preload");
+    return res;
+  }
   const pw = sitePassword();
   if (pw && !LOCK_FREE.test(path) && req.cookies.get("site_lock")?.value !== lockToken(pw)) {
     if (path.startsWith("/api/")) return NextResponse.json({ error: "This site is private for now." }, { status: 401 });

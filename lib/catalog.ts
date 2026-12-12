@@ -270,12 +270,19 @@ export async function getGroupBySlug(slug: string): Promise<ProductLite[]> {
   return (list ?? []).filter((p) => p.status === "active");
 }
 
+export const DESC_APPROVED = "desc:approved";
+
 async function getDetails(ids: string[]): Promise<Map<string, Detail>> {
   const out = new Map<string, Detail>();
   for (let i = 0; i < ids.length; i += 500) {
     const part = ids.slice(i, i + 500);
-    const raws = await db.pipeline(part.map((id) => ["HGET", DETAIL, id]));
-    raws.forEach((r, n) => r && out.set(part[n], JSON.parse(r as string)));
+    const raws = await db.pipeline([...part.map((id) => ["HGET", DETAIL, id]), ["HMGET", DESC_APPROVED, ...part]]);
+    const approved = (raws[part.length] as (string | null)[] | null) ?? [];
+    raws.slice(0, part.length).forEach((r, n) => {
+      // Descriptions approved in Admin → Products → Descriptions win over imported text (a supplier sync can't undo them).
+      const ok = approved[n] ? (JSON.parse(approved[n] as string) as { description?: string; howToUse?: string }) : null;
+      if (r || ok) out.set(part[n], { ...(r ? JSON.parse(r as string) : {}), ...(ok?.description ? { description: ok.description } : {}), ...(ok?.howToUse ? { howToUse: ok.howToUse } : {}) });
+    });
   }
   return out;
 }

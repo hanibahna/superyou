@@ -2,7 +2,7 @@
 
 import Script from "next/script";
 import { usePathname } from "next/navigation";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import type { PublicTracking } from "@/lib/marketing";
 import { captureAttribution } from "@/lib/track";
 
@@ -11,7 +11,32 @@ import { captureAttribution } from "@/lib/track";
  *  Decided in the browser so the page HTML is the same for app and web (and can be cached). */
 export function Tracking({ t }: { t: PublicTracking }) {
   if (typeof navigator !== "undefined" && /SuperYouApp/.test(navigator.userAgent)) return null;
-  return <TrackingTags t={t} />;
+  return <Consented t={t} />;
+}
+
+// Visitors browsing from Europe (EU privacy rules, many diaspora customers) choose first: ad and analytics tags
+// load only after "Accept". Everyone else gets them as before. The choice is remembered on the device.
+const CONSENT = "sy:consent";
+const inEurope = () => { try { return /^Europe\//.test(Intl.DateTimeFormat().resolvedOptions().timeZone); } catch { return false; } };
+function Consented({ t }: { t: PublicTracking }) {
+  const [state, setState] = useState<"wait" | "ask" | "yes" | "no">("wait");
+  useEffect(() => {
+    let saved: string | null = null;
+    try { saved = localStorage.getItem(CONSENT); } catch { /* private mode */ }
+    setState(saved === "yes" ? "yes" : saved === "no" ? "no" : inEurope() ? "ask" : "yes");
+  }, []);
+  const choose = (v: "yes" | "no") => { try { localStorage.setItem(CONSENT, v); } catch { /* ignore */ } setState(v); };
+  if (state === "yes") return <TrackingTags t={t} />;
+  if (state !== "ask") return null;
+  return (
+    <div role="dialog" aria-label="Cookies" className="fixed inset-x-3 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-[85] mx-auto max-w-md rounded-2xl border border-line bg-white p-4 text-sm text-ink shadow-xl md:bottom-6">
+      <p>We use cookies to measure visits and show relevant ads. Is that OK? <a href="/pages/privacy-policy/" className="underline">Privacy policy</a></p>
+      <div className="mt-3 flex gap-2">
+        <button onClick={() => choose("yes")} className="flex-1 rounded-full bg-ink px-4 py-2 font-semibold text-white">Accept</button>
+        <button onClick={() => choose("no")} className="flex-1 rounded-full border border-line px-4 py-2 font-semibold">Only necessary</button>
+      </div>
+    </div>
+  );
 }
 
 function TrackingTags({ t }: { t: PublicTracking }) {

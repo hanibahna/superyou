@@ -25,6 +25,7 @@ const groups: { title: string; links: { href: string; label: string }[] }[] = [
     links: [
       { href: "/admin/products/", label: "Products" },
       { href: "/admin/products/neovitale/", label: "NeoVitale removals" },
+      { href: "/admin/products/descriptions/", label: "Descriptions" },
       { href: "/admin/taxonomy/", label: "Categories & concerns" },
       { href: "/admin/collections/", label: "Collections" },
       { href: "/admin/visibility/", label: "Catalog visibility" },
