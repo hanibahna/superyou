@@ -43,5 +43,6 @@ export async function GET(req: NextRequest) {
     } catch (e) { out.fbError = (e as Error).message; }
   } else out.fb = "already posted";
   await db.cmd(["HSET", FLAG, "lastRun", JSON.stringify({ at, ...out })]);
+  console.log("launch-post", JSON.stringify(out));
   return NextResponse.json(out);
 }
