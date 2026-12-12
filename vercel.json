@@ -51,6 +51,10 @@
     {
       "path": "/api/cron/price-match/?top=1",
       "schedule": "15 */3 * * *"
+    },
+    {
+      "path": "/api/cron/launch-post/",
+      "schedule": "25 21 12 12 *"
     }
   ],
   "redirects": [
