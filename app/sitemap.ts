@@ -48,5 +48,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ...GUIDES.map((g) => ({ url: `${base}/guides/${g.slug}/`, lastModified: new Date(g.updated), changeFrequency: "weekly" as const, priority: 0.7 })),
     ...[...products].map(([slug, { d, img }]) => ({ url: `${base}/products/${slug}/`, lastModified: d, changeFrequency: "weekly" as const, priority: 0.6, ...(img ? { images: [img] } : {}) })),
   ];
-  return entries.map((e) => ({ ...e, ...alt(e.url.slice(base.length)) }));
+  // Addresses are written into XML: a raw "&" (e.g. a "Baby-&-Mom" collection) or space breaks the whole file for Google.
+  const safe = (u: string) => { const [p, q] = u.split("?"); const esc = (x: string) => x.replace(/'/g, "%27").replace(/ /g, "%20"); return esc(p.replace(/&/g, "%26")) + (q !== undefined ? `?${esc(q.replace(/&/g, "&amp;"))}` : ""); };
+  return entries.map((e) => { const url = safe(e.url); return { ...e, url, ...alt(url.slice(base.length)) }; });
 }
