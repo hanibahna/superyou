@@ -28,7 +28,7 @@ export function MapPin({ value, onChange, height = 260 }: { value?: Pin; onChang
       const start = value ?? BEIRUT;
       const m = L.map(box.current, { zoomControl: true, attributionControl: true }).setView([start.lat, start.lng], value ? 17 : 12);
       L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: "© OpenStreetMap" }).addTo(m);
-      const icon = L.divIcon({ className: "", html: '<div style="width:28px;height:28px;border-radius:50% 50% 50% 0;background:#c0587a;transform:rotate(-45deg);border:3px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.35)"></div>', iconSize: [28, 28], iconAnchor: [14, 28] });
+      const icon = L.divIcon({ className: "", html: '<div style="width:28px;height:28px;border-radius:50% 50% 50% 0;background:#a94468;transform:rotate(-45deg);border:3px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.35)"></div>', iconSize: [28, 28], iconAnchor: [14, 28] });
       const mk = L.marker([start.lat, start.lng], { draggable: true, icon, opacity: value ? 1 : 0.55 }).addTo(m);
       const set = (lat: number, lng: number) => {
         mk.setLatLng([lat, lng]).setOpacity(1);

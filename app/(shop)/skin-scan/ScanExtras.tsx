@@ -47,7 +47,7 @@ export function SendRoutine({ analysis, steps }: { analysis: Analysis; steps: St
     <div className="mt-6 rounded-2xl border border-line p-5">
       <p className="font-semibold">{t("Get your routine on WhatsApp or email")}</p>
       <label className="mt-3 flex cursor-pointer items-start gap-3 rounded-xl bg-brand-50 p-3 text-sm">
-        <input type="checkbox" checked={f.samples} onChange={(e) => setF({ ...f, samples: e.target.checked })} className="mt-0.5 h-5 w-5 shrink-0 accent-[#c0587a]" />
+        <input type="checkbox" checked={f.samples} onChange={(e) => setF({ ...f, samples: e.target.checked })} className="mt-0.5 h-5 w-5 shrink-0 accent-[#a94468]" />
         <span><b>{t("🎁 Free samples with your first order")}</b><br /><span className="text-muted">{t("Add your WhatsApp and we'll send your results with a personal code. You agree to get offers on WhatsApp; reply STOP any time.")}</span></span>
       </label>
       <p className="mt-1 text-sm text-muted">{t("We'll save it (not your photo) so you can shop it later, and remind you to rescan in 6 weeks.")}</p>
@@ -74,7 +74,7 @@ export function ShareScan({ analysis, steps }: { analysis: Analysis; steps: Step
     c.width = W; c.height = H;
     const g = c.getContext("2d")!;
     const bg = g.createLinearGradient(0, 0, W, H);
-    bg.addColorStop(0, "#8a3656"); bg.addColorStop(0.55, "#c0587a"); bg.addColorStop(1, "#6d4bb8");
+    bg.addColorStop(0, "#8a3656"); bg.addColorStop(0.55, "#a94468"); bg.addColorStop(1, "#6d4bb8");
     g.fillStyle = bg; g.fillRect(0, 0, W, H);
     const font = getComputedStyle(document.body).fontFamily || "sans-serif";
     const text = (s: string, x: number, y: number, size: number, weight = 600, color = "#fff", align: CanvasTextAlign = "left") => { g.font = `${weight} ${size}px ${font}`; g.fillStyle = color; g.textAlign = align; g.fillText(s, x, y); };

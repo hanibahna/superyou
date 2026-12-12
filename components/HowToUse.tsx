@@ -39,7 +39,7 @@ function PressModal({ r, i, onClose }: { r: Press; i: number; onClose: () => voi
         <button onClick={onClose} aria-label={t("Close")} className="absolute end-3 top-3 grid h-10 w-10 place-items-center rounded-full bg-[#f2f2f2]">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden><path d="M6 6l12 12M18 6L6 18" /></svg>
         </button>
-        <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#d13f74]">{r.site}</p>
+        <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#b8325f]">{r.site}</p>
         <h3 className="mt-1 pe-10 text-lg font-bold leading-snug">{r.title}</h3>
         <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 text-xs">
           <dt className="text-muted">{t("Publication")}</dt><dd className="font-semibold">{r.site}</dd>
@@ -127,9 +127,9 @@ export function HowToUse({ slug, how, tips, initialGuide, ours = [] }: { slug: s
   if (guide !== undefined && !steps.length && !how && !tips.length && videos !== null && !videos.length && !press?.length) return null;
   return (
     <>
-    <section ref={box} id="how-to-use" aria-labelledby="howto-h" className="mt-3 scroll-mt-28 rounded-2xl border-2 border-[#d13f74]/40 bg-gradient-to-br from-[#fdeef3] to-white p-3">
+    <section ref={box} id="how-to-use" aria-labelledby="howto-h" className="mt-3 scroll-mt-28 rounded-2xl border-2 border-[#b8325f]/40 bg-gradient-to-br from-[#fdeef3] to-white p-3">
       <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-controls="howto-body" className="flex w-full items-center gap-3 text-start">
-        <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[#d13f74] text-white" aria-hidden>
+        <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[#b8325f] text-white" aria-hidden>
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M9 11l3 3 8-8" /><path d="M20 12v7a2 2 0 01-2 2H6a2 2 0 01-2-2V5a2 2 0 012-2h9" /></svg>
         </span>
         <span className="flex-1">
@@ -139,7 +139,7 @@ export function HowToUse({ slug, how, tips, initialGuide, ours = [] }: { slug: s
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden className={`shrink-0 transition-transform ${open ? "rotate-180" : ""}`}><path d="M6 9l6 6 6-6" /></svg>
       </button>
       <div id="howto-body" hidden={!open}>
-      {guide?.when && <p className="mt-3 inline-block rounded-full bg-white px-3 py-1 text-xs font-semibold text-[#d13f74] ring-1 ring-[#d13f74]/30">{guide.when}</p>}
+      {guide?.when && <p className="mt-3 inline-block rounded-full bg-white px-3 py-1 text-xs font-semibold text-[#b8325f] ring-1 ring-[#b8325f]/30">{guide.when}</p>}
       {guide?.goodFor && <p className="mt-2 text-sm text-muted">{guide.goodFor}</p>}
 
       {guide === undefined && !how ? (
@@ -159,7 +159,7 @@ export function HowToUse({ slug, how, tips, initialGuide, ours = [] }: { slug: s
 
       {(tips.length > 0 || !!guide?.cautions?.length) && (
         <ul className="mt-4 space-y-1.5 rounded-2xl bg-white/80 p-3 text-sm">
-          {tips.map((x) => <li key={x} className="flex gap-2"><span aria-hidden className="text-[#d13f74]">✦</span><span>{x}</span></li>)}
+          {tips.map((x) => <li key={x} className="flex gap-2"><span aria-hidden className="text-[#b8325f]">✦</span><span>{x}</span></li>)}
           {guide?.cautions?.map((x) => <li key={x} className="flex gap-2"><span aria-hidden>⚠︎</span><span>{x}</span></li>)}
         </ul>
       )}
@@ -177,7 +177,7 @@ export function HowToUse({ slug, how, tips, initialGuide, ours = [] }: { slug: s
     {press && press.length > 0 && (
       <section aria-labelledby="press-h" className="mt-3 rounded-2xl border-2 border-line bg-white p-3">
         <button type="button" onClick={() => setSec((c) => (c === "press" ? null : "press"))} aria-expanded={sec === "press"} aria-controls="press-body" className="flex w-full items-center gap-3 text-start">
-          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[#d13f74] text-white" aria-hidden>
+          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[#b8325f] text-white" aria-hidden>
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M4 4h12v16H6a2 2 0 01-2-2V4z" /><path d="M16 8h4v10a2 2 0 01-2 2" /><path d="M8 8h4M8 12h4M8 16h4" /></svg>
           </span>
           <span className="flex-1">
@@ -191,7 +191,7 @@ export function HowToUse({ slug, how, tips, initialGuide, ours = [] }: { slug: s
             <li key={r.url}>
               <button type="button" onClick={() => setReading(r)} className="flex w-full items-start gap-3 py-2.5 text-start hover:bg-[#faf7f8]">
                 <span className="min-w-0 flex-1">
-                  <span className="block text-xs font-bold uppercase tracking-wider text-[#d13f74]">{r.site}</span>
+                  <span className="block text-xs font-bold uppercase tracking-wider text-[#b8325f]">{r.site}</span>
                   <span className="mt-0.5 line-clamp-2 block text-sm font-semibold leading-snug">{r.title}</span>
                 </span>
                 {r.verdict && <span className={`mt-1 shrink-0 rounded-full px-2 py-0.5 text-xs font-bold ${VERDICT[r.verdict] ?? "bg-[#f2f2f2]"}`}>{t(r.verdict)}</span>}
@@ -254,7 +254,7 @@ export function HowToUse({ slug, how, tips, initialGuide, ours = [] }: { slug: s
     {ours.length > 0 && (
       <section aria-labelledby="ours-h" className="mt-3 rounded-2xl border-2 border-line bg-white p-3">
         <button type="button" onClick={() => setSec((c) => (c === "ours" ? null : "ours"))} aria-expanded={sec === "ours"} aria-controls="ours-body" className="flex w-full items-center gap-3 text-start">
-          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[#d13f74] text-white" aria-hidden><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z" /></svg></span>
+          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[#b8325f] text-white" aria-hidden><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z" /></svg></span>
           <span className="flex-1">
             <span id="ours-h" className="block text-lg font-bold">{t("From our TikTok")}</span>
             <span className="block text-xs text-muted">{ours.length} {ours.length === 1 ? t("pharmacist tip about this product") : t("pharmacist tips about this product")}</span>

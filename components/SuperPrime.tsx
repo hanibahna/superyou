@@ -46,7 +46,7 @@ export function SuperPrimeBox() {
         <span className="text-xs text-muted">{money(pr.monthlyPrice)}/{t("month")}</span>
       </div>
       <p className="mt-2 font-semibold">{t("Free delivery on every order")}{pr.freeMin > 0 ? ` ${t("from")} ${money(pr.freeMin)}` : ""}{pr.unlimitedSuperPrice ? `, ${t("SuperPrice with no daily limit")}` : ""}.</p>
-      {trialAvail && q?.trialOk && pr.promoLive && <p className="mt-2 inline-block rounded-full bg-[#c0587a] px-2 py-0.5 text-xs font-bold uppercase tracking-wide text-white">{t("Limited time: free trial, no minimum")}</p>}
+      {trialAvail && q?.trialOk && pr.promoLive && <p className="mt-2 inline-block rounded-full bg-[#a94468] px-2 py-0.5 text-xs font-bold uppercase tracking-wide text-white">{t("Limited time: free trial, no minimum")}</p>}
       {trialAvail && q?.trialOk && (
         <label className="mt-3 flex cursor-pointer items-start gap-2 rounded-lg bg-[#fff5f8] p-3">
           <input type="checkbox" checked={primeChoice === "trial"} onChange={(e) => setPrimeChoice(e.target.checked ? "trial" : "")} className="mt-0.5" />

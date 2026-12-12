@@ -5,7 +5,7 @@
 export function celebrate(opts: { x?: number; y?: number; count?: number } = {}) {
   if (typeof window === "undefined") return;
   if (document.documentElement.dataset.motion === "off" || window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
-  const colors = ["#c0587a", "#111111", "#ffc2d4", "#e48aa9", "#f6d365", "#ffffff"];
+  const colors = ["#a94468", "#111111", "#ffc2d4", "#e48aa9", "#f6d365", "#ffffff"];
   const n = opts.count ?? 70;
   const ox = opts.x ?? window.innerWidth / 2;
   const oy = opts.y ?? window.innerHeight / 3;
@@ -51,7 +51,7 @@ export function celebrateLevel(level: number, origin?: { x: number; y: number })
   try { navigator.vibrate?.(level >= 3 ? [40, 60, 40, 60, 80] : 30); } catch {}
 }
 
-const COLORS = ["#c0587a", "#111111", "#ffc2d4", "#e48aa9", "#f6d365", "#ffffff", "#7fd1b9"];
+const COLORS = ["#a94468", "#111111", "#ffc2d4", "#e48aa9", "#f6d365", "#ffffff", "#7fd1b9"];
 function layerFor(ms: number) {
   const layer = document.createElement("div");
   layer.setAttribute("aria-hidden", "true");

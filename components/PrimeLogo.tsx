@@ -8,11 +8,11 @@ const spark = (x: number, y: number, r: number, fill: string) => (
 
 export function PrimeLogo({ variant = "pill", tone = "dark", className = "" }: { variant?: "pill" | "seal"; tone?: "dark" | "light"; animated?: boolean; className?: string }) {
   const ink = tone === "dark" ? "#2e2229" : "#fff";
-  const rose = tone === "dark" ? "#c0587a" : "#e8a3ba";
+  const rose = tone === "dark" ? "#a94468" : "#e8a3ba";
   if (variant === "seal")
     return (
       <svg viewBox="0 0 100 100" className={className} role="img" aria-label="SuperPrime member">
-        <rect width="100" height="100" rx="22" fill="#c0587a" />
+        <rect width="100" height="100" rx="22" fill="#a94468" />
         <text x="44" y="70" textAnchor="middle" fill="#fff" fontFamily="inherit" fontWeight="800" fontSize="58">P</text>
         {spark(74, 28, 11, "#fff")}
       </svg>

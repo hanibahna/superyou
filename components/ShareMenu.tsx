@@ -23,7 +23,7 @@ export function ShareMenu({ text, className = "", size = 32, align = "end", onOp
   return (
     <span ref={box} className={`relative ${label ? "block" : "inline-flex"} ${className}`} onClick={(e) => e.stopPropagation()}>
       {label ? (
-        <button type="button" onClick={() => { setOpen((o) => !o); onOpen?.(); }} aria-expanded={open} className="flex w-full items-center justify-center gap-2 rounded-full bg-gradient-to-br from-[#ff7aa8] to-[#9b2c50] py-2.5 text-sm font-semibold text-white shadow-md">
+        <button type="button" onClick={() => { setOpen((o) => !o); onOpen?.(); }} aria-expanded={open} className="flex w-full items-center justify-center gap-2 rounded-full bg-gradient-to-br from-[#c94d78] to-[#9b2c50] py-2.5 text-sm font-semibold text-white shadow-md">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden><circle cx="18" cy="5" r="3" /><circle cx="6" cy="12" r="3" /><circle cx="18" cy="19" r="3" /><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4" /></svg>
           {label}
         </button>
@@ -34,7 +34,7 @@ export function ShareMenu({ text, className = "", size = 32, align = "end", onOp
         aria-label={t("Share")}
         aria-expanded={open}
         style={{ width: size, height: size }}
-        className="grid shrink-0 place-items-center rounded-full bg-gradient-to-br from-[#ff7aa8] to-[#9b2c50] text-white shadow-md transition hover:scale-105"
+        className="grid shrink-0 place-items-center rounded-full bg-gradient-to-br from-[#c94d78] to-[#9b2c50] text-white shadow-md transition hover:scale-105"
       >
         <svg width={size * 0.45} height={size * 0.45} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden><circle cx="18" cy="5" r="3" /><circle cx="6" cy="12" r="3" /><circle cx="18" cy="19" r="3" /><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4" /></svg>
       </button>

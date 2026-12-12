@@ -477,15 +477,15 @@ function ConsentSheet({ onAgree, onClose }: { onAgree: () => void; onClose: () =
     <div className="fixed inset-0 z-[85] flex items-end justify-center bg-black/55 backdrop-blur-sm sm:items-center" role="dialog" aria-modal="true" aria-labelledby="scan-consent-title" onClick={onClose}>
       <div className="sheet-up w-full max-w-md rounded-t-[28px] bg-white px-6 pb-8 pt-3 text-center shadow-2xl sm:rounded-[28px]" onClick={(e) => e.stopPropagation()}>
         <span className="mx-auto mb-6 block h-1.5 w-10 rounded-full bg-line sm:hidden" aria-hidden />
-        <div className="mx-auto grid h-24 w-24 place-items-center text-[#d13f74]"><FaceIdGlyph size={84} draw /></div>
+        <div className="mx-auto grid h-24 w-24 place-items-center text-[#b8325f]"><FaceIdGlyph size={84} draw /></div>
         <h2 id="scan-consent-title" className="mt-4 text-2xl font-bold">{tx("How to SuperScan")}</h2>
         <p className="mx-auto mt-2 max-w-xs text-[15px] text-muted">{tx("Position your face in the circle, then move your head slowly to complete it, just like setting up Face ID.")}</p>
         <div className="mt-5 rounded-2xl bg-[#f6f1f3] p-4 text-start text-sm">
           <p className="font-semibold">{tx("Before we open your camera")}</p>
           <p className="mt-1 text-muted">{tx("I agree that the 5 photos from my SuperScan are sent once to an AI service (Anthropic) to read my skin. They aren't stored or used to identify me. This is cosmetic advice, not a medical diagnosis.")}</p>
         </div>
-        <button ref={agree} onClick={onAgree} className="tap mt-5 w-full rounded-2xl bg-[#d13f74] text-[17px] font-semibold text-white">{tx("Agree and start scan")}</button>
-        <button onClick={onClose} className="mt-2 min-h-[44px] w-full text-[15px] font-semibold text-[#d13f74]">{tx("Not now")}</button>
+        <button ref={agree} onClick={onAgree} className="tap mt-5 w-full rounded-2xl bg-[#b8325f] text-[17px] font-semibold text-white">{tx("Agree and start scan")}</button>
+        <button onClick={onClose} className="mt-2 min-h-[44px] w-full text-[15px] font-semibold text-[#b8325f]">{tx("Not now")}</button>
       </div>
     </div>
   );
@@ -503,7 +503,7 @@ function IntroSheet({ text, onClose }: { text: string; onClose: () => void }) {
     <div className="fixed inset-0 z-[85] flex items-end justify-center bg-black/45 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="scan-intro-title" onClick={onClose}>
       <div className="sheet-up max-h-[90dvh] w-full max-w-md overflow-y-auto overscroll-contain rounded-t-[28px] bg-white px-6 pb-[calc(24px+env(safe-area-inset-bottom))] pt-3" onClick={(e) => e.stopPropagation()}>
         <span className="mx-auto mb-5 block h-1.5 w-10 rounded-full bg-line" aria-hidden />
-        <div className="flex items-center gap-3 text-[#d13f74]"><FaceIdGlyph size={40} draw /><h2 id="scan-intro-title" className="text-xl font-bold text-ink">{tx("How SuperScan works")}</h2></div>
+        <div className="flex items-center gap-3 text-[#b8325f]"><FaceIdGlyph size={40} draw /><h2 id="scan-intro-title" className="text-xl font-bold text-ink">{tx("How SuperScan works")}</h2></div>
         <p className="mt-3 text-[15px] leading-relaxed text-muted">{text}</p>
         <DeviceNote />
         <button onClick={onClose} autoFocus className="tap mt-5 w-full rounded-2xl bg-ink text-[17px] font-semibold text-white">{tx("Dismiss")}</button>

@@ -83,7 +83,7 @@ export function RoutineWizard({ title, intro, skinTypes, concerns, goals, labels
           <Choice on={a.sensitive} onClick={() => setA({ ...a, sensitive: true })} label="Yes, it's reactive" hint={tx("We'll favour gentle, fragrance-free formulas")} />
           <Choice on={!a.sensitive} onClick={() => setA({ ...a, sensitive: false })} label="No, it's fine" />
           <label className="flex items-center gap-3 rounded-xl border border-line p-4 text-sm sm:col-span-2">
-            <input type="checkbox" checked={!!a.pregnant} onChange={(e) => setA({ ...a, pregnant: e.target.checked })} className="h-5 w-5 accent-[#d13f74]" />
+            <input type="checkbox" checked={!!a.pregnant} onChange={(e) => setA({ ...a, pregnant: e.target.checked })} className="h-5 w-5 accent-[#b8325f]" />
             {tx("I'm pregnant or breastfeeding (we'll avoid unsuitable actives)")}
           </label>
         </div>
@@ -125,8 +125,8 @@ export function RoutineWizard({ title, intro, skinTypes, concerns, goals, labels
         <p className="text-xs font-bold uppercase tracking-[0.2em] text-brand-600">{tx("Your routine")}</p>
         <h1 className="mt-1 text-3xl font-semibold">{tx("Here's what we recommend")}</h1>
         {meta?.ai && meta.summary && (
-          <div className="mt-4 rounded-2xl border-2 border-[#d13f74]/30 bg-[#fdf6f8] p-4">
-            <p className="text-xs font-bold uppercase tracking-[0.18em] text-[#d13f74]">✦ {tx("Chosen for you by SuperYou AI")}</p>
+          <div className="mt-4 rounded-2xl border-2 border-[#b8325f]/30 bg-[#fdf6f8] p-4">
+            <p className="text-xs font-bold uppercase tracking-[0.18em] text-[#b8325f]">✦ {tx("Chosen for you by SuperYou AI")}</p>
             <p className="mt-1 text-sm">{meta.summary}</p>
             {meta.notes.length > 0 && <ul className="mt-2 list-disc space-y-1 ps-5 text-sm text-muted">{meta.notes.map((x) => <li key={x}>{x}</li>)}</ul>}
           </div>
@@ -145,7 +145,7 @@ export function RoutineWizard({ title, intro, skinTypes, concerns, goals, labels
                       <div className="min-w-48 flex-1">
                         <p className="font-semibold">{s.name}</p>
                         <p className="text-xs text-muted">{s.tip}</p>
-                        {s.why && (s.skipped ? idx(s) === -1 : idx(s) === 0) && <p className="mt-1 text-xs font-medium text-[#d13f74]">✦ {s.why}</p>}
+                        {s.why && (s.skipped ? idx(s) === -1 : idx(s) === 0) && <p className="mt-1 text-xs font-medium text-[#b8325f]">✦ {s.why}</p>}
                       </div>
                       {p ? (
                         <Link href={`/products/${p.slug}/`} className="flex min-w-64 flex-1 items-center gap-3 rounded-lg bg-brand-50 p-2">
@@ -191,7 +191,7 @@ export function RoutineWizard({ title, intro, skinTypes, concerns, goals, labels
           <h1 className="text-3xl font-semibold">{title}</h1>
           <p className="mt-2 text-muted">{intro}</p>
           {aiReady && (
-            <div className="mt-5 rounded-2xl border-2 border-[#d13f74]/30 bg-[#fdf6f8] p-4">
+            <div className="mt-5 rounded-2xl border-2 border-[#b8325f]/30 bg-[#fdf6f8] p-4">
               <label htmlFor="about" className="font-semibold">✦ {tx("Or just tell us about your skin")}</label>
               <textarea id="about" value={about} onChange={(e) => setAbout(e.target.value.slice(0, 600))} placeholder={tx("e.g. I'm 35, oily T-zone, dark spots on my cheeks, my skin gets red easily, budget around $80")} className="mt-2 min-h-[90px] w-full rounded-xl border border-line bg-white p-3 text-base outline-none focus:border-ink md:text-sm" />
               <div className="mt-2 flex flex-wrap items-center gap-3">

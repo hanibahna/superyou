@@ -123,7 +123,7 @@ export function BfStrip() {
         </span>
         <span className="bf-anim hidden shrink-0 rounded-full px-4 py-1.5 text-sm font-bold text-black sm:inline-block" style={{ background: "linear-gradient(100deg,#f9a8c0,#fde68a,#f9a8c0)", backgroundSize: "200% 100%", animation: "bf-shine 3s linear infinite" }}>{t("Shop deals")} →</span>
       </div>
-      {b.phase === "live" && <div className="absolute bottom-0 left-0 h-[2px] transition-[width] duration-1000" style={{ width: `${Math.min(100, ((now - Date.parse(b.startsAt)) / (e - Date.parse(b.startsAt))) * 100)}%`, background: "linear-gradient(90deg,#c0587a,#fde68a)" }} />}
+      {b.phase === "live" && <div className="absolute bottom-0 left-0 h-[2px] transition-[width] duration-1000" style={{ width: `${Math.min(100, ((now - Date.parse(b.startsAt)) / (e - Date.parse(b.startsAt))) * 100)}%`, background: "linear-gradient(90deg,#a94468,#fde68a)" }} />}
     </Link>
   );
 }

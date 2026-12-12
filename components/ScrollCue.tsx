@@ -31,7 +31,7 @@ export function ScrollCue() {
   return (
     <>
       <div aria-hidden className="pointer-events-none fixed inset-x-0 top-0 z-[70] h-[3px]">
-        <div className="h-full origin-left bg-gradient-to-r from-[#c0587a] to-[#9b2c50] transition-transform duration-150" style={{ transform: `scaleX(${p})` }} />
+        <div className="h-full origin-left bg-gradient-to-r from-[#a94468] to-[#9b2c50] transition-transform duration-150" style={{ transform: `scaleX(${p})` }} />
       </div>
       {long && (
         <div className="fixed bottom-32 end-5 z-30 hidden flex-col items-center gap-1 rounded-full border border-line bg-white/95 p-1 shadow-lg backdrop-blur md:flex">

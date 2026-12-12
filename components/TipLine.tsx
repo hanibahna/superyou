@@ -39,7 +39,7 @@ export function TipLine({ tips: initial, slug, name, banner: banner0 }: { tips: 
             {tips.length > 1 && (
               <>
                 <button type="button" onClick={() => go(-1)} aria-label={t("Previous tip")} className={`${btn} bg-[#f59e0b]`}>‹</button>
-                <button type="button" onClick={() => setPaused((p) => !p)} aria-label={paused ? t("Play tips") : t("Pause tips")} className={`${btn} ${paused ? "bg-[#046c4e]" : "bg-[#c0587a]"}`}>{paused ? "▶" : "❚❚"}</button>
+                <button type="button" onClick={() => setPaused((p) => !p)} aria-label={paused ? t("Play tips") : t("Pause tips")} className={`${btn} ${paused ? "bg-[#046c4e]" : "bg-[#a94468]"}`}>{paused ? "▶" : "❚❚"}</button>
                 <button type="button" onClick={() => go(1)} aria-label={t("Next tip")} className={`${btn} bg-[#0ea5e9]`}>›</button>
                 <span className="hidden rounded-full bg-white px-2 py-0.5 text-xs font-bold tabular-nums text-[#9b2c50] sm:inline">{(i % tips.length) + 1}/{tips.length}</span>
               </>

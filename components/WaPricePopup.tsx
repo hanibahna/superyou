@@ -132,7 +132,7 @@ export function WaPricePopup() {
             <div className="wap-glow pointer-events-none absolute -inset-20" aria-hidden />
             <button onClick={close} aria-label={tx("Close")} className="absolute end-3 top-3 z-10 grid h-9 w-9 place-items-center rounded-full bg-white/10 text-lg hover:bg-white/20">×</button>
             <div className="relative">
-              <p className="inline-block rounded-full bg-gradient-to-r from-[#c0587a] to-[#e48aa9] px-3 py-1 text-xs font-bold uppercase tracking-[0.2em]">{tx("Launch offer")}</p>
+              <p className="inline-block rounded-full bg-gradient-to-r from-[#a94468] to-[#e48aa9] px-3 py-1 text-xs font-bold uppercase tracking-[0.2em]">{tx("Launch offer")}</p>
 
               {stage === "gift" && (
                 <div className="mt-4 text-center">
@@ -140,7 +140,7 @@ export function WaPricePopup() {
                   <button onClick={openGift} aria-label={tx("Open the gift")} className={`wap-gift relative mx-auto mt-6 block h-44 w-44 ${shake ? "wap-shake" : opened ? "" : "wap-bounce"}`} disabled={opened}>
                     {!opened ? (
                       <>
-                        <span className="wap-lid absolute inset-x-3 top-6 h-10 rounded-lg bg-[#c0587a] shadow-lg" />
+                        <span className="wap-lid absolute inset-x-3 top-6 h-10 rounded-lg bg-[#a94468] shadow-lg" />
                         <span className="absolute inset-x-6 bottom-2 top-16 rounded-xl bg-[#e48aa9] shadow-lg" />
                         <span className="absolute bottom-2 left-1/2 top-6 w-5 -translate-x-1/2 bg-white/90" />
                         <span className="absolute left-1/2 top-1 h-7 w-16 -translate-x-1/2 text-3xl leading-none">🎀</span>
@@ -148,7 +148,7 @@ export function WaPricePopup() {
                       </>
                     ) : (
                       <span className="relative grid h-full w-full place-items-center">
-                        <span className="offer-ring absolute h-44 w-44 rounded-full border-2 border-[#c0587a]" aria-hidden />
+                        <span className="offer-ring absolute h-44 w-44 rounded-full border-2 border-[#a94468]" aria-hidden />
                         <span className="offer-ring absolute h-44 w-44 rounded-full border border-white/40" style={{ animationDelay: "0.8s" }} aria-hidden />
                         <span className="offer-pop">
                           {upTo > 0 && <span className="block text-xs font-bold uppercase tracking-[0.3em] text-white/70">{tx("up to")}</span>}
@@ -178,7 +178,7 @@ export function WaPricePopup() {
                   <input required type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder={tx("Email")} className={input} />
                   <input required type="tel" inputMode="tel" autoComplete="tel" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder={tx("WhatsApp number, e.g. 70 123 456")} className={input} />
                   <label className="flex items-start gap-2 text-xs text-white/70">
-                    <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} className="mt-0.5 accent-[#c0587a]" />
+                    <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} className="mt-0.5 accent-[#a94468]" />
                     <span>{tx("Send me SuperYou offers and pharmacist tips on WhatsApp and email. I can reply STOP at any time.")}</span>
                   </label>
                   {err && <p className="rounded-lg bg-red-500/20 p-2 text-sm text-red-100">{err}</p>}
@@ -234,7 +234,7 @@ function Steps({ at }: { at: number }) {
     <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider">
       {s.map((l, i) => (
         <span key={l} className={`flex items-center gap-1 ${i + 1 <= at ? "text-white" : "text-white/35"}`}>
-          <span className={`grid h-5 w-5 place-items-center rounded-full ${i + 1 < at ? "bg-[#25d366] text-ink" : i + 1 === at ? "bg-[#c0587a]" : "bg-white/15"}`}>{i + 1 < at ? "✓" : i + 1}</span>
+          <span className={`grid h-5 w-5 place-items-center rounded-full ${i + 1 < at ? "bg-[#25d366] text-ink" : i + 1 === at ? "bg-[#a94468]" : "bg-white/15"}`}>{i + 1 < at ? "✓" : i + 1}</span>
           {l}{i < 2 && <span className="mx-1 text-white/30">—</span>}
         </span>
       ))}

@@ -30,7 +30,7 @@ function useCountdown() {
 }
 
 const Mark = () => (
-  <span aria-hidden className="grid h-4 w-4 place-items-center rounded-full bg-[#c0587a] text-[9px] font-black text-white">S</span>
+  <span aria-hidden className="grid h-4 w-4 place-items-center rounded-full bg-[#a94468] text-[9px] font-black text-white">S</span>
 );
 
 /** Small pill: "SuperPrice" (+ the shop on larger sizes). */
@@ -105,7 +105,7 @@ export function SuperPriceCard({ p, className = "" }: { p: SP; className?: strin
                 <div className="flex items-baseline justify-between gap-3">
                   <span className="font-medium text-ink">{name || t("Another shop")}</span>
                   <span className="tabular-nums">
-                    <span className={stage >= 2 && d > 0.009 ? "line-through decoration-[#c0587a]/60" : ""}>{money(price)}</span>
+                    <span className={stage >= 2 && d > 0.009 ? "line-through decoration-[#a94468]/60" : ""}>{money(price)}</span>
                   </span>
                 </div>
                 {stage < 2 ? (
@@ -345,7 +345,7 @@ export function SuperPriceTag({ was, price }: { was: number; price: number }) {
   const off = was - price;
   return (
     <span className="inline-flex flex-wrap items-baseline gap-3">
-      <span className={`pdp-price font-bold transition-all duration-500 ${on ? "text-lg text-muted line-through decoration-[#c0587a]" : "text-3xl"}`}>{money(was)}</span>
+      <span className={`pdp-price font-bold transition-all duration-500 ${on ? "text-lg text-muted line-through decoration-[#a94468]" : "text-3xl"}`}>{money(was)}</span>
       {on ? (
         <>
           <span className="sp-pop pdp-price text-3xl font-bold text-[#9b2c50]">{money(price)}</span>

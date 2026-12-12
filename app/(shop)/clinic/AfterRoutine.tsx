@@ -12,8 +12,8 @@ export function AfterRoutine({ items, partner = "DermaPro", mock = true }: { ite
   const [book, setBook] = useState<ClinicItem | null>(null);
   if (!items?.length) return null;
   return (
-    <section className="mt-8 rounded-2xl border-2 border-[#d13f74]/30 bg-[#fdf6f8] p-5">
-      <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#d13f74]">{t("Step 2 of your SuperRoutine")}</p>
+    <section className="mt-8 rounded-2xl border-2 border-[#b8325f]/30 bg-[#fdf6f8] p-5">
+      <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#b8325f]">{t("Step 2 of your SuperRoutine")}</p>
       <h2 className="mt-1 text-xl font-semibold">{t("After your routine: clinic treatments")}</h2>
       <p className="mt-1 text-sm text-muted">{t("Use your home routine for 4–6 weeks first: it prepares your skin. Then these treatments go further than creams can. Our partner dermatologist confirms what suits you.")}</p>
       <p className="mt-2 text-xs"><b>{partner}</b>{mock && <span className="ms-2 rounded-full bg-amber-200 px-2 py-0.5 text-xs font-bold uppercase">{t("Mock-up")}</span>}</p>

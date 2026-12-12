@@ -51,7 +51,7 @@ export default async function Parcel({ params, searchParams }: { params: Promise
   if (role === "c")
     return (
       <main className="mx-auto max-w-xl px-4 py-6">
-        <p className="text-xs font-bold uppercase tracking-[0.25em] text-[#d13f74]">For {f.courierName || "the courier"}</p>
+        <p className="text-xs font-bold uppercase tracking-[0.25em] text-[#b8325f]">For {f.courierName || "the courier"}</p>
         <h1 className="text-2xl font-bold">Parcel {po}</h1>
         <Steps />
         <section className="mt-5 grid grid-cols-2 rounded-xl border-2 border-ink p-4 text-sm">
@@ -79,7 +79,7 @@ export default async function Parcel({ params, searchParams }: { params: Promise
         body[data-print="label"] #label { border: 0 !important; margin: 0 !important; }
         @page { margin: 6mm; }
       }`}</style>
-      <p className="text-xs font-bold uppercase tracking-[0.25em] text-[#d13f74] print:hidden">For {f.supplierName}</p>
+      <p className="text-xs font-bold uppercase tracking-[0.25em] text-[#b8325f] print:hidden">For {f.supplierName}</p>
       <h1 className="text-2xl font-bold print:hidden">Purchase order {po}</h1>
       <Steps />
 

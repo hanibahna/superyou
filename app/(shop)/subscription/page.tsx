@@ -90,7 +90,7 @@ function Manage() {
         </div>
       )}
       {s.progress && !s.progress.legacy && s.status !== "cancelled" && (
-        <div className="mt-6 rounded-2xl border-2 border-[#d13f74]/30 bg-[#fdf6f8] p-4">
+        <div className="mt-6 rounded-2xl border-2 border-[#b8325f]/30 bg-[#fdf6f8] p-4">
           {s.progress.unlocked ? (
             <>
               <p className="font-semibold">✓ {s.progress.pct}% off unlocked on every order</p>
@@ -99,7 +99,7 @@ function Manage() {
           ) : (
             <>
               <p className="font-semibold">{s.progress.done} of {s.progress.need} deliveries done</p>
-              <div className="mt-2 h-2 overflow-hidden rounded-full bg-white"><div className="h-full bg-[#d13f74]" style={{ width: `${Math.min(100, (s.progress.done / Math.max(1, s.progress.need)) * 100)}%` }} /></div>
+              <div className="mt-2 h-2 overflow-hidden rounded-full bg-white"><div className="h-full bg-[#b8325f]" style={{ width: `${Math.min(100, (s.progress.done / Math.max(1, s.progress.need)) * 100)}%` }} /></div>
               <p className="mt-2 text-sm text-muted">After {s.progress.need} delivered orders you unlock {s.progress.pct}% off every order{s.progress.noRebate ? "" : `, plus ${s.progress.pct}% back on the orders you've already received`}. Skipped months don't count; cancelling before then loses the rebate. <a href="/pages/subscription-terms/" className="underline">Terms</a></p>
             </>
           )}

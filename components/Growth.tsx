@@ -199,7 +199,7 @@ function PercentBurst({ value, label }: { value: number; label: string }) {
   }, [value]);
   return (
     <div className="relative grid place-items-center text-center text-white">
-      <span className="offer-ring absolute h-44 w-44 rounded-full border-2 border-[#c0587a] md:h-56 md:w-56" aria-hidden />
+      <span className="offer-ring absolute h-44 w-44 rounded-full border-2 border-[#a94468] md:h-56 md:w-56" aria-hidden />
       <span className="offer-ring absolute h-44 w-44 rounded-full border border-white/40 md:h-56 md:w-56" style={{ animationDelay: "0.8s" }} aria-hidden />
       {[0, 1, 2, 3, 4, 5].map((i) => (
         <span key={i} className="offer-spark absolute text-[#e8b4c4]" style={{ left: `${50 + 42 * Math.cos(i * 1.05)}%`, top: `${50 + 42 * Math.sin(i * 1.05)}%`, animationDelay: `${i * 0.25}s` }} aria-hidden>✦</span>
@@ -314,8 +314,8 @@ export function SignupPopup() {
   }, [landed, res]);
   const n = g.wheel.length;
   const close = () => setOpen(null);
-  const colors = xw ? ["#a3202c", "#f6ecd8", "#1d4a37", "#e8c06a", "#7d1522", "#fbf3e4", "#123528", "#d9a94e", "#b2283a", "#f6ecd8"] : ["#111", "#c0587a", "#333", "#e8b4c4", "#555", "#f3d9e1", "#222", "#d98aa5", "#444", "#fbe9ef"];
-  const rim = xw ? "#c99a3e" : "#c0587a";
+  const colors = xw ? ["#a3202c", "#f6ecd8", "#1d4a37", "#e8c06a", "#7d1522", "#fbf3e4", "#123528", "#d9a94e", "#b2283a", "#f6ecd8"] : ["#111", "#a94468", "#333", "#e8b4c4", "#555", "#f3d9e1", "#222", "#d98aa5", "#444", "#fbe9ef"];
+  const rim = xw ? "#c99a3e" : "#a94468";
 
   return (
     <>
@@ -332,7 +332,7 @@ export function SignupPopup() {
             <div className="relative min-h-[220px] bg-ink md:min-h-[380px]">
               {wheelOn ? (
                 <div className="absolute inset-0 grid place-items-center overflow-hidden">
-                  <div className={`wheel-glow absolute h-64 w-64 rounded-full blur-3xl md:h-80 md:w-80 ${xw ? "bg-[#e8c06a]/30" : "bg-[#c0587a]/30"}`} aria-hidden />
+                  <div className={`wheel-glow absolute h-64 w-64 rounded-full blur-3xl md:h-80 md:w-80 ${xw ? "bg-[#e8c06a]/30" : "bg-[#a94468]/30"}`} aria-hidden />
                   <div className="relative mt-3 h-44 w-44 md:mt-0 md:h-72 md:w-72">
                     <div className={`absolute -top-3 left-1/2 z-10 -translate-x-1/2 ${spinning ? "wheel-tick" : ""}`} aria-hidden>
                       <div className="h-0 w-0 border-x-[12px] border-t-[22px] border-x-transparent border-t-white drop-shadow" />
@@ -354,7 +354,7 @@ export function SignupPopup() {
                           <circle key={i} className="wheel-bulb" style={{ animationDelay: `${(i % 2) * 0.4}s` }} cx={95 * Math.cos((i / 16) * 2 * Math.PI)} cy={95 * Math.sin((i / 16) * 2 * Math.PI)} r="2.6" fill="#fff" />
                         ))}
                         <circle r="17" fill="#fff" stroke={rim} strokeWidth="3" />
-                        <text y="1" fontSize="13" fontWeight="900" textAnchor="middle" dominantBaseline="middle" fill={xw ? "#a3202c" : "#c0587a"}>{xw ? "★" : "S"}</text>
+                        <text y="1" fontSize="13" fontWeight="900" textAnchor="middle" dominantBaseline="middle" fill={xw ? "#a3202c" : "#a94468"}>{xw ? "★" : "S"}</text>
                       </svg>
                     </div>
                   </div>
