@@ -88,6 +88,12 @@ export async function renderSlide(o: { slide: Slide; format: Format; theme: Them
   const [W, H] = FORMATS[o.format];
   const p = PALETTE[o.theme];
   const s = o.slide;
+  // "full": a finished design, posted exactly as it is (cropped to the format), with no frame, logo or text added.
+  if (s.layout === "full" && s.image) {
+    const r = await fetch(s.image, { cache: "no-store", signal: AbortSignal.timeout(15000) });
+    if (!r.ok) throw new Error(`The picture couldn't be loaded (${r.status})`);
+    return sharp(Buffer.from(await r.arrayBuffer())).rotate().resize(W, H, { fit: "cover" }).flatten({ background: "#ffffff" }).jpeg({ quality: 90 }).toBuffer();
+  }
   const story = o.format === "story";
   const pad = 84;
   const inner = W - pad * 2;

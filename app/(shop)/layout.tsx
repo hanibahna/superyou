@@ -5,6 +5,8 @@ import { shopImgDeep } from "@/lib/img-server";
 import { FloatingWidgets, Footer, TrustStrip } from "@/components/Footer";
 import { MobileTabBar, Motion, RefCapture, SignupPopup } from "@/components/Growth";
 import { WaPricePopup } from "@/components/WaPricePopup";
+import { LaunchOfferPopup } from "@/components/LaunchOfferPopup";
+import { LAUNCH_OFFER, launchOfferItems } from "@/lib/launch-offer";
 import { AnnouncementBar, Header } from "@/components/Header";
 import { getTaxonomy } from "@/lib/catalog";
 import { getLang } from "@/lib/i18n-server";
@@ -33,6 +35,7 @@ export const dynamic = "force-dynamic";
 
 export default async function ShopLayout({ children }: { children: React.ReactNode }) {
   const lang = await getLang();
+  const launchItems = await launchOfferItems().catch(() => []);
   const nav = await liveNav();
   const tax = await getTaxonomy();
   // Only categories with something on sale (switching a source off hides its empty categories).
@@ -71,6 +74,7 @@ export default async function ShopLayout({ children }: { children: React.ReactNo
         <PageViews />
         <SignupPopup />
         <WaPricePopup />
+        {launchItems.length > 0 && <LaunchOfferPopup items={launchItems} endsAt={LAUNCH_OFFER.endsAt} />}
         <RefCapture />
         <Motion />
         <ScrollCue />

@@ -33,6 +33,7 @@ const LAYOUTS: { v: Layout; label: string }[] = [
   { v: "text", label: "Text" },
   { v: "steps", label: "Steps / list" },
   { v: "image", label: "Big picture" },
+  { v: "full", label: "Finished design (picture as is)" },
 ];
 
 const box = "w-full rounded-lg border border-line bg-white px-3 py-2 text-sm";

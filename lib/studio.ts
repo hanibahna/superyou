@@ -8,7 +8,7 @@ import { z } from "zod";
 export const FORMATS = { feed: [1080, 1350], story: [1080, 1920], square: [1080, 1080] } as const;
 export type Format = keyof typeof FORMATS;
 export type Theme = "christmas" | "everyday";
-export type Layout = "cover" | "text" | "steps" | "image";
+export type Layout = "cover" | "text" | "steps" | "image" | "full";
 
 export type Slide = {
   layout: Layout;
@@ -42,7 +42,7 @@ export type StudioPost = {
 export const blankSlide = (layout: Layout = "cover"): Slide => ({ layout, kicker: "", title: "", body: "", items: [], image: "", fit: "contain", cta: "" });
 
 export const slideSchema = z.object({
-  layout: z.enum(["cover", "text", "steps", "image"]),
+  layout: z.enum(["cover", "text", "steps", "image", "full"]),
   kicker: z.string().max(60),
   title: z.string().max(140),
   body: z.string().max(600),
