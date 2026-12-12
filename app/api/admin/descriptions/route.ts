@@ -4,11 +4,12 @@ import { adminGuard } from "@/lib/admin-auth";
 
 export const maxDuration = 300;
 
-export async function GET() {
+export async function GET(req: NextRequest) {
   const denied = await adminGuard();
   if (denied) return denied;
   const { candidates } = await import("@/lib/describe");
-  return NextResponse.json({ items: await candidates(200) }, { headers: { "Cache-Control": "no-store" } });
+  const limit = Math.min(20000, Math.max(1, Number(req.nextUrl.searchParams.get("limit")) || 200));
+  return NextResponse.json({ items: await candidates(limit) }, { headers: { "Cache-Control": "no-store" } });
 }
 
 const body = z.union([
