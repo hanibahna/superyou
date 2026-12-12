@@ -9,7 +9,7 @@ const DRAFTS = "desc:drafts";
 export type Draft = { description: string; howToUse: string; at: string; note?: string };
 
 /** Best sellers first (units in recent orders), then shop favourites; only products whose description is thin. */
-export async function candidates(limit = 200) {
+export async function candidates(limit = 200, opts: { emptyOnly?: boolean; grouped?: boolean } = {}) {
   const idx = await getIndex();
   const units = new Map<string, number>();
   for (let off = 0; off < 2000; off += 200) {
@@ -22,14 +22,24 @@ export async function candidates(limit = 200) {
   const [approved, drafts] = await Promise.all([db.cmd<string[]>(["HKEYS", DESC_APPROVED]).catch(() => []), db.cmd<Record<string, string> | string[]>(["HGETALL", DRAFTS]).catch(() => null)]);
   const done = new Set(approved ?? []);
   const draftMap = toMap(drafts);
-  const out: { id: string; brand: string; name: string; sold: number; current: string; draft: Draft | null }[] = [];
+  // Grouped: one entry per product (its shades and sizes share the text), listing every variant id.
+  const gkey = (p: { id: string; group?: string; brand: string; name: string }) => opts.grouped ? (p.group || `${p.brand}|${p.name}`).toLowerCase() : p.id;
+  const members = new Map<string, string[]>();
+  if (opts.grouped) for (const p of live) if (!done.has(p.id)) { const k = gkey(p); members.set(k, [...(members.get(k) ?? []), p.id]); }
+  const seen = new Set<string>();
+  const out: { id: string; ids: string[]; brand: string; name: string; sold: number; current: string; draft: Draft | null }[] = [];
   for (let i = 0; i < ranked.length && out.length < limit; i += 100) {
-    const chunk = ranked.slice(i, i + 100).filter((p) => !done.has(p.id));
+    const chunk = ranked.slice(i, i + 100).filter((p) => !done.has(p.id) && !seen.has(gkey(p)));
     for (const p of await getProductsDetailed(chunk.map((x) => x.id))) {
       if (out.length >= limit) break;
+      const k = gkey(p);
+      if (seen.has(k)) continue;
       const text = (p.description ?? "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
       if (text.length >= 400 && !draftMap[p.id]) continue; // already a real description
-      out.push({ id: p.id, brand: p.brand, name: p.name + (p.variant ? ` · ${p.variant}` : ""), sold: units.get(p.id) ?? 0, current: text.slice(0, 600), draft: draftMap[p.id] ? (JSON.parse(draftMap[p.id]) as Draft) : null });
+      if (opts.emptyOnly && text.length > 40 && !draftMap[p.id]) continue; // first pass: products with (almost) no text
+      seen.add(k);
+      const ids = opts.grouped ? members.get(k) ?? [p.id] : [p.id];
+      out.push({ id: p.id, ids, brand: p.brand, name: opts.grouped ? p.name + (ids.length > 1 ? ` (${ids.length} shades/sizes)` : p.variant ? ` · ${p.variant}` : "") : p.name + (p.variant ? ` · ${p.variant}` : ""), sold: units.get(p.id) ?? 0, current: text.slice(0, 600), draft: draftMap[p.id] ? (JSON.parse(draftMap[p.id]) as Draft) : null });
     }
   }
   return out;
@@ -39,7 +49,7 @@ const toMap = (v: Record<string, string> | string[] | null): Record<string, stri
   !v ? {} : Array.isArray(v) ? Object.fromEntries(v.flatMap((_, i, a) => (i % 2 ? [] : [[a[i], a[i + 1]]]))) : v;
 
 /** Drafts for up to 10 products in one Claude call. */
-export async function writeDrafts(ids: string[]) {
+export async function writeDrafts(ids: string[], shared = false) {
   const key = await (await import("@/lib/extras")).anthropicKey();
   if (!key) throw new Error("No Claude API key set (Admin → Settings)");
   const prods = await getProductsDetailed(ids.slice(0, 10));
@@ -52,7 +62,7 @@ Strict rules:
 - Use ONLY facts you are confident about for this exact product (from its name, the current text, the listed ingredients, or the brand's well-known published information). If unsure about a detail (an ingredient, a percentage, a size), leave it out. Never invent ingredients, percentages, awards, studies or results.
 - No medical claims: never "treats", "cures", "heals", "prevents", "eliminates", "clinically proven" unless that exact phrase is in the current text. Supplements: no disease claims at all.
 - Do not mention other shops, prices, delivery or discounts. No emojis, no headings, no bullet lists, no exclamation marks.
-- For a kit or set, name what is inside (as in the current text) and who it suits.
+- For a kit or set, name what is inside (as in the current text) and who it suits.${shared ? "\n- Each text is shared by every shade and size of that product: do not name a specific shade, colour code or size." : ""}
 - If you don't know the product at all, base it only on the name and current text and keep it short (40-60 words); set "note" to "check".
 
 Products (JSON): ${JSON.stringify(input)}
@@ -78,15 +88,17 @@ Reply with JSON only: {"items":[{"id":"","description":"","howToUse":"","note":"
 }
 
 /** Approve: the text goes on the product page (and stays there through supplier syncs). */
-export async function approve(list: { id: string; description: string; howToUse: string }[]) {
-  const prods = await getProductsDetailed(list.map((x) => x.id));
-  const byId = new Map(list.map((x) => [x.id, x]));
+export async function approve(list: { id: string; ids?: string[]; description: string; howToUse: string }[]) {
+  // A shared text goes on every shade/size listed with it.
+  const expanded = list.flatMap((x) => [...new Set([x.id, ...(x.ids ?? [])])].map((id) => ({ ...x, id })));
+  const prods = await getProductsDetailed(expanded.map((x) => x.id));
+  const byId = new Map(expanded.map((x) => [x.id, x]));
   const updated = prods.map((p) => ({ ...p, description: byId.get(p.id)!.description, howToUse: byId.get(p.id)!.howToUse || p.howToUse }));
   if (!updated.length) return 0;
   await saveProducts(updated);
   await db.pipeline([
     ["HSET", DESC_APPROVED, ...updated.flatMap((p) => [p.id, JSON.stringify({ description: p.description, howToUse: p.howToUse, at: new Date().toISOString() })])],
-    ["HDEL", DRAFTS, ...updated.map((p) => p.id)],
+    ["HDEL", DRAFTS, ...list.map((x) => x.id)],
   ]);
   return updated.length;
 }
