@@ -9,7 +9,7 @@ const DRAFTS = "desc:drafts";
 export type Draft = { description: string; howToUse: string; at: string; note?: string };
 
 /** Best sellers first (units in recent orders), then shop favourites; only products whose description is thin. */
-export async function candidates(limit = 200, opts: { emptyOnly?: boolean; grouped?: boolean; inStock?: boolean; fresh?: boolean } = {}) {
+export async function candidates(limit = 200, opts: { emptyOnly?: boolean; grouped?: boolean; inStock?: boolean; fresh?: boolean; neo?: boolean } = {}) {
   const idx = await getIndex();
   const units = new Map<string, number>();
   for (let off = 0; off < 2000; off += 200) {
@@ -17,7 +17,9 @@ export async function candidates(limit = 200, opts: { emptyOnly?: boolean; group
     if (!orders.length) break;
     for (const o of orders) for (const l of o.lines ?? []) units.set(l.productId, (units.get(l.productId) ?? 0) + (l.qty ?? 1));
   }
-  const live = idx.all.filter((p) => p.status === "active" && (!opts.inStock || p.inStock));
+  // neo: only the NeoVitale-sourced catalogue, minus items kept out in Admin → Products → NeoVitale removals.
+  const neoOut = opts.neo ? new Set(await (await import("@/lib/neo-sync")).excludedIds()) : null;
+  const live = idx.all.filter((p) => p.status === "active" && (!opts.inStock || p.inStock) && (!neoOut || (p.source === "neovitale.com" && !neoOut.has((p.sku ?? "").split("-").pop() ?? ""))));
   const ranked = [...live].sort((a, b) => (units.get(b.id) ?? 0) - (units.get(a.id) ?? 0) || Number((b.tags ?? []).includes("favorite" as never)) - Number((a.tags ?? []).includes("favorite" as never)) || Number(b.inStock) - Number(a.inStock));
   const [approved, drafts] = await Promise.all([db.cmd<string[]>(["HKEYS", DESC_APPROVED]).catch(() => []), db.cmd<Record<string, string> | string[]>(["HGETALL", DRAFTS]).catch(() => null)]);
   const done = new Set(approved ?? []);
