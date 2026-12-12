@@ -10,7 +10,7 @@ export async function GET(req: NextRequest) {
   const { candidates } = await import("@/lib/describe");
   const limit = Math.min(20000, Math.max(1, Number(req.nextUrl.searchParams.get("limit")) || 200));
   const sp = req.nextUrl.searchParams;
-  return NextResponse.json({ items: await candidates(limit, { emptyOnly: sp.get("mode") === "empty", grouped: sp.get("grouped") === "1" }) }, { headers: { "Cache-Control": "no-store" } });
+  return NextResponse.json({ items: await candidates(limit, { emptyOnly: sp.get("mode") === "empty", grouped: sp.get("grouped") === "1", inStock: sp.get("stock") === "1", fresh: sp.get("fresh") === "1" }) }, { headers: { "Cache-Control": "no-store" } });
 }
 
 const body = z.union([

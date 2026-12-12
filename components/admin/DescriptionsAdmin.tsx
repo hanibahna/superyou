@@ -12,8 +12,8 @@ export function DescriptionsAdmin() {
   const [busy, setBusy] = useState("");
   const [msg, setMsg] = useState("");
   // Second pass (after the first 200): one text per product shared by its shades/sizes, products with no text first.
-  const [mode, setMode] = useState<"best" | "empty" | "all">("empty");
-  const q = mode === "best" ? "" : `?grouped=1&limit=500${mode === "empty" ? "&mode=empty" : ""}`;
+  const [mode, setMode] = useState<"best" | "empty" | "all" | "stock">("stock");
+  const q = mode === "best" ? "" : `?grouped=1&limit=500${mode === "empty" ? "&mode=empty" : mode === "stock" ? "&stock=1" : ""}`;
   const load = () => fetch(`/api/admin/descriptions/${q}`, { cache: "no-store" }).then((r) => r.json()).then((d) => setItems(d.items ?? []));
   useEffect(() => { setItems(null); load(); }, [mode]); // eslint-disable-line react-hooks/exhaustive-deps
   const post = async (body: object) => {
@@ -58,7 +58,8 @@ export function DescriptionsAdmin() {
       </div>
       {msg && <p className="rounded-lg bg-emerald-50 p-3 text-sm text-emerald-800">{msg}</p>}
       <div className="flex flex-wrap gap-2">
-        <select value={mode} onChange={(e) => setMode(e.target.value as "best" | "empty" | "all")} className="rounded-lg border border-line px-3 py-2 text-sm">
+        <select value={mode} onChange={(e) => setMode(e.target.value as "best" | "empty" | "all" | "stock")} className="rounded-lg border border-line px-3 py-2 text-sm">
+          <option value="stock">In-stock products with thin text (one text per product)</option>
           <option value="empty">Products with no description (one text per product)</option>
           <option value="all">All products with thin text (one text per product)</option>
           <option value="best">Best sellers, each listing separately</option>

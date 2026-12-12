@@ -9,7 +9,7 @@ const DRAFTS = "desc:drafts";
 export type Draft = { description: string; howToUse: string; at: string; note?: string };
 
 /** Best sellers first (units in recent orders), then shop favourites; only products whose description is thin. */
-export async function candidates(limit = 200, opts: { emptyOnly?: boolean; grouped?: boolean } = {}) {
+export async function candidates(limit = 200, opts: { emptyOnly?: boolean; grouped?: boolean; inStock?: boolean; fresh?: boolean } = {}) {
   const idx = await getIndex();
   const units = new Map<string, number>();
   for (let off = 0; off < 2000; off += 200) {
@@ -17,7 +17,7 @@ export async function candidates(limit = 200, opts: { emptyOnly?: boolean; group
     if (!orders.length) break;
     for (const o of orders) for (const l of o.lines ?? []) units.set(l.productId, (units.get(l.productId) ?? 0) + (l.qty ?? 1));
   }
-  const live = idx.all.filter((p) => p.status === "active");
+  const live = idx.all.filter((p) => p.status === "active" && (!opts.inStock || p.inStock));
   const ranked = [...live].sort((a, b) => (units.get(b.id) ?? 0) - (units.get(a.id) ?? 0) || Number((b.tags ?? []).includes("favorite" as never)) - Number((a.tags ?? []).includes("favorite" as never)) || Number(b.inStock) - Number(a.inStock));
   const [approved, drafts] = await Promise.all([db.cmd<string[]>(["HKEYS", DESC_APPROVED]).catch(() => []), db.cmd<Record<string, string> | string[]>(["HGETALL", DRAFTS]).catch(() => null)]);
   const done = new Set(approved ?? []);
@@ -34,6 +34,7 @@ export async function candidates(limit = 200, opts: { emptyOnly?: boolean; group
       if (out.length >= limit) break;
       const k = gkey(p);
       if (seen.has(k)) continue;
+      if (opts.fresh && draftMap[p.id]) continue; // waiting drafts (e.g. held for review) do not take a slot
       const text = (p.description ?? "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
       if (text.length >= 400 && !draftMap[p.id]) continue; // already a real description
       if (opts.emptyOnly && text.length > 40 && !draftMap[p.id]) continue; // first pass: products with (almost) no text
@@ -61,6 +62,8 @@ For each product below write:
 Strict rules:
 - Use ONLY facts you are confident about for this exact product (from its name, the current text, the listed ingredients, or the brand's well-known published information). If unsure about a detail (an ingredient, a percentage, a size), leave it out. Never invent ingredients, percentages, awards, studies or results.
 - No medical claims: never "treats", "cures", "heals", "prevents", "eliminates", "clinically proven" unless that exact phrase is in the current text. Supplements: no disease claims at all.
+- Write for shoppers only. Never address the shop staff or talk about the listing itself: no "we don't have details", "based on its name", "as the name suggests", "according to the product text", "listed under", "before publishing", "this is a food item". If the product category looks wrong for the product (a biscuit filed under skincare), describe the real product.
+- When the current text has real facts (ingredients, size, use, benefits), keep them and write them better; do not drop them.
 - Do not mention other shops, prices, delivery or discounts. No emojis, no headings, no bullet lists, no exclamation marks.
 - For a kit or set, name what is inside (as in the current text) and who it suits.${shared ? "\n- Each text is shared by every shade and size of that product: do not name a specific shade, colour code or size." : ""}
 - If you don't know the product at all, base it only on the name and current text and keep it short (40-60 words); set "note" to "check".
