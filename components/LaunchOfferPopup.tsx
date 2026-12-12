@@ -70,49 +70,52 @@ export function LaunchOfferPopup({ items, endsAt }: { items: CardItem[]; endsAt:
     <div className="fixed inset-0 z-[95] flex items-end justify-center bg-black/55 p-0 sm:items-center sm:p-4" onClick={() => setOpen(false)} role="dialog" aria-modal="true" aria-label="Website launch offer: 30% off">
       <div
         onClick={(e) => e.stopPropagation()}
-        className="relative max-h-[92vh] w-full max-w-[760px] overflow-y-auto rounded-t-[28px] text-[#fbf2df] shadow-2xl sm:rounded-[28px]"
+        className="relative max-h-[88dvh] w-full sm:max-h-[92vh] max-w-[760px] overflow-y-auto rounded-t-[28px] text-[#fbf2df] shadow-2xl sm:rounded-[28px]"
         style={{ background: "radial-gradient(120% 85% at 50% 0%, #c0262f 0%, #8f1820 50%, #5c0d13 100%)" }}
       >
         <div aria-hidden="true" className="pointer-events-none absolute inset-3 rounded-[22px] border-2" style={{ borderColor: "rgba(232,192,106,0.55)" }} />
         <button onClick={() => setOpen(false)} aria-label={tx("Close")} className="absolute end-4 top-4 z-10 flex h-11 w-11 items-center justify-center rounded-full bg-black/25 text-2xl leading-none text-[#fbf2df] hover:bg-black/40">×</button>
-        <div className="relative px-5 pb-7 pt-8 text-center sm:px-10 sm:pt-10">
-          <img src="/brand/superyou-logo-white.svg" alt="SuperYou" width={200} height={22} className="mx-auto h-[22px] w-[200px]" />
-          <p className="mt-5 text-[13px] font-bold uppercase tracking-[0.3em] text-[#e8c06a] sm:text-sm">{tx("Launching our website")}</p>
+        <div className="relative px-4 pb-[calc(1rem+env(safe-area-inset-bottom))] pt-6 text-center sm:px-10 sm:pb-7 sm:pt-10">
+          <img src="/brand/superyou-logo-white.svg" alt="SuperYou" width={200} height={22} className="mx-auto h-[18px] w-[164px] sm:h-[22px] sm:w-[200px]" />
+          <p className="mt-3 text-[12px] font-bold uppercase tracking-[0.28em] text-[#e8c06a] sm:mt-5 sm:text-sm">{tx("Launching our website")}</p>
           <p className="mt-1 flex items-center justify-center gap-3 leading-none">
-            <span className="font-serif text-[88px] font-semibold leading-[0.9] text-[#f2cf7e] sm:text-[112px]" style={{ fontFamily: "'Crimson Text', var(--font-fraunces), Georgia, serif", textShadow: "0 0 30px rgba(242,207,126,0.45), 0 4px 0 rgba(0,0,0,0.25)" }}>30%</span>
-            <span className="self-end pb-3 text-[44px] font-extrabold tracking-[0.06em] sm:text-[56px]">{tx("OFF")}</span>
+            <span className="font-serif text-[68px] font-semibold leading-[0.9] text-[#f2cf7e] sm:text-[112px]" style={{ fontFamily: "'Crimson Text', var(--font-fraunces), Georgia, serif", textShadow: "0 0 30px rgba(242,207,126,0.45), 0 4px 0 rgba(0,0,0,0.25)" }}>30%</span>
+            <span className="self-end pb-2 text-[34px] font-extrabold tracking-[0.06em] sm:pb-3 sm:text-[56px]">{tx("OFF")}</span>
           </p>
-          <p className="mt-2 text-base font-semibold text-[#fbf2df]/90 sm:text-xl">{BRANDS}</p>
+          <p className="mt-1 text-[13px] font-semibold text-[#fbf2df]/90 sm:mt-2 sm:text-xl">{BRANDS}</p>
 
-          <ul className="mt-6 grid grid-cols-2 gap-3 text-start sm:grid-cols-3 sm:gap-4">
+          <ul className="mt-4 flex flex-col gap-2 text-start sm:mt-6 sm:grid sm:grid-cols-3 sm:gap-4">
             {items.map((p) => (
-              <li key={p.id} className="flex flex-col">
-                <a href={`/products/${p.slug}/`} className="flex aspect-square items-center justify-center rounded-2xl border-2 bg-[#F5F5F5]" style={{ borderColor: "rgba(232,192,106,0.55)" }}>
+              <li key={p.id} className="flex items-center gap-3 rounded-2xl bg-black/15 p-2 sm:flex-col sm:items-stretch sm:gap-0 sm:bg-transparent sm:p-0">
+                <a href={`/products/${p.slug}/`} className="flex h-[76px] w-[76px] shrink-0 items-center justify-center rounded-xl border-2 bg-[#F5F5F5] sm:aspect-square sm:h-auto sm:w-full sm:rounded-2xl" style={{ borderColor: "rgba(232,192,106,0.55)" }}>
                   {p.image && <img src={p.image} alt={shortTitle(p)} loading="lazy" className="h-[86%] w-[86%] object-contain" />}
                 </a>
-                <p className="mt-2 line-clamp-2 min-h-[2.5em] text-center text-[13px] font-semibold leading-tight sm:text-sm">{shortTitle(p)}</p>
-                <p className="mt-1 flex items-baseline justify-center gap-2">
-                  <span className="text-lg font-bold text-[#f2cf7e]">{(p.variantCount ?? 1) > 1 ? `${tx("From")} ` : ""}{money(p.price)}</span>
-                  {p.compareAt && p.compareAt > p.price ? <s className="text-xs text-[#fbf2df]/60">{money(p.compareAt)}</s> : null}
-                </p>
+                <div className="min-w-0 flex-1 sm:flex-none">
+                  <p className="line-clamp-2 text-[13px] font-semibold leading-tight sm:mt-2 sm:min-h-[2.5em] sm:text-center sm:text-sm">{shortTitle(p)}</p>
+                  <p className="mt-1 flex items-baseline gap-2 sm:justify-center">
+                    <span className="text-base font-bold text-[#f2cf7e] sm:text-lg">{(p.variantCount ?? 1) > 1 ? `${tx("From")} ` : ""}{money(p.price)}</span>
+                    {p.compareAt && p.compareAt > p.price ? <s className="text-xs text-[#fbf2df]/60">{money(p.compareAt)}</s> : null}
+                  </p>
+                </div>
                 <button
                   onClick={() => addOne(p)}
-                  className="mt-2 min-h-[44px] w-full rounded-full px-3 text-sm font-bold text-[#1b2a22] transition active:scale-[0.98]"
+                  aria-label={`${tx("Add to bag")}: ${shortTitle(p)}`}
+                  className="min-h-[44px] shrink-0 rounded-full px-4 text-sm font-bold text-[#1b2a22] transition active:scale-[0.98] sm:mt-2 sm:w-full sm:px-3"
                   style={{ background: added[p.id] ? "#fbf2df" : "linear-gradient(135deg,#f7dc95,#e8c06a 55%,#c99a3e)" }}
                 >
-                  {added[p.id] ? `✓ ${tx("Added")}` : tx("Add to bag")}
+                  {added[p.id] ? `✓ ${tx("Added")}` : <><span className="sm:hidden">{tx("Add")}</span><span className="hidden sm:inline">{tx("Add to bag")}</span></>}
                 </button>
               </li>
             ))}
           </ul>
 
-          <div className="mt-6 flex flex-col items-center gap-3 sm:flex-row sm:justify-center">
+          <div className="sticky bottom-0 -mx-4 mt-4 flex items-center justify-center gap-3 bg-[#5c0d13]/95 px-4 py-3 backdrop-blur sm:static sm:mx-0 sm:mt-6 sm:bg-transparent sm:p-0 sm:backdrop-blur-0">
             {count > 0 ? (
-              <button onClick={() => { setOpen(false); setDrawerOpen(true); }} className="min-h-[48px] rounded-full bg-[#fbf2df] px-8 text-base font-bold text-[#5c0d13]">
+              <button onClick={() => { setOpen(false); setDrawerOpen(true); }} className="min-h-[48px] rounded-full bg-[#fbf2df] px-6 text-base font-bold text-[#5c0d13] sm:px-8">
                 {tx("View bag")} ({count})
               </button>
             ) : (
-              <span className="rounded-full px-8 py-3 text-base font-bold uppercase tracking-[0.12em] text-[#1b2a22]" style={{ background: "linear-gradient(135deg,#f7dc95,#e8c06a 55%,#c99a3e)" }}>{tx("Limited time only")}</span>
+              <span className="rounded-full px-5 py-2.5 text-sm font-bold uppercase tracking-[0.12em] text-[#1b2a22] sm:px-8 sm:py-3 sm:text-base" style={{ background: "linear-gradient(135deg,#f7dc95,#e8c06a 55%,#c99a3e)" }}>{tx("Limited time only")}</span>
             )}
             <button onClick={() => setOpen(false)} className="min-h-[44px] px-4 text-sm font-semibold text-[#fbf2df]/85 underline underline-offset-4">{tx("Keep shopping")}</button>
           </div>
