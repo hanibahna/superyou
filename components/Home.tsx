@@ -212,7 +212,7 @@ export function CategoryTiles({ eyebrow, title, tiles }: { eyebrow: string; titl
       {title && <h2 className="mb-5 mt-1 text-2xl font-semibold md:text-3xl">{title}</h2>}
       <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">
         {tiles.map((c) => (
-          <Link key={c.slug} href={`/shop/?category=${c.slug}`} className="pcard group overflow-hidden rounded-xl border border-line bg-white">
+          <Link key={c.slug} href={`/shop/${c.slug}/`} className="pcard group overflow-hidden rounded-xl border border-line bg-white">
             <div className="aspect-square overflow-hidden rounded-lg bg-[#f6f1f3]">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               {c.image ? <img src={c.image} alt="" className="h-full w-full object-contain p-5 mix-blend-multiply transition group-hover:scale-105" loading="lazy" /> : <span className="grid h-full place-items-center text-3xl font-bold text-brand-500">{c.name[0]}</span>}

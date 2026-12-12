@@ -112,7 +112,7 @@ export function Header({ taxonomy: { categories: all, concerns } }: { taxonomy: 
       {path === "/" && (
         <div className="relative lg:hidden">
           <ul className="no-scrollbar flex gap-2 overflow-x-auto px-4 pb-3 text-[13px] font-semibold">
-            {(settings.menu.length ? settings.menu.map((m) => ({ k: m.href, label: m.label, href: m.href, hot: !!m.highlight })) : categories.map((c) => ({ k: c.slug, label: c.name, href: `/shop/?category=${c.slug}`, hot: false })))
+            {(settings.menu.length ? settings.menu.map((m) => ({ k: m.href, label: m.label, href: m.href, hot: !!m.highlight })) : categories.map((c) => ({ k: c.slug, label: c.name, href: `/shop/${c.slug}/`, hot: false })))
               .concat(settings.menu.some((m) => /sort=discount|offers/i.test(m.href)) ? [] : [{ k: "offers", label: tx("Offers"), href: "/shop/?sort=discount", hot: true }])
               .map((c) => (
                 <li key={c.k} className="shrink-0">
@@ -132,7 +132,7 @@ export function Header({ taxonomy: { categories: all, concerns } }: { taxonomy: 
           <ul className="container-x no-scrollbar flex h-11 items-center gap-5 whitespace-nowrap text-sm font-medium xl:gap-7">
             {categories.map((c) => { const grp = groupFor(c.slug, c.concernGroup); return (
               <li key={c.slug} className="group relative h-full">
-                <Link href={`/shop/?category=${c.slug}`} className="flex h-full items-center hover:text-brand-600">
+                <Link href={`/shop/${c.slug}/`} className="flex h-full items-center hover:text-brand-600">
                   {c.name}
                 </Link>
                 {grp && concerns.some((k) => k.group === grp) && (
@@ -222,7 +222,7 @@ export function Header({ taxonomy: { categories: all, concerns } }: { taxonomy: 
               ) : (
                 <ul className="divide-y divide-line">
                   {categories.map((c) => (
-                    <li key={c.slug}><Link onClick={() => setMenuOpen(false)} href={`/shop/?category=${c.slug}`} className="flex min-h-[52px] items-center font-semibold">{c.name}</Link></li>
+                    <li key={c.slug}><Link onClick={() => setMenuOpen(false)} href={`/shop/${c.slug}/`} className="flex min-h-[52px] items-center font-semibold">{c.name}</Link></li>
                   ))}
                 </ul>
               )}

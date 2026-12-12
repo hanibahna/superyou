@@ -122,7 +122,7 @@ export default async function ProductPage({ params, searchParams }: { params: Pr
     ...(reviews.length ? { aggregateRating: { "@type": "AggregateRating", ratingValue: +(reviews.reduce((a, r) => a + r.rating, 0) / reviews.length).toFixed(1), reviewCount: reviews.length } } : {}),
     offers: variants.filter((v) => v.price > 0).map((v) => ({
       "@type": "Offer",
-      url: `${siteUrl()}/products/${slug}/?v=${v.id}`,
+      url: variants.length > 1 ? `${siteUrl()}/products/${slug}/?v=${v.id}` : `${siteUrl()}/products/${slug}/`,
       seller: { "@type": "Organization", name: settings.store.name },
       shippingDetails: { "@type": "OfferShippingDetails", shippingDestination: { "@type": "DefinedRegion", addressCountry: "LB" }, shippingRate: { "@type": "MonetaryAmount", value: settings.delivery.fee, currency: "USD" }, deliveryTime: { "@type": "ShippingDeliveryTime", handlingTime: { "@type": "QuantitativeValue", minValue: 0, maxValue: 1, unitCode: "DAY" }, transitTime: { "@type": "QuantitativeValue", minValue: 2, maxValue: 4, unitCode: "DAY" }, businessDays: { "@type": "OpeningHoursSpecification", dayOfWeek: ["https://schema.org/Monday", "https://schema.org/Tuesday", "https://schema.org/Wednesday", "https://schema.org/Thursday", "https://schema.org/Friday", "https://schema.org/Saturday"] } } },
       hasMerchantReturnPolicy: { "@type": "MerchantReturnPolicy", applicableCountry: "LB", returnPolicyCategory: "https://schema.org/MerchantReturnFiniteReturnWindow", merchantReturnDays: 7, returnMethod: "https://schema.org/ReturnByMail", returnFees: "https://schema.org/FreeReturn" },
@@ -138,11 +138,11 @@ export default async function ProductPage({ params, searchParams }: { params: Pr
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
       {guide?.steps?.length ? <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify({ "@context": "https://schema.org", "@type": "HowTo", name: `How to use ${fullName(initial.brand, initial.name)}`, ...(guide.goodFor ? { description: guide.goodFor } : {}), supply: [{ "@type": "HowToSupply", name: `${fullName(initial.brand, initial.name)}` }], step: guide.steps.map((t, i) => ({ "@type": "HowToStep", position: i + 1, text: t })), about: { "@id": `${siteUrl()}/products/${slug}/#product` } }).replace(/</g, "\\u003c") }} /> : null}
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify({ "@context": "https://schema.org", "@type": "BreadcrumbList", itemListElement: [{ "@type": "ListItem", position: 1, name: "Home", item: `${siteUrl()}/` }, ...(category ? [{ "@type": "ListItem", position: 2, name: category.name, item: `${siteUrl()}/shop/?category=${category.slug}` }] : []), { "@type": "ListItem", position: category ? 3 : 2, name: initial.name }] }).replace(/</g, "\\u003c") }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify({ "@context": "https://schema.org", "@type": "BreadcrumbList", itemListElement: [{ "@type": "ListItem", position: 1, name: "Home", item: `${siteUrl()}/` }, ...(category ? [{ "@type": "ListItem", position: 2, name: category.name, item: `${siteUrl()}/shop/${category.slug}/` }] : []), { "@type": "ListItem", position: category ? 3 : 2, name: initial.name }] }).replace(/</g, "\\u003c") }} />
       <div className="container-x py-4 md:py-8">
         <nav className="mb-5 line-clamp-1 text-xs text-muted">
           <Link href="/" className="hover:underline">Home</Link> /{" "}
-          {category && <><Link href={`/shop/?category=${category.slug}`} className="hover:underline">{L(category.name)}</Link> / </>}
+          {category && <><Link href={`/shop/${category.slug}/`} className="hover:underline">{L(category.name)}</Link> / </>}
           <span>{initial.name}</span>
         </nav>
 

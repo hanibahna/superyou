@@ -28,6 +28,10 @@ import { xmasPublic } from "@/lib/xmas-store";
 import { honestTiles, soldBrands } from "@/lib/home-truth";
 import type { Section } from "@/lib/site";
 
+
+// Home page weight: rows and the moving hero are capped so the page stays light on phones.
+const HOME_ROW_MAX = 12;
+const HOME_HERO_MAX = 16;
 export async function generateMetadata() {
   return { ...(await canonical("/")) };
 }
@@ -91,9 +95,11 @@ export default async function HomePage() {
   const minute = Math.floor(Date.now() / 60_000);
   const rows = await memo(`home:rows:${lang}:${minute}`, 70_000, () => Promise.all(sections.map(async (s) => {
     if (s.type !== "products") return null;
-    const got = await cardsFor(s.source, s.limit, s.sort);
+    // A home row shows at most 12 products (about two screens of swiping); the full list is one tap away.
+    const lim = Math.min(s.limit, HOME_ROW_MAX);
+    const got = await cardsFor(s.source, lim, s.sort);
     // Few products tagged as favourites yet: fall back to the featured skincare picks.
-    return s.id === "auto-best" && got.length < 4 ? cardsFor({ kind: "category", value: "skincare" }, s.limit, "featured") : got;
+    return s.id === "auto-best" && got.length < 4 ? cardsFor({ kind: "category", value: "skincare" }, lim, "featured") : got;
   })));
 
   const settings = await getSettings();
@@ -103,7 +109,7 @@ export default async function HomePage() {
     : [];
   // Products for the auto-scrolling campaign banner(s).
   const heroProducts = new Map<string, Awaited<ReturnType<typeof cardsFor>>>();
-  for (const s of landing.sections) if (s.type === "bfhero" && s.enabled && s.slider?.enabled) heroProducts.set(s.id, (await memo(`home:hero:${s.id}:${minute}`, 70_000, () => cardsFor(s.slider!.source, s.slider!.limit * 2, "featured"))).filter((c) => c.image && c.inStock).slice(0, s.slider.limit));
+  for (const s of landing.sections) if (s.type === "bfhero" && s.enabled && s.slider?.enabled) heroProducts.set(s.id, (await memo(`home:hero:${s.id}:${minute}`, 70_000, () => cardsFor(s.slider!.source, s.slider!.limit * 2, "featured"))).filter((c) => c.image && c.inStock).slice(0, Math.min(s.slider.limit, HOME_HERO_MAX)));
   const base = siteUrl();
   const org = {
     "@context": "https://schema.org",

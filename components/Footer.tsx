@@ -67,7 +67,7 @@ export function Footer({ categories }: { categories: Category[] }) {
           footerMenu.slice(0, 3).map((col) => <FooterCol key={col.title} title={col.title} links={col.links} />)
         ) : (
           <>
-            <FooterCol title={tx("Shop")} links={categories.filter((c) => c.menu !== false).map((c) => ({ label: c.name, href: `/shop/?category=${c.slug}` }))} />
+            <FooterCol title={tx("Shop")} links={categories.filter((c) => c.menu !== false).map((c) => ({ label: c.name, href: `/shop/${c.slug}/` }))} />
             <FooterCol title={tx("Help")} links={[...Object.entries(pages).map(([slug, p]) => ({ label: p.title, href: `/pages/${slug}/` })), ...(pages["subscription-terms"] ? [] : [{ label: tx("Subscribe & save terms"), href: "/pages/subscription-terms/" }])]} />
           </>
         )}

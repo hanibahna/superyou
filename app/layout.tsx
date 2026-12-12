@@ -8,7 +8,8 @@ import { getGrowth } from "@/lib/growth-store";
 import { dirOf, type Lang } from "@/lib/i18n";
 import { getLang } from "@/lib/i18n-server";
 import { translateDeep } from "@/lib/translate";
-import { layoutAttrs, layoutCss, layoutFontsHref } from "@/lib/layouts";
+import { layoutAttrs, layoutCss } from "@/lib/layouts";
+import { fontVars } from "@/lib/fonts";
 import { SiteProvider } from "@/lib/site-context";
 import { getLayout, getMarketing, getRoutine, getSearchSettings, getSettings } from "@/lib/site-store";
 import { publicTracking } from "@/lib/marketing";
@@ -56,13 +57,11 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const frame = `:root{--frame-bg:${growth.images.frame === "grey" ? "#f5f5f5" : "#ffffff"};--frame-pad:${growth.images.padding}%}`;
   const palette = buildPalette(theme);
   return (
-    <html suppressHydrationWarning lang={lang} dir={dirOf(lang)} data-motion={growth.motion === false ? "off" : "on"} {...layoutAttrs(layout)}>
+    <html suppressHydrationWarning className={fontVars} lang={lang} dir={dirOf(lang)} data-motion={growth.motion === false ? "off" : "on"} {...layoutAttrs(layout)}>
       <head>
         {/* iPhone app pages: mark <html data-app> before paint so the site chrome is hidden at once (see WebOnly). */}
         <script dangerouslySetInnerHTML={{ __html: "if(/SuperYouApp/.test(navigator.userAgent))document.documentElement.setAttribute('data-app','1')" }} />
         <style id="shop-theme" dangerouslySetInnerHTML={{ __html: paletteCss(palette) + layoutCss(layout) + frame }} />
-        {layoutFontsHref(layout) && <><link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" /><link rel="stylesheet" href={layoutFontsHref(layout)!} /></>}
-        {lang === "ar" && <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" />}
         <meta name="theme-color" content={palette["brand-600"]} />
         {marketing.tracking.gsc && <meta name="google-site-verification" content={marketing.tracking.gsc} />}
         {/* One Meta code per verified domain (old and new address), separated by spaces or commas. */}

@@ -30,7 +30,10 @@ const sorts = {
 
 export function ShopView({ result, query, videos = [], category, base = "/shop/", heading, intro, banner, section }: { section?: SectionBannerData | null; result: ShopResult; query: ShopQuery; videos?: VideoItem[]; category?: Category; base?: string; heading?: string; intro?: string; banner?: string }) {
   const tx = useT();
-  const sp = useSearchParams();
+  // Clean category addresses (/shop/skincare/) carry the category in the path, not the query: add it back.
+  const rawSp = useSearchParams();
+  const sp = new URLSearchParams(rawSp.toString());
+  if (base === "/shop/" && query.category && !sp.has("category")) sp.set("category", query.category);
   const router = useRouter();
   const [pending, start] = useTransition();
   const [filtersOpen, setFiltersOpen] = useState(false);

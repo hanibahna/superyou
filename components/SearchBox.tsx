@@ -132,7 +132,7 @@ export function SearchBox({ onDone, className = "", autoFocus = false }: { onDon
               <div className="space-y-3">
                 {[
                   ["Brands", data!.brands.map((b) => ({ label: b, href: `/shop/?brand=${encodeURIComponent(b)}` }))],
-                  ["Categories", data!.categories.map((c) => ({ label: c.name, href: `/shop/?category=${c.slug}` }))],
+                  ["Categories", data!.categories.map((c) => ({ label: c.name, href: `/shop/${c.slug}/` }))],
                   ["Concerns", data!.concerns.map((c) => ({ label: c.name, href: `/shop/?concern=${c.slug}` }))],
                 ].map(([title, items]) =>
                   (items as { label: string; href: string }[]).length ? (

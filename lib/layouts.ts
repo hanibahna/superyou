@@ -57,10 +57,10 @@ const fonts = {
   serif: '"Iowan Old Style", "Palatino Linotype", Palatino, Georgia, "Times New Roman", serif',
   rounded: 'ui-rounded, "SF Pro Rounded", "Nunito", "Varela Round", system-ui, sans-serif',
   mono: 'ui-monospace, "SF Mono", Menlo, Consolas, monospace',
-  instrument: '"Instrument Serif", Georgia, "Times New Roman", serif',
-  fraunces: '"Fraunces", Georgia, "Times New Roman", serif',
-  grotesk: '"Space Grotesk", "Inter", ui-sans-serif, system-ui, sans-serif',
-  inter: '"Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif',
+  instrument: 'var(--f-instrument), Georgia, "Times New Roman", serif',
+  fraunces: 'var(--f-fraunces), Georgia, "Times New Roman", serif',
+  grotesk: 'var(--f-grotesk), var(--f-inter), ui-sans-serif, system-ui, sans-serif',
+  inter: 'var(--f-inter), ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif',
   condensed: '"Avenir Next Condensed", "Arial Narrow", "Roboto Condensed", "Helvetica Neue", sans-serif',
 };
 

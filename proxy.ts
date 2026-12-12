@@ -44,6 +44,28 @@ export async function proxy(req: NextRequest) {
     to.pathname = `/${chosen}${path === "/" ? "/" : path}`;
     return NextResponse.redirect(to, 307);
   }
+  // Category pages have clean addresses (/shop/skincare/); the old ?category= address forwards there (301).
+  if (pageGet && !isRsc(req)) {
+    const sp = req.nextUrl.searchParams;
+    const inner = path.replace(/^\/(ar|fr)(?=\/)/, "");
+    const cat = sp.get("category");
+    if (inner === "/shop/" || inner === "/shop") {
+      if (cat && /^[a-z0-9-]+$/.test(cat) && [...sp.keys()].every((k) => k === "category" || k.startsWith("utm_"))) {
+        const to = req.nextUrl.clone();
+        to.pathname = `${path.startsWith("/ar/") ? "/ar" : path.startsWith("/fr/") ? "/fr" : ""}/shop/${cat}/`;
+        to.searchParams.delete("category");
+        return NextResponse.redirect(to, 301);
+      }
+    }
+  }
+  const catPath = path.match(/^(\/(?:ar|fr))?\/shop\/([a-z0-9-]+)\/?$/);
+  if (catPath && !/^\/(ar|fr)(\/|$)/.test(path)) {
+    const url = req.nextUrl.clone();
+    url.pathname = "/shop/";
+    url.searchParams.set("category", catPath[2]);
+    const res = NextResponse.rewrite(url);
+    return cacheable(req, path, pw) ? withCdnCache(res) : res;
+  }
   if (!/^\/(ar|fr)(\/|$)/.test(path)) return cacheable(req, path, pw) ? withCdnCache(NextResponse.next()) : NextResponse.next();
 
   // French and Arabic pages live at /fr/… and /ar/… so Google can index them. The same pages are served,
@@ -51,6 +73,8 @@ export async function proxy(req: NextRequest) {
   const url = req.nextUrl.clone();
   const lang = path.startsWith("/fr") ? "fr" : "ar";
   url.pathname = path.replace(/^\/(ar|fr)(?=\/|$)/, "") || "/";
+  const langCat = url.pathname.match(/^\/shop\/([a-z0-9-]+)\/?$/);
+  if (langCat) { url.pathname = "/shop/"; url.searchParams.set("category", langCat[1]); }
   const h = new Headers(req.headers);
   h.set("x-lang", lang);
   const res = NextResponse.rewrite(url, { request: { headers: h } });

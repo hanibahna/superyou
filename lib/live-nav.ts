@@ -223,7 +223,7 @@ export function pruneLinks<T extends { href: string; label?: string; title?: str
 
 /** Automatic category links from the catalogs that are on. */
 export const autoCategories = (tax: Taxonomy, nav: LiveNav): MenuItem[] =>
-  tax.categories.filter((c) => c.menu !== false && nav.categories.has(c.slug)).map((c) => ({ label: c.name, href: `/shop/?category=${c.slug}`, children: [] }));
+  tax.categories.filter((c) => c.menu !== false && nav.categories.has(c.slug)).map((c) => ({ label: c.name, href: `/shop/${c.slug}/`, children: [] }));
 
 /** For buttons and banners: an empty category is swapped for the sale page or the whole shop. */
 export function liveHref(href: string, nav: LiveNav): string {
@@ -272,11 +272,11 @@ export function babyMom(menu: MenuItem[], nav: LiveNav): MenuItem[] {
   const hadBody = i >= 0 && /body/i.test(base[i].label);
   const item: MenuItem = {
     label: "Baby & Mom",
-    href: "/shop/?category=baby",
+    href: "/shop/baby/",
     children: [
       { label: "Shop by need", href: "#", children: [
         ...BABY_GROUPS.filter((b) => nav.babySubs.includes(b.slug)).map((b) => ({ label: b.label, href: `/shop/?category=baby&sub=${b.slug}`, children: [] })),
-        { label: "View All", href: "/shop/?category=baby", children: [] },
+        { label: "View All", href: "/shop/baby/", children: [] },
       ] },
       ...(nav.babyBrands.length ? [{ label: "Top Brands", href: "#", children: nav.babyBrands.map((b) => ({ label: b, href: `/shop/?brand=${encodeURIComponent(b)}&category=baby`, children: [] })) }] : []),
     ],
@@ -292,7 +292,7 @@ export function babyMom(menu: MenuItem[], nav: LiveNav): MenuItem[] {
   if (hadBody) {
     // Keep body care one click away from Skin Care.
     const has = (xs: MenuItem[]): boolean => xs.some((x) => /category=body|body-care/i.test(x.href) || has(x.children ?? []));
-    out = out.map((x) => (/^skin\s*care$/i.test(x.label) && !has(x.children ?? []) ? { ...x, children: [...(x.children ?? []), { label: "Body & Bath", href: "/shop/?category=body", children: [] }] } : x));
+    out = out.map((x) => (/^skin\s*care$/i.test(x.label) && !has(x.children ?? []) ? { ...x, children: [...(x.children ?? []), { label: "Body & Bath", href: "/shop/body/", children: [] }] } : x));
   }
   return out;
 }
@@ -303,11 +303,11 @@ export function supplementsMenu(menu: MenuItem[], nav: LiveNav): MenuItem[] {
   const isSupp = (x: MenuItem) => /^\s*(food\s*)?supplements?\s*$/i.test(x.label);
   const item: MenuItem = {
     label: "Supplements",
-    href: "/shop/?category=supplements",
+    href: "/shop/supplements/",
     children: [
       { label: "Shop by need", href: "#", children: [
         ...SUPP_GROUPS.filter((b) => nav.suppSubs.includes(b.slug)).map((b) => ({ label: b.label, href: `/shop/?category=supplements&sub=${b.slug}`, children: [] })),
-        { label: "View All", href: "/shop/?category=supplements", children: [] },
+        { label: "View All", href: "/shop/supplements/", children: [] },
       ] },
       ...(nav.suppBrands.length ? [{ label: "Top Brands", href: "#", children: nav.suppBrands.map((b) => ({ label: b, href: `/shop/?brand=${encodeURIComponent(b)}&category=supplements`, children: [] })) }] : []),
     ],
@@ -327,13 +327,13 @@ export function skinMenu(menu: MenuItem[], nav: LiveNav): MenuItem[] {
   const i = menu.findIndex((x) => /^\s*skin\s*care\s*$/i.test(x.label));
   const item: MenuItem = {
     label: "Skin Care",
-    href: "/shop/?category=skincare",
+    href: "/shop/skincare/",
     children: [
       { label: "By product", href: "#", children: [
         ...SKIN_GROUPS.filter((b) => nav.skinSubs.includes(b.slug)).map((b) => ({ label: b.label, href: `/shop/?category=skincare&sub=${b.slug}`, children: [] })),
         { label: "Sun care", href: "/shop/?category=suncare", children: [] },
-        { label: "Body care", href: "/shop/?category=body", children: [] },
-        { label: "View All", href: "/shop/?category=skincare", children: [] },
+        { label: "Body care", href: "/shop/body/", children: [] },
+        { label: "View All", href: "/shop/skincare/", children: [] },
       ] },
       ...(nav.skinConcerns.length ? [{ label: "By concern", href: "#", children: nav.skinConcerns.map((c) => ({ label: c.name, href: `/shop/?category=skincare&concern=${c.slug}`, children: [] })) }] : []),
       ...(nav.skinBrands.length ? [{ label: "Top Brands", href: "#", children: [...nav.skinBrands.map((b) => ({ label: b, href: `/shop/?brand=${encodeURIComponent(b)}&category=skincare`, children: [] })), { label: "View All", href: "/brands/", children: [] }] }] : []),
