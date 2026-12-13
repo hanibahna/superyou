@@ -6,7 +6,7 @@ import { createPortal } from "react-dom";
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { Category, Taxonomy } from "@/lib/data/catalog";
 import { useGrowth, useSettings, useSite, useT } from "@/lib/site-context";
 import { useShop } from "@/lib/store";
@@ -61,6 +61,17 @@ export function Header({ taxonomy: { categories: all, concerns }, xmasOn = false
   // Phones: once the shopper scrolls, the header slims down (smaller logo row, no category chips),
   // so more of the screen shows products. Hysteresis stops it flickering at the threshold.
   const [slim, setSlim] = useState(false);
+  // Things that stick under the header (the home "Shop quickly" row) follow its real height.
+  const hdr = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const el = hdr.current;
+    if (!el) return;
+    const set = () => document.documentElement.style.setProperty("--hdr-h", `${Math.round(el.getBoundingClientRect().height)}px`);
+    set();
+    const ro = new ResizeObserver(set);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
   useEffect(() => {
     const on = () => setSlim((v) => (v ? scrollY > 24 : scrollY > 140));
     on();
@@ -72,7 +83,7 @@ export function Header({ taxonomy: { categories: all, concerns }, xmasOn = false
     g !== undefined ? g : slug === "hair" ? "hair" : slug === "supplements" ? "wellness" : slug === "skincare" ? "skin" : "";
 
   return (
-    <header data-slim={slim ? "" : undefined} className="site-header group/hdr sticky top-0 z-40 border-b border-line bg-white/95 backdrop-blur">
+    <header ref={hdr} data-slim={slim ? "" : undefined} className="site-header group/hdr sticky top-0 z-40 border-b border-line bg-white/95 backdrop-blur">
       <div className="hdr-row container-x flex h-16 items-center gap-4 transition-[height] duration-200 group-data-[slim]/hdr:h-12 md:h-[72px] md:group-data-[slim]/hdr:h-[72px] lg:h-16 lg:group-data-[slim]/hdr:h-16">
         <button className="-ms-2.5 grid h-11 w-11 place-items-center lg:hidden" onClick={() => setMenuOpen(true)} aria-label={tx("Open menu")}>
           <MenuIcon />
@@ -118,20 +129,7 @@ export function Header({ taxonomy: { categories: all, concerns }, xmasOn = false
       {/* Phones: search sits in plain view under the logo on every page (not at checkout). */}
       {!/^\/checkout/.test(path ?? "") && <div className="container-x pb-2 lg:hidden"><SearchBox /></div>}
       {/* Phones: what we sell, one swipe row under the search (the desktop menu, as chips). */}
-      {path === "/" && (
-        <div className="relative lg:hidden group-data-[slim]/hdr:hidden">
-          <ul className="no-scrollbar flex gap-2 overflow-x-auto px-4 pb-3 text-[13px] font-semibold">
-            {(settings.menu.length ? settings.menu.map((m) => ({ k: m.href, label: m.label, href: m.href, hot: !!m.highlight })) : categories.map((c) => ({ k: c.slug, label: c.name, href: `/shop/${c.slug}/`, hot: false })))
-              .concat(settings.menu.some((m) => /sort=discount|sale=1|offers/i.test(m.href)) ? [] : [{ k: "offers", label: tx("Offers"), href: "/shop/?sale=1", hot: true }])
-              .map((c) => (
-                <li key={c.k} className="shrink-0">
-                  <Link href={c.href} className={`block whitespace-nowrap rounded-full border px-3.5 py-1.5 ${c.hot ? "border-sale/40 bg-sale/10 text-sale" : "border-line bg-white text-ink hover:border-brand-500"}`}>{c.label}</Link>
-                </li>
-              ))}
-          </ul>
-          <span aria-hidden className="pointer-events-none absolute inset-y-0 end-0 w-8 bg-gradient-to-l from-white to-transparent rtl:bg-gradient-to-r" />
-        </div>
-      )}
+      {/* Home: the aisle chips are the "Shop quickly" row on the page itself, which stays under the header. */}
 
       {/* Desktop category nav with mega menu */}
       {settings.menu.length > 0 ? (

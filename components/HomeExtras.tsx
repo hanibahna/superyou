@@ -13,13 +13,17 @@ export function PromiseStrip({ t, freeOver }: { t: (s: string) => string; freeOv
   ];
   return (
     <section aria-label={t("Our promise")} className="border-b border-line bg-white">
-      <div className="container-x pt-7 text-center md:pt-9">
+      {/* Phones: one thin line, so products come up on the first screen. Desktop: the full promise. */}
+      <ul className="container-x no-scrollbar flex gap-4 overflow-x-auto whitespace-nowrap py-2.5 text-[13px] font-semibold md:hidden">
+        {items.map((i) => <li key={i.title} className="flex shrink-0 items-center gap-1.5"><span className="text-brand-600">✓</span>{i.title}<span className="font-normal text-muted">· {i.text}</span></li>)}
+      </ul>
+      <div className="container-x hidden pt-7 text-center md:block md:pt-9">
         <p className="text-xs font-bold uppercase tracking-[0.3em] text-brand-600">{t("Reveal the super in you")}</p>
         <p className="mx-auto mt-2 max-w-3xl text-base font-semibold leading-snug md:text-2xl">
           {t("Every product original. Every question answered.")} <span className="text-brand-600">{t("Every order at your door, paid when it arrives.")}</span>
         </p>
       </div>
-      <ul className="container-x grid grid-cols-2 gap-x-4 gap-y-5 py-6 md:grid-cols-4 md:py-7">
+      <ul className="container-x hidden grid-cols-2 gap-x-4 gap-y-5 py-6 md:grid md:grid-cols-4 md:py-7">
         {items.map((i) => (
           <li key={i.title} className="flex items-start gap-3">
             <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-brand-50 text-brand-600">{i.icon}</span>
