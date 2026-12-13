@@ -92,7 +92,7 @@ export function LinePlan({ productId, every, start, forMonths, readOnly = false,
   return (
     <label className="mt-1 block text-xs">
       <span className="sr-only">{t("Delivery plan")}</span>
-      <select value={every ?? 0} onChange={(e) => { const n = Number(e.target.value) || undefined; setEvery(productId, n as Every | undefined, n ? monthsFrom(n) : undefined); }} className={`rounded-full border px-2 py-1 ${every ? "border-brand-500 font-semibold text-brand-700" : "border-line text-muted"}`}>
+      <select value={every ?? 0} onChange={(e) => { const n = Number(e.target.value) || undefined; setEvery(productId, n as Every | undefined, n ? monthsFrom(n) : undefined); }} className={`max-w-full rounded-full border px-2 py-1 ${every ? "border-brand-500 font-semibold text-brand-700" : "border-line text-muted"}`}>
         <option value={0}>{label()}</option>
         {opts.filter(() => pctOf() > 0).map((e: Every) => <option key={e} value={e}>↻ {label(e)}</option>)}
       </select>
@@ -100,7 +100,7 @@ export function LinePlan({ productId, every, start, forMonths, readOnly = false,
         <input type="date" aria-label={t("Next delivery on")} value={start ?? monthsFrom(every)} min={monthsFrom(0, new Date(Date.now() + 864e5))} max={monthsFrom(every)} onChange={(e) => e.target.value && setEvery(productId, every, e.target.value)} className="ms-2 rounded-full border border-brand-500 px-2 py-0.5 text-brand-700" />
       )}
       {every && (
-        <select aria-label={t("For")} value={Math.max(every, forMonths ?? MAX_MONTHS)} onChange={(e) => setEvery(productId, every, start, Number(e.target.value))} className="ms-2 rounded-full border border-brand-500 px-2 py-1 text-brand-700">
+        <select aria-label={t("For")} value={Math.max(every, forMonths ?? MAX_MONTHS)} onChange={(e) => setEvery(productId, every, start, Number(e.target.value))} className="ms-2 max-w-full rounded-full border border-brand-500 px-2 py-1 text-brand-700">
           {Array.from({ length: MAX_MONTHS }, (_, i) => i + 1).filter((n) => n >= every).map((n) => <option key={n} value={n}>{t("for")} {n} {n === 1 ? t("month") : t("months")}</option>)}
         </select>
       )}

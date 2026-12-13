@@ -52,15 +52,15 @@ export default function CartPage() {
     );
 
   return (
-    <div className="container-x grid gap-10 py-10 lg:grid-cols-[1fr_360px]">
-      <div>
+    <div className="container-x grid grid-cols-1 gap-10 py-6 md:py-10 lg:grid-cols-[minmax(0,1fr)_360px]">
+      <div className="min-w-0">
         <h1 className="mb-4 text-3xl font-semibold">{tx("Your bag")}</h1>
         <div className="mb-6"><FreeDeliveryBar /></div>
         <ul className="divide-y divide-line border-y border-line">
           {detailed.map(({ product, qty, lineTotal, every, start, forMonths }) => (
-            <li key={product.id} className="flex gap-4 py-5">
-              <ProductImage product={product} className="h-24 w-24 shrink-0 rounded-lg" />
-              <div className="flex flex-1 flex-col">
+            <li key={product.id} className="flex gap-3 py-5 md:gap-4">
+              <ProductImage product={product} className="h-20 w-20 shrink-0 rounded-lg md:h-24 md:w-24" />
+              <div className="flex min-w-0 flex-1 flex-col">
                 <p className="text-xs font-semibold uppercase text-muted">{product.brand}</p>
                 <Link href={`/products/${product.slug}/`} className="font-medium hover:text-brand-600">{cleanName(product.name)}</Link>
                 <p className="text-sm text-muted">{money(product.price)}{product.variant ? ` · ${product.variant}` : product.size ? ` · ${product.size}` : ""}</p>
@@ -73,14 +73,14 @@ export default function CartPage() {
                   <button onClick={() => remove(product.id)} className="text-sm text-muted hover:underline">{tx("Remove")}</button>
                 </div>
               </div>
-              <p className="font-semibold">{money(lineTotal)}</p>
+              <p className="shrink-0 font-semibold">{money(lineTotal)}</p>
             </li>
           ))}
         </ul>
         <DeliverySplit items={detailed.map((l) => l.product)} className="mt-4" />
         <div className="mt-6"><GiftPicker /></div>
       </div>
-      <aside className="summary-box h-fit rounded-2xl border border-line p-6 lg:sticky lg:top-32">
+      <aside className="summary-box h-fit min-w-0 rounded-2xl border border-line p-6 lg:sticky lg:top-32">
         <h2 className="text-lg font-semibold">{tx("Order summary")}</h2>
         <div className="mt-4"><SuperPrimeTeaser className="mb-3" />
           <CouponBox /></div>
