@@ -1,5 +1,6 @@
 "use client";
 
+import { brandHref } from "@/lib/brand-pages";
 import { cleanName } from "@/lib/data/catalog";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -131,7 +132,7 @@ export function SearchBox({ onDone, className = "", autoFocus = false }: { onDon
               </div>
               <div className="space-y-3">
                 {[
-                  ["Brands", data!.brands.map((b) => ({ label: b, href: `/shop/?brand=${encodeURIComponent(b)}` }))],
+                  ["Brands", data!.brands.map((b) => ({ label: b, href: brandHref(b) }))],
                   ["Categories", data!.categories.map((c) => ({ label: c.name, href: `/shop/${c.slug}/` }))],
                   ["Concerns", data!.concerns.map((c) => ({ label: c.name, href: `/shop/?concern=${c.slug}` }))],
                 ].map(([title, items]) =>

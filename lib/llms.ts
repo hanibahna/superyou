@@ -1,3 +1,4 @@
+import { brandHref } from "@/lib/brand-pages";
 import { fullName } from "@/lib/data/catalog";
 import "server-only";
 
@@ -47,12 +48,12 @@ export async function llmsText(full: boolean) {
   if (full) for (const f of await (await import("@/lib/faq")).shopFaq()) out.push("", `### ${f.q}`, f.a);
   out.push("");
   out.push("## Shop by category");
-  for (const c of cats) out.push(`- [${c.name}](${base}/shop/?category=${c.slug}): ${catCount.get(c.slug)} products`);
+  for (const c of cats) out.push(`- [${c.name}](${base}/shop/${c.slug}/): ${catCount.get(c.slug)} products`);
   out.push("", "## Shop by concern");
   for (const c of tax.concerns) out.push(`- [${c.name}](${base}/shop/?concern=${c.slug})`);
   out.push("", "## Brands");
   out.push(`- [All brands A–Z](${base}/brands/)`);
-  for (const [b, n] of brands.slice(0, full ? brands.length : 60)) out.push(`- [${b}](${base}/shop/?brand=${encodeURIComponent(b)}): ${n} products`);
+  for (const [b, n] of brands.slice(0, full ? brands.length : 60)) out.push(`- [${b}](${base}${brandHref(b)}): ${n} products`);
   out.push("", "## Policies");
   for (const [slug, t] of [["delivery-terms", "Delivery terms"], ["return-policy", "Return policy"], ["privacy-policy", "Privacy policy"], ["terms-conditions", "Terms and conditions"], ["subscription-terms", "Subscribe & save terms"]]) out.push(`- [${t}](${base}/pages/${slug}/)`);
   out.push("", "## Contact");

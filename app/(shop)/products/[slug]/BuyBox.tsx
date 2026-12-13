@@ -1,5 +1,6 @@
 "use client";
 
+import { brandHref } from "@/lib/brand-pages";
 import { honest } from "@/lib/claims";
 import { ShareButton } from "@/components/ShareButton";
 import { commonEvery, SubscribeChoice } from "@/components/SubscribePlan";
@@ -120,7 +121,7 @@ export function BuyBox({
       {/* On phones this wrapper "disappears" (display: contents) so its two parts can sit either side of the extras. */}
       <div className="contents md:col-start-2 md:row-span-2 md:row-start-1 md:block">
         <div className="order-2">
-        <Link href={`/shop/?brand=${encodeURIComponent(v.brand)}`} className="pdp-brand text-sm font-bold uppercase tracking-wider text-brand-600 hover:underline">{v.brand}</Link>
+        <Link href={brandHref(v.brand)} className="pdp-brand text-sm font-bold uppercase tracking-wider text-brand-600 hover:underline">{v.brand}</Link>
         <h1 className="pdp-title mt-1 text-2xl font-semibold leading-tight md:text-3xl">{shortName(v.brand, v.name)}</h1>
         {growth.reviews.enabled && reviewCount >= 3 && (
           <a href="#reviews" className="mt-1 inline-flex items-center gap-2 text-sm hover:underline">

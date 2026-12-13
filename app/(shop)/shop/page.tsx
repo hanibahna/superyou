@@ -1,3 +1,4 @@
+import { brandHref } from "@/lib/brand-pages";
 import { fullName } from "@/lib/data/catalog";
 import { getLang } from "@/lib/i18n-server";
 import { translateDeep, translateMany } from "@/lib/translate";
@@ -24,7 +25,7 @@ export async function generateMetadata({ searchParams }: { searchParams: Promise
   const concern = qc.length === 1 ? tax.concerns.find((c) => c.slug === qc[0]) : undefined;
   const filters = qc.length + qb.length + (q.category ? 1 : 0);
   const name = [brand, concern?.name, cat?.name].filter(Boolean).join(" ") || (q.sale ? "Offers" : "All products");
-  const path = brand && filters === 1 ? `/shop/?brand=${encodeURIComponent(brand)}` : cat && filters === 1 ? `/shop/${cat.slug}/` : concern && filters === 1 ? `/shop/?concern=${concern.slug}` : "/shop/";
+  const path = brand && filters === 1 ? brandHref(brand) : cat && filters === 1 ? `/shop/${cat.slug}/` : concern && filters === 1 ? `/shop/?concern=${concern.slug}` : "/shop/";
   return {
     title: q.q ? `Search: ${q.q}` : `${name} in Lebanon`,
     description: (cat?.description || `Shop ${name} at SuperYou: sealed, genuine brand products, pharmacist advice on WhatsApp and delivery across Lebanon.`).slice(0, 160),

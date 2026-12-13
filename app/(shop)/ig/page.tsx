@@ -40,7 +40,7 @@ export default async function InstagramLinks() {
     [7, "/shop/?category=suncare", "Sunscreens"],
     [6, "/shop/", "Delivered to your door"],
     [5, "/shop/?category=suncare", "Subscribe and save on sunscreen"],
-    [4, "/shop/?brand=SkinCeuticals", "SkinCeuticals"],
+    [4, "/brands/skinceuticals/", "SkinCeuticals"],
     [3, "/shop/?concern=acne", "Breakout routine"],
   ];
   const sections = shopNav(s, nav, tax, false).menu.filter((m) => m.href && m.href !== "#" && !m.href.startsWith("/brands")).slice(0, 8);

@@ -1,3 +1,4 @@
+import { brandHref } from "@/lib/brand-pages";
 import { NextResponse, type NextRequest } from "next/server";
 import { ADMIN_COOKIE, audit, lockToken, sitePassword, userFromCookie } from "@/lib/admin-session";
 import { areaOf, can } from "@/lib/roles";
@@ -61,6 +62,14 @@ export async function proxy(req: NextRequest) {
         const to = req.nextUrl.clone();
         to.pathname = `${path.startsWith("/ar/") ? "/ar" : path.startsWith("/fr/") ? "/fr" : ""}/shop/${cat}/`;
         to.searchParams.delete("category");
+        return NextResponse.redirect(to, 301);
+      }
+      // A single-brand listing has its own page (/brands/cerave/): the old ?brand= address forwards there (301).
+      const brands = sp.getAll("brand");
+      if (brands.length === 1 && brands[0].trim() && [...sp.keys()].every((k) => k === "brand" || k.startsWith("utm_"))) {
+        const to = req.nextUrl.clone();
+        to.pathname = `${path.startsWith("/ar/") ? "/ar" : path.startsWith("/fr/") ? "/fr" : ""}${brandHref(brands[0])}`;
+        to.searchParams.delete("brand");
         return NextResponse.redirect(to, 301);
       }
     }

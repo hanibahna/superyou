@@ -1,5 +1,6 @@
 "use client";
 
+import { brandHref } from "@/lib/brand-pages";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { useT } from "@/lib/site-context";
@@ -50,7 +51,7 @@ export function BrandList({ onBack, onNavigate }: { onBack: () => void; onNaviga
             <ul className="divide-y divide-line">
               {list.map((b) => (
                 <li key={b.name}>
-                  <Link href={`/shop/?brand=${encodeURIComponent(b.name)}`} onClick={onNavigate} className="flex min-h-[48px] items-center justify-between gap-3 text-[15px]">
+                  <Link href={brandHref(b.name)} onClick={onNavigate} className="flex min-h-[48px] items-center justify-between gap-3 text-[15px]">
                     <span>{b.name}</span><span className="text-xs text-muted">{b.count}</span>
                   </Link>
                 </li>

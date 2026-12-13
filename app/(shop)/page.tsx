@@ -1,3 +1,4 @@
+import { brandHref } from "@/lib/brand-pages";
 import { Fragment } from "react";
 import { InstagramStrip } from "@/components/InstagramStrip";
 import { BrandStrip, Banners, CategoryTiles, Countdown, HeroSlider, NewsletterSection, ShopByConcern, TextBlock, TikTokProfile, VideoSection } from "@/components/Home";
@@ -194,7 +195,7 @@ export default async function HomePage() {
           case "products": {
             const items = rows[n] ?? [];
             if (!items.length) return null;
-            const href = s.source.kind === "tag" ? `/shop/?tag=${s.source.value}` : s.source.kind === "category" ? `/shop/?category=${s.source.value.split(",")[0]}` : s.source.kind === "brand" ? `/shop/?brand=${encodeURIComponent(s.source.value.split(",")[0])}` : s.source.kind === "search" ? `/shop/?q=${encodeURIComponent(s.source.value)}` : s.source.kind === "sale" ? "/shop/?sale=1" : s.source.kind === "collection" ? `/collections/${s.source.value}/` : undefined;
+            const href = s.source.kind === "tag" ? `/shop/?tag=${s.source.value}` : s.source.kind === "category" ? `/shop/${s.source.value.split(",")[0]}/` : s.source.kind === "brand" ? brandHref(s.source.value.split(",")[0]) : s.source.kind === "search" ? `/shop/?q=${encodeURIComponent(s.source.value)}` : s.source.kind === "sale" ? "/shop/?sale=1" : s.source.kind === "collection" ? `/collections/${s.source.value}/` : undefined;
             if (s.layout === "grid")
               return (
                 <section key={s.id} className="hsec container-x py-8">

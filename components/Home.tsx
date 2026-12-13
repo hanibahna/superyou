@@ -1,5 +1,6 @@
 "use client";
 
+import { brandHref } from "@/lib/brand-pages";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import type { Concern } from "@/lib/data/catalog";
@@ -181,7 +182,7 @@ export function BrandStrip({ brands, title = "Shop by brand", logos = {}, photos
             key={`${b}-${i}`}
             aria-hidden={i >= brands.length ? true : undefined}
             tabIndex={i >= brands.length ? -1 : undefined}
-            href={`/shop/?brand=${encodeURIComponent(b)}`}
+            href={brandHref(b)}
             className="grid h-20 min-w-40 place-items-center rounded-xl border border-line bg-white px-6 text-center text-base font-bold tracking-[0.12em] text-ink transition hover:border-ink hover:shadow-sm"
           >
             {logos[b.toLowerCase()] ? (

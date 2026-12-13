@@ -1,3 +1,4 @@
+import { brandHref } from "@/lib/brand-pages";
 import "server-only";
 
 // Pages under /pages/… Many were copied as text from another shop's brand and range pages, so their
@@ -70,7 +71,7 @@ export async function pageProducts(slug: string, title: string): Promise<PagePro
   if (!brand && !query) return null;
   const cards = toCards(pool).sort((a, b) => Number(b.inStock) - Number(a.inStock) || Number(!!b.image) - Number(!!a.image));
   if (!cards.length) return null;
-  const viewAll = brand && !query ? `/shop/?brand=${encodeURIComponent(brand)}` : `/shop/?q=${encodeURIComponent([brand, query].filter(Boolean).join(" "))}`;
+  const viewAll = brand && !query ? brandHref(brand) : `/shop/?q=${encodeURIComponent([brand, query].filter(Boolean).join(" "))}`;
   return { brand, query, cards: cards.slice(0, 24), total: cards.length, viewAll };
 }
 
