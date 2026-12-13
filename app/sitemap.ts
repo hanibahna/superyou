@@ -33,7 +33,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const alt = (path: string) => ({ alternates: { languages: { en: base + path, fr: `${base}/fr${path}`, ar: `${base}/ar${path}`, "x-default": base + path } } });
   const entries: MetadataRoute.Sitemap = [
     { url: `${base}/`, lastModified: now, changeFrequency: "daily", priority: 1 },
-    ...["/shop/", "/brands/", "/routine/", ...(process.env.ANTHROPIC_API_KEY ? ["/skin-scan/"] : []), "/shade-finder/", "/services/", "/club/", "/gift-cards/"].map((u) => ({ url: base + u, changeFrequency: "weekly" as const, priority: 0.7 })),
+    ...["/shop/", "/brands/", "/routine/", ...(process.env.ANTHROPIC_API_KEY ? ["/skin-scan/"] : []), "/shade-finder/", "/services/", "/club/", "/gift-cards/", "/superprice/"].map((u) => ({ url: base + u, changeFrequency: "weekly" as const, priority: 0.7 })),
     ...tax.categories.filter((c) => nav.categories.has(c.slug)).map((c) => ({ url: `${base}/shop/${c.slug}/`, changeFrequency: "daily" as const, priority: 0.8 })),
     ...cols.items.filter((c) => !c.hidden && nav.collections.has(c.key.toLowerCase())).map((c) => ({ url: `${base}/collections/${c.key}/`, changeFrequency: "daily" as const, priority: 0.7 })),
     ...brands.map((b) => ({ url: `${base}/shop/?brand=${encodeURIComponent(b)}`, changeFrequency: "weekly" as const, priority: 0.6 })),

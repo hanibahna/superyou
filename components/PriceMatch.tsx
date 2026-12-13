@@ -136,6 +136,7 @@ export function SuperPriceCard({ p, className = "" }: { p: SP; className?: strin
         </p>
       ) : null)}
       {stage >= 2 && <BeatLine p={p} vs={vs} lowered={lowered} />}
+      {stage >= 2 && <a href="/superprice/" className="mt-1 inline-block text-xs font-semibold text-[#9b2c50] underline">{t("How SuperPrice works")}</a>}
     </div>
   );
 }
