@@ -90,7 +90,7 @@ export function Footer({ categories }: { categories: Category[] }) {
           <NewsletterForm dark />
         </div>
       </div>
-      <div className="border-t border-white/10 py-4 text-center text-xs text-white/60">
+      <div className="border-t border-white/10 pb-[calc(6.5rem+env(safe-area-inset-bottom))] pt-4 text-center text-xs text-white/60 md:pb-4">
         <p className="flex flex-wrap justify-center gap-x-3 gap-y-1">
           {extra.map((l) => <Link key={l.href} href={l.href} className="hover:text-white">{l.label}</Link>)}
           {accepted && <span>{tx("We accept:")} {accepted}</span>}
