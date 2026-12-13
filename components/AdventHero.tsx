@@ -86,3 +86,22 @@ export function AdventHero({ day, title, layout = "tree" }: { day: number; title
     </section>
   );
 }
+
+/** Home page during Advent (phones and desktop): one slim line instead of the full calendar, so products come first.
+ *  The calendar itself and the bell contest live on /advent/ and /christmas/. */
+export function AdventStrip({ day }: { day: number }) {
+  const tx = useT();
+  return (
+    <section className="container-x pt-3" aria-label={tx("SuperYou advent calendar")}>
+      <h1 className="sr-only">{tx("SuperYou: original beauty and parapharmacy in Lebanon")}</h1>
+      <Link href={`/advent/?door=${day}`} className="flex items-center gap-3 rounded-2xl px-4 py-2.5 text-white shadow-sm" style={{ background: "linear-gradient(90deg,#173d2f,#2c5d47)" }}>
+        <span aria-hidden className="grid h-9 w-9 shrink-0 place-items-center rounded-lg border border-[#e8c06a]/70 bg-[#a32d2d] text-sm font-bold text-[#f7dc95]">{day}</span>
+        <span className="min-w-0 flex-1 leading-tight">
+          <span className="block text-[10px] font-bold uppercase tracking-[0.18em] text-[#e8c06a]">{tx("Advent calendar")}</span>
+          <span className="block truncate text-sm font-semibold">{tx("Door {n} is open: today's surprise is waiting.").replace("{n}", String(day))}</span>
+        </span>
+        <span className="shrink-0 text-sm font-semibold text-[#f7dc95]">{tx("Open")} →</span>
+      </Link>
+    </section>
+  );
+}

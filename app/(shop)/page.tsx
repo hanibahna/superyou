@@ -8,7 +8,7 @@ import { shopImgDeep } from "@/lib/img-server";
 import { autoCategories, hrefIsLive, liveHrefsDeep, liveNav, pruneLinks } from "@/lib/live-nav";
 import { CampaignHero, Circles, OffersGrid, PromoTiles } from "@/components/Campaign";
 import { ProductCarousel } from "@/components/ProductCarousel";
-import { PharmacistBand, PromiseStrip, QuickJump, ScanBanner } from "@/components/HomeExtras";
+import { PharmacistBand, PromiseStrip, QuickJump } from "@/components/HomeExtras";
 import { publicGrowth } from "@/lib/growth";
 import { getGrowth } from "@/lib/growth-store";
 import { ProductCard } from "@/components/ProductCard";
@@ -24,8 +24,7 @@ import { getLanding, getSettings, getVideoLibrary } from "@/lib/site-store";
 import { memo } from "@/lib/memo";
 import { BfDoors } from "@/components/BlackFriday";
 import { bfPublic } from "@/lib/bf-public";
-import { XmasBand } from "@/components/Xmas";
-import { AdventHero } from "@/components/AdventHero";
+import { AdventStrip } from "@/components/AdventHero";
 import { cleanSection, cleanText } from "@/lib/promo-clean";
 import { xmasPublic } from "@/lib/xmas-store";
 import { honestTiles, soldBrands } from "@/lib/home-truth";
@@ -133,7 +132,9 @@ export default async function HomePage() {
   const productIdx = new Map<number, number>();
   sections.forEach((x, i) => x.type === "products" && productIdx.set(i, productIdx.size));
   // The pharmacist band goes after the second product row (or halfway down if there are few).
-  const bandAfter = [...productIdx.keys()][1] ?? Math.floor(sections.length / 2);
+  // "Not sure what you need?" (pharmacist on WhatsApp + SuperScan) sits right after Shop by concern.
+  const concernsAt = sections.findIndex((x) => x.type === "concerns");
+  const bandAfter = concernsAt >= 0 ? concernsAt : [...productIdx.keys()][1] ?? Math.floor(sections.length / 2);
   // Two rows with the same heading ("Just dropped" twice) get their eyebrow added so each reads as its own.
   const seenTitles = new Set<string>();
   for (const x of sections) if ("title" in x && typeof x.title === "string") {
@@ -162,16 +163,16 @@ export default async function HomePage() {
         // A campaign banner placed right after the first one (e.g. the Christmas gift kits) sits directly under it,
         // before the promise strip and quick links.
         if (n === pinned) return null;
-        // 1–24 Dec (Christmas mode): the advent calendar takes the main banner's place.
-        const first = n === firstHero && xmas?.adventHero ? <AdventHero key="advent-hero" day={xmas.adventHero.day} title={xmas.adventHero.title} layout={xmas.adventHero.layout} /> : renderSection(s, n);
+        // 1–24 Dec (Christmas mode): a slim advent line takes the main banner's place, so products come first.
+        const first = n === firstHero && xmas?.adventHero ? <AdventStrip key="advent-strip" day={xmas.adventHero.day} /> : renderSection(s, n);
         const el = n === firstHero && pinned > 0 && first ? <Fragment key={`${s.id}-pair`}>{first}{renderSection(sections[pinned], pinned)}</Fragment> : first;
         const wrapped = el && s.hideOnMobile ? <div key={s.id} className="hidden md:block">{el}</div> : el;
         if (!wrapped) return null;
         const extra = [];
         // Right under the first big banner: the promise, then one-tap jumps to the main aisles.
         if (n === firstHero && bf.fx.daily && (bf.phase === "soon" || bf.phase === "live")) extra.push(<BfDoors key="bfdoors" b={bf} />);
-        if (n === firstHero && xmas?.on && (xmas.countdown || xmas.hunt)) extra.push(<XmasBand key="xmas" x={xmas} />);
-        if (n === firstHero) extra.push(<PromiseStrip key="promise" t={t} freeOver={settings.delivery.freeThreshold} />, <QuickJump key="jump" t={t} links={jumps} />, ...(scanOn ? [<ScanBanner key="scan" t={t} />] : []));
+        // (The Christmas countdown and gift hunt are in the Christmas bar at the top of every page.)
+        if (n === firstHero) extra.push(<PromiseStrip key="promise" t={t} freeOver={settings.delivery.freeThreshold} />, <QuickJump key="jump" t={t} links={jumps} />);
         // Halfway down, an invitation to ask a pharmacist.
         if (n === bandAfter) extra.push(<PharmacistBand key="band" t={t} whatsapp={settings.store.waChat ? settings.store.whatsapp : ""} scan={scanOn} />);
         // Product rows alternate on a soft band so the page reads as distinct chapters.
