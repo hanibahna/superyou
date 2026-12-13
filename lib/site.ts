@@ -638,7 +638,7 @@ export type Collections = { items: Collection[] };
 export const defaultCollections: Collections = { items: [] };
 export const collectionsSchema = z.object({
   items: z.array(z.object({
-    key: z.string().min(1).max(200).regex(/^[A-Za-z0-9/_-]+$/), title: z.string().min(1).max(120), description: z.string().max(2000),
+    key: z.string().min(1).max(200).regex(/^[A-Za-z0-9/_&-]+$/), title: z.string().min(1).max(120), description: z.string().max(2000),
     image: z.string().max(500), rule: z.string().max(200), brands: z.array(z.string().max(80)).max(50), hidden: z.boolean(),
   })).max(3000),
 });

@@ -28,7 +28,7 @@ export async function GET(req: NextRequest) {
 }
 
 const body = z.object({
-  key: z.string().min(1).max(200).regex(/^[A-Za-z0-9/_-]+$/),
+  key: z.string().min(1).max(200).regex(/^[A-Za-z0-9/_&-]+$/),
   add: z.array(z.string().max(80)).max(3000).optional(),
   remove: z.array(z.string().max(80)).max(3000).optional(),
   // Creates the collection if it does not exist yet.
