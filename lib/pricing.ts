@@ -76,12 +76,14 @@ function mergeDuplicates(list: ProductLite[], prefer: Growth["dedupe"]["prefer"]
 /** Active products with automatic sale prices applied. Cached until the catalog or promotions change. */
 const SUPPLIER_LABELS = new Set(["neovitale"]);
 export async function liveProducts() {
+  const t0 = performance.now();
   const [idx, promos, vis, growth, ratings, sourcing, pm, margins, labels] = await Promise.all([getIndex(), getPromotions(), getVisibility(), getGrowth(), ratingMap(), getSourcing(), priceMatches(), getMargins(), getLabels()]);
   const pmOn = growth.priceMatch.enabled;
   const auto = storeDiscounts(promos).filter((d) => !d.code && d.minSubtotal === 0 && isLive(d));
   // Re-evaluate at least every minute so scheduled sales start and stop on time.
   const key = `${idx.ver}|pm${pmOn ? pm.ver : 'off'}${growth.priceMatch.badge ? 'b' : ''}|${JSON.stringify(auto)}|${JSON.stringify(vis)}|${JSON.stringify(growth.dedupe)}|${JSON.stringify(sourcing)}|${JSON.stringify(margins)}|${JSON.stringify(labels)}|${ratings.size}:${[...ratings.values()].reduce((s, r) => s + r.count * r.avg, 0)}|${Math.floor(Date.now() / 60000)}`;
   if (g.__live?.key === key) return g.__live;
+  const t1 = performance.now();
   const hiddenSrc = new Set(vis.hiddenSources.map((x) => x.toLowerCase()));
   const hiddenBrand = new Set(vis.hiddenBrands.map((x) => x.toLowerCase()));
   const hiddenCat = new Set(vis.hiddenCategories);
@@ -125,9 +127,12 @@ export async function liveProducts() {
   // Admin → Margins: a brand's own auto-replenish (Subscribe & save) %.
   const subBrand = margins.subPct ?? {};
   if (Object.keys(subBrand).length) list = list.map((p) => { const v = subBrand[p.brand.toLowerCase()]; return v === undefined ? p : { ...p, subPct: v }; });
+  const t2 = performance.now();
   let dupOf = new Map<string, string>();
   if (growth.dedupe.enabled) ({ list, dupOf } = mergeDuplicates(list, growth.dedupe.prefer, sourcing.preferLocal));
   g.__live = { key, list, byId: new Map(list.map((p) => [p.id, p])), dupOf };
+  // Timings of the last rebuild (Admin timing check).
+  (globalThis as unknown as { __liveT?: object }).__liveT = { reads: Math.round(t1 - t0), prices: Math.round(t2 - t1), dedupe: Math.round(performance.now() - t2), n: list.length };
   return g.__live;
 }
 

@@ -18,6 +18,11 @@ export async function GET() {
   await t("getIndex again", () => cat.getIndex());
   const pr = await import("@/lib/pricing");
   await t("liveProducts", () => pr.liveProducts());
+  (globalThis as unknown as { __live?: unknown }).__live = undefined;
+  await t("liveProducts rebuild", () => pr.liveProducts());
+  out.liveParts = JSON.stringify((globalThis as unknown as { __liveT?: object }).__liveT ?? {});
+  await t("priceMatches", async () => (await import("@/lib/price-match")).priceMatches());
+  await t("ratingMap", async () => (await import("@/lib/growth-store")).ratingMap());
   const ls = await import("@/lib/listing");
   await t("liveCards", () => ls.liveCards());
   const st = await import("@/lib/site-store");
