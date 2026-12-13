@@ -15,29 +15,52 @@ import { DeliverySplit, ShipBadge } from "./ShipBadge";
 import { PriceMatchBadge, SuperPriceReveal } from "./PriceMatch";
 import { BulkNote } from "./Bulk";
 import { SuperPrimeTeaser } from "./SuperPrime";
+import { useEffect, useState } from "react";
+
+// Phones: the bag footer keeps only totals and the two buttons, so it never runs off the screen.
+function usePhone() {
+  const [phone, setPhone] = useState(false);
+  useEffect(() => {
+    const m = window.matchMedia("(max-width: 767px)");
+    const on = () => setPhone(m.matches);
+    on();
+    m.addEventListener("change", on);
+    return () => m.removeEventListener("change", on);
+  }, []);
+  return phone;
+}
 
 export function CartDrawer() {
   const tx = useT();
   const { drawerOpen, setDrawerOpen, detailed, subtotal, setQty, remove, lastAdded } = useShop();
+  const phone = usePhone();
   const just = lastAdded && Date.now() - lastAdded.at < 15_000 ? detailed.find((l) => l.productId === lastAdded.id) : undefined;
   if (!drawerOpen) return null;
+  // Offer bars: above the list on desktop; on phones they scroll with it so the buttons stay on screen.
+  const top = (
+    <>
+      <BfCartBar saving={detailed.reduce((sum, l) => sum + (l.product.compareAt && l.product.compareAt > l.product.price ? (l.product.compareAt - l.product.price) * l.qty : 0), 0)} />
+      <RewardLadder />
+      {just && <SuperPriceReveal key={lastAdded!.at} p={{ ...just.product }} />}
+    </>
+  );
 
   return (
     <div className="fixed inset-0 z-50">
       <div className="absolute inset-0 bg-black/40" onClick={() => setDrawerOpen(false)} />
-      <aside className="absolute right-0 top-0 flex h-full w-full max-w-md flex-col bg-white shadow-xl">
-        <div className="flex items-center justify-between border-b border-line p-5">
+      <aside className="absolute right-0 top-0 flex h-[100dvh] max-h-full w-full max-w-md flex-col bg-white shadow-xl">
+        <div className="flex items-center justify-between border-b border-line px-5 py-3 md:p-5">
           <h2 className="text-lg font-semibold">{tx("Your bag")}</h2>
           <button onClick={() => setDrawerOpen(false)} aria-label={tx("Close cart")}>
             <CloseIcon />
           </button>
         </div>
 
-        <BfCartBar saving={detailed.reduce((sum, l) => sum + (l.product.compareAt && l.product.compareAt > l.product.price ? (l.product.compareAt - l.product.price) * l.qty : 0), 0)} />
-        <RewardLadder />
-        {just && <SuperPriceReveal key={lastAdded!.at} p={{ ...just.product }} />}
+        {!phone && top}
 
-        <div className="flex-1 overflow-y-auto p-5">
+        <div className={`min-h-0 flex-1 overflow-y-auto ${phone ? "" : "p-5"}`}>
+          {phone && top}
+          <div className={phone ? "p-5" : ""}>
           {detailed.length === 0 ? (
             <p className="py-16 text-center text-muted">{tx("Your bag is empty.")}</p>
           ) : (
@@ -72,13 +95,20 @@ export function CartDrawer() {
             <DeliverySplit items={detailed.map((l) => l.product)} className="mt-4" />
           )}
           {detailed.length > 0 && <div className="mt-5"><GiftPicker compact /></div>}
+          {detailed.length > 0 && phone && (
+            <div className="mt-5 space-y-3">
+              <SuperPrimeTeaser />
+              <CouponBox />
+            </div>
+          )}
+          </div>
         </div>
 
         {detailed.length > 0 && (
-          <div className="border-t border-line p-5">
-            <SuperPrimeTeaser className="mb-3" />
-            <CouponBox />
-            <div className="my-3"><Totals /></div>
+          <div className="shrink-0 border-t border-line px-5 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] md:p-5">
+            {!phone && <SuperPrimeTeaser className="mb-3" />}
+            {!phone && <CouponBox />}
+            <div className="mb-3 md:my-3"><Totals /></div>
             <Link
               href="/checkout/"
               onClick={() => setDrawerOpen(false)}
@@ -86,7 +116,7 @@ export function CartDrawer() {
             >
               {tx("Checkout")}
             </Link>
-            <Link href="/cart/" onClick={() => setDrawerOpen(false)} className="mt-2 block text-center text-sm text-muted hover:underline">
+            <Link href="/cart/" onClick={() => setDrawerOpen(false)} className="mt-1 block py-2 text-center text-sm text-muted hover:underline">
               {tx("View full cart")}
             </Link>
           </div>
