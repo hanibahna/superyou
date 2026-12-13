@@ -96,7 +96,54 @@ function local(cmd: Cmd): unknown {
   }
 }
 
+// ── Short cache for the shop's configuration ──
+// Every page reads the same small admin documents (settings, homepage, promotions, taxonomy…). The database is
+// a network trip away, so these are kept per server instance for a few seconds, and a page can load them all in
+// one trip (db.prefetch). A write on this instance updates the cache at once; other instances see it within CFG_TTL.
+const CFG_TTL = 20_000;
+export const CONFIG_KEYS = [
+  "settings", "landing", "promotions", "search", "videos", "routine", "layout", "growth", "marketing", "visibility",
+  "labels", "services", "collections", "sourcing", "xmas", "theme", "taxonomy", "extras:config", "margins", "rv:ver",
+];
+const CFG = new Set(CONFIG_KEYS);
+const gc = globalThis as unknown as { __cfg?: Map<string, { at: number; v: string | null }> };
+const cfg = (gc.__cfg ??= new Map());
+// Promotions also count coupon uses at checkout: kept only briefly.
+const ttlOf = (k: string) => (k === "promotions" ? 5_000 : CFG_TTL);
+const fresh = (k: string) => { const h = cfg.get(k); return h && Date.now() - h.at < ttlOf(k) ? h : null; };
+
+async function cmd<T>(c: Cmd): Promise<T> {
+  const op = String(c[0]).toUpperCase(), key = String(c[1] ?? "");
+  if (op === "GET" && CFG.has(key)) {
+    const h = fresh(key);
+    if (h) return h.v as T;
+    const v = dbConfigured ? await remote<string | null>(c) : (local(c) as string | null);
+    cfg.set(key, { at: Date.now(), v });
+    return v as T;
+  }
+  const out = dbConfigured ? await remote<T>(c) : (local(c) as T);
+  if (CFG.has(key)) {
+    if (op === "SET" && c.length === 3) cfg.set(key, { at: Date.now(), v: String(c[2]) });
+    else cfg.delete(key); // any other write (SET with options, DEL, INCR…): read it fresh next time
+  }
+  return out;
+}
+
+/** Loads the configuration documents that aren't cached yet, in one trip. */
+async function prefetch(keys: string[] = CONFIG_KEYS) {
+  const want = keys.filter((k) => CFG.has(k) && !fresh(k));
+  if (!want.length) return;
+  try {
+    const vals = dbConfigured ? await remote<(string | null)[]>(["MGET", ...want]) : want.map((k) => local(["GET", k]) as string | null);
+    const at = Date.now();
+    want.forEach((k, i) => cfg.set(k, { at, v: vals?.[i] ?? null }));
+  } catch {
+    // reads fall back to one trip each
+  }
+}
+
 export const db = {
-  cmd: <T = unknown>(cmd: Cmd): Promise<T> => (dbConfigured ? remote<T>(cmd) : Promise.resolve(local(cmd) as T)),
+  cmd: <T = unknown>(c: Cmd): Promise<T> => cmd<T>(c),
   pipeline: (cmds: Cmd[]): Promise<unknown[]> => (dbConfigured ? remotePipeline(cmds) : Promise.resolve(cmds.map(local))),
+  prefetch,
 };

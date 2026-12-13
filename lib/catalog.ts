@@ -47,11 +47,13 @@ const SNAP = "p:snap";
 async function readSnapshot(ver: string): Promise<string[] | null> {
   if (!dbConfigured) return null;
   try {
-    const head = await db.cmd<string | null>(["GET", `${SNAP}:ver`]);
-    if (head !== ver) return null;
-    const n = Number(await db.cmd<string | null>(["GET", `${SNAP}:n`])) || 0;
+    // One trip for the version, the part count and the first parts (a snapshot is usually 1–3 parts).
+    const first = await db.pipeline([["GET", `${SNAP}:ver`], ["GET", `${SNAP}:n`], ["GET", `${SNAP}:0`], ["GET", `${SNAP}:1`], ["GET", `${SNAP}:2`]]);
+    if (first[0] !== ver) return null;
+    const n = Number(first[1]) || 0;
     if (!n) return null;
-    const parts = await db.pipeline(Array.from({ length: n }, (_, i) => ["GET", `${SNAP}:${i}`]));
+    const rest = n > 3 ? await db.pipeline(Array.from({ length: n - 3 }, (_, i) => ["GET", `${SNAP}:${i + 3}`])) : [];
+    const parts = [...first.slice(2, 2 + Math.min(n, 3)), ...rest];
     if (parts.some((x) => typeof x !== "string")) return null;
     const buf = gunzipSync(Buffer.from((parts as string[]).join(""), "base64"));
     return JSON.parse(buf.toString("utf8")) as string[];

@@ -631,14 +631,14 @@ export async function priceMatches(): Promise<{ ver: string; map: Map<string, Ma
     const map = new Map<string, Match>();
     let cursor = "0";
     do {
-      const [next, flat] = (await db.cmd<[string, string[]]>(["HSCAN", PRICES, cursor, "COUNT", 3000])) ?? ["0", []];
+      const [next, flat] = (await db.cmd<[string, string[]]>(["HSCAN", PRICES, cursor, "COUNT", 20000])) ?? ["0", []];
       for (let i = 0; i < flat.length; i += 2) map.set(flat[i], JSON.parse(flat[i + 1]) as Match);
       cursor = String(next);
     } while (cursor !== "0");
     const cmp = new Map<string, Cmp>();
     cursor = "0";
     do {
-      const [next, flat] = (await db.cmd<[string, string[]]>(["HSCAN", CMP, cursor, "COUNT", 5000])) ?? ["0", []];
+      const [next, flat] = (await db.cmd<[string, string[]]>(["HSCAN", CMP, cursor, "COUNT", 20000])) ?? ["0", []];
       for (let i = 0; i < flat.length; i += 2) cmp.set(flat[i], JSON.parse(flat[i + 1]) as Cmp);
       cursor = String(next);
     } while (cursor !== "0");

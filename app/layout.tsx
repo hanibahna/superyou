@@ -51,9 +51,16 @@ function publicSettings(s: Awaited<ReturnType<typeof getSettings>>, nav: Awaited
 }
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
-  await getIndex(); // first run: loads the built-in catalog and store setup before anything is read
+  // One trip loads every configuration document the page needs, alongside the catalogue.
+  await Promise.all([getIndex(), (await import("@/lib/db")).db.prefetch()]); // first run: loads the built-in catalog and store setup before anything is read
   const [theme, layout, settings, search, routine, growth, marketing] = await Promise.all([getTheme(), getLayout(), getSettings(), getSearchSettings(), getRoutine(), getGrowth(), getMarketing()]);
   const lang: Lang = await getLang();
+  // Everything the site context needs, fetched together instead of one after another.
+  const [navLive, taxNow, promo, uiExtra, labelsNow, methods, growthPub] = await Promise.all([
+    liveNav(), getTaxonomy(), (await import("@/lib/promo-ctx")).promoCtx(),
+    lang === "en" ? Promise.resolve(undefined) : (await import("@/lib/i18n-ui")).uiExtra(lang), shopLabels(lang), (await import("@/lib/payments")).checkoutMethods(),
+    (async () => withShopsRead(publicGrowth(growth, !!(await (await import("@/lib/extras")).anthropicKey()))))(),
+  ]);
   const frame = `:root{--frame-bg:${growth.images.frame === "grey" ? "#f5f5f5" : "#ffffff"};--frame-pad:${growth.images.padding}%}`;
   const palette = buildPalette(theme);
   return (
@@ -71,7 +78,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <meta name="geo.placename" content="Lebanon" />
       </head>
       <body>
-        <SiteProvider value={{ settings: await translateDeep(publicSettings(settings, await liveNav(), await getTaxonomy(), growth.bulk.wholesale, await (await import("@/lib/promo-ctx")).promoCtx()), lang, ["label", "title", "text", "tagline", "estimate", "description"]), search: { predictive: search.predictive, popular: search.popular }, routineEnabled: routine.enabled, growth: await translateDeep(await withShopsRead(publicGrowth(growth, !!(await (await import("@/lib/extras")).anthropicKey()))), lang, ["title", "text", "tabLabel", "cartExitText", "label", "hours", "perks", "lines", "returnsSummary"]), lang, ui: lang === "en" ? undefined : await (await import("@/lib/i18n-ui")).uiExtra(lang), labels: await shopLabels(lang), prepaid: (await (await import("@/lib/payments")).checkoutMethods()).some((m) => m.id !== "cod") }}>
+        <SiteProvider value={{ settings: await translateDeep(publicSettings(settings, navLive, taxNow, growth.bulk.wholesale, promo), lang, ["label", "title", "text", "tagline", "estimate", "description"]), search: { predictive: search.predictive, popular: search.popular }, routineEnabled: routine.enabled, growth: await translateDeep(growthPub, lang, ["title", "text", "tabLabel", "cartExitText", "label", "hours", "perks", "lines", "returnsSummary"]), lang, ui: uiExtra, labels: labelsNow, prepaid: methods.some((m) => m.id !== "cod") }}>
           {children}
         </SiteProvider>
         {lang !== "en" && <AutoTranslate lang={lang} />}
