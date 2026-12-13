@@ -14,13 +14,22 @@ const I = {
 const Icon = ({ d }: { d: React.ReactNode }) => <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>{d}</svg>;
 
 /** One row of help buttons: video call, WhatsApp, AI advisor, routine finder, order tracking. */
-export function QuickHelp({ className = "" }: { className?: string }) {
+export function QuickHelp({ className = "", minimal = false, product }: { className?: string; minimal?: boolean; product?: string }) {
   const t = useT();
   const s = useSettings();
   const scanOn = !!useGrowth().skinScan?.enabled;
   const video = useGrowth().videoCalls !== false;
   const base = "inline-flex min-h-[40px] shrink-0 items-center gap-1.5 rounded-full border px-3.5 text-[13px] font-semibold transition";
   const pill = `${base} border-line bg-white hover:border-ink`;
+  // Product page: just the two ways to get help, a pharmacist on WhatsApp (about this product) or the AI advisor.
+  if (minimal)
+    return (
+      <div className={`flex flex-wrap items-center gap-2 ${className}`}>
+        <span className="me-1 text-sm font-semibold">{t("Questions about this product?")}</span>
+        {s.store.waChat && s.store.whatsapp && <a href={`https://wa.me/${s.store.whatsapp}?text=${encodeURIComponent(`${t("Hi, I have a question about")} ${product ?? ""}`.trim())}`} target="_blank" rel="noreferrer" className={`${base} border-[#1ebe5b] bg-[#25D366] text-white`}><Icon d={I.wa} />{t("Ask a pharmacist")}</a>}
+        <button onClick={() => window.dispatchEvent(new Event("open-advisor"))} className={pill}><Icon d={I.ai} />{t("Ask AI")}</button>
+      </div>
+    );
   return (
     <div className={`no-scrollbar flex gap-2 overflow-x-auto ${className}`}>
       {scanOn && <Link href="/skin-scan/" className={`${base} scan-glow border-transparent text-white`}><ScanIcon size={16} />{t("SuperScan")}<span className="rounded-full bg-white/25 px-1.5 text-xs font-bold">NEW</span></Link>}

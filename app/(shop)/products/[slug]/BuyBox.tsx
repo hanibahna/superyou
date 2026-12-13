@@ -17,7 +17,7 @@ import { cleanName, shortName, fullName, discountPct, type ProductLite } from "@
 import { BfProductTag, bfConfetti } from "@/components/BlackFriday";
 import { money } from "@/lib/format";
 import { imgUrl } from "@/lib/img";
-import { PharmacistButton, TrackView } from "@/components/Growth";
+import { TrackView } from "@/components/Growth";
 import { Stars } from "@/components/Stars";
 import { deliveryBy } from "@/lib/growth";
 import { localeOf } from "@/lib/i18n";
@@ -130,6 +130,13 @@ export function BuyBox({
           </a>
         )}
         {(v.variant || v.size) && <p className="mt-1 text-sm text-muted">{v.variant ?? v.size}</p>}
+        {v.concerns.length > 0 && (
+          <div className="mt-2 flex flex-wrap gap-2">
+            {v.concerns.map((c) => (
+              <Link key={c} href={`/shop/?concern=${c}`} className="rounded-full bg-brand-50 px-3 py-1 text-xs font-medium text-brand-700">{concernNames[c] ?? c}</Link>
+            ))}
+          </div>
+        )}
 
         <div className="mt-4 flex flex-wrap items-baseline gap-3">
           {sp && v.matchWas && v.match !== undefined ? <SuperPriceTag was={v.matchWas} price={v.price} /> : <span className={`pdp-price text-3xl font-bold ${pct ? "text-sale" : ""}`}>{v.price > 0 ? money(v.price) : t("Sold out")}</span>}
@@ -159,28 +166,7 @@ export function BuyBox({
           </div>
         )}
 
-        {v.concerns.length > 0 && (
-          <div className="mt-4 flex flex-wrap gap-2">
-            {v.concerns.map((c) => (
-              <Link key={c} href={`/shop/?concern=${c}`} className="rounded-full bg-brand-50 px-3 py-1 text-xs font-medium text-brand-700">{concernNames[c] ?? c}</Link>
-            ))}
-          </div>
-        )}
 
-        {/* Subscribe & save and Bulk buy sit behind one "Save more" choice, so price → delivery → Add to bag stays clear.
-            It opens by itself once the shopper has picked a plan or more than one. */}
-        {v.inStock && (subOk || !v.matchWas) && (
-          <details className="save-more group mt-4 rounded-2xl border border-line" open={!!plan || qty > 1}>
-            <summary className="flex min-h-[48px] cursor-pointer list-none items-center justify-between gap-3 px-4 text-sm font-semibold">
-              <span>{tx("Save more")} <span className="font-normal text-muted">· {[subOk && tx("subscribe"), !v.matchWas && tx("buy 2 or more")].filter(Boolean).join(` ${tx("or")} `)}</span></span>
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden className="transition group-open:rotate-180"><path d="M6 9l6 6 6-6" /></svg>
-            </summary>
-            <div className="space-y-3 px-3 pb-3">
-              {subOk && <SubscribeChoice price={v.price} brandPct={v.subPct} value={plan} onChange={(e) => { setPlan(e); setStart(undefined); }} life={life} start={start} onStart={setStart} forMonths={forMonths} onFor={setFor} />}
-              {!plan && !v.matchWas && <BulkOffer price={v.price} qty={qty} onQty={setQty} />}
-            </div>
-          </details>
-        )}
         <div className="mt-5 flex items-center gap-2.5 sm:gap-3">
           {v.inStock ? (
             <>
@@ -198,30 +184,39 @@ export function BuyBox({
           <ShareButton compact title={`${fullName(v.brand, v.name)}`} text={`${fullName(v.brand, v.name)} at SuperYou`} />
         </div>
 
-        <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2">
-          <ShipBadge p={v} size="md" />
+        {/* Under the button: how to save more (closed), one delivery line and three reasons to trust the order. */}
+        {/* Subscribe & save and Bulk buy sit behind one "Save more" choice, so price → delivery → Add to bag stays clear.
+            It opens by itself once the shopper has picked a plan or more than one. */}
+        {v.inStock && (subOk || !v.matchWas) && (
+          <details className="save-more group mt-3 rounded-2xl border border-line" open={!!plan || qty > 1}>
+            <summary className="flex min-h-[48px] cursor-pointer list-none items-center justify-between gap-3 px-4 text-sm font-semibold">
+              <span>{tx("Save more")} <span className="font-normal text-muted">· {[subOk && tx("subscribe"), !v.matchWas && tx("buy 2 or more")].filter(Boolean).join(` ${tx("or")} `)}</span></span>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden className="transition group-open:rotate-180"><path d="M6 9l6 6 6-6" /></svg>
+            </summary>
+            <div className="space-y-3 px-3 pb-3">
+              {subOk && <SubscribeChoice price={v.price} brandPct={v.subPct} value={plan} onChange={(e) => { setPlan(e); setStart(undefined); }} life={life} start={start} onStart={setStart} forMonths={forMonths} onFor={setFor} />}
+              {!plan && !v.matchWas && <BulkOffer price={v.price} qty={qty} onQty={setQty} />}
+            </div>
+          </details>
+        )}
+        <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2 text-sm">
+          {v.origin === "international" && <ShipBadge p={v} size="md" />}
+          {v.inStock && <p>🚚 {t("Delivered by")} <b>{by}</b>{freeOver && <span className="text-muted"> · {t("free over")} {freeOver}</span>}</p>}
           <PriceMatchBadge p={v} size="md" />
-          {v.inStock && <p className="text-sm">🚚 {t("Order now, delivered by")} <b>{by}</b></p>}
         </div>
-        {v.inStock && v.price > 0 && <PriceAlert productId={v.id} />}
-        {/* Reassurance where the decision is made. */}
-        <ul className="mt-3 grid grid-cols-1 gap-x-4 gap-y-1.5 text-[13px] text-muted sm:grid-cols-2">
+        <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[13px] text-muted">
           <li>✓ {t("Sealed, genuine product")}</li>
           <li>✓ {t("Pay on delivery")}</li>
-          {freeOver && <li>✓ {t("Free delivery over")} {freeOver}</li>}
           <li>✓ {t("Unopened returns within 7 days")}</li>
-          <li>✓ {t("Free pharmacist advice on WhatsApp")}</li>
         </ul>
-        {growth.trust.returnsSummary && <p className="mt-2 text-xs text-muted">{growth.trust.returnsSummary}</p>}
-        <SuperPriceCard key={v.id} p={v} className="mt-5" />
         {v.origin === "international" && (
           <p className="mt-2 rounded-lg border border-[#c7d2fe] bg-[#eef2ff] p-3 text-xs leading-relaxed text-[#312e81]">
             {t("Imported for you from")} {v.shipFrom || t("abroad")}. {t("The price already includes international shipping, customs duty and VAT, with nothing more to pay at the door. Original product, ordered from an authorised supplier when you place your order.")}
           </p>
         )}
-        {/* Sticky buy bar on phones */}
+        {/* Buy bar that stays on screen (phones above the tab bar; desktop centred at the bottom) */}
         {v.inStock && !mainOnScreen && (
-          <div className="sheet-up fixed inset-x-3 bottom-[calc(80px+env(safe-area-inset-bottom))] z-30 flex items-center gap-3 rounded-[22px] border border-line bg-white/90 px-3 py-2 shadow-lg backdrop-blur-xl md:hidden">
+          <div className="sheet-up fixed inset-x-3 bottom-[calc(80px+env(safe-area-inset-bottom))] z-30 flex items-center gap-3 rounded-[22px] border border-line bg-white/90 px-3 py-2 shadow-lg backdrop-blur-xl md:inset-x-0 md:bottom-6 md:mx-auto md:w-[460px]">
             <div className="min-w-0 flex-1">
               <p className="truncate text-xs text-muted">{v.brand}</p>
               <p className={`font-bold ${pct ? "text-sale" : ""}`}>{v.price > 0 ? money(v.price) : t("Sold out")}</p>
@@ -231,11 +226,15 @@ export function BuyBox({
         )}
         </div>
         <div className="order-4">{children}</div>
+        {/* Price promises, after the description: the SuperPrice comparison and the WhatsApp price-drop alert. */}
+        <div className="order-5">
+          <SuperPriceCard key={v.id} p={v} className="mt-5" />
+          {v.inStock && v.price > 0 && <PriceAlert productId={v.id} />}
+        </div>
       </div>
 
-      {/* Under the photos (after the buy column on phones): Ask a pharmacist, then How to use and Videos. */}
-      <div className="order-3 self-start md:col-start-1 md:row-start-2">
-        <PharmacistButton product={`${fullName(v.brand, v.name)}${v.variant ? ` (${v.variant})` : ""}`} className="mt-3 rounded-2xl border-2 bg-white p-3" />
+      {/* Under the photos on desktop; last on phones: How to use and Videos. */}
+      <div className="order-6 self-start md:col-start-1 md:row-start-2">
         {underImage}
       </div>
     </div>

@@ -168,11 +168,7 @@ export function HowToUse({ slug, how, tips, initialGuide, ours = [] }: { slug: s
       </div>
     </section>
     {playing && <VideoModal id={playing} title={videos?.find((v) => v.id === playing)?.title ?? "Video"} lang={videos?.find((v) => v.id === playing)?.lang} onClose={() => setPlaying("")} />}
-    {videos === null && (
-      <p className="mt-3 flex items-center gap-2 rounded-2xl border-2 border-line bg-white p-3 text-xs text-muted" aria-live="polite">
-        <span className="h-3 w-3 animate-spin rounded-full border-2 border-line border-t-ink" aria-hidden />{t("Looking for videos of this exact product…")}
-      </p>
-    )}
+    {/* While videos are being looked up nothing shows: the block appears only once videos are found. */}
     {reading && <PressModal r={reading} i={Math.max(0, press?.indexOf(reading) ?? 0)} onClose={() => setReading(null)} />}
     {press && press.length > 0 && (
       <section aria-labelledby="press-h" className="mt-3 rounded-2xl border-2 border-line bg-white p-3">

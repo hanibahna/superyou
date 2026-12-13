@@ -14,7 +14,6 @@ import { ProductCarousel } from "@/components/ProductCarousel";
 import { VideoPlayer, VideoStrip, isVertical } from "@/components/Video";
 import { HowToUse } from "@/components/HowToUse";
 import { QuickHelp } from "@/components/QuickHelp";
-import { TipLine } from "@/components/TipLine";
 import { sectionFor } from "@/lib/extras";
 import { getGroupBySlug, getProductDetail, getTaxonomy } from "@/lib/catalog";
 import { money } from "@/lib/format";
@@ -79,7 +78,19 @@ export default async function ProductPage({ params, searchParams }: { params: Pr
       if (pairs.length >= 3) break;
     }
   }
-  const related = cards.filter((c) => c.slug !== initial.slug && c.inStock && (c.brand === initial.brand || c.category === initial.category)).slice(0, 12);
+  // Related: the same kind of product for the same concern first (an acne serum → other acne serums and
+  // treatments), then the same brand. Same category only; other sizes of this product left out.
+  const TYPES = ["serum", "cream", "cleanser", "gel", "foam", "sunscreen", "spf", "fluid", "shampoo", "conditioner", "mask", "toner", "lotion", "oil", "balm", "micellar", "scrub", "mist", "spray", "ampoule", "eye", "lip", "deodorant", "capsule", "tablet", "syrup"];
+  const typeOf = (n: string) => TYPES.filter((x) => n.toLowerCase().includes(x));
+  const myTypes = typeOf(initial.name);
+  const myConcerns = new Set(initial.concerns);
+  const related = cards
+    .filter((c) => c.slug !== initial.slug && c.inStock && c.category === initial.category && c.name !== initial.name)
+    .map((c) => ({ c, score: 3 * c.concerns.filter((x) => myConcerns.has(x)).length + 2 * Number(typeOf(c.name).some((x) => myTypes.includes(x))) + 2 * Number(c.brand === initial.brand) + Number(c.tags.includes("favorite")) }))
+    .filter((x) => x.score > 0)
+    .sort((a, b) => b.score - a.score)
+    .slice(0, 12)
+    .map((x) => x.c);
   // Description etc. are shared by all sizes/shades of an item.
   const gallery = Array.from(new Set([...detail.images.map((x) => shopImg(x)!), ...variants.map((v) => v.image).filter((x): x is string => !!x)]));
   // How long this product lasts (AI estimate): sets the subscription frequency, or no subscription at all.
@@ -174,10 +185,9 @@ export default async function ProductPage({ params, searchParams }: { params: Pr
         </section>
       )}
       {growth.reviews.enabled && <Reviews slug={slug} product={`${fullName(initial.brand, initial.name)}`} reviews={reviews.map(({ id, rating, title, body, name, skinType, photo, verified, createdAt, reply }) => ({ id, rating, title, body, name, skinType, photo, verified, createdAt, reply }))} />}
-      {/* Shortcuts and tips sit after reviews: buying comes first, help and tools once the shopper has read the page. */}
+      {/* One help row after the reviews: a pharmacist on WhatsApp about this product, or the AI advisor. */}
       <div className="container-x py-6">
-        <QuickHelp className="mb-3" />
-        <TipLine tips={sec.tips} slug={slug} name={fullName(initial.brand, initial.name)} banner={sec.banner} />
+        <QuickHelp minimal product={fullName(initial.brand, initial.name)} className="rounded-2xl border border-line p-3" />
       </div>
       <ProductCarousel eyebrow="You may also like" title={tx("Related products")} products={related} />
       <RecentlyViewed exclude={slug} />
