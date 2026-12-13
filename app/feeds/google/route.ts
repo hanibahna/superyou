@@ -4,6 +4,7 @@ import { shopImg } from "@/lib/img-server";
 import { liveProducts } from "@/lib/pricing";
 import { siteUrl } from "@/lib/seo";
 import { getSettings } from "@/lib/site-store";
+import { googleExcludedSet, isGoogleExcluded } from "@/lib/google-feed-exclude";
 
 // Free Google Shopping feed for Merchant Center: add  https://<your domain>/feeds/google  as a
 // scheduled fetch (daily). One item per size/shade; sizes of a product share item_group_id.
@@ -20,7 +21,7 @@ const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&
 
 // Streamed in batches (the full feed is ~50 MB), so it never has to sit in memory at once.
 export async function GET() {
-  const [live, settings] = await Promise.all([liveProducts(), getSettings()]);
+  const [live, settings, excluded] = await Promise.all([liveProducts(), getSettings(), googleExcludedSet()]);
   const base = siteUrl();
   const enc = new TextEncoder();
   const stream = new ReadableStream({
@@ -43,6 +44,7 @@ export async function GET() {
       if (!image) continue; // Google requires an image
       const sale = p.compareAt && p.compareAt > p.price;
       const title = `${fullName(p.brand, p.name)}${p.variant ? ` - ${p.variant}` : p.size ? ` ${p.size}` : ""}`.slice(0, 150);
+      if (isGoogleExcluded(excluded, p.sku, title)) continue; // rejected by Merchant Center policy: site only
       items.push(`<item>
 <g:id>${esc(p.sku)}</g:id><g:title>${esc(title)}</g:title>
 <g:description>${esc((d?.description || title).slice(0, 4900))}</g:description>
