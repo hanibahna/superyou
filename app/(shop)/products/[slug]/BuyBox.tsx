@@ -103,7 +103,7 @@ export function BuyBox({
       <div className="relative order-1 min-w-0 md:col-start-1 md:row-start-1">
         <TrackView product={snap(variants.find((x) => x.inStock) ?? v)} />
         <div className="relative">
-          <ProductImage product={{ ...v, image: shown }} width={1000} className="pdp-main aspect-square w-full rounded-2xl border border-line" />
+          <ProductImage product={{ ...v, image: shown }} width={1000} priority className="pdp-main aspect-square w-full rounded-2xl border border-line" />
           <ProductLabels ids={v.labels} pct={discountPct(v)} size="lg" />
         </div>
         {gallery.length > 1 && (

@@ -52,7 +52,7 @@ export async function llmsText(full: boolean) {
   out.push("", "## Shop by concern");
   for (const c of tax.concerns) out.push(`- [${c.name}](${base}/shop/?concern=${c.slug})`);
   out.push("", "## Brands");
-  out.push(`- [All brands A–Z](${base}/brands/)`);
+  out.push(`- [All brands A–Z](${base}/brands/): every brand also has its own page at ${base}/brands/<brand>/ with its products, prices and answers about buying it in Lebanon`);
   for (const [b, n] of brands.slice(0, full ? brands.length : 60)) out.push(`- [${b}](${base}${brandHref(b)}): ${n} products`);
   out.push("", "## Policies");
   for (const [slug, t] of [["delivery-terms", "Delivery terms"], ["return-policy", "Return policy"], ["privacy-policy", "Privacy policy"], ["terms-conditions", "Terms and conditions"], ["subscription-terms", "Subscribe & save terms"]]) out.push(`- [${t}](${base}/pages/${slug}/)`);

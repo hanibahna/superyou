@@ -9,10 +9,13 @@ export function ProductImage({
   product,
   className = "",
   width = 600,
+  priority = false,
 }: {
   product: Pick<Product, "shape" | "color" | "brand"> & { images?: string[]; image?: string; name?: string };
   className?: string;
   width?: number;
+  /** The page's main photo (product page): loads first, at a size that fits the screen. */
+  priority?: boolean;
 }) {
   const src = product.image ?? product.images?.[0];
   if (src)
@@ -21,7 +24,7 @@ export function ProductImage({
       // multiply blending makes white photo backgrounds melt into it (Admin → Growth → Product photos).
       <span className={`pframe block overflow-hidden ${className}`}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={imgUrl(src, width)} alt={(product.name ?? "").toLowerCase().startsWith(product.brand.toLowerCase()) ? product.name : `${product.brand} ${product.name ?? ""}`.trim()} width={width} height={width} decoding="async" loading="lazy" className="h-full w-full object-contain mix-blend-multiply" />
+        <img src={imgUrl(src, width)} {...(priority ? heroImgProps(src, width) : {})} alt={(product.name ?? "").toLowerCase().startsWith(product.brand.toLowerCase()) ? product.name : `${product.brand} ${product.name ?? ""}`.trim()} width={width} height={width} decoding="async" loading={priority ? "eager" : "lazy"} className="h-full w-full object-contain mix-blend-multiply" />
       </span>
     );
   const c = product.color;
@@ -78,4 +81,12 @@ export function ProductImage({
       </text>
     </svg>
   );
+}
+
+/** Main product photo: phones get a smaller file (not the 1000px desktop one), and the browser fetches it first. */
+export function heroImgProps(src: string, width: number) {
+  const ws = [480, 750, width].filter((w, i, a) => w <= width && a.indexOf(w) === i);
+  const set = ws.map((w) => `${imgUrl(src, w)} ${w}w`);
+  const same = new Set(set.map((x) => x.split(" ")[0])).size === 1; // an image that can't be resized: no srcset
+  return { ...(same ? {} : { srcSet: set.join(", "), sizes: "(min-width: 768px) 50vw, 100vw" }), fetchPriority: "high" as const };
 }
