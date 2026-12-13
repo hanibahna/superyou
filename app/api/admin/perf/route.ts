@@ -10,6 +10,8 @@ export async function GET() {
   const out: Record<string, number | string> = { region: process.env.VERCEL_REGION ?? "?" };
   const t = async (name: string, fn: () => Promise<unknown>) => { const s = performance.now(); try { await fn(); } catch (e) { out[name + ":err"] = String(e).slice(0, 80); } out[name] = Math.round(performance.now() - s); };
   const { db } = await import("@/lib/db");
+  out.dbHost = (() => { try { return new URL(process.env.KV_REST_API_URL ?? process.env.UPSTASH_REDIS_REST_URL ?? "").host; } catch { return "?"; } })();
+  try { out.dbInfo = String(await db.cmd(["INFO", "server"])).replace(/\r/g, "").split("\n").filter((l) => /region|zone|cloud|os:|version|uptime|tcp_port/i.test(l)).join(" | ").slice(0, 400); } catch (e) { out.dbInfo = String(e).slice(0, 120); }
   await t("db ping 1", () => db.cmd(["PING"]));
   await t("db ping 2", () => db.cmd(["PING"]));
   await t("db ping 3", () => db.cmd(["PING"]));
