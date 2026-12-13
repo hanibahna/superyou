@@ -14,6 +14,8 @@ export const maxDuration = 120;
 const NOT_FOR_GOOGLE_BRAND = /^(durex|pasante|skyn|manix|trojan|sico|control)$/i;
 const NOT_FOR_GOOGLE_NAME = /\bcondoms?\b|lubricant|lubricating gel|pleasure gel|intimate pleasure|contracepti/i;
 
+// Only real barcodes (8, 12, 13 or 14 digits): a wrong GTIN gets the product disapproved.
+const gtinOk = (b?: string) => !!b && /^\d{8}$|^\d{12,14}$/.test(b);
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&apos;" })[c]!).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, "");
 
 // Streamed in batches (the full feed is ~50 MB), so it never has to sit in memory at once.
@@ -35,7 +37,8 @@ export async function GET() {
       if (!(p.price > 0)) continue; // sold-out items with no price yet
       if (NOT_FOR_GOOGLE_BRAND.test(p.brand) || NOT_FOR_GOOGLE_NAME.test(`${p.name} ${p.variant ?? ""}`)) continue;
       const d = details.get(p.id);
-      const abs = (x?: string) => { const s = shopImg(x); return s?.startsWith("/") ? base + s : s; };
+      // Own /img/ address as a JPG (no supplier server shows; Merchant Center prefers JPG/PNG over WebP).
+      const abs = (x?: string) => { const s0 = shopImg(x) ?? x; const s = s0?.startsWith("/img/") ? `${s0.replace(/\.(webp|png|gif)$/i, ".jpg")}?w=1080&sq=1` : s0; return s?.startsWith("/") ? base + s : s; };
       const image = abs(p.image ?? d?.images?.[0]);
       if (!image) continue; // Google requires an image
       const sale = p.compareAt && p.compareAt > p.price;
@@ -47,7 +50,7 @@ export async function GET() {
 ${(d?.images ?? []).slice(1, 6).map((u) => `<g:additional_image_link>${esc(abs(u)!)}</g:additional_image_link>`).join("")}
 <g:availability>${p.inStock ? "in_stock" : "out_of_stock"}</g:availability><g:condition>new</g:condition>
 <g:price>${(sale ? p.compareAt! : p.price).toFixed(2)} USD</g:price>${sale ? `<g:sale_price>${p.price.toFixed(2)} USD</g:sale_price>` : ""}
-<g:brand>${esc(p.brand)}</g:brand>${p.barcode ? `<g:gtin>${esc(p.barcode)}</g:gtin>` : "<g:identifier_exists>no</g:identifier_exists>"}
+<g:brand>${esc(p.brand)}</g:brand>${gtinOk(p.barcode) ? `<g:gtin>${esc(p.barcode!)}</g:gtin>` : "<g:identifier_exists>no</g:identifier_exists>"}
 <g:item_group_id>${esc(p.slug)}</g:item_group_id><g:google_product_category>469</g:google_product_category><g:product_type>${esc(p.category)}</g:product_type>
 <g:shipping><g:country>LB</g:country><g:price>${(settings.delivery.freeThreshold > 0 && p.price >= settings.delivery.freeThreshold ? 0 : settings.delivery.fee).toFixed(2)} USD</g:price></g:shipping>
 </item>`);
