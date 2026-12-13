@@ -38,7 +38,7 @@ export async function GET() {
       if (NOT_FOR_GOOGLE_BRAND.test(p.brand) || NOT_FOR_GOOGLE_NAME.test(`${p.name} ${p.variant ?? ""}`)) continue;
       const d = details.get(p.id);
       // Own /img/ address as a JPG (no supplier server shows; Merchant Center prefers JPG/PNG over WebP).
-      const abs = (x?: string) => { const s0 = shopImg(x) ?? x; const s = s0?.startsWith("/img/") ? `${s0.replace(/\.(webp|png|gif)$/i, ".jpg")}?w=1080&sq=1` : s0; return s?.startsWith("/") ? base + s : s; };
+      const abs = (x?: string) => { const s0 = shopImg(x); const s = s0?.startsWith("/img/") ? `${s0.replace(/\.(webp|png|gif)$/i, ".jpg")}?w=1080&sq=1` : s0; return s?.startsWith("/") ? base + s : s; };
       const image = abs(p.image ?? d?.images?.[0]);
       if (!image) continue; // Google requires an image
       const sale = p.compareAt && p.compareAt > p.price;
