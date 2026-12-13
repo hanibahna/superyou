@@ -66,7 +66,7 @@ async function content(b: Brand) {
     ...(range ? [{ q: `How much does ${b.name} cost in Lebanon?`, a: `At SuperYou, ${b.name} products are priced ${range} (US dollars). Prices are shown on each product page.` }] : []),
     ...(f.top.length ? [{ q: `Which ${b.name} products are popular?`, a: `Popular ${b.name} products at SuperYou include ${list(f.top.map((p) => fullName(p.brand, p.name)))}.` }] : []),
     ...(pick("How much is delivery?") ? [{ q: "How much is delivery?", a: pick("How much is delivery?")! }] : []),
-    ...(pick("Can a pharmacist help me choose?") ? [{ q: `Can someone help me choose a ${b.name} product?`, a: pick("Can a pharmacist help me choose?")! }] : []),
+    ...(pick("Can a pharmacist help me choose?") ? [{ q: `Can someone help me choose the right ${b.name} product?`, a: pick("Can a pharmacist help me choose?")! }] : []),
   ];
   return { facts: f, intro, qa, title: `${b.name} in Lebanon` };
 }
