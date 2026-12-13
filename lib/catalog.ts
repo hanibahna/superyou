@@ -40,7 +40,7 @@ export type Index = {
   skuToId: Map<string, string>;
 };
 
-const g = globalThis as unknown as { __idx?: Index; __idxChecked?: number; __idxLoading?: Promise<Index>; __idxLoadingVer?: unknown; __seeded?: boolean };
+const g = globalThis as unknown as { __idx?: Index; __idxChecked?: number; __idxLoading?: Promise<Index>; __idxLoadingVer?: unknown; __seeded?: boolean; __idxStrict?: boolean };
 
 const SNAP = "p:snap";
 /** Snapshot = gzip of the lite index, split in parts under the 10 MB request limit, tagged with its version. */
@@ -222,7 +222,7 @@ export async function getIndex(): Promise<Index> {
   // A load already running for an older version must not be reused (it may miss the latest save).
   if (g.__idxLoading && g.__idxLoadingVer !== ver) g.__idxLoading = undefined;
   g.__idxLoadingVer = ver;
-  g.__idxLoading ??= (async () => {
+  const loading = (g.__idxLoading ??= (async () => {
     // Fast path: a compressed snapshot of this exact version (one small read instead of the whole
     // catalogue), shared by every server instance. Saves most of the database bandwidth.
     let raw = await readSnapshot(ver);
@@ -240,8 +240,17 @@ export async function getIndex(): Promise<Index> {
     const idx = buildIndex(ver, raw);
     if (!g.__idx || Number(idx.ver) >= Number(g.__idx.ver)) g.__idx = idx;
     return idx;
-  })().finally(() => (g.__idxLoading = undefined));
-  return g.__idxLoading;
+  })().finally(() => (g.__idxLoading = undefined)));
+  // Visitors never wait for a catalogue reload: while the new version loads (2–3 s for the whole catalogue),
+  // pages keep using the current one for those few seconds. Only a brand-new server waits for its first load.
+  if (g.__idx && !g.__idxStrict) { loading.catch((e) => console.error("[catalog reload]", e)); return g.__idx; }
+  return loading;
+}
+
+/** Admin saves and checkout need the very latest catalogue: they wait for a reload instead of using the current one. */
+export async function getIndexFresh(): Promise<Index> {
+  g.__idxStrict = true;
+  try { g.__idxChecked = 0; return await getIndex(); } finally { g.__idxStrict = false; }
 }
 
 function invalidate() {
