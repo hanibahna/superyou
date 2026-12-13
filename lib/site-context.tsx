@@ -16,6 +16,8 @@ export type PublicSite = {
   lang: Lang;
   ui?: Record<string, string>; // saved translations for interface text not in the dictionary
   labels?: import("@/lib/labels").PublicLabel[]; // product photo labels (Admin → Product labels)
+  /** A way to pay at checkout other than cash on delivery is switched on (card, Whish). */
+  prepaid?: boolean;
 };
 
 const Ctx = createContext<PublicSite>({ settings: defaultSettings, search: { predictive: defaultSearchSettings.predictive, popular: defaultSearchSettings.popular }, routineEnabled: true, growth: publicGrowth(defaultGrowth), lang: "en" });
@@ -36,6 +38,7 @@ export function ShopNavProvider({ nav, children }: { nav: Pick<PublicSite["setti
 export const useSite = () => useContext(Ctx);
 export const useSettings = () => useContext(Ctx).settings;
 export const useGrowth = () => useContext(Ctx).growth;
+export const usePrepaid = () => !!useContext(Ctx).prepaid;
 /** Translate UI text for the visitor's language: const t = useT(); t("Add to cart") */
 export function useT() {
   const { lang, ui } = useContext(Ctx);

@@ -6,7 +6,7 @@ import { createPortal } from "react-dom";
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { Category, Taxonomy } from "@/lib/data/catalog";
 import { useGrowth, useSettings, useSite, useT } from "@/lib/site-context";
 import { useShop } from "@/lib/store";
@@ -58,13 +58,22 @@ export function Header({ taxonomy: { categories: all, concerns }, xmasOn = false
   const [brandsOpen, setBrandsOpen] = useState(false);
   const setMenuOpen = (v: boolean) => (setMenuOpenRaw(v), v || setBrandsOpen(false));
   const path = usePathname();
+  // Phones: once the shopper scrolls, the header slims down (smaller logo row, no category chips),
+  // so more of the screen shows products. Hysteresis stops it flickering at the threshold.
+  const [slim, setSlim] = useState(false);
+  useEffect(() => {
+    const on = () => setSlim((v) => (v ? scrollY > 24 : scrollY > 140));
+    on();
+    addEventListener("scroll", on, { passive: true });
+    return () => removeEventListener("scroll", on);
+  }, []);
   const categories = all.filter((c) => c.menu !== false);
   const groupFor = (slug: string, g?: Category["concernGroup"]) =>
     g !== undefined ? g : slug === "hair" ? "hair" : slug === "supplements" ? "wellness" : slug === "skincare" ? "skin" : "";
 
   return (
-    <header className="site-header sticky top-0 z-40 border-b border-line bg-white/95 backdrop-blur">
-      <div className="hdr-row container-x flex h-16 items-center gap-4 md:h-[72px] lg:h-16">
+    <header data-slim={slim ? "" : undefined} className="site-header group/hdr sticky top-0 z-40 border-b border-line bg-white/95 backdrop-blur">
+      <div className="hdr-row container-x flex h-16 items-center gap-4 transition-[height] duration-200 group-data-[slim]/hdr:h-12 md:h-[72px] md:group-data-[slim]/hdr:h-[72px] lg:h-16 lg:group-data-[slim]/hdr:h-16">
         <button className="-ms-2.5 grid h-11 w-11 place-items-center lg:hidden" onClick={() => setMenuOpen(true)} aria-label={tx("Open menu")}>
           <MenuIcon />
         </button>
@@ -110,7 +119,7 @@ export function Header({ taxonomy: { categories: all, concerns }, xmasOn = false
       {!/^\/checkout/.test(path ?? "") && <div className="container-x pb-2 lg:hidden"><SearchBox /></div>}
       {/* Phones: what we sell, one swipe row under the search (the desktop menu, as chips). */}
       {path === "/" && (
-        <div className="relative lg:hidden">
+        <div className="relative lg:hidden group-data-[slim]/hdr:hidden">
           <ul className="no-scrollbar flex gap-2 overflow-x-auto px-4 pb-3 text-[13px] font-semibold">
             {(settings.menu.length ? settings.menu.map((m) => ({ k: m.href, label: m.label, href: m.href, hot: !!m.highlight })) : categories.map((c) => ({ k: c.slug, label: c.name, href: `/shop/${c.slug}/`, hot: false })))
               .concat(settings.menu.some((m) => /sort=discount|sale=1|offers/i.test(m.href)) ? [] : [{ k: "offers", label: tx("Offers"), href: "/shop/?sale=1", hot: true }])

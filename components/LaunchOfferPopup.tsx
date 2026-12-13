@@ -124,3 +124,39 @@ export function LaunchOfferPopup({ items, endsAt }: { items: CardItem[]; endsAt:
     </div>
   );
 }
+
+/** Home page, first thing on the screen while the offer runs: the 30% launch offer with a countdown.
+ *  "Shop the offer" opens the launch pop-up, where each product goes straight into the bag. */
+export function LaunchOfferBanner({ items, endsAt }: { items: CardItem[]; endsAt: string }) {
+  const tx = useT();
+  const [now, setNow] = useState<number | null>(null);
+  useEffect(() => { setNow(Date.now()); const id = setInterval(() => setNow(Date.now()), 30_000); return () => clearInterval(id); }, []);
+  const left = Date.parse(endsAt) - (now ?? 0);
+  if (!items.length || (now !== null && left <= 0)) return null;
+  const d = Math.floor(left / 864e5), h = Math.floor((left % 864e5) / 36e5), m = Math.floor((left % 36e5) / 6e4);
+  const ends = now === null ? "" : d > 0 ? `${d}d ${h}h` : h > 0 ? `${h}h ${m}m` : `${m}m`;
+  return (
+    <section className="container-x pt-3 md:pt-5" aria-label={tx("Launch offer: 30% off")}>
+      <button
+        type="button"
+        onClick={() => window.dispatchEvent(new Event("launch:open"))}
+        className="relative flex w-full items-center gap-3 overflow-hidden rounded-2xl px-4 py-3 text-start text-[#fbf2df] shadow-md md:gap-6 md:px-8 md:py-5"
+        style={{ background: "radial-gradient(120% 140% at 0% 0%, #c0262f 0%, #8f1820 55%, #5c0d13 100%)" }}
+      >
+        <span aria-hidden className="pointer-events-none absolute inset-1.5 rounded-[14px] border" style={{ borderColor: "rgba(232,192,106,0.5)" }} />
+        <span className="shrink-0 font-serif text-[40px] font-semibold leading-none text-[#f2cf7e] md:text-[64px]" style={{ fontFamily: "'Crimson Text', var(--font-fraunces), Georgia, serif" }}>30%</span>
+        <span className="min-w-0 flex-1">
+          <span className="block text-[11px] font-bold uppercase tracking-[0.2em] text-[#e8c06a] md:text-xs">{tx("Launch offer")}{ends && <> · {tx("ends in")} {ends}</>}</span>
+          <span className="mt-0.5 block truncate text-sm font-semibold md:text-lg">{BRANDS}</span>
+        </span>
+        <span className="hidden shrink-0 gap-2 md:flex">
+          {items.slice(0, 3).map((p) => (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img key={p.id} src={p.image} alt="" width={56} height={56} className="h-14 w-14 rounded-xl bg-white object-contain p-1" />
+          ))}
+        </span>
+        <span className="shrink-0 rounded-full bg-[#f2cf7e] px-3.5 py-2 text-xs font-bold text-[#5c0d13] md:px-5 md:text-sm">{tx("Shop the offer")}</span>
+      </button>
+    </section>
+  );
+}

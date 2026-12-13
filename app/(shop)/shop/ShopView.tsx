@@ -33,7 +33,9 @@ export function ShopView({ result, query, videos = [], category, base = "/shop/"
   // Clean category addresses (/shop/skincare/) carry the category in the path, not the query: add it back.
   const rawSp = useSearchParams();
   const sp = new URLSearchParams(rawSp.toString());
-  if (base === "/shop/" && query.category && !sp.has("category")) sp.set("category", query.category);
+  // The category in a clean address is the page itself, not a filter the shopper chose: it isn't counted or shown as a chip.
+  const pageCat = base === "/shop/" && query.category && !sp.has("category") ? query.category : undefined;
+  if (pageCat) sp.set("category", pageCat);
   const router = useRouter();
   const [pending, start] = useTransition();
   const [filtersOpen, setFiltersOpen] = useState(false);
@@ -128,7 +130,7 @@ export function ShopView({ result, query, videos = [], category, base = "/shop/"
     return [...chosen, ...list.filter((b) => !brand.includes(b.name)).slice(0, t ? 60 : 25)];
   }, [brandFilter, facets.brands, brand]);
 
-  const activeCount = concern.length + brand.length + (query.instock ? 1 : 0) + (query.category ? 1 : 0) + (query.sale ? 1 : 0) + (query.bf ? 1 : 0) + (query.origin ? 1 : 0) + (query.for ? 1 : 0) + (query.min !== undefined || query.max !== undefined ? 1 : 0);
+  const activeCount = concern.length + brand.length + (query.instock ? 1 : 0) + (query.category && query.category !== pageCat ? 1 : 0) + (query.sale ? 1 : 0) + (query.bf ? 1 : 0) + (query.origin ? 1 : 0) + (query.for ? 1 : 0) + (query.min !== undefined || query.max !== undefined ? 1 : 0);
 
   const Filters = (
     <div className="space-y-7 text-sm">
@@ -206,7 +208,7 @@ export function ShopView({ result, query, videos = [], category, base = "/shop/"
 
       {activeCount > 0 && (
         <div className="mt-4 flex flex-wrap gap-2">
-          {query.category && <Chip label={catName(query.category) ?? query.category} onClear={() => set("category", null)} />}
+          {query.category && query.category !== pageCat && <Chip label={catName(query.category) ?? query.category} onClear={() => set("category", null)} />}
           {concern.map((c) => <Chip key={c} label={taxonomy.concerns.find((k) => k.slug === c)?.name ?? c} onClear={() => set("concern", c, true)} />)}
           {brand.map((b) => <Chip key={b} label={b} onClear={() => set("brand", b, true)} />)}
           {query.instock && <Chip label="In stock" onClear={() => set("instock", null)} />}
@@ -257,7 +259,7 @@ export function ShopView({ result, query, videos = [], category, base = "/shop/"
 
       {filtersOpen && (() => {
         const dConcern = dq.getAll("concern"), dBrand = dq.getAll("brand");
-        const dCount = dConcern.length + dBrand.length + ["instock", "category", "sale", "bf", "origin", "for"].filter((k) => dq.get(k)).length + (dq.get("min") || dq.get("max") ? 1 : 0);
+        const dCount = dConcern.length + dBrand.length + ["instock", "category", "sale", "bf", "origin", "for"].filter((k) => dq.get(k) && !(k === "category" && dq.get(k) === pageCat)).length + (dq.get("min") || dq.get("max") ? 1 : 0);
         return (
           <div className="fixed inset-0 z-[60] lg:hidden" role="dialog" aria-modal="true" aria-label={tx("Filters")}>
             <div className="absolute inset-0 bg-black/40 backdrop-blur-[2px]" onClick={() => setFiltersOpen(false)} />

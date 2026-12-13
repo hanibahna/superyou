@@ -1,3 +1,5 @@
+import { LaunchOfferBanner } from "@/components/LaunchOfferPopup";
+import { LAUNCH_OFFER, launchOfferItems } from "@/lib/launch-offer";
 import { brandHref } from "@/lib/brand-pages";
 import { Fragment } from "react";
 import { InstagramStrip } from "@/components/InstagramStrip";
@@ -111,6 +113,7 @@ export default async function HomePage() {
   // Products for the auto-scrolling campaign banner(s).
   const heroProducts = new Map<string, Awaited<ReturnType<typeof cardsFor>>>();
   for (const s of landing.sections) if (s.type === "bfhero" && s.enabled && s.slider?.enabled) heroProducts.set(s.id, (await memo(`home:hero:${s.id}:${minute}`, 70_000, () => cardsFor(s.slider!.source, s.slider!.limit * 2, "featured"))).filter((c) => c.image && c.inStock).slice(0, Math.min(s.slider.limit, HOME_HERO_MAX)));
+  const launchItems = await launchOfferItems().catch(() => []);
   const base = siteUrl();
   const org = {
     "@context": "https://schema.org",
@@ -153,6 +156,8 @@ export default async function HomePage() {
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(org).replace(/</g, "\\u003c") }} />
+      {/* While the launch offer runs, it is the first thing on the home page (phones and desktop). */}
+      {launchItems.length > 0 && <LaunchOfferBanner items={launchItems} endsAt={LAUNCH_OFFER.endsAt} />}
       {sections.map((s, n) => {
         // A campaign banner placed right after the first one (e.g. the Christmas gift kits) sits directly under it,
         // before the promise strip and quick links.

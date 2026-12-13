@@ -81,7 +81,7 @@ export function WaChat({ cfg, stacked }: { cfg: PublicChat; stacked: boolean /* 
         <button
           onClick={() => setOpen(true)}
           aria-label={t("Chat with us on WhatsApp")}
-          className={`fixed ${stacked ? "bottom-[calc(9.5rem+env(safe-area-inset-bottom))]" : "bottom-[calc(5.75rem+env(safe-area-inset-bottom))]"} end-3 z-40 h-12 w-12 place-items-center rounded-full bg-[#25D366] text-white shadow-lg transition hover:scale-105 wa-launch md:bottom-5 md:end-5 md:h-14 md:w-14 ${mode === "none" ? "hidden" : busyPage ? "hidden md:grid" : "grid"}`}
+          className={`fixed ${stacked ? "bottom-[calc(9.5rem+env(safe-area-inset-bottom))]" : "bottom-[calc(5.75rem+env(safe-area-inset-bottom))]"} end-3 z-40 h-12 w-12 place-items-center rounded-full bg-[#25D366] text-white shadow-lg transition hover:scale-105 wa-launch md:bottom-5 md:end-5 md:h-14 md:w-14 ${mode === "none" ? "hidden" : busyPage || stacked ? "hidden md:grid" : "grid"}`}
         >
           <WaIcon />
           {unread > 0 && <span className="absolute -end-0.5 -top-0.5 grid h-5 min-w-5 place-items-center rounded-full bg-red-600 px-1 text-[11px] font-bold">{unread}</span>}

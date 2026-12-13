@@ -1,7 +1,7 @@
 "use client";
 
 import { money } from "@/lib/format";
-import { useGrowth, useT } from "@/lib/site-context";
+import { useGrowth, usePrepaid, useT } from "@/lib/site-context";
 import { useShop } from "@/lib/store";
 
 /** Product page: buy 1, 2 or 3 — the bulk price is shown live and picking a tile sets the quantity.
@@ -10,6 +10,7 @@ export function BulkOffer({ price, qty, onQty }: { price: number; qty: number; o
   const t = useT();
   const g = useGrowth().bulk;
   const biz = useShop().quote?.bulk;
+  const prepaid = usePrepaid();
   // An authorized business buyer (known by the phone in the bag) sees their own price.
   const b = biz?.business ? { enabled: true, pct: biz.pct, maxUnits: Math.min(3, biz.maxUnits), min: biz.minQty ?? 1 } : g ? { ...g, min: 2 } : null;
   if (!b?.enabled || !b.pct) return null;
@@ -31,7 +32,7 @@ export function BulkOffer({ price, qty, onQty }: { price: number; qty: number; o
           );
         })}
       </div>
-      {biz?.business ? <p className="mt-2 text-xs leading-snug text-muted">{t("Your approved business price, applied at checkout.")}</p> : <p className="mt-2 text-xs leading-snug text-muted">{t("Same saving as Subscribe & save, without subscribing: paid now, on this order.")} {t("Up to")} {b.maxUnits} {t("per product a day")}.</p>}
+      {biz?.business ? <p className="mt-2 text-xs leading-snug text-muted">{t("Your approved business price, applied at checkout.")}</p> : <p className="mt-2 text-xs leading-snug text-muted">{prepaid ? t("Same saving as Subscribe & save, without subscribing: paid now, on this order.") : t("Same saving as Subscribe & save, without subscribing, on this order.")} {t("Up to")} {b.maxUnits} {t("per product a day")}.</p>}
     </div>
   );
 }
@@ -41,6 +42,7 @@ export function BulkNote({ productId, qty, every, className = "" }: { productId:
   const t = useT();
   const g = useGrowth().bulk;
   const { quote, lines: cart } = useShop();
+  const prepaid = usePrepaid();
   const b = quote?.bulk?.business ? { enabled: true, pct: quote.bulk.pct } : g;
   if (!b?.enabled || !b.pct || every) return null;
   const l = quote?.lines.find((x) => x.productId === productId);
@@ -52,6 +54,7 @@ export function BulkNote({ productId, qty, every, className = "" }: { productId:
   // One nudge per bag, on the first single item, not on every line.
   const first = quote?.lines.find((x) => cart.find((c) => c.productId === x.productId && !c.every)?.qty === 1 && !x.matchWas && !(x.bulk && (x.bulk.saving > 0 || x.bulk.left === 0)))?.productId;
   if (quote && first && first !== productId) return null;
-  if (qty === 1 && !quote?.bulk?.business) return <p className={`text-xs font-semibold text-[#9b2c50] ${className}`}>📦 {t("Add 1 more and save")} {b.pct}% {t("(bulk buy, paid now)")}</p>;
+  // "Paid now" makes no sense while cash on delivery is the only way to pay: no nudge then.
+  if (qty === 1 && !quote?.bulk?.business && prepaid) return <p className={`text-xs font-semibold text-[#9b2c50] ${className}`}>📦 {t("Add 1 more and save")} {b.pct}% {t("(bulk buy, paid now)")}</p>;
   return null;
 }

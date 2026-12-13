@@ -1,3 +1,4 @@
+import { HelpButton } from "@/components/HelpButton";
 import { Advisor } from "@/components/Advisor";
 import { CartDrawer } from "@/components/CartDrawer";
 import { anthropicKey, getExtras } from "@/lib/extras";
@@ -70,7 +71,8 @@ export default async function ShopLayout({ children }: { children: React.ReactNo
       <CartDrawer />
       <WebOnly>
         {chat ? <WaChat cfg={chat} stacked={!!aiCfg} /> : waOn ? <FloatingWidgets /> : null}
-        {aiCfg && <Advisor cfg={aiCfg} />}
+        {aiCfg && <Advisor cfg={aiCfg} merged={!!chat} />}
+        {aiCfg && chat && <HelpButton aiName={aiCfg.name} />}
         <PageViews />
         <SignupPopup />
         <WaPricePopup />
