@@ -18,7 +18,10 @@ export async function pingChanged(): Promise<number> {
   for (const p of list) if (!last || (p.updatedAt && p.updatedAt > last)) urls.add(`${base}/products/${p.slug}/`);
   // Content pages (FAQ, buying guides): sent once when new, and again when a guide's "updated" date changes.
   const { GUIDES } = await import("@/lib/guides");
-  const content = [{ u: "/faq/", v: "1" }, { u: "/guides/", v: String(GUIDES.length) }, ...GUIDES.map((g) => ({ u: `/guides/${g.slug}/`, v: g.updated }))];
+  // Brand pages (/brands/<brand>/) and the SuperPrice page: sent once when they first exist.
+  const { brandHref } = await import("@/lib/brand-pages");
+  const brandPages = [...new Set(list.map((p) => p.brand).filter(Boolean))].map((b) => ({ u: brandHref(b), v: "1" }));
+  const content = [{ u: "/faq/", v: "1" }, { u: "/superprice/", v: "1" }, { u: "/guides/", v: String(GUIDES.length) }, ...GUIDES.map((g) => ({ u: `/guides/${g.slug}/`, v: g.updated })), ...brandPages];
   const sentContent = await readDoc<Record<string, string>>("indexnow:content", {}).catch(() => ({} as Record<string, string>));
   const newContent = content.filter((c) => sentContent[c.u] !== c.v);
   newContent.forEach((c) => urls.add(base + c.u));
