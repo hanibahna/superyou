@@ -140,14 +140,15 @@ export function LaunchOfferBanner({ items, endsAt }: { items: CardItem[]; endsAt
       <button
         type="button"
         onClick={() => window.dispatchEvent(new Event("launch:open"))}
-        className="relative flex w-full items-center gap-3 overflow-hidden rounded-2xl px-4 py-3 text-start text-[#fbf2df] shadow-md md:gap-6 md:px-8 md:py-5"
+        className="relative flex w-full items-center gap-2.5 overflow-hidden rounded-2xl px-3.5 py-3 text-start text-[#fbf2df] shadow-md md:gap-6 md:px-8 md:py-5"
         style={{ background: "radial-gradient(120% 140% at 0% 0%, #c0262f 0%, #8f1820 55%, #5c0d13 100%)" }}
       >
         <span aria-hidden className="pointer-events-none absolute inset-1.5 rounded-[14px] border" style={{ borderColor: "rgba(232,192,106,0.5)" }} />
-        <span className="shrink-0 font-serif text-[40px] font-semibold leading-none text-[#f2cf7e] md:text-[64px]" style={{ fontFamily: "'Crimson Text', var(--font-fraunces), Georgia, serif" }}>30%</span>
-        <span className="min-w-0 flex-1">
-          <span className="block text-[11px] font-bold uppercase tracking-[0.2em] text-[#e8c06a] md:text-xs">{tx("Launch offer")}{ends && <> · {tx("ends in")} {ends}</>}</span>
-          <span className="mt-0.5 block truncate text-sm font-semibold md:text-lg">{BRANDS}</span>
+        <span className="shrink-0 font-serif text-[34px] font-semibold leading-none text-[#f2cf7e] md:text-[64px]" style={{ fontFamily: "'Crimson Text', var(--font-fraunces), Georgia, serif" }}>30%</span>
+        <span className="min-w-0 flex-1 leading-tight">
+          <span className="block whitespace-nowrap text-[10px] font-bold uppercase tracking-[0.16em] text-[#e8c06a] md:text-xs md:tracking-[0.2em]">{tx("Launch offer")}<span className="hidden md:inline">{ends && <> · {tx("ends in")} {ends}</>}</span></span>
+          <span className="mt-0.5 line-clamp-2 block text-[13px] font-semibold md:text-lg">{BRANDS}</span>
+          {ends && <span className="mt-0.5 block text-[11px] text-[#f2cf7e] md:hidden">{tx("Ends in")} {ends}</span>}
         </span>
         <span className="hidden shrink-0 gap-2 md:flex">
           {items.slice(0, 3).map((p) => (
@@ -155,7 +156,7 @@ export function LaunchOfferBanner({ items, endsAt }: { items: CardItem[]; endsAt
             <img key={p.id} src={p.image} alt="" width={56} height={56} className="h-14 w-14 rounded-xl bg-white object-contain p-1" />
           ))}
         </span>
-        <span className="shrink-0 rounded-full bg-[#f2cf7e] px-3.5 py-2 text-xs font-bold text-[#5c0d13] md:px-5 md:text-sm">{tx("Shop the offer")}</span>
+        <span className="shrink-0 rounded-full bg-[#f2cf7e] px-3 py-2 text-xs font-bold text-[#5c0d13] md:px-5 md:text-sm"><span className="md:hidden">{tx("Shop")} →</span><span className="hidden md:inline">{tx("Shop the offer")}</span></span>
       </button>
     </section>
   );
