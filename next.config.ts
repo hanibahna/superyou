@@ -7,9 +7,9 @@ const nextConfig: NextConfig = {
   // Security headers on every page. Camera/mic are allowed for our video-call providers only.
   async redirects() {
     // Short, shareable name for the 3D AI skin scan; keeps the share tracking (?utm_source=…).
-    // Short links for ads, Reels, stories and print: superyoulb.com/scan and superyoulb.com/superprice.
+    // Short links for ads, Reels, stories and print: superyoulb.com/scan. superyoulb.com/superprice is now the SuperPrice explainer page itself.
     const short = (from: string, to: string) => [{ source: from, destination: to, permanent: false }, { source: `${from}/`, destination: to, permanent: false }];
-    return [...short("/superscan", "/skin-scan/"), ...short("/scan", "/skin-scan/?utm_campaign=superscan"), ...short("/superprice", "/shop/?utm_campaign=superprice")];
+    return [...short("/superscan", "/skin-scan/"), ...short("/scan", "/skin-scan/?utm_campaign=superscan")];
   },
   async headers() {
     return [{
