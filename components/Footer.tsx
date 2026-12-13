@@ -60,9 +60,9 @@ export function Footer({ categories }: { categories: Category[] }) {
         <div>
           <div className="flex items-center gap-2.5">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/brand/superyou-mark.svg" alt="" aria-hidden className="h-8 w-8 rounded-lg ring-1 ring-white/25" />
+            <img src="/brand/superyou-mark.svg" alt="" aria-hidden loading="lazy" className="h-8 w-8 rounded-lg ring-1 ring-white/25" />
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/brand/superyou-logo-white.svg" alt={store.name} className="h-4 w-auto max-w-[70%]" />
+            <img src="/brand/superyou-logo-white.svg" alt={store.name} loading="lazy" className="h-4 w-auto max-w-[70%]" />
           </div>
           <p className="mt-2 text-[13px] leading-snug">{store.tagline}</p>
           <p className="mt-2 text-xs text-white/60">{[store.address, store.openingHours].filter(Boolean).join(" · ")}</p>

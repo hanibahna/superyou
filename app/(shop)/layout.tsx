@@ -25,8 +25,8 @@ import { BfStrip } from "@/components/BlackFriday";
 import { WebOnly } from "@/components/WebOnly";
 import { PageViews } from "@/components/PageViews";
 import { bfPublic } from "@/lib/bf-public";
-import { XmasFx, XmasStrip } from "@/components/Xmas";
-import { DanceLauncher } from "@/components/XmasDance";
+import { XmasStrip } from "@/components/Xmas";
+import { XmasDanceLazy, XmasFxLazy } from "@/components/XmasLazy";
 import { Suspense } from "react";
 import { XmasStyle } from "@/components/XmasStyle";
 import { xmasPublic } from "@/lib/xmas-store";
@@ -81,10 +81,10 @@ export default async function ShopLayout({ children }: { children: React.ReactNo
         <Motion />
         <ScrollCue />
         <MobileTabBar />
-        {xmas?.on && <XmasFx x={xmas} />}
+        {xmas?.on && <XmasFxLazy x={xmas} />}
       </WebOnly>
       {/* The app opens the Christmas show and contest with ?dance=1 / ?contest=1; no launcher button in the app. */}
-      {xmas?.dance && <Suspense fallback={null}><DanceLauncher x={xmas} /></Suspense>}
+      {xmas?.dance && <Suspense fallback={null}><XmasDanceLazy x={xmas} /></Suspense>}
       <Presence />
     </ShopProvider>
     </ShopNavProvider>

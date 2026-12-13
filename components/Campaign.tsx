@@ -88,9 +88,9 @@ export function CampaignHero(p: { eyebrow: string; title: string; text: string; 
           </p>
         </div>
         {p.slider?.enabled && (p.products?.length ?? 0) >= 4 ? (
-          <HeroMarquee products={p.products!} seconds={p.slider.interval} />
+          <HeroMarquee products={p.products!} seconds={p.slider.interval} first={p.heading === "h1"} />
         ) : imgs.length > 0 && (
-          <HeroMarquee tiles={imgs} seconds={p.slider?.interval ?? 3.5} />
+          <HeroMarquee tiles={imgs} seconds={p.slider?.interval ?? 3.5} first={p.heading === "h1"} />
         )}
       </div>
       {p.badge && (
@@ -150,7 +150,7 @@ function HeroVideo({ src, poster, overlay }: { src: string; poster?: string; ove
 
 /** Two rows of products gliding slowly in opposite directions (top row to the left, bottom row to the right).
  *  A row pauses under the mouse; hovering a product shows "View" and "Add to bag" right on the picture. */
-function HeroMarquee({ products, tiles, seconds }: { products?: HeroProduct[]; tiles?: Tile[]; seconds: number }) {
+function HeroMarquee({ products, tiles, seconds, first = false }: { products?: HeroProduct[]; tiles?: Tile[]; seconds: number; first?: boolean /* top of the page: photos load first */ }) {
   const { add } = useShop();
   const tx = useT();
   const [added, setAdded] = useState("");
@@ -175,7 +175,7 @@ function HeroMarquee({ products, tiles, seconds }: { products?: HeroProduct[]; t
           {[...row, ...row].map((t, i) => (
             <div key={`${t.key}-${i}`} aria-hidden={i >= row.length} className="hero-card group relative aspect-square w-40 shrink-0 overflow-hidden rounded-lg bg-white text-ink sm:w-48 lg:w-52">
               <Link href={t.href} tabIndex={i >= row.length ? -1 : 0} aria-label={[t.product ? `${t.product.brand} ${t.product.name}` : t.title, t.price].filter(Boolean).join(", ")} className="block h-full w-full">
-                <Img eager={r <= 1 && i < 3} alt={i < row.length && t.product ? `${t.product.brand} ${t.product.name}` : ""} src={t.image ?? ""} w={420} className="h-full w-full object-contain p-4 pb-12 transition duration-500 group-hover:scale-105" />
+                <Img eager={first && r <= 1 && i < 3} alt={i < row.length && t.product ? `${t.product.brand} ${t.product.name}` : ""} src={t.image ?? ""} w={420} className="h-full w-full object-contain p-4 pb-12 transition duration-500 group-hover:scale-105" />
               </Link>
               {t.badge && <span className="pointer-events-none absolute start-2 top-2 rounded bg-sale px-2 py-1 text-xs font-bold uppercase tracking-wide text-white">{t.badge}</span>}
               <div className="pointer-events-none absolute inset-x-0 bottom-0 flex items-end justify-between gap-1 bg-gradient-to-t from-black/75 to-transparent px-3 pb-2 pt-8 text-white">
