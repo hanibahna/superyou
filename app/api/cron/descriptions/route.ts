@@ -16,6 +16,12 @@ export async function GET(req: NextRequest) {
   const started = Date.now();
   let written = 0, approved = 0, held = 0, batches = 0;
   const errors: string[] = [];
+  // First, drafts already written by the earlier run and still waiting: the safe ones go live, the rest stay held.
+  const waiting = (await d.candidates(2000, { grouped: true, inStock: true, neo: true })).filter((x) => x.draft && !x.draft.note);
+  const safe = waiting.filter((x) => !RISKY.test(`${x.draft!.description} ${x.draft!.howToUse}`));
+  for (let i = 0; i < safe.length; i += 200) approved += await d.approve(safe.slice(i, i + 200).map((x) => ({ id: x.id, ids: x.ids, description: x.draft!.description, howToUse: x.draft!.howToUse })));
+  const risky = waiting.filter((x) => RISKY.test(`${x.draft!.description} ${x.draft!.howToUse}`));
+  if (risky.length) { held += risky.length; await db.cmd(["HSET", "desc:drafts", ...risky.flatMap((x) => [x.id, JSON.stringify({ ...x.draft, note: "check" })])]); }
   // Three rounds of 10 fit comfortably in one run (each Claude call takes about a minute).
   while (batches < 3 && Date.now() - started < 170_000) {
     const items = await d.candidates(10, { grouped: true, inStock: true, fresh: true, neo: true });
@@ -47,5 +53,7 @@ export async function GET(req: NextRequest) {
   // A running tally for Admin (and for checking progress).
   const tally = await db.cmd<number[]>(["HINCRBY", "desc:auto", "approved", approved]).catch(() => null);
   if (held) await db.cmd(["HINCRBY", "desc:auto", "held", held]).catch(() => null);
-  return NextResponse.json({ batches, written, approved, held, totalApproved: tally, errors, done: batches === 0 });
+  const out = { batches, written, approved, held, totalApproved: tally, errors, done: batches === 0 };
+  console.log("descriptions cron", JSON.stringify(out));
+  return NextResponse.json(out);
 }
