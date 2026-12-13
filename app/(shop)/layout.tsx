@@ -60,7 +60,7 @@ export default async function ShopLayout({ children }: { children: React.ReactNo
       <a href="#main" className="sr-only z-[100] rounded-full bg-ink px-4 py-2 text-sm font-bold text-white focus:not-sr-only focus:fixed focus:start-3 focus:top-3">{lang === "ar" ? "انتقل إلى المحتوى" : lang === "fr" ? "Aller au contenu" : "Skip to content"}</a>
       <WebOnly>
         {bfOn ? <div className="min-h-[44px] bg-black sm:min-h-[48px]"><BfStrip /></div> : xmas?.strip ? <XmasStrip x={xmas} /> : <><BfStrip /><AnnouncementBar /></>}
-        <Header taxonomy={taxonomy} />
+        <Header taxonomy={taxonomy} xmasOn={!!xmas?.on} />
       </WebOnly>
       <main id="main" tabIndex={-1} className="min-h-[60vh] outline-none">{children}</main>
       <WebOnly>

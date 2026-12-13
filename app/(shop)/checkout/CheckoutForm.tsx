@@ -127,6 +127,23 @@ export function CheckoutForm({ methods }: { methods: Method[] }) {
     <div className="container-x py-10">
       <h1 className="text-3xl font-semibold">{tx("Checkout")}</h1>
       <div className="mt-4"><WaPriceBar /></div>
+      {/* Phones: the order and its total at the top (the full summary with Place order stays at the end of the form). */}
+      <details className="mt-4 rounded-2xl border border-line bg-white lg:hidden">
+        <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 text-sm font-semibold marker:hidden">
+          <span>{tx("Order summary")} · {detailed.reduce((n, l) => n + l.qty, 0)} {detailed.reduce((n, l) => n + l.qty, 0) === 1 ? tx("item") : tx("items")} <span className="font-normal text-brand-600 underline">{tx("Show")}</span></span>
+          <span className="text-base">{money(total)}</span>
+        </summary>
+        <ul className="space-y-2 border-t border-line px-4 py-3">
+          {detailed.map(({ product, qty, lineTotal }) => (
+            <li key={product.id} className="flex items-center gap-3 text-sm">
+              <ProductImage product={product} className="h-10 w-10 shrink-0 rounded-lg" />
+              <span className="min-w-0 flex-1 truncate">{qty} × {cleanName(product.name)}</span>
+              <span className="font-medium">{money(lineTotal)}</span>
+            </li>
+          ))}
+        </ul>
+        <div className="border-t border-line px-4 py-3"><Totals /></div>
+      </details>
       <form ref={formRef} onSubmit={submit} onBlur={(e) => { const el = e.target as unknown as HTMLInputElement; if (el.name === "phone") setPrimePhone(el.value.replace(/\D/g, "").length >= 7 ? el.value : ""); if (["phone", "firstName", "waOffers"].includes(el.name)) saveCart(); }} className="mt-8 grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,1fr)_380px]">
         <div className="min-w-0 space-y-8">
           <fieldset className="min-w-0">
@@ -151,7 +168,7 @@ export function CheckoutForm({ methods }: { methods: Method[] }) {
               <datalist id="sy-towns">{(TOWNS[zone] ?? []).map((t) => <option key={t} value={t} />)}</datalist>
               <input name="address" required placeholder={tx("Street / road")} aria-label={tx("Street / road")} autoComplete="address-line1" className={`${input} sm:col-span-2`} />
               <input name="building" required placeholder={tx("Building (name or number)")} aria-label={tx("Building (name or number)")} className={input} />
-              <input name="floor" required placeholder={tx("Floor & apartment")} aria-label={tx("Floor & apartment")} className={input} />
+              <input name="floor" placeholder={tx("Floor & apartment (or house)")} aria-label={tx("Floor & apartment")} className={input} />
               <input name="landmark" placeholder={tx("Nearby landmark (optional)")} aria-label={tx("Nearby landmark (optional)")} className={`${input} sm:col-span-2`} />
               <textarea name="notes" placeholder={tx("Delivery notes (optional)")} aria-label={tx("Delivery notes (optional)")} rows={2} className={`${input} sm:col-span-2`} />
               <div className="space-y-2 text-sm sm:col-span-2">

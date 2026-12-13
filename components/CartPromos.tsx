@@ -140,7 +140,7 @@ export function CouponBox({ checkout = false }: { checkout?: boolean }) {
   return (
     <div>
       <form onSubmit={(e) => (e.preventDefault(), v.trim() && apply(v.trim()))} className="flex gap-2">
-        <input value={v} onChange={(e) => setV(e.target.value.toUpperCase())} placeholder={tx("Discount code or gift card")} aria-label={tx("Discount code or gift card")} className="w-full rounded-lg border border-line px-3 py-2 text-sm uppercase outline-none focus:border-brand-500" />
+        <input value={v} onChange={(e) => setV(e.target.value.toUpperCase())} placeholder={tx("Discount or gift code")} aria-label={tx("Discount code or gift card")} className="w-full rounded-lg border border-line px-3 py-2 text-sm uppercase outline-none focus:border-brand-500" />
         {code ? (
           <button type="button" onClick={() => (setCode(""), setV(""))} className="rounded-lg border border-line px-3 text-sm">{tx("Remove")}</button>
         ) : (

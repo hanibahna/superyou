@@ -839,9 +839,11 @@ export function DanceLauncher({ x, app: appProp = false }: { x: XmasPublic; app?
   const [bubble, setBubble] = useState(false);
   useEffect(() => {
     if (!here || app) return;
-    try { if (localStorage.getItem("xd-bubble") === "never") return; } catch { /* private mode: still show */ }
-    const id = setTimeout(() => setBubble(true), 1800);
-    return () => clearTimeout(id);
+    // Shown once per device, for a few seconds, so it never sits over the products.
+    try { if (localStorage.getItem("xd-bubble")) return; } catch { /* private mode: still show */ }
+    const id = setTimeout(() => { setBubble(true); try { localStorage.setItem("xd-bubble", "shown"); } catch { /* private mode */ } }, 1800);
+    const off = setTimeout(() => setBubble(false), 1800 + 6000);
+    return () => { clearTimeout(id); clearTimeout(off); };
   }, [here]);
   // "Tuck away": the whole Christmas button shrinks to a small tree tab at the edge until tapped again (remembered for the visit).
   const [tucked, setTucked] = useState(false);

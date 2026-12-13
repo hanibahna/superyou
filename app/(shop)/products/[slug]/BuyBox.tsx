@@ -49,13 +49,14 @@ export function BuyBox({
   children: ReactNode;
 }) {
   const tx = useT();
-  // The floating Add to bag bar only shows once the main button has scrolled off screen, so there is never two.
+  // Phones: the floating Add to bag bar shows whenever the main button is off screen (still below on arrival,
+  // or scrolled past), so buying is always one tap away and there is never two buttons on screen.
   const mainBuy = useRef<HTMLSpanElement>(null);
   const [mainOnScreen, setMainOnScreen] = useState(true);
   useEffect(() => {
     const el = mainBuy.current;
     if (!el) return;
-    const io = new IntersectionObserver(([e]) => setMainOnScreen(e.isIntersecting || e.boundingClientRect.top > 0), { threshold: 0 });
+    const io = new IntersectionObserver(([e]) => setMainOnScreen(e.isIntersecting), { threshold: 0 });
     io.observe(el);
     return () => io.disconnect();
   }, []);

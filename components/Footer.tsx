@@ -1,4 +1,5 @@
 "use client";
+import { floatMode } from "@/lib/floating";
 
 import { honest } from "@/lib/claims";
 import { AppLinks } from "@/components/AppLinks";
@@ -118,7 +119,7 @@ export function FloatingWidgets() {
   const path = usePathname() ?? "";
   // On product, bag and checkout pages the phone already shows a sticky buy bar and an
   // "Ask a pharmacist" button, so the floating chat button would only cover the page.
-  const busy = /^\/(products|cart|checkout|pay)\//.test(path);
+  const busy = floatMode(path) === "none";
   if (!store.waChat || !store.whatsapp) return null;
   return (
     <a

@@ -4,6 +4,7 @@
 //  popup: the green button opens a small card with quick choices; each opens WhatsApp with the message typed.
 //  live:  the shopper chats here; our team answers from WhatsApp and the replies show up in this window.
 
+import { floatMode } from "@/lib/floating";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -63,7 +64,8 @@ export function WaChat({ cfg, stacked }: { cfg: PublicChat; stacked: boolean /* 
   const t = useT();
   const path = usePathname() ?? "";
   // Product, bag and checkout pages have a sticky buy bar on phones: keep the button off it there.
-  const busyPage = /^\/(ar\/)?(products|cart|checkout|pay)\//.test(path);
+  const mode = floatMode(path);
+  const busyPage = mode !== "all";
   const [open, setOpen] = useState(false);
   const [unread, setUnread] = useState(0);
 
@@ -79,7 +81,7 @@ export function WaChat({ cfg, stacked }: { cfg: PublicChat; stacked: boolean /* 
         <button
           onClick={() => setOpen(true)}
           aria-label={t("Chat with us on WhatsApp")}
-          className={`fixed ${stacked ? "bottom-[calc(9.5rem+env(safe-area-inset-bottom))]" : "bottom-[calc(5.75rem+env(safe-area-inset-bottom))]"} end-3 z-40 h-12 w-12 place-items-center rounded-full bg-[#25D366] text-white shadow-lg transition hover:scale-105 wa-launch md:bottom-5 md:end-5 md:grid md:h-14 md:w-14 ${busyPage ? "hidden" : "grid"}`}
+          className={`fixed ${stacked ? "bottom-[calc(9.5rem+env(safe-area-inset-bottom))]" : "bottom-[calc(5.75rem+env(safe-area-inset-bottom))]"} end-3 z-40 h-12 w-12 place-items-center rounded-full bg-[#25D366] text-white shadow-lg transition hover:scale-105 wa-launch md:bottom-5 md:end-5 md:h-14 md:w-14 ${mode === "none" ? "hidden" : busyPage ? "hidden md:grid" : "grid"}`}
         >
           <WaIcon />
           {unread > 0 && <span className="absolute -end-0.5 -top-0.5 grid h-5 min-w-5 place-items-center rounded-full bg-red-600 px-1 text-[11px] font-bold">{unread}</span>}
