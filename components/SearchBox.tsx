@@ -20,6 +20,9 @@ type Suggest = {
 };
 
 /** Search field with suggestions while typing (Admin → Search → "Suggestions while typing"). */
+
+/** Suggestions already fetched in this visit, by lowercase query. */
+const suggestCache = new Map<string, Suggest>();
 export function SearchBox({ onDone, className = "", autoFocus = false }: { onDone?: () => void; className?: string; autoFocus?: boolean }) {
   const tx = useT();
   const { search, lang } = useSite();
@@ -41,13 +44,17 @@ export function SearchBox({ onDone, className = "", autoFocus = false }: { onDon
 
   useEffect(() => {
     if (!search.predictive || q.trim().length < 2) return setData(null);
+    // Answers already fetched this visit show at once (typing back, or retyping a word).
+    const key = q.trim().toLowerCase();
+    const seen = suggestCache.get(key);
+    if (seen) return setData(seen);
     const ctl = new AbortController();
     const t = setTimeout(() => {
-      fetch(`/api/search/suggest/?q=${encodeURIComponent(q.trim())}`, { signal: ctl.signal })
+      fetch(`/api/search/suggest/?q=${encodeURIComponent(key)}`, { signal: ctl.signal })
         .then((r) => r.json())
-        .then(setData)
+        .then((d: Suggest) => { suggestCache.set(key, d); setData(d); })
         .catch(() => {});
-    }, 180);
+    }, 110);
     return () => (clearTimeout(t), ctl.abort());
   }, [q, search.predictive]);
 

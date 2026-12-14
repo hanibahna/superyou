@@ -17,5 +17,5 @@ export async function GET(req: NextRequest) {
   const brands = Array.from(new Set(live.list.map((p) => p.brand))).filter((b) => norm(b).includes(nq)).sort((a, b) => Number(norm(b).startsWith(nq)) - Number(norm(a).startsWith(nq))).slice(0, 5);
   const categories = tax.categories.filter((c) => norm(c.name).includes(nq)).slice(0, 4).map((c) => ({ slug: c.slug, name: c.name }));
   const concerns = tax.concerns.filter((c) => norm(c.name).includes(nq)).slice(0, 4).map((c) => ({ slug: c.slug, name: c.name }));
-  return NextResponse.json({ products, brands, categories, concerns, redirect: redirectFor(q, ss) }, { headers: { "Cache-Control": "public, max-age=30" } });
+  return NextResponse.json({ products, brands, categories, concerns, redirect: redirectFor(q, ss) }, { headers: { "Cache-Control": "public, max-age=60, s-maxage=300, stale-while-revalidate=3600" } });
 }

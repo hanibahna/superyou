@@ -25,8 +25,7 @@ type Indexed = { fields: [Field, string[]][]; text: string };
 
 const cache = new WeakMap<object, { key: string; v: Indexed }>();
 
-function indexOf(p: ProductLite, tax: Taxonomy, fields: SearchSettings["fields"]): Indexed {
-  const key = JSON.stringify(fields);
+function indexOf(p: ProductLite, tax: Taxonomy, fields: SearchSettings["fields"], key = JSON.stringify(fields)): Indexed {
   const hit = cache.get(p);
   if (hit && hit.key === key) return hit.v;
   const raw: [Field, string][] = [
@@ -94,11 +93,12 @@ export function searchProducts<T extends ProductLite>(list: T[], query: string, 
   const terms = parse(query, settings);
   if (!terms.length) return list;
   const hidden = new Set(settings.hidden);
+  const fkey = JSON.stringify(settings.fields); // once per search, not once per product
   const run = (fuzzy: boolean) => {
     const out: { p: T; s: number }[] = [];
     for (const p of list) {
       if (hidden.has(p.slug)) continue;
-      const ix = indexOf(p, tax, settings.fields);
+      const ix = indexOf(p, tax, settings.fields, fkey);
       let total = 0;
       for (const t of terms) {
         const s = termScore(ix, t, fuzzy);
