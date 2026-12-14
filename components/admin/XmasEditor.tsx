@@ -98,10 +98,16 @@ export function XmasEditor({ initial, stats }: { initial: Xmas; stats: { claims:
           <div className="mt-4 grid gap-4 md:grid-cols-4">
             <Toggle label="Promo code on the cards" checked={x.card.enabled} onChange={(enabled) => set({ card: { ...x.card, enabled } })} />
             <Text label="Code" value={x.card.code} onChange={(code) => set({ card: { ...x.card, code: code.toUpperCase().replace(/[^A-Z0-9-]/g, "") } })} />
-            <Num label="% off" value={x.card.percent} min={1} onChange={(percent) => set({ card: { ...x.card, percent } })} />
+            <label className="block text-sm"><span className="font-medium">Reward</span>
+              <select value={x.card.reward ?? "samples"} onChange={(e) => set({ card: { ...x.card, reward: e.target.value as "samples" | "percent" } })} className="mt-1 w-full rounded-lg border border-line bg-white px-3 py-2">
+                <option value="samples">Christmas freebies: one free sample per product bought</option>
+                <option value="percent">% off</option>
+              </select>
+            </label>
+            {(x.card.reward ?? "samples") === "percent" && <Num label="% off" value={x.card.percent} min={1} onChange={(percent) => set({ card: { ...x.card, percent } })} />}
             <Num label="Minimum order ($)" value={x.card.minSubtotal} onChange={(minSubtotal) => set({ card: { ...x.card, minSubtotal } })} />
           </div>
-          <p className="mt-2 text-xs text-muted">The code works in the cart while Christmas mode runs (until the last day above), can be used by anyone who receives a card, and works on sale items too (each item's discount still stops at its minimum-margin price, Admin → Margins).</p>
+          <p className="mt-2 text-xs text-muted">The code works in the cart while Christmas mode runs (until the last day above), can be used by anyone who receives a card, once per WhatsApp number. Freebies: nothing comes off the prices; the order gets one free sample per product bought (the team picks them). % off: works on sale items too (each item's discount still stops at its minimum-margin price, Admin → Margins).</p>
           <a href="/card/?to=Rana&from=SuperYou&m=0&d=0" target="_blank" className="mt-3 inline-block text-sm font-semibold text-brand-600 underline">Preview a card ↗</a>
         </Card>
 

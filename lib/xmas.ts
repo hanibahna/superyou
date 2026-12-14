@@ -46,7 +46,8 @@ export type Xmas = {
   /** Products hung on the show's tree as ornaments (product slugs, up to 15). Empty = the products on the page being viewed. */
   ornaments?: string[];
   /** Promo code printed on the Christmas cards people send (works in the cart while Christmas mode runs). */
-  card: { enabled: boolean; code: string; percent: number; minSubtotal: number };
+  /** reward: "samples" = one free Christmas sample per product bought (nothing off the price); "percent" = up to percent % extra off. */
+  card: { enabled: boolean; code: string; reward: "samples" | "percent"; percent: number; minSubtotal: number };
   /** /christmas/ page. */
   page: { title: string; intro: string; collection: string };
 };
@@ -70,7 +71,7 @@ export const defaultXmas: Xmas = {
   adventLayout: "tree",
   adventTitle: "Unwrap the super in you, one door a day",
   dance: { enabled: true, popup: true },
-  card: { enabled: true, code: "MERRYXMAS", percent: 10, minSubtotal: 30 },
+  card: { enabled: true, code: "MERRYXMAS", reward: "samples", percent: 10, minSubtotal: 30 },
   page: { title: "Christmas at SuperYou", intro: "Gifts for everyone on your list, a door to open every day until the 24th, and five little gifts hidden around the shop.", collection: "" },
 };
 
@@ -95,7 +96,7 @@ export const xmasSchema = z.object({
   dance: z.object({ enabled: z.boolean(), popup: z.boolean() }),
   contest: z.object({ enabled: z.boolean(), reminder: z.boolean().optional() }).optional(),
   ornaments: z.array(z.string().max(160)).max(15).optional(),
-  card: z.object({ enabled: z.boolean(), code: z.string().regex(/^[A-Za-z0-9-]{3,24}$/, "Letters, numbers and dashes"), percent: z.number().min(1).max(50), minSubtotal: z.number().min(0).max(1000) }),
+  card: z.object({ enabled: z.boolean(), code: z.string().regex(/^[A-Za-z0-9-]{3,24}$/, "Letters, numbers and dashes"), reward: z.enum(["samples", "percent"]).default("samples"), percent: z.number().min(1).max(50), minSubtotal: z.number().min(0).max(1000) }),
   page: z.object({ title: z.string().max(80), intro: z.string().max(400), collection: z.string().max(80) }),
 });
 
@@ -135,7 +136,7 @@ export type XmasPublic = {
   /** 25 December to the last day: the Christmas button and bubble wish a happy New Year instead. */
   newYear: boolean;
   ornaments: { href: string; src: string; alt: string }[]; // chosen in Admin; empty = use the page's own products
-  card: { code: string; percent: number; minSubtotal: number; endsAt: string } | null;
+  card: { code: string; reward: "samples" | "percent"; percent: number; minSubtotal: number; endsAt: string } | null;
   advent: boolean; // a door to open today (1–24 Dec)
   adventHero: { day: number; title: string; layout: "tree" | "grid" } | null; // homepage main banner = advent calendar
   daysToXmas: number; // 0 on Christmas day, negative after

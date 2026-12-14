@@ -159,6 +159,7 @@ export async function serverQuote(input: QuoteInput): Promise<ServerQuote & { _l
   // Christmas card code (Admin → Christmas mode): % off over a minimum while Christmas mode runs. Works on sale
   // items too; like every discount, each item's share stops at its minimum-margin price (Admin → Margins).
   let voucherCardError: string | undefined;
+  let cardSamples: { code: string; minSubtotal: number } | undefined; // Christmas card code, freebies reward: one free sample per product
   if (input.code && !input.subscriptionId) {
     const xc = (await (await import("@/lib/xmas-store")).xmasPublic().catch(() => null))?.card;
     let cardUsed = false;
@@ -171,6 +172,7 @@ export async function serverQuote(input: QuoteInput): Promise<ServerQuote & { _l
       cardUsed = prev.some((o) => o && !["cancelled", "payment_failed"].includes(o.status) && (o.code || "").toLowerCase() === xc.code.toLowerCase());
     }
     if (cardUsed) voucherCardError = `You've already used ${xc!.code} (one order per WhatsApp number).`;
+    else if (xc && xc.code.toLowerCase() === input.code.trim().toLowerCase() && (xc.reward ?? "samples") === "samples") cardSamples = xc;
     else if (xc && xc.code.toLowerCase() === input.code.trim().toLowerCase())
       promos.discounts.push({ id: "xmas-card", name: "Christmas card discount", enabled: true, type: "percent", value: xc.percent, scope: { kind: "all", values: [] }, exclude: { kind: "all", values: [] }, code: xc.code, minSubtotal: xc.minSubtotal, startsAt: "", endsAt: xc.endsAt ? `${xc.endsAt}T21:59:59Z` : "", stack: true, usageLimit: 0, used: 0 });
   }
@@ -241,9 +243,15 @@ export async function serverQuote(input: QuoteInput): Promise<ServerQuote & { _l
       : null;
   });
   const ok = lines.filter((l): l is NonNullable<typeof l> => !!l && l.available);
-  const q = quote(ok, promos, settings, { code: ref || scanSamples || xmasSamples || wap.isWaCode(input.code) ? undefined : input.code, zone: input.zone });
+  const q = quote(ok, promos, settings, { code: ref || scanSamples || xmasSamples || cardSamples || wap.isWaCode(input.code) ? undefined : input.code, zone: input.zone });
   if (voucherError || voucherCardError) q.couponError = voucherError || voucherCardError;
   if (scanSamples) q.discounts.push({ name: "SuperScan: free samples", code: scanSamples, amount: 0 });
+  if (cardSamples) {
+    const n = ok.reduce((a, l) => a + l.qty, 0);
+    const short = cardSamples.minSubtotal - q.subtotal;
+    if (short > 0.005) q.couponError = `Add $${short.toFixed(2)} more to get your free Christmas samples (orders over $${cardSamples.minSubtotal}).`;
+    else q.discounts.push({ name: `Christmas card: ${n} free Christmas sample${n === 1 ? "" : "s"} (one per product)`, code: cardSamples.code, amount: 0 });
+  }
   if (xmasSamples) {
     const n = ok.reduce((a, l) => a + l.qty, 0);
     q.discounts.push({ name: `Christmas gift: ${n} free sample${n === 1 ? "" : "s"} (one per product)`, code: xmasSamples, amount: 0 });

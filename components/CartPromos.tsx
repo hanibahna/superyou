@@ -135,6 +135,8 @@ export function CouponBox({ checkout = false }: { checkout?: boolean }) {
   const pop = useSavingsPopup(checkout);
   useEffect(() => setV(code), [code]); // a code applied elsewhere (gift hunt, Christmas card) shows here too
   const applied = code && quote && !quote.couponError && quote.discounts.some((d) => d.code?.toLowerCase() === code.toLowerCase());
+  // Free-samples codes (Christmas card / gift hunt freebies): nothing off the prices.
+  const freebies = !!applied && quote!.discounts.some((d) => d.code?.toLowerCase() === code.toLowerCase() && d.amount === 0 && /sample/i.test(d.name));
   // Gift card codes (GC-…) go in the same box and sit alongside a discount code.
   const apply = (raw: string) => (/^GC-/i.test(raw) ? (setGiftCard(raw), setV(code)) : setCode(raw));
   return (
@@ -150,7 +152,7 @@ export function CouponBox({ checkout = false }: { checkout?: boolean }) {
       {code && quote?.couponError && <p className="mt-1 text-xs text-sale">{tx(quote.couponError)}</p>}
       {pop.open && <SavingsPopup onClose={pop.close} />}
       {applied && <p className="mt-1 text-xs font-semibold text-brand-700">{tx("Code")} {code} {tx("applied")}</p>}
-      {applied && <p className="mt-0.5 text-xs text-muted">{/^(XMAS-|MERRYXMAS$)/i.test(code) ? tx("Up to 10% extra off, on top of our sale prices.") : ""} {tx("Each item stops at its minimum price.")} {quote?.couponNote ? tx(quote.couponNote) : ""} <button type="button" onClick={pop.reopen} className="underline">{tx("See your savings")}</button></p>}
+      {applied && <p className="mt-0.5 text-xs text-muted">{freebies ? tx("One free Christmas sample with every product you buy. Our team picks them.") : <>{/^(XMAS-|MERRYXMAS$)/i.test(code) ? tx("Up to 10% extra off, on top of our sale prices.") : ""} {tx("Each item stops at its minimum price.")}</>} {quote?.couponNote ? tx(quote.couponNote) : ""} <button type="button" onClick={pop.reopen} className="underline">{tx("See your savings")}</button></p>}
       {code && /^(XMAS-|MERRYXMAS$)/i.test(code) && <p className="mt-0.5 text-xs text-muted"><a href="/christmas/terms/" target="_blank" className="underline underline-offset-2 hover:text-ink">{tx("Terms and conditions apply")}</a></p>}
       {giftCard && (
         <p className={`mt-1 flex items-center justify-between gap-2 text-xs ${quote?.giftCardError ? "text-sale" : "font-semibold text-brand-700"}`}>

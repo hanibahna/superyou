@@ -197,6 +197,11 @@ export async function priceOrder(input: CheckoutInput) {
     const n = lines.reduce((a, l) => a + l.qty, 0);
     if (n > 0) lines.push({ productId: "xmas-samples", name: `FREE SAMPLES · Christmas gift hunt: ${n} sample${n === 1 ? "" : "s"}, one per product (team picks)`, brand: "SuperYou", unitPrice: 0, qty: n, lineTotal: 0, gift: true });
   }
+  // Christmas card code (freebies reward): one free Christmas sample per product bought.
+  if (q.discounts.some((d) => d.code && d.amount === 0 && d.name.startsWith("Christmas card:"))) {
+    const n = lines.reduce((a, l) => a + l.qty, 0);
+    if (n > 0) lines.push({ productId: "xmas-card-samples", name: `FREE CHRISTMAS SAMPLES · Christmas card code: ${n} sample${n === 1 ? "" : "s"}, one per product (team picks)`, brand: "SuperYou", unitPrice: 0, qty: n, lineTotal: 0, gift: true });
+  }
   for (const g of allowedGifts(q, input.gifts ?? []))
     lines.push({ productId: g.id, name: `FREE GIFT: ${g.name}`, brand: g.brand, unitPrice: 0, qty: 1, lineTotal: 0, gift: true });
   // Club members-only price: an extra % off (a collection or everything), recognised by phone number.

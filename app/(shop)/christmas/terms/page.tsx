@@ -14,13 +14,14 @@ export default async function ChristmasTermsPage() {
   const hunt = x.hunt ?? { reward: "samples" as const, percent: 10, minSubtotal: 30, validDays: 14 };
   const samples = hunt.reward === "samples";
   const card = x.card;
+  const cardFree = card?.reward === "samples";
   return (
     <div className="container-x max-w-3xl py-10 md:py-14">
       <p className="text-xs font-bold uppercase tracking-[0.2em] text-brand-600">Christmas at SuperYou</p>
       <h1 className="mt-2 text-3xl font-bold md:text-4xl">Christmas offers: terms and conditions</h1>
       <p className="mt-3 text-muted">These terms apply to the Christmas gift hunt codes (they start with XMAS-) and to the Christmas card code{card ? ` ${card.code}` : ""}.</p>
 
-      {(!samples || card) && (
+      {(!samples || (card && !cardFree)) && (
         <>
       <h2 className="mt-8 text-xl font-bold">How the discount works</h2>
       <ul className="mt-3 list-disc space-y-2 ps-5">
@@ -52,7 +53,14 @@ export default async function ChristmasTermsPage() {
         <>
           <h2 className="mt-8 text-xl font-bold">Christmas card code ({card.code})</h2>
           <ul className="mt-3 list-disc space-y-2 ps-5">
-            <li>Up to {card.percent}% extra off, on top of our already discounted prices, for orders over ${card.minSubtotal}.</li>
+            {cardFree ? (
+              <>
+                <li>The code gives <strong>one free Christmas sample for every product you buy</strong> in that order{card.minSubtotal ? `, for orders over $${card.minSubtotal}` : ""} (buy 3 products, get 3 samples). It takes nothing off the prices.</li>
+                <li>Our team picks the samples, depending on what we have in stock. Samples are not sold and cannot be exchanged for money.</li>
+              </>
+            ) : (
+              <li>Up to {card.percent}% extra off, on top of our already discounted prices, for orders over ${card.minSubtotal}.</li>
+            )}
             {card.endsAt && <li>Valid until {fmtDay(card.endsAt)}.</li>}
             <li>One order per WhatsApp number, and one code per order.</li>
           </ul>
