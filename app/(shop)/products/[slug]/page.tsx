@@ -14,6 +14,7 @@ import { ProductCarousel } from "@/components/ProductCarousel";
 import { VideoPlayer, VideoStrip, isVertical } from "@/components/Video";
 import { HowToUse } from "@/components/HowToUse";
 import { QuickHelp } from "@/components/QuickHelp";
+import { TipLine } from "@/components/TipLine";
 import { sectionFor } from "@/lib/extras";
 import { getGroupBySlug, getProductDetail, getTaxonomy } from "@/lib/catalog";
 import { money } from "@/lib/format";
@@ -187,7 +188,8 @@ export default async function ProductPage({ params, searchParams }: { params: Pr
       {growth.reviews.enabled && <Reviews slug={slug} product={`${fullName(initial.brand, initial.name)}`} reviews={reviews.map(({ id, rating, title, body, name, skinType, photo, verified, createdAt, reply }) => ({ id, rating, title, body, name, skinType, photo, verified, createdAt, reply }))} />}
       {/* One help row after the reviews: a pharmacist on WhatsApp about this product, or the AI advisor. */}
       <div className="container-x py-6">
-        <QuickHelp minimal product={fullName(initial.brand, initial.name)} className="rounded-2xl border border-line p-3" />
+        <QuickHelp minimal product={fullName(initial.brand, initial.name)} className="mb-3 rounded-2xl border border-line p-3" />
+        <TipLine tips={sec.tips} slug={slug} name={fullName(initial.brand, initial.name)} banner={sec.banner} />
       </div>
       <ProductCarousel eyebrow="You may also like" title={tx("Related products")} products={related} />
       <RecentlyViewed exclude={slug} />
