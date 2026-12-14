@@ -76,3 +76,11 @@ export const BRAND_INFO: Record<string, string> = {
   "olaplex": "Olaplex is an American hair care brand known for its bond-building treatments.",
   "maybelline-new-york": "Maybelline New York is an American make-up brand from L'Oréal.",
 };
+
+const COUNTRY: Record<string, string> = { French: "France", American: "the United States", German: "Germany", Spanish: "Spain", Italian: "Italy", Greek: "Greece", British: "the United Kingdom", Lebanese: "Lebanon", Canadian: "Canada", Korean: "South Korea", Swiss: "Switzerland", Japanese: "Japan", Polish: "Poland", Swedish: "Sweden", Danish: "Denmark", Belgian: "Belgium", Australian: "Australia", Turkish: "Turkey", Dutch: "the Netherlands", Irish: "Ireland", Portuguese: "Portugal", Hungarian: "Hungary", Austrian: "Austria" };
+
+/** The brand's country of origin, read from its BRAND_INFO line ("… is a French …"); "" when unknown. */
+export function brandCountry(slug: string) {
+  const m = (BRAND_INFO[slug] ?? "").match(/\bis an? ([A-Z][a-z]+)\b/);
+  return (m && COUNTRY[m[1]]) || "";
+}

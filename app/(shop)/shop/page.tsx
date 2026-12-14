@@ -13,6 +13,9 @@ import { parseQuery, videosFor, type SP } from "@/lib/shop-query";
 import { sectionFor } from "@/lib/extras";
 import { listingTips } from "@/lib/tips";
 import { ShopView } from "./ShopView";
+import Link from "next/link";
+import { CATEGORY_FAQ, CONCERN_FAQ } from "@/lib/listing-faq";
+import { getSettings } from "@/lib/site-store";
 
 // Category, brand and concern listings get their own title, description and canonical address;
 // searches and filter combinations are kept out of Google's index.
@@ -57,7 +60,15 @@ export default async function ShopPage({ searchParams }: { searchParams: Promise
   // Structured data for search engines and AI assistants: the products on this list, and where it sits.
   const site = (await import("@/lib/seo")).siteUrl();
   const label = [query.brand?.length === 1 ? query.brand[0] : "", concern?.name, category?.name].filter(Boolean).join(" ") || "All products";
+  // Questions and answers on a plain category or concern page (one filter, no search).
+  const nFilters = (query.concern?.length ?? 0) + (query.brand?.length ?? 0) + (query.category ? 1 : 0);
+  const faqSet = !query.q && nFilters === 1 ? (query.category ? CATEGORY_FAQ[query.category] : concern ? CONCERN_FAQ[concern.slug] : undefined) : undefined;
+  const fd = faqSet ? (await getSettings()).delivery : null;
+  const faqQa = faqSet ? [...faqSet.qa, { q: "How much is delivery in Lebanon?", a: `Delivery anywhere in Lebanon usually takes 2–5 working days and costs $${fd!.fee}${fd!.freeThreshold ? `, free on orders over $${fd!.freeThreshold}` : ""}. You pay cash on delivery.` }] : [];
+  const faqLoc = faqSet ? await translateMany([faqSet.title, ...faqQa.flatMap((x) => [x.q, x.a])], lang) : new Map<string, string>();
+  const ft = (x: string) => faqLoc.get(x) ?? x;
   const ld = [
+    ...(faqSet ? [{ "@context": "https://schema.org", "@type": "FAQPage", mainEntity: faqQa.map((x) => ({ "@type": "Question", name: x.q, acceptedAnswer: { "@type": "Answer", text: x.a } })) }] : []),
     { "@context": "https://schema.org", "@type": "ItemList", name: `${label} at SuperYou`, numberOfItems: result.total ?? result.items.length, itemListElement: result.items.slice(0, 24).map((p, i) => ({ "@type": "ListItem", position: i + 1, url: `${site}/products/${p.slug}/`, name: `${fullName(p.brand, p.name)}` })) },
     { "@context": "https://schema.org", "@type": "BreadcrumbList", itemListElement: [{ "@type": "ListItem", position: 1, name: "Home", item: `${site}/` }, { "@type": "ListItem", position: 2, name: "Shop", item: `${site}/shop/` }, ...(label !== "All products" ? [{ "@type": "ListItem", position: 3, name: label }] : [])] },
   ];
@@ -65,6 +76,20 @@ export default async function ShopPage({ searchParams }: { searchParams: Promise
     <>
       {!query.q && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ld).replace(/</g, "\\u003c") }} />}
       <ShopView result={result} query={query} videos={videos} category={category} section={section} />
+      {faqSet && (
+        <section className="container-x pb-12" aria-labelledby="listing-faq">
+          <h2 id="listing-faq" className="text-xl font-semibold">{ft(faqSet.title)}</h2>
+          <div className="mt-3 divide-y divide-line rounded-xl border border-line">
+            {faqQa.map((x) => (
+              <details key={x.q} className="group px-4 py-3">
+                <summary className="cursor-pointer list-none font-medium marker:hidden">{ft(x.q)}</summary>
+                <p className="mt-2 text-sm text-muted">{ft(x.a)}</p>
+              </details>
+            ))}
+          </div>
+          <p className="mt-4 text-sm"><Link href="/guides/" className="font-semibold text-brand-600 hover:underline">{ft("Buying guides")}</Link></p>
+        </section>
+      )}
     </>
   );
 }

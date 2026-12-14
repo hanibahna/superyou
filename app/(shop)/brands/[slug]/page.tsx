@@ -12,7 +12,7 @@ import { sectionFor } from "@/lib/extras";
 import { listingTips } from "@/lib/tips";
 import { shopFaq } from "@/lib/faq";
 import { getSettings } from "@/lib/site-store";
-import { BRAND_INFO, brandSlug } from "@/lib/brand-pages";
+import { BRAND_INFO, brandCountry, brandSlug } from "@/lib/brand-pages";
 import { ShopView } from "../../shop/ShopView";
 
 // One page per brand (/brands/cerave/): the address Google and AI assistants show for "CeraVe Lebanon".
@@ -43,7 +43,10 @@ async function brandFacts(b: Brand) {
   const cats = [...catCount].sort((a, b) => b[1] - a[1]).map(([s]) => tax.categories.find((c) => c.slug === s)?.name).filter((x): x is string => !!x).slice(0, 4);
   // "Popular" only when it's true: products marked as best sellers or with customer reviews.
   const top = pool.filter((p) => p.tags.includes("favorite") || (p.reviewCount ?? 0) > 0).sort((a, b) => Number(b.tags.includes("favorite")) - Number(a.tags.includes("favorite")) || (b.reviewCount ?? 0) - (a.reviewCount ?? 0)).slice(0, 3);
-  return { inStock: live.length, total: b.items.length, min: prices.length ? Math.min(...prices) : 0, max: prices.length ? Math.max(...prices) : 0, cats, top };
+  // On sale now: products with a higher original price, and the biggest saving among them.
+  const sale = live.filter((p) => p.compareAt && p.compareAt > p.price);
+  const upTo = sale.reduce((m, p) => Math.max(m, Math.floor((1 - p.price / p.compareAt!) * 100)), 0);
+  return { onSale: sale.length, upTo, inStock: live.length, total: b.items.length, min: prices.length ? Math.min(...prices) : 0, max: prices.length ? Math.max(...prices) : 0, cats, top };
 }
 
 const list = (xs: string[]) => (xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}`);
@@ -62,6 +65,8 @@ async function content(b: Brand) {
   const pick = (q: string) => faq.find((x) => x.q === q)?.a;
   const qa: { q: string; a: string }[] = [
     { q: `Is ${b.name} at SuperYou original?`, a: `Yes. Every ${b.name} product at SuperYou is original and sealed, from licensed suppliers. We never sell testers, copies or repackaged products.` },
+    ...(brandCountry(b.slug) ? [{ q: `What country is ${b.name} from?`, a: `${b.name} is from ${brandCountry(b.slug)}. ${about}` }] : []),
+    ...(f.onSale ? [{ q: `Is ${b.name} on sale in Lebanon?`, a: `Yes: ${f.onSale} ${b.name} product${f.onSale === 1 ? " is" : "s are"} on sale at SuperYou right now${f.upTo >= 5 ? `, with up to ${f.upTo}% off` : ""}. Sale prices are shown on each product, and they change, so check the product page.` }] : []),
     { q: `Where can I buy ${b.name} in Lebanon?`, a: `Online at SuperYou (superyoulb.com). We deliver ${b.name} to every area of Lebanon, usually in 2–5 working days, and you pay cash on delivery.` },
     ...(range ? [{ q: `How much does ${b.name} cost in Lebanon?`, a: `At SuperYou, ${b.name} products are priced ${range} (US dollars). Prices are shown on each product page.` }] : []),
     ...(f.top.length ? [{ q: `Which ${b.name} products are popular?`, a: `Popular ${b.name} products at SuperYou include ${list(f.top.map((p) => fullName(p.brand, p.name)))}.` }] : []),
