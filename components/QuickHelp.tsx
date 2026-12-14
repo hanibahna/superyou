@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { useGrowth, useSettings, useT } from "@/lib/site-context";
 import { ScanIcon } from "./ScanIcon";
 
@@ -46,5 +47,27 @@ export function QuickHelp({ className = "", minimal = false, product }: { classN
       <Link href="/routine/" className={pill}><Icon d={I.routine} />{t("Routine finder")}</Link>
       <Link href="/account/" className={pill}><Icon d={I.track} />{t("Track my order")}</Link>
     </div>
+  );
+}
+
+/** Thin strip under the header on every shop page: the main shortcuts on one line (scrolls sideways on phones).
+ *  Left off cart, checkout and order pages so nothing distracts from paying. */
+export function QuickHelpStrip() {
+  const t = useT();
+  const s = useSettings();
+  const scanOn = !!useGrowth().skinScan?.enabled;
+  const path = usePathname() ?? "";
+  if (/^\/(ar\/|fr\/)?(cart|checkout|pay|order)\b/.test(path)) return null;
+  const pill = "inline-flex min-h-[30px] shrink-0 items-center gap-1.5 rounded-full border border-line bg-white px-3 text-xs font-semibold hover:border-ink";
+  return (
+    <nav aria-label={t("Quick help")} className="border-b border-line bg-[#fbf7f4]">
+      <div className="container-x no-scrollbar flex items-center gap-2 overflow-x-auto py-1.5">
+        {s.store.waChat && s.store.whatsapp && <a href={`https://wa.me/${s.store.whatsapp}?text=${encodeURIComponent(t("Hi, I'd like advice from a pharmacist"))}`} target="_blank" rel="noreferrer" className={`${pill} border-[#1ebe5b] bg-[#25D366] text-white hover:border-[#1ebe5b]`}><Icon d={I.wa} />{t("WhatsApp a pharmacist")}</a>}
+        {scanOn && <Link href="/skin-scan/" className={pill}><ScanIcon size={14} />{t("SuperScan")}</Link>}
+        <button onClick={() => window.dispatchEvent(new Event("open-advisor"))} className={pill}><Icon d={I.ai} />{t("Ask AI")}</button>
+        <Link href="/routine/" className={pill}><Icon d={I.routine} />{t("Routine finder")}</Link>
+        <Link href="/account/" className={pill}><Icon d={I.track} />{t("Track my order")}</Link>
+      </div>
+    </nav>
   );
 }

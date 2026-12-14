@@ -228,7 +228,7 @@ export function BuyBox({
         <div className="order-4">{children}</div>
         {/* Price promises, after the description: the SuperPrice comparison and the WhatsApp price-drop alert. */}
         <div className="order-5">
-          <SuperPriceCard key={v.id} p={v} className="mt-5" />
+          <SuperPriceCard key={v.id} p={v} name={fullName(v.brand, v.name)} className="mt-5" />
           {v.inStock && v.price > 0 && <PriceAlert productId={v.id} />}
         </div>
       </div>

@@ -1,4 +1,5 @@
 import { HelpButton } from "@/components/HelpButton";
+import { QuickHelpStrip } from "@/components/QuickHelp";
 import { Advisor } from "@/components/Advisor";
 import { CartDrawer } from "@/components/CartDrawer";
 import { anthropicKey, getExtras } from "@/lib/extras";
@@ -62,6 +63,7 @@ export default async function ShopLayout({ children }: { children: React.ReactNo
       <WebOnly>
         {bfOn ? <div className="min-h-[44px] bg-black sm:min-h-[48px]"><BfStrip /></div> : xmas?.strip ? <XmasStrip x={xmas} /> : <><BfStrip /><AnnouncementBar /></>}
         <Header taxonomy={taxonomy} xmasOn={!!xmas?.on} />
+        <QuickHelpStrip />
       </WebOnly>
       <main id="main" tabIndex={-1} className="min-h-[60vh] outline-none">{children}</main>
       <WebOnly>

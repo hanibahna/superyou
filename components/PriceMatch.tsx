@@ -4,7 +4,7 @@
 // (3% below, never under cost + margin). Prices are compared every night at 3 am (Beirut).
 import { useEffect, useRef, useState } from "react";
 import { money } from "@/lib/format";
-import { useGrowth, useT } from "@/lib/site-context";
+import { useGrowth, useSettings, useT } from "@/lib/site-context";
 
 type SP = { pmLose?: boolean; match?: string; matchWas?: number; matchVs?: number; price?: number; spLimit?: number; cmpVs?: number; cmpShop?: string; shops?: [string, number][]; beat?: "full" | "partial" | "none" };
 
@@ -64,8 +64,9 @@ export function PriceMatchBadge({ p, size = "sm", className = "" }: { p: SP; siz
 
 /** Product page, every product: the nightly comparison, revealed with a short animation.
  *  SuperPrice (we lowered ours), already the best price, or not sold at the other shops. */
-export function SuperPriceCard({ p, className = "" }: { p: SP; className?: string }) {
+export function SuperPriceCard({ p, name = "", className = "" }: { p: SP; name?: string; className?: string }) {
   const t = useT();
+  const st = useSettings();
   const on = !!useGrowth().superPrice;
   const [stage, setStage] = useState(0);
   useEffect(() => {
@@ -136,7 +137,14 @@ export function SuperPriceCard({ p, className = "" }: { p: SP; className?: strin
         </p>
       ) : null)}
       {stage >= 2 && <BeatLine p={p} vs={vs} lowered={lowered} />}
-      {stage >= 2 && <a href="/superprice/" className="mt-1 inline-block text-xs font-semibold text-[#9b2c50] underline">{t("How SuperPrice works")}</a>}
+      {stage >= 2 && (
+        <p className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs">
+          {st.store.whatsapp && (
+            <a href={`https://wa.me/${st.store.whatsapp}?text=${encodeURIComponent(`${t("Hi, I found a lower price for")} ${name}: `.trim())}`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 rounded-full bg-[#25D366] px-3 py-1 font-semibold text-white">{t("Found it cheaper? Tell us on WhatsApp")}</a>
+          )}
+          <a href="/superprice/" className="font-semibold text-[#9b2c50] underline">{t("How SuperPrice works")}</a>
+        </p>
+      )}
     </div>
   );
 }
@@ -196,9 +204,8 @@ function NoCheaper() {
   const shops = g.superPriceShops ?? [];
   const [n, setN] = useState(0);
   const [all, setAll] = useState(false);
-  const SHOW = 12;
   const lastCheck = useLastCheck();
-  const list = all ? shops : shops.slice(0, SHOW);
+  const list = shops;
   useEffect(() => {
     const reduce = typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
     if (reduce) return setN(list.length + 1);
@@ -216,42 +223,38 @@ function NoCheaper() {
   return (
     <div className="sp-in mt-2">
       <div className="flex items-center gap-3">
-        <svg viewBox="0 0 36 36" className="h-11 w-11 shrink-0 -rotate-90" aria-hidden>
-          <circle cx="18" cy="18" r="15.5" fill="none" stroke="#f3c4d2" strokeWidth="3" />
-          <circle cx="18" cy="18" r="15.5" fill="none" stroke="#046c4e" strokeWidth="3" strokeLinecap="round" strokeDasharray="97.4" strokeDashoffset={97.4 * (1 - Math.min(n, list.length) / Math.max(list.length, 1))} style={{ transition: "stroke-dashoffset .15s linear" }} />
-        </svg>
+        <span className="relative grid h-10 w-10 shrink-0 place-items-center" aria-hidden>
+          <svg viewBox="0 0 36 36" className="absolute inset-0 h-10 w-10 -rotate-90">
+            <circle cx="18" cy="18" r="15.5" fill="none" stroke="#f3c4d2" strokeWidth="3" />
+            <circle cx="18" cy="18" r="15.5" fill="none" stroke="#046c4e" strokeWidth="3" strokeLinecap="round" strokeDasharray="97.4" strokeDashoffset={97.4 * (1 - Math.min(n, list.length) / Math.max(list.length, 1))} style={{ transition: "stroke-dashoffset .15s linear" }} />
+          </svg>
+          {done ? <span className="sp-pop text-base font-black text-[#046c4e]">✓</span> : <span className="text-[10px] font-bold tabular-nums text-muted">{Math.min(n, list.length)}</span>}
+        </span>
         <div className="min-w-0">
           <p className="text-[15px] font-bold leading-tight text-ink">
-            {done ? <span className="sp-pop">🏆 {t("We match the price, or go cheaper")}</span> : <>{t("Checking")} {Math.min(n, list.length)}/{list.length}…</>}
+            {done ? <span className="sp-pop">{t("Lowest price among")} {shops.length} {t("online shops in Lebanon")}</span> : <>{t("Checking")} {Math.min(n, list.length)}/{list.length}…</>}
           </p>
           <p className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs text-muted">
-            <span className="inline-flex items-center gap-1 rounded-full bg-[#d92d20] px-1.5 py-px text-xs font-black uppercase tracking-wider text-white">
+            <span className="inline-flex items-center gap-1 rounded-full bg-[#d92d20] px-1.5 py-px text-[10px] font-black uppercase tracking-wider text-white">
               <span className="relative flex h-1.5 w-1.5"><span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-white opacity-75" /><span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-white" /></span>
               Live
             </span>
-            <span>{t("price watch on")} <b className="text-ink">{shops.length}</b> {t("online shops. None lists it for less.")} {lastCheck && <>{t("Last checked")} {lastCheck}.</>}</span>
+            <span>{lastCheck ? <>{t("Checked")} {lastCheck}.</> : t("Checked twice a day.")}</span>
           </p>
         </div>
       </div>
-      <ul className="mt-2 flex flex-wrap gap-1.5">
-        {list.map((name, i) => (
-          <li key={name} className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-medium transition-all duration-300 ${i < n ? "border-[#bfe3d2] bg-[#e6f4ee] text-[#046c4e]" : "border-[#f3c4d2] bg-white text-muted opacity-60"}`}>
-            {i < n ? <span className="sp-pop" aria-hidden>✓</span> : <span className="h-1.5 w-1.5 rounded-full bg-[#f3c4d2]" aria-hidden />}
-            {name}
-          </li>
-        ))}
-        {!all && shops.length > SHOW && (
-          <li>
-            <button type="button" onClick={() => setAll(true)} className="rounded-full border border-[#f3c4d2] bg-[#fdecef] px-2 py-0.5 text-xs font-semibold text-[#9b2c50]">
-              +{shops.length - SHOW} {t("more")}
-            </button>
-          </li>
-        )}
-      </ul>
       {done && (
-        <p className="sp-pop mt-2 rounded-lg bg-[#046c4e] px-2.5 py-1.5 text-[12px] font-semibold text-white">
-          ✓ {t("No lower price found at the shops we check.")}
-        <span className="mt-0.5 block text-xs font-normal text-white/90">{t("We compare the shelf prices these shops list, checked daily (their promo codes and delivery fees aren't included). If one lists it for less, we go")} {g.superPriceBeat ?? 3}% {t("below their price.")}</span></p>
+        <p className="sp-pop mt-2 text-xs leading-relaxed text-ink">
+          {t("If one of these shops lists it for less, we go")} <b>{g.superPriceBeat ?? 3}% {t("below their price")}</b>. <span className="text-muted">{t("Shelf prices only, not their promo codes or delivery fees.")}</span>{" "}
+          <button type="button" onClick={() => setAll((a) => !a)} aria-expanded={all} className="font-semibold text-[#9b2c50] underline">{all ? t("Hide the shops") : `${t("See the")} ${shops.length} ${t("shops")}`}</button>
+        </p>
+      )}
+      {done && all && (
+        <ul className="sp-in mt-2 flex flex-wrap gap-1.5">
+          {shops.map((name) => (
+            <li key={name} className="inline-flex items-center gap-1 rounded-full border border-[#bfe3d2] bg-[#e6f4ee] px-2 py-0.5 text-xs font-medium text-[#046c4e]"><span aria-hidden>✓</span>{name}</li>
+          ))}
+        </ul>
       )}
     </div>
   );
