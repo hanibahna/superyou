@@ -4,6 +4,7 @@
 // (3% below, never under cost + margin). Prices are compared every night at 3 am (Beirut).
 import { useEffect, useRef, useState } from "react";
 import { money } from "@/lib/format";
+import { useShop } from "@/lib/store";
 import { useGrowth, useSettings, useT } from "@/lib/site-context";
 
 type SP = { pmLose?: boolean; match?: string; matchWas?: number; matchVs?: number; price?: number; spLimit?: number; cmpVs?: number; cmpShop?: string; shops?: [string, number][]; beat?: "full" | "partial" | "none" };
@@ -64,7 +65,7 @@ export function PriceMatchBadge({ p, size = "sm", className = "" }: { p: SP; siz
 
 /** Product page, every product: the nightly comparison, revealed with a short animation.
  *  SuperPrice (we lowered ours), already the best price, or not sold at the other shops. */
-export function SuperPriceCard({ p, name = "", className = "" }: { p: SP; name?: string; className?: string }) {
+export function SuperPriceCard({ p, name = "", item, className = "" }: { p: SP; name?: string; item?: { id: string } & Record<string, unknown>; className?: string }) {
   const t = useT();
   const st = useSettings();
   const on = !!useGrowth().superPrice;
@@ -139,7 +140,8 @@ export function SuperPriceCard({ p, name = "", className = "" }: { p: SP; name?:
       {stage >= 2 && <BeatLine p={p} vs={vs} lowered={lowered} />}
       {stage >= 2 && (
         <p className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs">
-          {st.store.whatsapp && (
+          {item && <CheaperCheck item={item} name={name} />}
+          {!item && st.store.whatsapp && (
             <a href={`https://wa.me/${st.store.whatsapp}?text=${encodeURIComponent(`${t("Hi, I found a lower price for")} ${name}: `.trim())}`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 rounded-full bg-[#25D366] px-3 py-1 font-semibold text-white">{t("Found it cheaper? Tell us on WhatsApp")}</a>
           )}
           <a href="/superprice/" className="font-semibold text-[#9b2c50] underline">{t("How SuperPrice works")}</a>
@@ -402,5 +404,61 @@ export function SuperPriceButton({ label, onClick, className = "", show = true, 
         </span>
       )}
     </button>
+  );
+}
+
+type CheckRes =
+  | { status: "offer"; code: string; price: number; was: number; theirs: number; site: string; expires: string; sent: boolean; waNumber: string }
+  | { status: "already"; ours: number; theirs: number; site: string }
+  | { status: "review"; reason: string; waNumber: string }
+  | { error: string };
+
+/** "Found it cheaper?": paste the other shop's link + WhatsApp number → instant SuperPrice code (or the team checks). */
+function CheaperCheck({ item, name }: { item: { id: string } & Record<string, unknown>; name: string }) {
+  const t = useT();
+  const { add, setCode, setDrawerOpen } = useShop();
+  const [open, setOpen] = useState(false);
+  const [url, setUrl] = useState("");
+  const [phone, setPhone] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [res, setRes] = useState<CheckRes | null>(null);
+  useEffect(() => { try { const ph = localStorage.getItem("sy-wa-phone"); if (ph) setPhone(ph); } catch {} }, []);
+  const send = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setBusy(true); setRes(null);
+    try { localStorage.setItem("sy-wa-phone", phone); } catch {}
+    const r = await fetch("/api/superprice/check", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ productId: item.id, url, phone, consent: true }) }).then((x) => x.json()).catch(() => ({ error: t("Something went wrong. Try again.") }));
+    setRes(r); setBusy(false);
+  };
+  if (!open) return <button type="button" onClick={() => setOpen(true)} className="inline-flex items-center gap-1 rounded-full bg-[#25D366] px-3 py-1 font-semibold text-white">{t("Found it cheaper? Send us the link")}</button>;
+  return (
+    <span className="sp-in mt-1 block w-full rounded-xl border border-line bg-white p-3 text-xs">
+      {!res || "error" in res ? (
+        <form onSubmit={send} className="grid gap-2">
+          <b className="text-[13px]">{t("Paste the other shop's link for")} {name}</b>
+          <input required type="url" inputMode="url" placeholder="https://…" value={url} onChange={(e) => setUrl(e.target.value)} className="min-h-[40px] rounded-lg border border-line px-3 text-sm" />
+          <input required type="tel" inputMode="tel" autoComplete="tel" placeholder={t("Your WhatsApp number")} value={phone} onChange={(e) => setPhone(e.target.value)} className="min-h-[40px] rounded-lg border border-line px-3 text-sm" />
+          <span className="text-muted">{t("We check the price right away and send your offer on WhatsApp. By sending, you agree to get this offer on WhatsApp.")}</span>
+          {res && "error" in res && <span className="text-[#b42318]">{res.error}</span>}
+          <span className="flex gap-2">
+            <button disabled={busy} className="min-h-[40px] flex-1 rounded-full bg-ink px-4 text-sm font-semibold text-white disabled:opacity-60">{busy ? t("Checking…") : t("Check the price")}</button>
+            <button type="button" onClick={() => setOpen(false)} className="min-h-[40px] rounded-full border border-line px-4 text-sm">{t("Cancel")}</button>
+          </span>
+        </form>
+      ) : res.status === "offer" ? (
+        <span className="grid gap-2">
+          <b className="text-[14px] text-[#046c4e]">✓ {t("Your SuperPrice")}: ${res.price.toFixed(2)} <s className="font-normal text-muted">${res.was.toFixed(2)}</s></b>
+          <span>{t("Code")} <b className="font-mono tracking-widest">{res.code}</b> {res.sent ? t("is on its way to your WhatsApp.") : ""} {t("Valid 48 hours, for this product, with this WhatsApp number.")}</span>
+          <button type="button" onClick={() => { add(item as never, 1); setCode(res.code); setDrawerOpen(true); }} className="min-h-[40px] rounded-full bg-ink px-4 text-sm font-semibold text-white">{t("Add to bag with my SuperPrice")}</button>
+        </span>
+      ) : res.status === "already" ? (
+        <span><b>{t("Good news: our price is already lower.")}</b> {t("That shop lists it at")} ${res.theirs.toFixed(2)}; {t("ours is")} ${res.ours.toFixed(2)}.</span>
+      ) : (
+        <span className="grid gap-2">
+          <b>{t("Thanks! Our team is checking this one and will reply on WhatsApp shortly.")}</b>
+          <a href={`https://wa.me/${res.waNumber}?text=${encodeURIComponent(`${t("Hi, I found a lower price for")} ${name}: ${url}`)}`} target="_blank" rel="noreferrer" className="inline-flex min-h-[40px] items-center justify-center rounded-full bg-[#25D366] px-4 text-sm font-semibold text-white">{t("Chat with us on WhatsApp")}</a>
+        </span>
+      )}
+    </span>
   );
 }

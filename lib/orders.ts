@@ -298,6 +298,7 @@ export async function createOrder(input: CheckoutInput, opts: { test?: boolean }
   // Supplier's products: barcode label + pick list to the supplier (Admin › Operations › Fulfilment).
   if (order.status !== "awaiting_payment") await (await import("@/lib/fulfil")).sendToSupplier(order).catch((e) => console.error("[fulfil]", e));
   if (test) return order;
+  if (order.code && (await import("@/lib/superprice-claim")).isSpCode(order.code)) await (await import("@/lib/superprice-claim")).redeemClaim(order.code, order.id).catch((e) => console.error("[superprice code]", e));
   // WhatsApp price: mark the client as served (one order per client) and email the order to the customer.
   const wap = await import("@/lib/waprice");
   if (order.code && wap.isWaCode(order.code)) {

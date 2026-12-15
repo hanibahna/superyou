@@ -189,7 +189,15 @@ export async function serverQuote(input: QuoteInput): Promise<ServerQuote & { _l
     if ("error" in chk) voucherError = chk.error;
     else waOn = { margin: chk.cfg.marginPct, code: chk.rec.code };
   }
-  if (input.code && !wap.isWaCode(input.code) && !promos.discounts.some((d) => d.code && d.code.toLowerCase() === input.code!.trim().toLowerCase())) {
+  // SuperPrice code from a "Found it cheaper?" check: one product at the checked price.
+  const spc = await import("@/lib/superprice-claim");
+  let spClaim: Awaited<ReturnType<typeof spc.getClaim>> = null;
+  if (input.code && spc.isSpCode(input.code) && !input.subscriptionId) {
+    const chk = await spc.checkClaim(input.code, input.phone);
+    if ("error" in chk) voucherError = chk.error;
+    else spClaim = chk;
+  }
+  if (input.code && !wap.isWaCode(input.code) && !spc.isSpCode(input.code) && !promos.discounts.some((d) => d.code && d.code.toLowerCase() === input.code!.trim().toLowerCase())) {
     ref = /^REF-/i.test(input.code.trim()) && growth.club.enabled && growth.club.referral.enabled ? await (await import("@/lib/growth-store")).memberByRef(input.code) : null;
     const v = ref ? null : await getVoucher(input.code);
     const inf = ref || v ? null : await (await import("@/lib/influencers")).getInfluencer(input.code);
@@ -243,7 +251,7 @@ export async function serverQuote(input: QuoteInput): Promise<ServerQuote & { _l
       : null;
   });
   const ok = lines.filter((l): l is NonNullable<typeof l> => !!l && l.available);
-  const q = quote(ok, promos, settings, { code: ref || scanSamples || xmasSamples || cardSamples || wap.isWaCode(input.code) ? undefined : input.code, zone: input.zone });
+  const q = quote(ok, promos, settings, { code: ref || scanSamples || xmasSamples || cardSamples || wap.isWaCode(input.code) || spc.isSpCode(input.code) ? undefined : input.code, zone: input.zone });
   if (voucherError || voucherCardError) q.couponError = voucherError || voucherCardError;
   if (scanSamples) q.discounts.push({ name: "SuperScan: free samples", code: scanSamples, amount: 0 });
   if (cardSamples) {
@@ -268,6 +276,20 @@ export async function serverQuote(input: QuoteInput): Promise<ServerQuote & { _l
     const { deliveryFor } = await import("@/lib/site");
     q.delivery = deliveryFor(settings, q.subtotal - q.discountTotal, input.zone);
     q.total = +(q.subtotal - q.discountTotal + q.delivery).toFixed(2);
+  }
+  if (spClaim && !waOn) {
+    const line = ok.find((l) => l.productId === spClaim!.productId);
+    if (!line) q.couponError = `This SuperPrice code is for ${spClaim.name}. Add it to your bag to use it.`;
+    else {
+      const amount = +Math.min((line.price - spClaim.price) * Math.min(line.qty, spClaim.maxUnits), q.subtotal - q.discountTotal).toFixed(2);
+      if (amount > 0) {
+        q.discounts.push({ name: `SuperPrice: ${spClaim.name} at $${spClaim.price.toFixed(2)}`, code: spClaim.code, amount });
+        q.discountTotal = +(q.discountTotal + amount).toFixed(2);
+        const { deliveryFor } = await import("@/lib/site");
+        q.delivery = deliveryFor(settings, q.subtotal - q.discountTotal, input.zone);
+        q.total = +(q.subtotal - q.discountTotal + q.delivery).toFixed(2);
+      }
+    }
   }
   // Referral code: a fixed amount off the friend's first order (checked again at checkout).
   if (ref && !waOn) {
