@@ -15,7 +15,7 @@ export function SectionBanner({ s }: { s: SectionBannerData }) {
   const [i, setI] = useState(0);
   useEffect(() => {
     if (s.tips.length < 2) return;
-    const t = setInterval(() => setI((n) => (n + 1) % s.tips.length), 7000);
+    const t = setInterval(() => setI((n) => n + 1), 7000);
     return () => clearInterval(t);
   }, [s.tips.length]);
   const videoOn = useGrowth().videoCalls !== false;
@@ -23,34 +23,37 @@ export function SectionBanner({ s }: { s: SectionBannerData }) {
   const b = !videoOn && /video-consult|video call/i.test(`${s.banner.href} ${s.banner.cta}`) ? { ...s.banner, title: "Not sure what to choose?", text: "Answer a few questions and get a routine from products in stock, or ask our pharmacist on WhatsApp.", cta: "Find my routine", href: "/routine/" } : s.banner;
   // The tip card's link is dropped when it goes where the banner already goes (both "Routine finder").
   const appLink = s.app.href && s.app.href.replace(/\/$/, "") !== (b.href || "").replace(/\/$/, "") ? s.app : null;
+  // On a search, show tips about what was searched first ("sunscreen" → sun tips), when there are any.
+  const [q, setQ] = useState("");
+  useEffect(() => setQ((new URLSearchParams(window.location.search).get("q") ?? "").toLowerCase().trim()), []);
+  const words = q.split(/\s+/).filter((w) => w.length > 2).map((w) => w.replace(/s$/, ""));
+  const syn: Record<string, string[]> = { sunscreen: ["sun", "spf", "uv"], sunblock: ["sun", "spf"], spf: ["sun", "spf"], acne: ["blemish", "breakout", "acne"], shampoo: ["hair", "scalp"], serum: ["serum", "vitamin c", "retinol"] };
+  const keys = words.flatMap((w) => [w, ...(syn[w] ?? [])]);
+  const matched = keys.length ? s.tips.filter((tip) => keys.some((k) => tip.toLowerCase().includes(k))) : [];
+  const tips = matched.length ? matched : s.tips;
   return (
-    <div className="mb-5 space-y-2.5">
-      <div className="grid gap-2.5 lg:grid-cols-[minmax(0,1fr)_minmax(0,0.75fr)]">
-        <Link href={b.href || "/shop/"} className="banner-tile group flex min-h-[76px] items-center gap-3 overflow-hidden rounded-2xl py-2 pe-3 ps-4 md:gap-4 md:pe-4" style={{ background: b.bg || "#fcf1f4" }}>
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          {b.image && <img src={b.image} alt="" className="h-14 w-14 shrink-0 object-contain transition duration-500 group-hover:scale-110 md:h-16 md:w-16" />}
-          <div className="min-w-0 flex-1">
-            <p className="line-clamp-1 text-[15px] font-bold leading-tight md:text-lg">{tx(b.title)}</p>
-            {b.text && <p className="mt-0.5 line-clamp-1 hidden text-[13px] text-ink/75 sm:block">{tx(b.text)}</p>}
-          </div>
-          {b.cta && <span className="inline-flex min-h-[40px] shrink-0 items-center rounded-full bg-ink px-4 text-[13px] font-semibold text-white">{tx(b.cta)}</span>}
-        </Link>
-        {(s.tips.length > 0 || appLink) && (
-          <div className="flex min-h-[56px] items-center gap-3 rounded-2xl bg-[#f6f1f3] px-4 py-2">
-            {s.tips.length > 0 && (
-              <p key={i} className="line-clamp-2 min-w-0 flex-1 text-[13px] leading-snug">
-                <b className="me-1.5 text-brand-700">{tx("Tip")}</b>{tx(s.tips[i % s.tips.length])}
-              </p>
-            )}
-            {s.tips.length > 1 && (
-              <button onClick={() => setI((n) => (n + 1) % s.tips.length)} aria-label={tx("Next tip")} className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-white">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden className="rtl-flip"><path d="M9 6l6 6-6 6" /></svg>
-              </button>
-            )}
-            {appLink && <Link href={appLink.href} className="hidden min-h-[36px] shrink-0 items-center rounded-full bg-white px-3 text-[13px] font-semibold hover:bg-ink hover:text-white sm:inline-flex">{tx(appLink.label)} →</Link>}
-          </div>
-        )}
+    <div className="mb-5">
+      <div className="flex items-center gap-3 rounded-2xl border border-[#f3c4d2] bg-gradient-to-r from-[#fcf1f4] to-white px-3 py-2.5 md:gap-4 md:px-4">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        {b.image && <img src={b.image} alt="" className="hidden h-11 w-11 shrink-0 rounded-xl object-contain sm:block" />}
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-[15px] font-bold leading-tight">{tx(b.title)}</p>
+          {b.text && <p className="mt-0.5 hidden truncate text-[13px] text-ink/70 sm:block">{tx(b.text)}</p>}
+        </div>
+        {b.cta && <Link href={b.href || "/shop/"} className="inline-flex min-h-[38px] shrink-0 items-center rounded-full bg-ink px-4 text-[13px] font-semibold text-white hover:bg-black">{tx(b.cta)}</Link>}
+        {appLink && <Link href={appLink.href} className="hidden min-h-[38px] shrink-0 items-center rounded-full border border-line bg-white px-3 text-[13px] font-semibold hover:border-ink md:inline-flex">{tx(appLink.label)}</Link>}
       </div>
+      {tips.length > 0 && (
+        <p className="mt-2 flex items-center gap-2 px-1 text-[13px] leading-snug text-ink/80">
+          <span aria-hidden>💡</span>
+          <span key={i} className="line-clamp-1 min-w-0 flex-1"><b className="me-1 text-brand-700">{tx("Tip")}</b>{tx(tips[i % tips.length])}</span>
+          {tips.length > 1 && (
+            <button onClick={() => setI((n) => n + 1)} aria-label={tx("Next tip")} className="grid h-7 w-7 shrink-0 place-items-center rounded-full border border-line bg-white hover:border-ink">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden className="rtl-flip"><path d="M9 6l6 6-6 6" /></svg>
+            </button>
+          )}
+        </p>
+      )}
     </div>
   );
 }
