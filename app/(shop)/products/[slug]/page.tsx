@@ -152,11 +152,13 @@ export default async function ProductPage({ params, searchParams }: { params: Pr
       {guide?.steps?.length ? <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify({ "@context": "https://schema.org", "@type": "HowTo", name: `How to use ${fullName(initial.brand, initial.name)}`, ...(guide.goodFor ? { description: guide.goodFor } : {}), supply: [{ "@type": "HowToSupply", name: `${fullName(initial.brand, initial.name)}` }], step: guide.steps.map((t, i) => ({ "@type": "HowToStep", position: i + 1, text: t })), about: { "@id": `${siteUrl()}/products/${slug}/#product` } }).replace(/</g, "\\u003c") }} /> : null}
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify({ "@context": "https://schema.org", "@type": "BreadcrumbList", itemListElement: [{ "@type": "ListItem", position: 1, name: "Home", item: `${siteUrl()}/` }, ...(category ? [{ "@type": "ListItem", position: 2, name: category.name, item: `${siteUrl()}/shop/${category.slug}/` }] : []), { "@type": "ListItem", position: category ? 3 : 2, name: initial.name }] }).replace(/</g, "\\u003c") }} />
       <div className="container-x py-4 md:py-8">
-        <nav className="mb-5 line-clamp-1 text-xs text-muted">
+        <nav className="mb-3 line-clamp-1 text-xs text-muted">
           <Link href="/" className="hover:underline">Home</Link> /{" "}
           {category && <><Link href={`/shop/${category.slug}/`} className="hover:underline">{L(category.name)}</Link> / </>}
           <span>{initial.name}</span>
         </nav>
+        {/* Tips for this product, at the top of the page (before the photos and price). */}
+        <TipLine tips={sec.tips} slug={slug} name={fullName(initial.brand, initial.name)} banner={sec.banner} />
 
         <BuyBox underImage={<HowToUse slug={slug} name={initial.name} brand={initial.brand} how={L(detail.howToUse) ?? ""} tips={ptips} initialGuide={await (await import("@/lib/product-guide")).getGuide(slug)} ours={videos.map((v) => ({ id: v.id, url: v.url, title: v.title, thumbnail: v.thumbnail }))} />} subOk={subOk} life={life && life.every ? { days: life.days, every: life.every, basis: life.basis } : null} variants={variants} initialId={initial.id} gallery={gallery} concernNames={Object.fromEntries(concerns.map((c) => [c.slug, L(c.name)]))} freeOver={settings.delivery.freeThreshold > 0 ? money(settings.delivery.freeThreshold) : ""}>
           <div className="mt-8 divide-y divide-line border-y border-line">
@@ -188,8 +190,7 @@ export default async function ProductPage({ params, searchParams }: { params: Pr
       {growth.reviews.enabled && <Reviews slug={slug} product={`${fullName(initial.brand, initial.name)}`} reviews={reviews.map(({ id, rating, title, body, name, skinType, photo, verified, createdAt, reply }) => ({ id, rating, title, body, name, skinType, photo, verified, createdAt, reply }))} />}
       {/* One help row after the reviews: a pharmacist on WhatsApp about this product, or the AI advisor. */}
       <div className="container-x py-6">
-        <QuickHelp minimal product={fullName(initial.brand, initial.name)} className="mb-3 rounded-2xl border border-line p-3" />
-        <TipLine tips={sec.tips} slug={slug} name={fullName(initial.brand, initial.name)} banner={sec.banner} />
+        <QuickHelp minimal product={fullName(initial.brand, initial.name)} className="rounded-2xl border border-line p-3" />
       </div>
       <ProductCarousel eyebrow="You may also like" title={tx("Related products")} products={related} />
       <RecentlyViewed exclude={slug} />
