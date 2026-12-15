@@ -157,8 +157,8 @@ export default async function ProductPage({ params, searchParams }: { params: Pr
           {category && <><Link href={`/shop/${category.slug}/`} className="hover:underline">{L(category.name)}</Link> / </>}
           <span>{initial.name}</span>
         </nav>
-        {/* Tips for this product: at the top on computers; on phones under the product (photo, name and price come first). */}
-        <div className="hidden md:block"><TipLine tips={sec.tips} slug={slug} name={fullName(initial.brand, initial.name)} banner={{ ...sec.banner, href: "" }} /></div>
+        {/* Tips for this product: at the top of the page on phones and computers. */}
+        <div><TipLine tips={sec.tips} slug={slug} name={fullName(initial.brand, initial.name)} banner={{ ...sec.banner, href: "" }} /></div>
 
         <BuyBox underImage={<HowToUse slug={slug} name={initial.name} brand={initial.brand} how={L(detail.howToUse) ?? ""} tips={ptips} initialGuide={await (await import("@/lib/product-guide")).getGuide(slug)} ours={videos.map((v) => ({ id: v.id, url: v.url, title: v.title, thumbnail: v.thumbnail }))} />} subOk={subOk} life={life && life.every ? { days: life.days, every: life.every, basis: life.basis } : null} variants={variants} initialId={initial.id} gallery={gallery} concernNames={Object.fromEntries(concerns.map((c) => [c.slug, L(c.name)]))} freeOver={settings.delivery.freeThreshold > 0 ? money(settings.delivery.freeThreshold) : ""}>
           <div className="mt-8 divide-y divide-line border-y border-line">
@@ -190,7 +190,6 @@ export default async function ProductPage({ params, searchParams }: { params: Pr
       {growth.reviews.enabled && <Reviews slug={slug} product={`${fullName(initial.brand, initial.name)}`} reviews={reviews.map(({ id, rating, title, body, name, skinType, photo, verified, createdAt, reply }) => ({ id, rating, title, body, name, skinType, photo, verified, createdAt, reply }))} />}
       {/* One help row after the reviews: a pharmacist on WhatsApp about this product, or the AI advisor. */}
       <div className="container-x py-6">
-        <div className="md:hidden"><TipLine tips={sec.tips} slug={slug} name={fullName(initial.brand, initial.name)} banner={{ ...sec.banner, href: "" }} /></div>
         <QuickHelp minimal product={fullName(initial.brand, initial.name)} className="rounded-2xl border border-line p-3" />
       </div>
       <ProductCarousel eyebrow="You may also like" title={tx("Related products")} products={related} />
