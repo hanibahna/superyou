@@ -247,7 +247,7 @@ export async function serverQuote(input: QuoteInput): Promise<ServerQuote & { _l
     if (p?.matchWas && qty > pmCfg.maxUnits) p = { ...p, price: Math.floor(((p.price * pmCfg.maxUnits + p.matchWas * (qty - pmCfg.maxUnits)) / qty) * 100) / 100 };
     const base = idx.byId.get(productId);
     return p && base
-      ? { productId, superPrice: !!p.matchWas, spLimit: !!p.matchWas && qty > pmCfg.maxUnits ? pmCfg.maxUnits : undefined, match: p.match, matchWas: p.matchWas, matchVs: p.matchVs, name: p.name, price: p.price, basePrice: base.price, qty, category: p.category, feedCategory: p.feedCategory, brand: p.brand, concerns: p.concerns, tags: p.tags, sku: p.sku, available: p.inStock, compareAt: p.compareAt, floor: floorPrice(base, margins) }
+      ? { productId, superPrice: !!p.matchWas, spLimit: !!p.matchWas && qty > pmCfg.maxUnits ? pmCfg.maxUnits : undefined, match: p.match, matchWas: p.matchWas, matchVs: p.matchVs, name: p.name, variant: base.variant ?? base.size, price: p.price, basePrice: base.price, qty, category: p.category, feedCategory: p.feedCategory, brand: p.brand, concerns: p.concerns, tags: p.tags, sku: p.sku, available: p.inStock, compareAt: p.compareAt, floor: floorPrice(base, margins) }
       : null;
   });
   const ok = lines.filter((l): l is NonNullable<typeof l> => !!l && l.available);

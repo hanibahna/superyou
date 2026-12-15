@@ -12,7 +12,7 @@ import { SearchIcon } from "./Icons";
 import { PhotoSearch } from "./PhotoSearch";
 
 type Suggest = {
-  products: { slug: string; name: string; brand: string; price: number; image?: string }[];
+  products: { slug: string; name: string; brand: string; price: number; image?: string; href?: string }[];
   brands: string[];
   categories: { slug: string; name: string }[];
   concerns: { slug: string; name: string }[];
@@ -126,7 +126,7 @@ export function SearchBox({ onDone, className = "", autoFocus = false }: { onDon
                 <ul>
                   {data!.products.map((p) => (
                     <li key={p.slug}>
-                      <Link href={`/products/${p.slug}/`} onClick={() => (setOpen(false), onDone?.())} className="flex items-center gap-3 rounded-lg p-1.5 hover:bg-brand-50">
+                      <Link href={p.href ?? `/products/${p.slug}/`} onClick={() => (setOpen(false), onDone?.())} className="flex items-center gap-3 rounded-lg p-1.5 hover:bg-brand-50">
                         {/* eslint-disable-next-line @next/next/no-img-element */}
                         {p.image ? <img src={imgUrl(p.image, 96)} alt="" className="h-10 w-10 rounded object-contain" /> : <span className="h-10 w-10 rounded bg-brand-50" />}
                         <span className="flex-1 leading-tight"><span className="block text-xs text-muted">{p.brand}</span>{cleanName(p.name)}</span>

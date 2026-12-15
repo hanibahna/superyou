@@ -20,6 +20,9 @@ import { imgUrl } from "@/lib/img";
 import { TrackView } from "@/components/Growth";
 import { Stars } from "@/components/Stars";
 import { deliveryBy } from "@/lib/growth";
+
+/** A variant name that is only a size or pack ("30 ml", "1.7 oz", "60 capsules", "Pack of 2"): not a shade or colour. */
+const SIZE_RE = /^\s*(\d+([.,]\d+)?\s*(ml|l|cl|g|gr|kg|mg|mcg|oz|fl\.?\s?oz|iu|caps?(ules?)?|soft\s?gels?|tabs?(lets?)?|pcs|pieces|sachets?|ampoules?|vials?|patches|pairs?|count|ct|wipes|pads|x\s*\d+)\b.*|(pack|set|box) of \d+.*|travel size.*|mini( size)?|full size|refill.*)$/i;
 import { localeOf } from "@/lib/i18n";
 import { useGrowth, useLang, useSettings, useT } from "@/lib/site-context";
 import { snap, useShop } from "@/lib/store";
@@ -30,6 +33,7 @@ import { BulkOffer } from "@/components/Bulk";
 export function BuyBox({
   variants,
   initialId,
+  preselected = false,
   gallery,
   concernNames,
   freeOver,
@@ -43,6 +47,7 @@ export function BuyBox({
   underImage?: React.ReactNode;
   variants: ProductLite[];
   initialId: string;
+  preselected?: boolean;
   gallery: string[];
   concernNames: Record<string, string>;
   freeOver: string;
@@ -62,6 +67,13 @@ export function BuyBox({
   }, []);
   const { add, toggleWish, isWished } = useShop();
   const [id, setId] = useState(initialId);
+  // Shades and colours: the shopper must pick one before adding to the bag (nothing is chosen for them),
+  // unless the link already named one (?v=…, e.g. from a search by product code).
+  const shadeSet = variants.length > 1 && variants.some((x) => !!x.variant && !SIZE_RE.test(x.variant));
+  const [chosen, setChosen] = useState(!shadeSet || preselected);
+  const word = /make|lip|eye|nail|brow|face|foundation|concealer|powder|blush|hair\s?colou?r|dye/i.test(`${variants[0].category} ${variants[0].name}`) ? "shade" : "option";
+  const [nudge, setNudge] = useState(false);
+  const chooser = useRef<HTMLDivElement>(null);
   const [qty, setQty] = useState(1);
   const [plan, setPlan] = useState<0 | Every>(0);
   const [start, setStart] = useState<string | undefined>();
@@ -89,8 +101,19 @@ export function BuyBox({
   const reviewCount = variants.find((x) => x.reviewCount)?.reviewCount ?? 0;
   const by = deliveryBy(v.daysMax ? String(v.daysMax) : settings.delivery.estimate || "3").toLocaleDateString(localeOf(lang), { weekday: "short", day: "numeric", month: "short" });
 
+  const buy = (e: { clientX: number; clientY: number }) => {
+    if (!chosen) {
+      setNudge(true);
+      chooser.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+      return;
+    }
+    add(v, qty, plan || null, plan ? start : undefined, plan ? forMonths : undefined);
+    if (v.bf) bfConfetti(e.clientX, e.clientY);
+  };
   const pick = (x: ProductLite) => {
     setId(x.id);
+    setChosen(true);
+    setNudge(false);
     if (x.image) setShown(x.image);
     const u = new URL(window.location.href);
     u.searchParams.set("v", x.id);
@@ -129,7 +152,7 @@ export function BuyBox({
             {rating ? <><Stars value={rating} size={15} /> <span>{rating.toFixed(1)} · {reviewCount} {t("Reviews")}</span></> : <span className="text-muted">{t("Write a review")}</span>}
           </a>
         )}
-        {(v.variant || v.size) && <p className="mt-1 text-sm text-muted">{v.variant ?? v.size}</p>}
+        {chosen ? (v.variant || v.size) && <p className="mt-1 text-sm text-muted">{v.variant ?? v.size}</p> : <p className="mt-1 text-sm text-muted">{variants.length} {word === "shade" ? t("shades") : t("options")} · {t("choose yours below")}</p>}
         {v.concerns.length > 0 && (
           <div className="mt-2 flex flex-wrap gap-2">
             {v.concerns.map((c) => (
@@ -149,14 +172,15 @@ export function BuyBox({
         )}
 
         {variants.length > 1 && (
-          <div className="mt-5">
-            <p className="mb-2 text-sm font-semibold">{t("Choose an option")}</p>
+          <div ref={chooser} className={`mt-5 scroll-mt-28 rounded-xl ${nudge ? "-m-2 p-2 ring-2 ring-sale" : ""}`}>
+            <p className="mb-2 text-sm font-semibold">{shadeSet ? <>{word === "shade" ? t("Choose your shade") : t("Choose your option")} <span className="text-sale">*</span>{chosen && v.variant ? <span className="font-normal text-muted"> · {v.variant}</span> : null}</> : t("Choose an option")}</p>
+            {nudge && <p className="mb-2 text-sm font-semibold text-sale">{word === "shade" ? t("Please choose a shade first.") : t("Please choose an option first.")}</p>}
             <div className="flex flex-wrap gap-2">
               {variants.map((x) => (
                 <button
                   key={x.id}
                   onClick={() => pick(x)}
-                  className={`pdp-opt rounded-lg border px-3 py-2 text-sm ${x.id === v.id ? "border-brand-500 bg-brand-50 font-semibold text-brand-700" : "border-line hover:border-ink"} ${x.inStock ? "" : "text-muted line-through decoration-1"}`}
+                  className={`pdp-opt rounded-lg border px-3 py-2 text-sm ${chosen && x.id === v.id ? "border-brand-500 bg-brand-50 font-semibold text-brand-700" : "border-line hover:border-ink"} ${x.inStock ? "" : "text-muted line-through decoration-1"}`}
                 >
                   {x.variant ?? x.size ?? x.sku}
                   <span className="ml-1.5 text-xs text-muted no-underline">{x.price > 0 ? money(x.price) : t("Sold out")}</span>
@@ -172,7 +196,7 @@ export function BuyBox({
             <>
               <Qty qty={qty} onChange={(n) => setQty(Math.max(1, n))} />
               <span ref={mainBuy} className="relative flex flex-1">
-                <SuperPriceButton show={!!sp && !v.pmLose} label={plan ? t("Subscribe") : t("Add to bag")} onClick={(e) => { add(v, qty, plan || null, plan ? start : undefined, plan ? forMonths : undefined); if (v.bf) bfConfetti(e.clientX, e.clientY); }} className="tap flex-1 rounded-lg bg-brand-500 py-3 font-semibold text-white hover:bg-brand-600" />
+                <SuperPriceButton show={!!sp && !v.pmLose} label={!chosen ? (word === "shade" ? t("Choose a shade") : t("Choose an option")) : plan ? t("Subscribe") : t("Add to bag")} onClick={buy} className="tap flex-1 rounded-lg bg-brand-500 py-3 font-semibold text-white hover:bg-brand-600" />
               </span>
             </>
           ) : (
@@ -221,7 +245,7 @@ export function BuyBox({
               <p className="truncate text-xs text-muted">{v.brand}</p>
               <p className={`font-bold ${pct ? "text-sale" : ""}`}>{v.price > 0 ? money(v.price) : t("Sold out")}</p>
             </div>
-            <SuperPriceButton short show={!!sp && !v.pmLose} label={plan ? t("Subscribe") : t("Add to bag")} onClick={(e) => { add(v, qty, plan || null, plan ? start : undefined, plan ? forMonths : undefined); if (v.bf) bfConfetti(e.clientX, e.clientY); }} className="tap min-w-[10.5rem] shrink-0 rounded-full bg-ink px-6 font-semibold text-white" />
+            <SuperPriceButton short show={!!sp && !v.pmLose} label={!chosen ? (word === "shade" ? t("Choose a shade") : t("Choose an option")) : plan ? t("Subscribe") : t("Add to bag")} onClick={buy} className="tap min-w-[10.5rem] shrink-0 rounded-full bg-ink px-6 font-semibold text-white" />
           </div>
         )}
         </div>

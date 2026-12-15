@@ -42,6 +42,12 @@ export default async function ShopPage({ searchParams }: { searchParams: Promise
   if (query.q) {
     const to = redirectFor(query.q, await getSearchSettings());
     if (to) redirect(to);
+    // A product code or barcode typed in full: open that exact variant (shade, colour or size).
+    const ql = query.q.trim().toLowerCase();
+    if (ql.length >= 5) {
+      const hit = (await (await import("@/lib/pricing")).liveProducts()).list.find((p) => p.sku?.toLowerCase() === ql || (p as { barcode?: string }).barcode === query.q!.trim());
+      if (hit) redirect(`/products/${hit.slug}/?v=${encodeURIComponent(hit.id)}`);
+    }
   }
   // Brands and categories switched off in Catalog visibility have no page.
   const vis = await (await import("@/lib/site-store")).getVisibility();

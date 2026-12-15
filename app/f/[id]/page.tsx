@@ -93,7 +93,7 @@ export default async function Parcel({ params, searchParams }: { params: Promise
         <table className="mt-3 w-full">
           <thead className="text-left text-xs text-muted"><tr><th className="py-1">Qty</th><th>Product</th><th>SKU</th><th className="text-right">Cost</th></tr></thead>
           <tbody className="divide-y divide-line">
-            {lines.map((l, i) => <tr key={i}><td className="py-1.5 font-bold">{l.qty}</td><td>{l.brand} {l.name}{l.variant ? ` · ${l.variant}` : ""}</td><td className="font-mono text-xs">{l.sku}</td><td className="text-right">{money(l.cost)}</td></tr>)}
+            {lines.map((l, i) => <tr key={i}><td className="py-1.5 font-bold">{l.qty}</td><td>{l.brand} {l.name}{l.variant && !l.name.toLowerCase().includes(l.variant.toLowerCase()) ? ` · ${l.variant}` : ""}</td><td className="font-mono text-xs">{l.sku}</td><td className="text-right">{money(l.cost)}</td></tr>)}
           </tbody>
           <tfoot><tr className="border-t-2 border-ink font-bold"><td colSpan={3} className="py-2">Total due to {f.supplierName} on delivery</td><td className="text-right">{money(due)}</td></tr></tfoot>
         </table>

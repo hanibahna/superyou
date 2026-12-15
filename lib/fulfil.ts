@@ -69,7 +69,7 @@ export async function sendToSupplier(o: Order, force = false) {
   const lines = await supplierLines(o, f.source);
   if (!lines.length) return null;
   const link = linkFor(o.id, "s");
-  const items = lines.map((l) => `${l.qty} × ${l.brand} ${l.name}${l.variant ? ` (${l.variant})` : ""} [${l.sku}]`).join("\n");
+  const items = lines.map((l) => `${l.qty} × ${l.brand} ${l.name}${l.variant && !l.name.toLowerCase().includes(l.variant.toLowerCase()) ? ` (${l.variant})` : ""} [${l.sku}]`).join("\n");
   const count = lines.reduce((s, l) => s + l.qty, 0);
   // Test orders never reach the real supplier or courier: their messages go to our team instead.
   const team = { email: f.teamEmail || (await import("@/lib/order-internal")).ORDERS_INBOX, whatsapp: f.teamWhatsapp };

@@ -34,7 +34,10 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
           <div style={{ display: "flex", flexDirection: "column", flex: 1, fontSize: 24, gap: 6 }}>
             {lines.slice(0, 8).map((l, i) => (
               <div key={i} style={{ display: "flex", justifyContent: "space-between", gap: 12 }}>
-                <span style={{ display: "flex", flex: 1 }}>{`${l.qty}× ${l.brand} ${l.name}`.slice(0, 48)}</span>
+                <span style={{ display: "flex", flexDirection: "column", flex: 1 }}>
+                  <span style={{ display: "flex" }}>{`${l.qty}× ${l.brand} ${l.name.split(" · ")[0]}`.slice(0, 48)}</span>
+                  {l.name.includes(" · ") && <span style={{ display: "flex", fontWeight: 900 }}>{`▶ ${l.name.split(" · ").slice(1).join(" · ")}`.slice(0, 48)}</span>}
+                </span>
                 <span style={{ fontWeight: 700 }}>{money(l.lineTotal)}</span>
               </div>
             ))}

@@ -183,7 +183,9 @@ export async function priceOrder(input: CheckoutInput) {
     referral = input.code.trim().toUpperCase();
   }
   if (q._settings.checkout.minOrder > 0 && q.subtotal < q._settings.checkout.minOrder) throw new Error(`The minimum order is $${q._settings.checkout.minOrder}.`);
-  const lines: Order["lines"] = q._lines.map((l) => ({ productId: l.productId, name: l.name, brand: l.brand, unitPrice: l.price, qty: l.qty, lineTotal: +(l.price * l.qty).toFixed(2), ...(everyOf(l.productId) ? { every: everyOf(l.productId), ...(input.items.find((i) => i.productId === l.productId)?.start ? { start: input.items.find((i) => i.productId === l.productId)!.start } : {}), ...(input.items.find((i) => i.productId === l.productId)?.forMonths ? { forMonths: input.items.find((i) => i.productId === l.productId)!.forMonths } : {}) } : {}) }));
+  // The shade, colour or size goes into the line's name, so the label, the supplier, the team and the customer all see it.
+  const withVariant = (name: string, variant?: string) => (variant && !name.toLowerCase().includes(variant.toLowerCase()) ? `${name} · ${variant}` : name);
+  const lines: Order["lines"] = q._lines.map((l) => ({ productId: l.productId, name: withVariant(l.name, (l as { variant?: string }).variant), brand: l.brand, unitPrice: l.price, qty: l.qty, lineTotal: +(l.price * l.qty).toFixed(2), ...(everyOf(l.productId) ? { every: everyOf(l.productId), ...(input.items.find((i) => i.productId === l.productId)?.start ? { start: input.items.find((i) => i.productId === l.productId)!.start } : {}), ...(input.items.find((i) => i.productId === l.productId)?.forMonths ? { forMonths: input.items.find((i) => i.productId === l.productId)!.forMonths } : {}) } : {}) }));
   // SuperScan code: free samples suited to the scanned skin type, first order only.
   const scanCode = q.discounts.find((d) => d.code && d.amount === 0 && /^SCAN-/i.test(d.code))?.code;
   if (scanCode) {
