@@ -417,7 +417,6 @@ type CheckRes =
 function CheaperCheck({ item, name }: { item: { id: string } & Record<string, unknown>; name: string }) {
   const t = useT();
   const { add, setCode, setDrawerOpen } = useShop();
-  const [open, setOpen] = useState(false);
   const [url, setUrl] = useState("");
   const [phone, setPhone] = useState("");
   const [busy, setBusy] = useState(false);
@@ -430,20 +429,16 @@ function CheaperCheck({ item, name }: { item: { id: string } & Record<string, un
     const r = await fetch("/api/superprice/check", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ productId: item.id, url, phone, consent: true }) }).then((x) => x.json()).catch(() => ({ error: t("Something went wrong. Try again.") }));
     setRes(r); setBusy(false);
   };
-  if (!open) return <button type="button" onClick={() => setOpen(true)} className="inline-flex items-center gap-1 rounded-full bg-[#25D366] px-3 py-1 font-semibold text-white">{t("Found it cheaper? Send us the link")}</button>;
   return (
     <span className="sp-in mt-1 block w-full rounded-xl border border-line bg-white p-3 text-xs">
       {!res || "error" in res ? (
         <form onSubmit={send} className="grid gap-2">
-          <b className="text-[13px]">{t("Paste the other shop's link for")} {name}</b>
+          <b className="text-[13px]">{t("Found it cheaper?")} <span className="font-normal">{t("Paste the other shop's link for")} {name}</span></b>
           <input required type="url" inputMode="url" placeholder="https://…" value={url} onChange={(e) => setUrl(e.target.value)} className="min-h-[40px] rounded-lg border border-line px-3 text-sm" />
           <input required type="tel" inputMode="tel" autoComplete="tel" placeholder={t("Your WhatsApp number")} value={phone} onChange={(e) => setPhone(e.target.value)} className="min-h-[40px] rounded-lg border border-line px-3 text-sm" />
           <span className="text-muted">{t("We check the price right away and send your offer on WhatsApp. By sending, you agree to get this offer on WhatsApp.")}</span>
           {res && "error" in res && <span className="text-[#b42318]">{res.error}</span>}
-          <span className="flex gap-2">
-            <button disabled={busy} className="min-h-[40px] flex-1 rounded-full bg-ink px-4 text-sm font-semibold text-white disabled:opacity-60">{busy ? t("Checking…") : t("Check the price")}</button>
-            <button type="button" onClick={() => setOpen(false)} className="min-h-[40px] rounded-full border border-line px-4 text-sm">{t("Cancel")}</button>
-          </span>
+          <button disabled={busy} className="min-h-[40px] rounded-full bg-ink px-4 text-sm font-semibold text-white disabled:opacity-60">{busy ? t("Checking…") : t("Check the price")}</button>
         </form>
       ) : res.status === "offer" ? (
         <span className="grid gap-2">
@@ -452,7 +447,10 @@ function CheaperCheck({ item, name }: { item: { id: string } & Record<string, un
           <button type="button" onClick={() => { add(item as never, 1); setCode(res.code); setDrawerOpen(true); }} className="min-h-[40px] rounded-full bg-ink px-4 text-sm font-semibold text-white">{t("Add to bag with my SuperPrice")}</button>
         </span>
       ) : res.status === "already" ? (
-        <span><b>{t("Good news: our price is already lower.")}</b> {t("That shop lists it at")} ${res.theirs.toFixed(2)}; {t("ours is")} ${res.ours.toFixed(2)}.</span>
+        <span className="grid gap-2">
+          <span><b>{t("Good news: our price is already lower.")}</b> {t("That shop lists it at")} ${res.theirs.toFixed(2)}; {t("ours is")} ${res.ours.toFixed(2)}.</span>
+          <button type="button" onClick={() => { setRes(null); setUrl(""); }} className="justify-self-start text-[12px] font-semibold underline underline-offset-2">{t("Check another link")}</button>
+        </span>
       ) : (
         <span className="grid gap-2">
           <b>{t("Thanks! Our team is checking this one and will reply on WhatsApp shortly.")}</b>
