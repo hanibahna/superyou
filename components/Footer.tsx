@@ -46,7 +46,7 @@ export function Footer({ categories }: { categories: Category[] }) {
     ? footerMenu.slice(0, 3)
     : [
         { title: tx("Shop"), links: categories.filter((c) => c.menu !== false).map((c) => ({ label: c.name, href: `/shop/${c.slug}/` })) },
-        { title: tx("Help"), links: [...Object.entries(pages).map(([slug, p]) => ({ label: p.title, href: `/pages/${slug}/` }))] },
+        { title: tx("Help"), links: [{ label: tx("About us"), href: "/pages/about/" }, ...Object.entries(pages).filter(([slug]) => slug !== "about").map(([slug, p]) => ({ label: p.title, href: `/pages/${slug}/` }))] },
       ];
   // Each link once: a page listed in two columns stays in the first.
   const seen = new Set<string>();

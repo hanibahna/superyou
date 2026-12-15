@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import { BUSINESS } from "@/lib/business";
 import { asSuperYou } from "@/lib/catalog";
 import { cleanPageText, foreignPage, intro, pageProducts } from "@/lib/info-pages";
 import { foreignText, policyText } from "@/lib/policies";
@@ -66,7 +67,7 @@ export default async function InfoPage({ params, searchParams }: { params: Promi
     return <ShopView result={result} query={query} videos={videos} base={`/pages/${slug}/`} heading={p.title} intro={intro(p.body).slice(0, 2).join("\n\n") || undefined} section={sec ? { ...sec, tips: tips.length ? tips : sec.tips } : null} />;
   }
 
-  const body = p.body.trim() || (slug === "contact" ? [s.store.phone, s.store.email, s.store.address, s.store.openingHours].filter(Boolean).join("\n") : "");
+  const body = p.body.trim() || (slug === "contact" ? [BUSINESS.legalName, s.store.phone, s.store.email, s.store.address, s.store.openingHours].filter(Boolean).join("\n") : "");
   // A copied page with only headings or menu words left isn't worth showing.
   if (!body || (!own && !intro(body, 1).length)) notFound();
   return (

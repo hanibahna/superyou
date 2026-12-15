@@ -1,4 +1,5 @@
 import { LaunchOfferBanner } from "@/components/LaunchOfferPopup";
+import { BUSINESS } from "@/lib/business";
 import { LAUNCH_OFFER, launchOfferItems } from "@/lib/launch-offer";
 import { brandHref } from "@/lib/brand-pages";
 import { Fragment } from "react";
@@ -117,7 +118,7 @@ export default async function HomePage() {
   const org = {
     "@context": "https://schema.org",
     "@graph": [
-      { "@type": "OnlineStore", "@id": `${base}/#store`, name: settings.store.name, alternateName: ["SuperYou Lebanon", "سوبر يو"], url: `${base}/`, logo: `${base}/brand/superyou-logo.svg`, image: `${base}/opengraph-image`, description: settings.store.tagline, telephone: settings.store.phone, email: settings.store.email, address: { "@type": "PostalAddress", addressLocality: settings.store.address, addressCountry: "LB" },
+      { "@type": "OnlineStore", "@id": `${base}/#store`, name: settings.store.name, alternateName: ["SuperYou Lebanon", "سوبر يو"], url: `${base}/`, logo: `${base}/brand/superyou-logo.svg`, image: `${base}/opengraph-image`, description: settings.store.tagline, telephone: settings.store.phone, email: settings.store.email, legalName: BUSINESS.legalName, address: { "@type": "PostalAddress", streetAddress: BUSINESS.street, addressLocality: BUSINESS.locality, addressRegion: BUSINESS.region, postalCode: BUSINESS.postalCode, addressCountry: BUSINESS.country },
         // Where we sell and how people reach us: answers "where can I buy … in Lebanon" for search and AI assistants.
         areaServed: { "@type": "Country", name: "Lebanon", identifier: "LB" }, currenciesAccepted: "USD", paymentAccepted: "Cash on delivery", knowsLanguage: ["en", "ar", "fr"],
         contactPoint: [{ "@type": "ContactPoint", contactType: "customer service", telephone: settings.store.phone, availableLanguage: ["English", "Arabic", "French"], areaServed: "LB", ...(settings.store.whatsapp ? { url: `https://wa.me/${settings.store.whatsapp}` } : {}) }],

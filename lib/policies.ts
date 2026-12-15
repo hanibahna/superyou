@@ -5,6 +5,7 @@ import "server-only";
 // own wording instead: once it no longer contains supplier details, your text is shown.
 
 import type { Settings } from "@/lib/site";
+import { BUSINESS, BUSINESS_ADDRESS } from "@/lib/business";
 
 const money = (n: number) => `$${n % 1 ? n.toFixed(2) : n}`;
 
@@ -17,6 +18,31 @@ export function policyText(slug: string, s: Settings, sub?: { monthly: number; q
   const contact = [st.phone && `• Phone / WhatsApp: ${st.phone}`, st.email && `• Email: ${st.email}`].filter(Boolean).join("\n");
   const fees = `Delivery costs ${money(d.fee)}${d.freeThreshold ? ` and is free on orders over ${money(d.freeThreshold)}` : ""}${d.zones.some((z) => z.fee !== undefined) ? " (some areas have their own fee, shown at checkout)" : ""}.`;
   switch (slug) {
+    case "about":
+      return {
+        title: "About us",
+        body: `About us
+SuperYou is an online beauty and parapharmacy shop in Lebanon: skin care, make up, hair care, baby care, health and supplements from the brands pharmacies carry, delivered to your door anywhere in Lebanon.
+
+Who we are
+SuperYou is run by ${BUSINESS.legalName}, a Lebanese company based in ${BUSINESS.locality}, ${BUSINESS.region}.
+• Address: ${BUSINESS_ADDRESS}
+${contact}
+• Opening hours: ${st.openingHours || "Mon–Sat 9:00–19:00"}
+Our website was previously at ${BUSINESS.previousDomain}; our email address still uses that name.
+
+How we work
+• Original products only, in their original packaging.
+• You order on our website, in our app or on WhatsApp, and pay in cash when your order arrives. You don't pay anything up front.
+• ${fees} Orders arrive in 2–5 working days.
+• Unopened products can be returned within 7 days of delivery (see our return policy).
+
+SuperPrice
+Every night we compare our prices with other online shops in Lebanon. When one of them sells the same product for less, we lower ours to match.
+
+Talk to us
+Questions about a product, your skin or an order? Message us on WhatsApp or call ${st.phone || "us"} during opening hours and a member of our team will answer.`,
+      };
     case "return-policy":
       return {
         title: "Return policy",
