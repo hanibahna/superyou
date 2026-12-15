@@ -376,9 +376,31 @@ export async function saveOrder(order: Order) {
   if (!order.test) await (await import("@/lib/ledger")).postOrder(order).catch((e) => console.error("[ledger]", e));
 }
 
+/** Orders placed before the shade was written into the line name: add it from the line's product (each line
+ *  already holds the exact variant the customer had selected), so labels, the supplier, the team and the
+ *  customer see it. Saved the next time the order is updated. */
+async function withShades<T extends Order | null>(orders: T[]): Promise<T[]> {
+  if (!orders.some((o) => o?.lines.some((l) => !l.gift))) return orders;
+  const idx = await (await import("@/lib/catalog")).getIndex().catch(() => null);
+  if (!idx) return orders;
+  return orders.map((o) => {
+    if (!o) return o;
+    let changed = false;
+    const lines = o.lines.map((l) => {
+      if (l.gift) return l;
+      const p = idx.byId.get(l.productId);
+      const variant = p?.variant ?? p?.size;
+      if (!variant || l.name.toLowerCase().includes(variant.toLowerCase())) return l;
+      changed = true;
+      return { ...l, name: `${l.name} · ${variant}` };
+    });
+    return changed ? ({ ...o, lines } as T) : o;
+  });
+}
+
 export async function getOrder(id: string): Promise<Order | null> {
   const raw = await db.cmd<string | null>(["GET", `order:${id}`]);
-  return raw ? (JSON.parse(raw) as Order) : null;
+  return raw ? (await withShades([JSON.parse(raw) as Order]))[0] : null;
 }
 
 /** Newest first. */
@@ -389,7 +411,7 @@ export async function listOrders(offset = 0, limit = 50, test = false): Promise<
     db.cmd<number>(["ZCARD", key]),
   ]);
   const raws = ids.length ? await db.pipeline(ids.map((id) => ["GET", `order:${id}`])) : [];
-  return { orders: raws.filter(Boolean).map((r) => JSON.parse(r as string) as Order), total };
+  return { orders: await withShades(raws.filter(Boolean).map((r) => JSON.parse(r as string) as Order)), total };
 }
 
 export async function updateOrder(id: string, patch: Partial<Order>, by = "system", note?: string) {
