@@ -61,11 +61,10 @@ export function QuickHelpStrip() {
   const chip = "inline-flex min-h-[30px] shrink-0 items-center gap-1.5 rounded-full border px-3 text-xs font-semibold";
   const pill = `${chip} border-line bg-white hover:border-ink`;
   return (
-    <nav aria-label={t("Quick help")} className="border-b border-line bg-[#fbf7f4]">
+    <nav aria-label={t("Quick help")} className="border-b border-line bg-[#fbf7f4] lg:hidden">
       <div className="container-x no-scrollbar flex items-center gap-2 overflow-x-auto py-1.5">
         {s.store.waChat && s.store.whatsapp && <a href={`https://wa.me/${s.store.whatsapp}?text=${encodeURIComponent(t("Hi, I'd like advice from a pharmacist"))}`} target="_blank" rel="noreferrer" className={`${chip} border-[#1ebe5b] bg-[#25D366] text-white hover:bg-[#1ebe5b]`}><Icon d={I.wa} />{t("WhatsApp a pharmacist")}</a>}
         {scanOn && <Link href="/skin-scan/" className={pill}><ScanIcon size={14} />{t("SuperScan")}</Link>}
-        <button onClick={() => window.dispatchEvent(new Event("open-advisor"))} className={pill}><Icon d={I.ai} />{t("Ask AI")}</button>
         <Link href="/routine/" className={pill}><Icon d={I.routine} />{t("Routine finder")}</Link>
         <Link href="/account/" className={pill}><Icon d={I.track} />{t("Track my order")}</Link>
       </div>
