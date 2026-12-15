@@ -65,7 +65,7 @@ export function PriceMatchBadge({ p, size = "sm", className = "" }: { p: SP; siz
 
 /** Product page, every product: the nightly comparison, revealed with a short animation.
  *  SuperPrice (we lowered ours), already the best price, or not sold at the other shops. */
-export function SuperPriceCard({ p, name = "", item, className = "" }: { p: SP; name?: string; item?: { id: string } & Record<string, unknown>; className?: string }) {
+export function SuperPriceCard({ p, name = "", item, className = "", mustChoose = false }: { p: SP; name?: string; item?: { id: string } & Record<string, unknown>; className?: string; mustChoose?: boolean }) {
   const t = useT();
   const st = useSettings();
   const on = !!useGrowth().superPrice;
@@ -140,7 +140,7 @@ export function SuperPriceCard({ p, name = "", item, className = "" }: { p: SP; 
       {stage >= 2 && <BeatLine p={p} vs={vs} lowered={lowered} />}
       {stage >= 2 && (
         <p className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs">
-          {item && <CheaperCheck item={item} name={name} />}
+          {item && <CheaperCheck item={item} name={name} mustChoose={mustChoose} />}
           {!item && st.store.whatsapp && (
             <a href={`https://wa.me/${st.store.whatsapp}?text=${encodeURIComponent(`${t("Hi, I found a lower price for")} ${name}: `.trim())}`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 rounded-full bg-[#25D366] px-3 py-1 font-semibold text-white">{t("Found it cheaper? Tell us on WhatsApp")}</a>
           )}
@@ -414,7 +414,7 @@ type CheckRes =
   | { error: string };
 
 /** "Found it cheaper?": paste the other shop's link + WhatsApp number → instant SuperPrice code (or the team checks). */
-function CheaperCheck({ item, name }: { item: { id: string } & Record<string, unknown>; name: string }) {
+function CheaperCheck({ item, name, mustChoose = false }: { item: { id: string } & Record<string, unknown>; name: string; mustChoose?: boolean }) {
   const t = useT();
   const { add, setCode, setDrawerOpen } = useShop();
   const gift = (useGrowth() as { superPriceGift?: { points: number; samples: number } }).superPriceGift;
@@ -449,7 +449,12 @@ function CheaperCheck({ item, name }: { item: { id: string } & Record<string, un
             <span className="rounded-lg bg-[#fdf2f6] px-2.5 py-1.5 text-[12px]">🎁 <b>{t("Your gift")}:</b> {[res.gift.points ? `${res.gift.points} ${t("Club points")}` : "", res.gift.samples ? `${t("a free pack of")} ${res.gift.samples} ${t("samples")}` : ""].filter(Boolean).join(" + ")}. {t("The samples come with your order; the points are added when it's delivered.")}</span>
           )}
           <span>{t("Code")} <b className="font-mono tracking-widest">{res.code}</b> {res.sent ? t("is on its way to your WhatsApp.") : ""} {t("Valid 48 hours, for this product, with this WhatsApp number.")}</span>
-          <button type="button" onClick={() => { add(item as never, 1); setCode(res.code); setDrawerOpen(true); }} className="min-h-[40px] rounded-full bg-ink px-4 text-sm font-semibold text-white">{t("Add to bag with my SuperPrice")}</button>
+          {mustChoose ? (
+            // Several shades or sizes and none chosen yet: keep the code and send the shopper to pick one.
+            <button type="button" onClick={() => { setCode(res.code); document.querySelector("[data-variant-chooser]")?.scrollIntoView({ behavior: "smooth", block: "center" }); }} className="min-h-[40px] rounded-full bg-ink px-4 text-sm font-semibold text-white">{t("Keep my code and choose a shade")}</button>
+          ) : (
+            <button type="button" onClick={() => { add(item as never, 1); setCode(res.code); setDrawerOpen(true); }} className="min-h-[40px] rounded-full bg-ink px-4 text-sm font-semibold text-white">{t("Add to bag with my SuperPrice")}</button>
+          )}
         </span>
       ) : res.status === "already" ? (
         <span className="grid gap-2">

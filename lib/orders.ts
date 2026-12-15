@@ -208,7 +208,10 @@ export async function priceOrder(input: CheckoutInput) {
   if (input.code && (await import("@/lib/superprice-claim")).isSpCode(input.code)) {
     const sp = await (await import("@/lib/superprice-claim")).checkClaim(input.code, input.customer.phone);
     const n = "error" in sp ? 0 : sp.gift?.samples ?? 0;
-    if (!("error" in sp) && n > 0 && lines.some((l) => l.productId === sp.productId))
+    const spIdx = await (await import("@/lib/catalog")).getIndex();
+    const spSlug = !("error" in sp) ? spIdx.byId.get(sp.productId)?.slug : undefined;
+    // The code covers any shade or size of that product.
+    if (!("error" in sp) && n > 0 && lines.some((l) => l.productId === sp.productId || (!!spSlug && spIdx.byId.get(l.productId)?.slug === spSlug)))
       lines.push({ productId: "superprice-samples", name: `FREE SAMPLE PACK · SuperPrice gift: ${n} samples (team picks)`, brand: "SuperYou", unitPrice: 0, qty: 1, lineTotal: 0, gift: true });
   }
   for (const g of allowedGifts(q, input.gifts ?? []))

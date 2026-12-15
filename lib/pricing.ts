@@ -278,7 +278,8 @@ export async function serverQuote(input: QuoteInput): Promise<ServerQuote & { _l
     q.total = +(q.subtotal - q.discountTotal + q.delivery).toFixed(2);
   }
   if (spClaim && !waOn) {
-    const line = ok.find((l) => l.productId === spClaim!.productId);
+    const spSlug = idx.byId.get(spClaim.productId)?.slug;
+    const line = ok.find((l) => l.productId === spClaim!.productId) ?? (spSlug ? ok.find((l) => idx.byId.get(l.productId)?.slug === spSlug) : undefined);
     if (!line) q.couponError = `This SuperPrice code is for ${spClaim.name}. Add it to your bag to use it.`;
     else {
       const amount = +Math.min((line.price - spClaim.price) * Math.min(line.qty, spClaim.maxUnits), q.subtotal - q.discountTotal).toFixed(2);

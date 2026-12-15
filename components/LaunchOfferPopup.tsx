@@ -60,6 +60,8 @@ export function LaunchOfferPopup({ items, endsAt }: { items: CardItem[]; endsAt:
   if (!live || !open) return null;
 
   const addOne = (p: CardItem) => {
+    // Several shades, colours or sizes: the shopper picks one on the product page (nothing is chosen for them).
+    if ((p.variantCount ?? 1) > 1) { window.location.href = `/products/${p.slug}/`; return; }
     add(p);
     setDrawerOpen(false); // stay in the pop-up so several can be added
     setAdded((a) => ({ ...a, [p.id]: true }));
@@ -103,7 +105,7 @@ export function LaunchOfferPopup({ items, endsAt }: { items: CardItem[]; endsAt:
                   className="min-h-[44px] shrink-0 rounded-full px-4 text-sm font-bold text-[#1b2a22] transition active:scale-[0.98] sm:mt-2 sm:w-full sm:px-3"
                   style={{ background: added[p.id] ? "#fbf2df" : "linear-gradient(135deg,#f7dc95,#e8c06a 55%,#c99a3e)" }}
                 >
-                  {added[p.id] ? `✓ ${tx("Added")}` : <><span className="sm:hidden">{tx("Add")}</span><span className="hidden sm:inline">{tx("Add to bag")}</span></>}
+                  {added[p.id] ? `✓ ${tx("Added")}` : (p.variantCount ?? 1) > 1 ? tx("Choose") : <><span className="sm:hidden">{tx("Add")}</span><span className="hidden sm:inline">{tx("Add to bag")}</span></>}
                 </button>
               </li>
             ))}

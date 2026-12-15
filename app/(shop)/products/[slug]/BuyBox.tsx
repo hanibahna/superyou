@@ -67,11 +67,17 @@ export function BuyBox({
   }, []);
   const { add, toggleWish, isWished } = useShop();
   const [id, setId] = useState(initialId);
-  // Shades and colours: the shopper must pick one before adding to the bag (nothing is chosen for them),
-  // unless the link already named one (?v=…, e.g. from a search by product code).
+  // Any product with more than one option (shade, colour or size): nothing is ever chosen for the shopper,
+  // not even from a link; they must pick one before adding to the bag.
   const shadeSet = variants.length > 1 && variants.some((x) => !!x.variant && !SIZE_RE.test(x.variant));
-  const [chosen, setChosen] = useState(!shadeSet || preselected);
-  const word = /make|lip|eye|nail|brow|face|foundation|concealer|powder|blush|hair\s?colou?r|dye/i.test(`${variants[0].category} ${variants[0].name}`) ? "shade" : "option";
+  const [chosen, setChosen] = useState(variants.length <= 1);
+  void preselected;
+  const word: "shade" | "option" | "size" = !shadeSet ? "size" : /make|lip|eye|nail|brow|face|foundation|concealer|powder|blush|hair\s?colou?r|dye/i.test(`${variants[0].category} ${variants[0].name}`) ? "shade" : "option";
+  const W = {
+    shade: { many: "shades", choose: "Choose your shade", first: "Please choose a shade first.", btn: "Choose a shade" },
+    option: { many: "options", choose: "Choose your option", first: "Please choose an option first.", btn: "Choose an option" },
+    size: { many: "sizes", choose: "Choose your size", first: "Please choose a size first.", btn: "Choose a size" },
+  }[word];
   const [nudge, setNudge] = useState(false);
   const chooser = useRef<HTMLDivElement>(null);
   const [qty, setQty] = useState(1);
@@ -152,7 +158,7 @@ export function BuyBox({
             {rating ? <><Stars value={rating} size={15} /> <span>{rating.toFixed(1)} · {reviewCount} {t("Reviews")}</span></> : <span className="text-muted">{t("Write a review")}</span>}
           </a>
         )}
-        {chosen ? (v.variant || v.size) && <p className="mt-1 text-sm text-muted">{v.variant ?? v.size}</p> : <p className="mt-1 text-sm text-muted">{variants.length} {word === "shade" ? t("shades") : t("options")} · {t("choose yours below")}</p>}
+        {chosen ? (v.variant || v.size) && <p className="mt-1 text-sm text-muted">{v.variant ?? v.size}</p> : <p className="mt-1 text-sm text-muted">{variants.length} {t(W.many)} · {t("choose yours below")}</p>}
         {v.concerns.length > 0 && (
           <div className="mt-2 flex flex-wrap gap-2">
             {v.concerns.map((c) => (
@@ -172,9 +178,9 @@ export function BuyBox({
         )}
 
         {variants.length > 1 && (
-          <div ref={chooser} className={`mt-5 scroll-mt-28 rounded-xl ${nudge ? "-m-2 p-2 ring-2 ring-sale" : ""}`}>
-            <p className="mb-2 text-sm font-semibold">{shadeSet ? <>{word === "shade" ? t("Choose your shade") : t("Choose your option")} <span className="text-sale">*</span>{chosen && v.variant ? <span className="font-normal text-muted"> · {v.variant}</span> : null}</> : t("Choose an option")}</p>
-            {nudge && <p className="mb-2 text-sm font-semibold text-sale">{word === "shade" ? t("Please choose a shade first.") : t("Please choose an option first.")}</p>}
+          <div ref={chooser} data-variant-chooser className={`mt-5 scroll-mt-28 rounded-xl ${nudge ? "-m-2 p-2 ring-2 ring-sale" : ""}`}>
+            <p className="mb-2 text-sm font-semibold">{variants.length > 1 ? <>{t(W.choose)} <span className="text-sale">*</span>{chosen && (v.variant || v.size) ? <span className="font-normal text-muted"> · {v.variant ?? v.size}</span> : null}</> : t("Choose an option")}</p>
+            {nudge && <p className="mb-2 text-sm font-semibold text-sale">{t(W.first)}</p>}
             <div className="flex flex-wrap gap-2">
               {variants.map((x) => (
                 <button
@@ -196,7 +202,7 @@ export function BuyBox({
             <>
               <Qty qty={qty} onChange={(n) => setQty(Math.max(1, n))} />
               <span ref={mainBuy} className="relative flex flex-1">
-                <SuperPriceButton show={!!sp && !v.pmLose} label={!chosen ? (word === "shade" ? t("Choose a shade") : t("Choose an option")) : plan ? t("Subscribe") : t("Add to bag")} onClick={buy} className="tap flex-1 rounded-lg bg-brand-500 py-3 font-semibold text-white hover:bg-brand-600" />
+                <SuperPriceButton show={!!sp && !v.pmLose} label={!chosen ? t(W.btn) : plan ? t("Subscribe") : t("Add to bag")} onClick={buy} className="tap flex-1 rounded-lg bg-brand-500 py-3 font-semibold text-white hover:bg-brand-600" />
               </span>
             </>
           ) : (
@@ -245,14 +251,14 @@ export function BuyBox({
               <p className="truncate text-xs text-muted">{v.brand}</p>
               <p className={`font-bold ${pct ? "text-sale" : ""}`}>{v.price > 0 ? money(v.price) : t("Sold out")}</p>
             </div>
-            <SuperPriceButton short show={!!sp && !v.pmLose} label={!chosen ? (word === "shade" ? t("Choose a shade") : t("Choose an option")) : plan ? t("Subscribe") : t("Add to bag")} onClick={buy} className="tap min-w-[10.5rem] shrink-0 rounded-full bg-ink px-6 font-semibold text-white" />
+            <SuperPriceButton short show={!!sp && !v.pmLose} label={!chosen ? t(W.btn) : plan ? t("Subscribe") : t("Add to bag")} onClick={buy} className="tap min-w-[10.5rem] shrink-0 rounded-full bg-ink px-6 font-semibold text-white" />
           </div>
         )}
         </div>
         <div className="order-4">{children}</div>
         {/* Price promises, after the description: the SuperPrice comparison and the WhatsApp price-drop alert. */}
         <div className="order-5">
-          <SuperPriceCard key={v.id} p={v} item={v as never} name={fullName(v.brand, v.name)} className="mt-5" />
+          <SuperPriceCard key={v.id} p={v} item={v as never} name={fullName(v.brand, v.name)} className="mt-5" mustChoose={!chosen} />
           {v.inStock && v.price > 0 && <PriceAlert productId={v.id} />}
         </div>
       </div>
