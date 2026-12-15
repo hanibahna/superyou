@@ -767,3 +767,7 @@ html[data-motion="off"] .wap-bounce, html[data-motion="off"] .wap-glow, html[dat
 /* iPhone app: site chrome hidden before paint (components/WebOnly.tsx); the app has its own header and tab bar. */
 html[data-app] .web-only { display: none !important; }
 html[data-app] main#main { padding-bottom: 2.5rem; }
+
+/* Header icons all alike: the bag is a plain icon with its count badge (no dark tile) — 15 Dec 2026. */
+.site-header .hdr-bag, .site-header .hdr-bag:hover { background: transparent !important; color: inherit !important; border-radius: 0 !important; }
+.site-header .hdr-bag:hover { color: var(--color-brand-600) !important; }

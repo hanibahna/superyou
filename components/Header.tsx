@@ -84,7 +84,7 @@ export function Header({ taxonomy: { categories: all, concerns }, xmasOn = false
 
   return (
     <header ref={hdr} data-slim={slim ? "" : undefined} className="site-header group/hdr sticky top-0 z-40 border-b border-line bg-white/95 backdrop-blur">
-      <div className="hdr-row container-x flex h-16 items-center gap-4 transition-[height] duration-200 group-data-[slim]/hdr:h-12 md:h-[72px] md:group-data-[slim]/hdr:h-[72px] lg:h-16 lg:group-data-[slim]/hdr:h-16">
+      <div className="hdr-row container-x flex h-16 items-center gap-4 transition-[height] duration-200 group-data-[slim]/hdr:h-12 md:h-[72px] md:group-data-[slim]/hdr:h-[72px] lg:h-[60px] lg:group-data-[slim]/hdr:h-[60px]">
         <button className="-ms-2.5 grid h-11 w-11 place-items-center lg:hidden" onClick={() => setMenuOpen(true)} aria-label={tx("Open menu")}>
           <MenuIcon />
         </button>
@@ -96,23 +96,17 @@ export function Header({ taxonomy: { categories: all, concerns }, xmasOn = false
             <img src="/brand/superyou-logo.svg" alt={store.name} className="logo-on-light h-5 w-auto md:h-7" />
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src="/brand/superyou-logo-white.svg" alt="" aria-hidden className="logo-on-dark h-5 w-auto md:h-7" />
-            {/* Phones & tablets: our address right under the name */}
-            {/* Letters spread to exactly the width of the wordmark, on every screen size */}
-            <SiteUrl className="site-id-sm hidden w-full justify-between text-xs font-extrabold leading-none md:flex xl:hidden">
-              {"SUPERYOULB.COM".split("").map((ch, i) => <span key={i} aria-hidden className={i > 7 ? "sy-accent" : undefined}>{ch}</span>)}
-            </SiteUrl>
-            {/* Tablets: the promise sits under the address, lined up with the logo (doesn't widen it) */}
           </span>
         </Link>
-        {/* Our web address (so people remember it) and our promise, next to the logo. */}
-        <div className="site-id -ms-1 hidden w-[250px] shrink-0 flex-col justify-center border-s border-line ps-3 leading-tight xl:flex 2xl:w-[300px]">
-          <SiteUrl className="self-start text-[13px] font-extrabold tracking-[0.08em]">SUPERYOU<span className="sy-accent">LB.COM</span></SiteUrl>
-        </div>
 
-        <SearchBox className="hdr-search mx-auto hidden max-w-xl flex-1 lg:block" />
+        <SearchBox className="hdr-search ms-4 me-2 hidden max-w-3xl flex-1 lg:block xl:ms-8" />
 
         <nav className="-me-2.5 ms-auto flex items-center gap-1 lg:ms-0 lg:gap-2">
-          <LangSwitch className="hidden px-2 text-sm hover:text-brand-600 sm:block" />
+          <LangSwitch className="hidden px-1 text-sm hover:text-brand-600 sm:block" />
+          <Link href="/account/" className="hidden h-11 items-center gap-1.5 px-2 text-[13px] font-semibold hover:text-brand-600 xl:flex">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M3 7h11v9H3zM14 10h4l3 3v3h-7M7 19a1.5 1.5 0 100-3 1.5 1.5 0 000 3zM17 19a1.5 1.5 0 100-3 1.5 1.5 0 000 3z" /></svg>
+            {t("Track order")}
+          </Link>
           <Link href="/account/" aria-label={tx("Account")} className="hidden grid h-11 w-11 place-items-center hover:text-brand-600 sm:grid">
             <UserIcon />
           </Link>
@@ -133,7 +127,7 @@ export function Header({ taxonomy: { categories: all, concerns }, xmasOn = false
 
       {/* Desktop category nav with mega menu */}
       {settings.menu.length > 0 ? (
-        <MegaMenu items={settings.menu} extra={<>{/* Desktop: Offers and (in season) Christmas, which were only in the phone menu. */}{!settings.menu.some((m) => /sort=discount|sale=1|offers/i.test(m.href)) && <li className="h-full"><Link href="/shop/?sale=1" className="flex h-full items-center font-semibold text-sale hover:underline">{t("Offers")}</Link></li>}{xmasOn && !settings.menu.some((m) => /christmas/i.test(m.href)) && <li className="h-full"><Link href="/christmas/" className="flex h-full items-center font-semibold text-[#a3202c] hover:underline">🎄 {t("Christmas")}</Link></li>}{scanOn && <li className="ml-auto h-full"><Link href="/skin-scan/" className="flex h-full items-center"><span className="scan-glow inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[13px] font-bold text-white"><ScanIcon size={16} />{t("SuperScan")}</span></Link></li>}{settings.store.waChat && settings.store.whatsapp ? <li className={`${scanOn ? "ms-3" : "ml-auto"} h-full`}><a href={`https://wa.me/${settings.store.whatsapp}?text=${encodeURIComponent(t("Hi, I'd like advice from a pharmacist"))}`} target="_blank" rel="noreferrer" className="flex h-full items-center"><span className="inline-flex items-center gap-1.5 rounded-full bg-[#25D366] px-3 py-1.5 text-[13px] font-bold text-white hover:bg-[#1ebe5b]"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M4 20l1.3-3.9A8 8 0 1112 20a8 8 0 01-3.9-1z" /></svg>{t("Pharmacist")}</span></a></li> : null}<li className="ms-3 h-full"><Link href="/account/" className="flex h-full items-center text-[13px] font-semibold text-ink hover:underline">{t("Track order")}</Link></li></>} />
+        <MegaMenu items={settings.menu} extra={<>{/* Desktop: Offers and (in season) Christmas, which were only in the phone menu. */}{!settings.menu.some((m) => /sort=discount|sale=1|offers/i.test(m.href)) && <li className="h-full"><Link href="/shop/?sale=1" className="flex h-full items-center font-semibold text-sale hover:underline">{t("Offers")}</Link></li>}{xmasOn && !settings.menu.some((m) => /christmas/i.test(m.href)) && <li className="h-full"><Link href="/christmas/" className="flex h-full items-center font-semibold text-[#a3202c] hover:underline">🎄 {t("Christmas")}</Link></li>}{scanOn && <li className="ml-auto h-full"><Link href="/skin-scan/" className="flex h-full items-center"><span className="inline-flex items-center gap-1.5 rounded-full border border-line bg-white px-3 py-1.5 text-[13px] font-semibold text-ink transition hover:border-[#9b2c50]"><span className="text-[#9b2c50]"><ScanIcon size={16} /></span>{t("SuperScan")}</span></Link></li>}{settings.store.waChat && settings.store.whatsapp ? <li className={`${scanOn ? "ms-3" : "ml-auto"} h-full`}><a href={`https://wa.me/${settings.store.whatsapp}?text=${encodeURIComponent(t("Hi, I'd like advice from a pharmacist"))}`} target="_blank" rel="noreferrer" className="flex h-full items-center"><span className="inline-flex items-center gap-1.5 rounded-full border border-line bg-white px-3 py-1.5 text-[13px] font-semibold text-ink transition hover:border-[#1ebe5b]"><svg className="text-[#1ebe5b]" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M4 20l1.3-3.9A8 8 0 1112 20a8 8 0 01-3.9-1z" /></svg>{t("Pharmacist")}</span></a></li> : null}<li className="h-full xl:hidden"><Link href="/account/" className="ms-1 flex h-full items-center text-[13px] font-semibold text-ink hover:underline">{t("Track order")}</Link></li></>} />
       ) : (
       <nav className="hidden border-t border-line lg:block">
           <ul className="container-x no-scrollbar flex h-11 items-center gap-5 whitespace-nowrap text-sm font-medium xl:gap-7">
@@ -250,29 +244,3 @@ function Badge({ n }: { n: number }) {
   );
 }
 
-/** Our web address: tap to copy it (a small "Copied" bubble confirms), with a quick WhatsApp share. */
-function SiteUrl({ children, className = "" }: { children: React.ReactNode; className?: string }) {
-  const t = useT();
-  const [done, setDone] = useState(false);
-  const url = "https://superyoulb.com";
-  const copy = async (e: React.MouseEvent | React.KeyboardEvent) => {
-    e.preventDefault();
-    e.stopPropagation();
-    try { await navigator.clipboard.writeText(url); } catch {}
-    setDone(true);
-    setTimeout(() => setDone(false), 2500);
-  };
-  return (
-    <span className="relative">
-      <span role="button" tabIndex={0} dir="ltr" title={t("Copy our web address")} aria-label={`superyoulb.com, ${t("tap to copy")}`} onClick={copy} onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && copy(e)} className={`cursor-copy underline-offset-2 hover:underline ${className}`}>
-        {children}
-      </span>
-      {done && (
-        <span role="status" onClick={(e) => { e.preventDefault(); e.stopPropagation(); }} className="sp-in absolute start-0 top-full z-50 mt-1.5 flex items-center gap-2 whitespace-nowrap rounded-full bg-ink px-3 py-1.5 text-xs font-semibold normal-case tracking-normal text-white shadow-lg">
-          ✓ {t("Link copied")}
-          <span role="button" tabIndex={0} onClick={() => window.open(`https://wa.me/?text=${encodeURIComponent(`SuperYou: original beauty & pharmacy, paid on delivery. ${url}`)}`, "_blank", "noopener")} className="cursor-pointer rounded-full bg-[#25d366] px-2 py-0.5 text-white">WhatsApp</span>
-        </span>
-      )}
-    </span>
-  );
-}

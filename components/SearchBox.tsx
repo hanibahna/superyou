@@ -95,7 +95,7 @@ export function SearchBox({ onDone, className = "", autoFocus = false }: { onDon
             className="min-w-0 w-full bg-transparent py-1 text-sm outline-none placeholder:text-muted"
           />
           <PhotoSearch />
-          <button type="submit" className="shrink-0 rounded-full bg-brand-600 px-4 py-1.5 text-sm font-bold text-white hover:bg-brand-700">{tx("Search")}</button>
+          <button type="submit" className="shrink-0 rounded-full bg-white px-4 py-1.5 text-sm font-semibold text-ink ring-1 ring-ink/15 transition hover:bg-ink hover:text-white">{tx("Search")}</button>
         </label>
       </form>
       {open && (q.trim().length < 2 ? search.popular.length + recent.length > 0 : !!data) && (
