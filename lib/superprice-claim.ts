@@ -14,6 +14,7 @@ import { getGrowth } from "@/lib/growth-store";
 import { normPhone } from "@/lib/wa";
 import { getSourcing } from "@/lib/site-store";
 import { landed } from "@/lib/sourcing";
+import { shopCode } from "@/lib/shop-codes";
 
 export type SpClaim = { code: string; productId: string; name: string; price: number; was: number; theirs: number; site: string; url: string; phone: string; maxUnits: number; expires: string; createdAt: string; usedAt?: string; orderId?: string };
 export type CheckResult =
@@ -107,7 +108,7 @@ export async function checkLink(input: { productId: string; url: string; phone: 
   // Our price today (a SuperPrice already applied counts).
   const pm = (await (await import("@/lib/price-match")).priceMatches()).map.get(p.id);
   const ours = r2(pm && pm.p < p.price ? pm.p : p.price);
-  if (theirs >= ours - 0.005) return { status: "already", ours, theirs, site: site.showName ? site.label : "that shop" };
+  if (theirs >= ours - 0.005) return { status: "already", ours, theirs, site: site.showName ? shopCode(site.label) : "that shop" };
   const sourcing = await getSourcing();
   const rule = sourcing.sources.find((x) => x.source.toLowerCase() === (p.source ?? "").toLowerCase());
   const known = !!p.cost && p.cost > 0;
@@ -126,5 +127,5 @@ export async function checkLink(input: { productId: string; url: string; phone: 
   const first = (input.name ?? "").trim().split(/\s+/)[0] || "there";
   const t = await (await import("@/lib/whatsapp")).sendTemplate({ to: phone, template: "personal_offer", language: "en", params: [first, code, `$${(ours - price).toFixed(2)}`, until], kind: "superprice" }).catch(() => null);
   await tellTeam(`SuperPrice code ${code} sent to +${phone}: ${label} at $${price.toFixed(2)} (ours $${ours.toFixed(2)}, ${site.label} $${theirs.toFixed(2)}).`, u.toString());
-  return { status: "offer", code, price, was: ours, theirs, site: site.showName ? site.label : "that shop", expires: claim.expires, sent: t?.status === "sent", waNumber: waNumber() };
+  return { status: "offer", code, price, was: ours, theirs, site: site.showName ? shopCode(site.label) : "that shop", expires: claim.expires, sent: t?.status === "sent", waNumber: waNumber() };
 }
