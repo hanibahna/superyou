@@ -105,9 +105,9 @@ export async function checkLink(input: { productId: string; url: string; phone: 
   if (hit.available === false) return review("it's out of stock at that shop");
   const theirs = r2(Number(hit.price));
   if (!(theirs > 0)) return review("no price on that page");
-  // Our price today (a SuperPrice already applied counts).
-  const pm = (await (await import("@/lib/price-match")).priceMatches()).map.get(p.id);
-  const ours = r2(pm && pm.p < p.price ? pm.p : p.price);
+  // Our price today, exactly as the shopper sees it (sales and SuperPrice included).
+  const live = (await (await import("@/lib/pricing")).liveProducts()).byId.get(p.id);
+  const ours = r2(live?.price ?? p.price);
   if (theirs >= ours - 0.005) return { status: "already", ours, theirs, site: site.showName ? shopCode(site.label) : "that shop" };
   const sourcing = await getSourcing();
   const rule = sourcing.sources.find((x) => x.source.toLowerCase() === (p.source ?? "").toLowerCase());
