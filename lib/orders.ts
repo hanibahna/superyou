@@ -202,6 +202,13 @@ export async function priceOrder(input: CheckoutInput) {
     const n = lines.reduce((a, l) => a + l.qty, 0);
     if (n > 0) lines.push({ productId: "xmas-card-samples", name: `FREE CHRISTMAS SAMPLES · Christmas card code: ${n} sample${n === 1 ? "" : "s"}, one per product (team picks)`, brand: "SuperYou", unitPrice: 0, qty: n, lineTotal: 0, gift: true });
   }
+  // SuperPrice "Found it cheaper?" gift: a free sample pack (points are added when the order is delivered).
+  if (input.code && (await import("@/lib/superprice-claim")).isSpCode(input.code)) {
+    const sp = await (await import("@/lib/superprice-claim")).checkClaim(input.code, input.customer.phone);
+    const n = "error" in sp ? 0 : sp.gift?.samples ?? 0;
+    if (!("error" in sp) && n > 0 && lines.some((l) => l.productId === sp.productId))
+      lines.push({ productId: "superprice-samples", name: `FREE SAMPLE PACK · SuperPrice gift: ${n} samples (team picks)`, brand: "SuperYou", unitPrice: 0, qty: 1, lineTotal: 0, gift: true });
+  }
   for (const g of allowedGifts(q, input.gifts ?? []))
     lines.push({ productId: g.id, name: `FREE GIFT: ${g.name}`, brand: g.brand, unitPrice: 0, qty: 1, lineTotal: 0, gift: true });
   // Club members-only price: an extra % off (a collection or everything), recognised by phone number.
@@ -497,6 +504,15 @@ export async function notifyOrderStatus(order: Order) {
   }
   if (order.status === "delivered" && !order.giftCardPurchase) {
     const gs = await import("@/lib/growth-store");
+    // SuperPrice "Found it cheaper?" gift points: the Club account is opened with the order's number if needed.
+    if (order.code && (await import("@/lib/superprice-claim")).isSpCode(order.code)) {
+      const sp = await (await import("@/lib/superprice-claim")).getClaim(order.code).catch(() => null);
+      const pts = sp?.orderId === order.id ? sp.gift?.points ?? 0 : 0;
+      if (pts > 0 && (await gs.getGrowth()).club.enabled) {
+        if (!(await gs.getMember(order.customer.phone))) await gs.joinClub({ phone: order.customer.phone, name: `${order.customer.firstName} ${order.customer.lastName}`.trim(), email: order.customer.email || undefined }).catch(() => null);
+        await gs.addPoints(order.customer.phone, pts, `SuperPrice gift (order ${order.id})`, `spg:${order.id}`).catch((e) => console.error("[sp gift]", e));
+      }
+    }
     await gs.awardPoints(order).catch((e) => console.error("[club]", e));
     await gs.scheduleAfterDelivery(order).catch((e) => console.error("[remind]", e));
     await gs.awardReferral(order).catch((e) => console.error("[referral]", e));

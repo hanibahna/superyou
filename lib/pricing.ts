@@ -289,6 +289,7 @@ export async function serverQuote(input: QuoteInput): Promise<ServerQuote & { _l
         q.delivery = deliveryFor(settings, q.subtotal - q.discountTotal, input.zone);
         q.total = +(q.subtotal - q.discountTotal + q.delivery).toFixed(2);
       }
+      if (spClaim.gift && (spClaim.gift.points || spClaim.gift.samples)) q.discounts.push({ name: `SuperPrice gift: ${spc.giftText(spClaim.gift)}`, amount: 0 });
     }
   }
   // Referral code: a fixed amount off the friend's first order (checked again at checkout).

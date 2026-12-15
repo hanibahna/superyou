@@ -172,6 +172,7 @@ export type PriceMatch = {
   maxUnits: number; // SuperPrice units per item per order
   oncePerDay: boolean; // one SuperPrice order per phone number per day
   skipOwnSource: boolean; // never compare a product with the shop we buy it from
+  gift: { points: number; samples: number }; // "Found it cheaper?": we match, and add Club points + a free sample pack (no extra discount)
   sites: PriceMatchSite[];
 };
 export const defaultPriceMatch: PriceMatch = {
@@ -185,6 +186,7 @@ export const defaultPriceMatch: PriceMatch = {
   maxUnits: 2,
   oncePerDay: true,
   skipOwnSource: true,
+  gift: { points: 50, samples: 3 },
   sites: [
     { domain: "feel22.com", label: "Feel22", enabled: true, showName: true },
     { domain: "neovitale.com", label: "NeoVitale", enabled: true, showName: true },
@@ -393,6 +395,7 @@ export const growthSchema = z.object({
     enabled: z.boolean(), marginPct: z.number().min(0).max(100), badge: z.boolean(),
     beatPct: z.number().min(0).max(30).default(2), tieBeatPct: z.number().min(0).max(30).default(2), directoryV: z.number().optional(), assumeMarginPct: z.number().min(0).max(80).default(30), maxOffPct: z.number().min(1).max(60).default(25),
     maxUnits: z.number().int().min(1).max(20).default(2), oncePerDay: z.boolean().default(true), skipOwnSource: z.boolean().default(true),
+    gift: z.object({ points: z.number().int().min(0).max(2000), samples: z.number().int().min(0).max(10) }).default({ points: 50, samples: 3 }),
     sites: z.preprocess((a) => (Array.isArray(a) ? a.filter((x) => x && String(x.domain ?? "").trim()) : a), z.array(z.object({ domain: z.string().trim().toLowerCase().min(3).max(100).regex(/^[a-z0-9.-]+\.[a-z]{2,}$/), label: z.string().trim().min(1).max(40), enabled: z.boolean(), showName: z.boolean(), codePct: z.number().min(0).max(50).optional() })).max(150)),
   }).default(defaultPriceMatch),
 });
@@ -443,6 +446,7 @@ export function publicGrowth(g: Growth, aiKey?: boolean) {
     superPrice: g.priceMatch.enabled && g.priceMatch.badge,
     // Shop names checked every night, for the "no cheaper price anywhere" card. Shops we buy from stay out.
     superPriceBeat: g.priceMatch.beatPct,
+    superPriceGift: { points: g.club.enabled ? g.priceMatch.gift.points : 0, samples: g.priceMatch.gift.samples },
     superPriceShops: g.priceMatch.enabled ? [...new Set(g.priceMatch.sites.filter((s) => s.enabled && s.showName && !SUPPLIER_DOMAINS.includes(s.domain.toLowerCase().replace(/^www\./, ""))).map((s) => shopCode(s.label)))] : [],
     prime: { ...g.prime, promoLive: primePromoLive(g.prime) },
     reviews: { enabled: g.reviews.enabled, showOnCards: g.reviews.showOnCards },

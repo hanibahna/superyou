@@ -8,7 +8,7 @@ import { shopCode } from "@/lib/shop-codes";
 export async function generateMetadata() {
   return {
     title: "SuperPrice: prices checked every night",
-    description: "Every night SuperYou compares its prices with other online shops in Lebanon. When a shop sells the same product for less, we lower ours to match or beat it.",
+    description: "Every night SuperYou compares its prices with other online shops in Lebanon. When a shop sells the same product for less, we lower ours to match it.",
     ...(await (await import("@/lib/seo")).canonical("/superprice/")),
   };
 }
@@ -27,12 +27,13 @@ export default async function SuperPricePage() {
   const steps = [
     [tx("Every night"), tx(`We check the prices of the same products at ${shops} other online shops in Lebanon.`)],
     [tx("Same product only"), tx("Products are matched by barcode, or by the same brand, name and size. Sets, minis, refills and travel sizes are not compared with full sizes.")],
-    [tx("Cheaper there?"), tx(`We lower our price to match it, or go up to ${pm.beatPct}% below it. It shows on the product page and at checkout, with no code to enter.`)],
+    [tx("Cheaper there?"), tx(pm.beatPct > 0 ? `We lower our price to match it, or go up to ${pm.beatPct}% below it. It shows on the product page and at checkout, with no code to enter.` : "We lower our price to match it. It shows on the product page and at checkout, with no code to enter.")],
+    ...(pm.gift.points || pm.gift.samples ? [[tx("Found it cheaper yourself?"), tx(`Paste the other shop's link on our product page. We check it right away, match their price and add a gift: ${[pm.gift.points ? `${pm.gift.points} SuperYou Club points` : "", pm.gift.samples ? `a free pack of ${pm.gift.samples} samples` : ""].filter(Boolean).join(" and ")}. Your code arrives on WhatsApp and works for 48 hours.`)]] : []),
     [tx("Price goes back up"), tx("When the other shop raises its price again, ours returns to normal the next morning.")],
   ];
   const limits = [
     tx("Prices are checked once a day, so a change made during the day shows the next morning."),
-    tx("We can't beat every price: there's a limit to how far we lower a price. When we can't beat a shop, the SuperPrice box doesn't show on that product."),
+    tx("We can't match every price: there's a limit to how far we lower a price. When we can't match a shop, the SuperPrice box doesn't show on that product."),
     pm.maxUnits > 0 ? tx(`The SuperPrice applies to up to ${pm.maxUnits} units of a product per order; any extra units are at our regular price.`) : null,
     tx("Only shops that sell online in Lebanon and show their prices publicly are compared. Shop names are shown as short codes."),
   ].filter(Boolean) as string[];
@@ -42,7 +43,7 @@ export default async function SuperPricePage() {
         <p className="text-xs uppercase tracking-[0.4em] text-white/60">{tx("SuperPrice")}</p>
         <h1 className="mx-auto mt-3 max-w-3xl text-4xl font-black md:text-6xl">{tx("Prices checked every night")}</h1>
         <p className="mx-auto mt-4 max-w-xl text-white/70">
-          {tx(`Every night we compare our prices with ${shops} online shops in Lebanon. When one of them sells the same product for less, we lower ours to match or beat it.`)}
+          {tx(`Every night we compare our prices with ${shops} online shops in Lebanon. When one of them sells the same product for less, we lower ours to match it.`)}
         </p>
       </section>
       <section className="container-x py-12">

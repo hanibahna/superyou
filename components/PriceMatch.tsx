@@ -1,7 +1,7 @@
 "use client";
 
 // SuperPrice Guaranteed: an item another shop sells for less is sold here for less again
-// (3% below, never under cost + margin). Prices are compared every night at 3 am (Beirut).
+// (matched, never under cost + margin; "Found it cheaper?" adds a gift of Club points + a sample pack). Prices are compared every night at 3 am (Beirut).
 import { useEffect, useRef, useState } from "react";
 import { money } from "@/lib/format";
 import { useShop } from "@/lib/store";
@@ -247,7 +247,7 @@ function NoCheaper() {
       </div>
       {done && (
         <p className="sp-pop mt-2 text-xs leading-relaxed text-ink">
-          {t("If one of these shops lists it for less, we go")} <b>{g.superPriceBeat ?? 3}% {t("below their price")}</b>. <span className="text-muted">{t("Shelf prices only, not their promo codes or delivery fees.")}</span>{" "}
+          {t("If one of these shops lists it for less, we")} <b>{(g.superPriceBeat ?? 0) > 0 ? `${t("go")} ${g.superPriceBeat}% ${t("below their price")}` : t("match their price")}</b>. <span className="text-muted">{t("Shelf prices only, not their promo codes or delivery fees.")}</span>{" "}
           <button type="button" onClick={() => setAll((a) => !a)} aria-expanded={all} className="font-semibold text-[#9b2c50] underline">{all ? t("Hide the shops") : `${t("See the")} ${shops.length} ${t("shops")}`}</button>
         </p>
       )}
@@ -329,7 +329,7 @@ export function SuperPriceSticker({ p }: { p: SP }) {
               ? `${p.match || t("Another shop")} ${t("sells it for")} ${money(p.matchVs ?? 0)}. ${t("Here it's")} ${money(p.price ?? 0)}.`
               : p.cmpVs !== undefined
                 ? `${t("Price compared:")} ${p.cmpShop || t("another shop")} ${money(p.cmpVs)}, SuperYou ${money(p.price ?? 0)}.`
-                : t("We compare our prices with other shops in Lebanon twice a day. When one lists it for less, we drop ours below theirs.")}
+                : t("We compare our prices with other shops in Lebanon twice a day. When one lists it for less, we lower ours to match.")}
           </span>
           <span className="mt-1 block text-muted">{t("Original products only. Limited quantity per order; one SuperPrice order a day.")}</span>
         </span>
@@ -408,7 +408,7 @@ export function SuperPriceButton({ label, onClick, className = "", show = true, 
 }
 
 type CheckRes =
-  | { status: "offer"; code: string; price: number; was: number; theirs: number; site: string; expires: string; sent: boolean; waNumber: string }
+  | { status: "offer"; code: string; price: number; was: number; theirs: number; site: string; expires: string; sent: boolean; waNumber: string; gift?: { points: number; samples: number } }
   | { status: "already"; ours: number; theirs: number; site: string }
   | { status: "review"; reason: string; waNumber: string }
   | { error: string };
@@ -417,6 +417,8 @@ type CheckRes =
 function CheaperCheck({ item, name }: { item: { id: string } & Record<string, unknown>; name: string }) {
   const t = useT();
   const { add, setCode, setDrawerOpen } = useShop();
+  const gift = (useGrowth() as { superPriceGift?: { points: number; samples: number } }).superPriceGift;
+  const giftLine = [gift?.points ? `${gift.points} ${t("Club points")}` : "", gift?.samples ? `${t("a free pack of")} ${gift.samples} ${t("samples")}` : ""].filter(Boolean).join(" + ");
   const [url, setUrl] = useState("");
   const [phone, setPhone] = useState("");
   const [busy, setBusy] = useState(false);
@@ -433,7 +435,7 @@ function CheaperCheck({ item, name }: { item: { id: string } & Record<string, un
     <span className="sp-in mt-1 block w-full rounded-xl border border-line bg-white p-3 text-xs">
       {!res || "error" in res ? (
         <form onSubmit={send} className="grid gap-2">
-          <b className="text-[13px]">{t("Found it cheaper?")} <span className="font-normal">{t("Paste the other shop's link for")} {name}</span></b>
+          <b className="text-[13px]">{t("Found it cheaper?")} <span className="font-normal">{t("We match their price")}{giftLine ? <> {t("and add a gift")}: <b>{giftLine}</b></> : null}. {t("Paste the other shop's link for")} {name}</span></b>
           <input required type="url" inputMode="url" placeholder="https://…" value={url} onChange={(e) => setUrl(e.target.value)} className="min-h-[40px] rounded-lg border border-line px-3 text-sm" />
           <input required type="tel" inputMode="tel" autoComplete="tel" placeholder={t("Your WhatsApp number")} value={phone} onChange={(e) => setPhone(e.target.value)} className="min-h-[40px] rounded-lg border border-line px-3 text-sm" />
           <span className="text-muted">{t("We check the price right away and send your offer on WhatsApp. By sending, you agree to get this offer on WhatsApp.")}</span>
@@ -442,7 +444,10 @@ function CheaperCheck({ item, name }: { item: { id: string } & Record<string, un
         </form>
       ) : res.status === "offer" ? (
         <span className="grid gap-2">
-          <b className="text-[14px] text-[#046c4e]">✓ {t("Your SuperPrice")}: ${res.price.toFixed(2)} <s className="font-normal text-muted">${res.was.toFixed(2)}</s></b>
+          <b className="text-[14px] text-[#046c4e]">✓ {t("Price matched")}: ${res.price.toFixed(2)} <s className="font-normal text-muted">${res.was.toFixed(2)}</s></b>
+          {res.gift && (res.gift.points > 0 || res.gift.samples > 0) && (
+            <span className="rounded-lg bg-[#fdf2f6] px-2.5 py-1.5 text-[12px]">🎁 <b>{t("Your gift")}:</b> {[res.gift.points ? `${res.gift.points} ${t("Club points")}` : "", res.gift.samples ? `${t("a free pack of")} ${res.gift.samples} ${t("samples")}` : ""].filter(Boolean).join(" + ")}. {t("The samples come with your order; the points are added when it's delivered.")}</span>
+          )}
           <span>{t("Code")} <b className="font-mono tracking-widest">{res.code}</b> {res.sent ? t("is on its way to your WhatsApp.") : ""} {t("Valid 48 hours, for this product, with this WhatsApp number.")}</span>
           <button type="button" onClick={() => { add(item as never, 1); setCode(res.code); setDrawerOpen(true); }} className="min-h-[40px] rounded-full bg-ink px-4 text-sm font-semibold text-white">{t("Add to bag with my SuperPrice")}</button>
         </span>

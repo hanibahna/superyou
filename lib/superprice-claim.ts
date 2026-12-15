@@ -3,8 +3,8 @@ import "server-only";
 // "Found it cheaper?" on a product page: the shopper pastes the other shop's link and their WhatsApp number.
 // When the link is a product page of a shop on our SuperPrice list, we read its price straight away
 // (the shop's public product JSON), check it's the same item and in stock, and send a personal code on
-// WhatsApp: that product at SuperPrice (beatPct below their price), never below cost + marginPct and never
-// more than maxOffPct off our price. Anything we can't check automatically goes to the team on WhatsApp.
+// WhatsApp: that product at their price (matched; beatPct below when set), never below cost + marginPct and never
+// more than maxOffPct off our price, plus a gift instead of an extra discount: Club points and a free sample pack. Anything we can't check automatically goes to the team on WhatsApp.
 // Codes: SP + 6 digits, one product, up to maxUnits units, 48 hours, one order, only with that number.
 
 import { randomInt } from "node:crypto";
@@ -16,9 +16,9 @@ import { getSourcing } from "@/lib/site-store";
 import { landed } from "@/lib/sourcing";
 import { shopCode } from "@/lib/shop-codes";
 
-export type SpClaim = { code: string; productId: string; name: string; price: number; was: number; theirs: number; site: string; url: string; phone: string; maxUnits: number; expires: string; createdAt: string; usedAt?: string; orderId?: string };
+export type SpClaim = { code: string; productId: string; name: string; price: number; was: number; theirs: number; site: string; url: string; phone: string; maxUnits: number; expires: string; createdAt: string; usedAt?: string; orderId?: string; gift?: { points: number; samples: number } };
 export type CheckResult =
-  | { status: "offer"; code: string; price: number; was: number; theirs: number; site: string; expires: string; sent: boolean; waNumber: string }
+  | { status: "offer"; code: string; price: number; was: number; theirs: number; site: string; expires: string; sent: boolean; waNumber: string; gift: { points: number; samples: number } }
   | { status: "already"; ours: number; theirs: number; site: string }
   | { status: "review"; reason: string; waNumber: string };
 
@@ -45,8 +45,11 @@ export async function checkClaim(code: string, phone?: string): Promise<SpClaim 
 export async function redeemClaim(code: string, orderId: string) {
   const c = await getClaim(code);
   if (!c || c.usedAt) return;
-  await db.cmd(["SET", K.code(code), JSON.stringify({ ...c, usedAt: new Date().toISOString(), orderId }), "EX", 30 * 86400]);
+  await db.cmd(["SET", K.code(code), JSON.stringify({ ...c, usedAt: new Date().toISOString(), orderId }), "EX", 90 * 86400]);
 }
+
+export const giftText = (g?: { points: number; samples: number }) =>
+  [g?.points ? `${g.points} SuperYou Club points` : "", g?.samples ? `a free pack of ${g.samples} samples` : ""].filter(Boolean).join(" + ") || "none";
 
 const waNumber = () => (process.env.ORDERS_WHATSAPP || "96171512560").replace(/\D/g, "");
 
@@ -120,12 +123,14 @@ export async function checkLink(input: { productId: string; url: string; phone: 
   if (price >= ours - 0.005) return review(`their price $${theirs.toFixed(2)} is below what we can offer`);
   const code = `SP${String(randomInt(0, 1_000_000)).padStart(6, "0")}`;
   const now = new Date();
-  const claim: SpClaim = { code, productId: p.id, name: label, price, was: ours, theirs, site: site.label, url: u.toString().slice(0, 500), phone, maxUnits: Math.max(1, cfg.maxUnits), expires: new Date(now.getTime() + HOURS * 3600e3).toISOString(), createdAt: now.toISOString() };
+  const g = await getGrowth();
+  const gift = { points: g.club.enabled ? cfg.gift?.points ?? 0 : 0, samples: cfg.gift?.samples ?? 0 };
+  const claim: SpClaim = { code, productId: p.id, name: label, price, was: ours, theirs, site: site.label, url: u.toString().slice(0, 500), phone, maxUnits: Math.max(1, cfg.maxUnits), expires: new Date(now.getTime() + HOURS * 3600e3).toISOString(), createdAt: now.toISOString(), gift };
   await db.cmd(["SET", K.code(code), JSON.stringify(claim), "EX", 7 * 86400]);
   // WhatsApp: the approved "personal_offer" template reaches any number ("use code X for $Y off …").
   const until = new Date(claim.expires).toLocaleString("en-GB", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit", timeZone: "Asia/Beirut" });
   const first = (input.name ?? "").trim().split(/\s+/)[0] || "there";
   const t = await (await import("@/lib/whatsapp")).sendTemplate({ to: phone, template: "personal_offer", language: "en", params: [first, code, `$${(ours - price).toFixed(2)}`, until], kind: "superprice" }).catch(() => null);
-  await tellTeam(`SuperPrice code ${code} sent to +${phone}: ${label} at $${price.toFixed(2)} (ours $${ours.toFixed(2)}, ${site.label} $${theirs.toFixed(2)}).`, u.toString());
-  return { status: "offer", code, price, was: ours, theirs, site: site.showName ? shopCode(site.label) : "that shop", expires: claim.expires, sent: t?.status === "sent", waNumber: waNumber() };
+  await tellTeam(`SuperPrice code ${code} sent to +${phone}: ${label} at $${price.toFixed(2)} (ours $${ours.toFixed(2)}, ${site.label} $${theirs.toFixed(2)}). Gift: ${giftText(gift)}.`, u.toString());
+  return { status: "offer", code, price, was: ours, theirs, site: site.showName ? shopCode(site.label) : "that shop", expires: claim.expires, sent: t?.status === "sent", waNumber: waNumber(), gift };
 }
