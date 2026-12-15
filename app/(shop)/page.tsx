@@ -164,7 +164,7 @@ export default async function HomePage() {
         // before the promise strip and quick links.
         if (n === pinned) return null;
         // 1–24 Dec (Christmas mode): a slim advent line takes the main banner's place, so products come first.
-        const first = n === firstHero && xmas?.adventHero ? <AdventStrip key="advent-strip" day={xmas.adventHero.day} /> : renderSection(s, n);
+        const first = n === firstHero && xmas?.adventHero ? <div key="advent-strip" className={launchItems.length > 0 ? "hidden md:block" : undefined}><AdventStrip day={xmas.adventHero.day} /></div> : renderSection(s, n);
         const el = n === firstHero && pinned > 0 && first ? <Fragment key={`${s.id}-pair`}>{first}{renderSection(sections[pinned], pinned)}</Fragment> : first;
         const wrapped = el && s.hideOnMobile ? <div key={s.id} className="hidden md:block">{el}</div> : el;
         if (!wrapped) return null;

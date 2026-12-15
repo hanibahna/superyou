@@ -18,6 +18,21 @@ export function HelpButton({ aiName }: { aiName: string }) {
     addEventListener("keydown", esc);
     return () => removeEventListener("keydown", esc);
   }, [open]);
+  // Tucks away while scrolling down (it was covering product cards), comes back on scroll up or stop.
+  const [hide, setHide] = useState(false);
+  useEffect(() => {
+    let last = window.scrollY, t: ReturnType<typeof setTimeout> | undefined;
+    const on = () => {
+      const y = window.scrollY;
+      if (y > last + 4 && y > 200) setHide(true);
+      else if (y < last - 4) setHide(false);
+      last = y;
+      clearTimeout(t);
+      t = setTimeout(() => setHide(false), 1200);
+    };
+    addEventListener("scroll", on, { passive: true });
+    return () => (removeEventListener("scroll", on), clearTimeout(t));
+  }, []);
   if (floatMode(path) !== "all") return null;
   const pick = (ev: string) => { setOpen(false); window.dispatchEvent(new Event(ev)); };
   return (
@@ -43,10 +58,9 @@ export function HelpButton({ aiName }: { aiName: string }) {
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
         aria-label={t("Help")}
-        className="fixed bottom-[calc(5.75rem+env(safe-area-inset-bottom))] end-3 z-[42] flex h-12 items-center gap-1.5 rounded-full bg-ink px-4 text-sm font-semibold text-white shadow-lg"
+        className={`fixed bottom-[calc(5.75rem+env(safe-area-inset-bottom))] end-3 z-[42] grid h-11 w-11 place-items-center rounded-full bg-ink text-base font-bold text-white shadow-lg transition duration-300 ${hide && !open ? "pointer-events-none translate-y-4 opacity-0" : ""}`}
       >
-        {open ? "✕" : <span aria-hidden className="text-base">?</span>}
-        {t("Help")}
+        <span aria-hidden>{open ? "✕" : "?"}</span>
       </button>
     </div>
   );
