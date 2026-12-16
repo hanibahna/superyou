@@ -60,6 +60,6 @@ Reply with JSON only:
     if (picked.length >= 8) break;
   }
   const inStockFirst = [...picked.filter((p) => p.inStock), ...picked.filter((p) => !p.inStock)];
-  const products = toCards(inStockFirst.slice(0, 12)).slice(0, 8).map((c) => ({ slug: c.slug, name: c.name, brand: c.brand, price: c.price, image: c.image, inStock: c.inStock }));
+  const products = toCards(inStockFirst.slice(0, 12)).slice(0, 8).map((c) => ({ slug: c.slug, name: c.name, brand: c.brand, price: c.price, image: c.image, inStock: c.inStock, variantCount: c.variantCount }));
   return NextResponse.json({ seen: { brand: seen.brand ?? "", product: seen.product ?? "", variant: seen.variant ?? "" }, products, query: searches[1] || searches[0] || "" }, { headers: { "Cache-Control": "no-store" } });
 }

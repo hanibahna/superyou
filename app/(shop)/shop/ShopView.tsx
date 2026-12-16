@@ -8,6 +8,7 @@ import { Fragment } from "react";
 
 import { ShareButton } from "@/components/ShareButton";
 import { SectionBanner, type SectionBannerData } from "@/components/SectionBanner";
+import { isSportsCollection } from "@/lib/sport-facets";
 import { useT } from "@/lib/site-context";
 
 import Link from "next/link";
@@ -198,7 +199,10 @@ export function ShopView({ result, query, videos = [], category, base = "/shop/"
         <Link href="/" className="hover:underline">{tx("Home")}</Link> / <span>{fullTitle}</span>
       </nav>
       {/* Section banner and tip at the top, before the products (first page only). */}
-      {section && page === 1 && <SectionBanner s={section} />}
+      {/* Sports pages: the slim bar points to the workout and supplement plan, not the skin routine finder. */}
+      {page === 1 && (isSportsCollection(query.collection) ? (
+        <SectionBanner s={{ banner: { title: "Your workout & supplement plan", text: "Pick your goal and training days: get a weekly routine and what to take with it.", cta: "Get my plan", href: "/fitness/", image: "/brand/home/cat-sports.svg", bg: "" }, tips: section?.tips ?? [], app: { label: "", href: "" } }} />
+      ) : section ? <SectionBanner s={section} /> : null)}
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="flex flex-wrap items-center gap-3 text-2xl font-semibold md:text-3xl">{fullTitle}<ShareMenu align="start" size={34} text={`🛍️ ${fullTitle} · SuperYou (${total.toLocaleString("en-US")} products)\n${typeof window !== "undefined" ? window.location.href.split("#")[0] : ""}`} /></h1>
