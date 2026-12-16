@@ -43,6 +43,7 @@ struct HomeView: View {
             .navigationDestination(for: Card.self) { ProductView(slug: $0.slug) }
             .navigationDestination(item: $link) { ProductListView(title: $0.title, query: $0.query) }
             .navigationDestination(item: $openProduct) { ProductView(slug: $0.slug) }
+            .navigationDestination(item: $page) { SitePage(title: $0.title, path: $0.path) }
             .task {
                 if home == nil { await load() }
                 cfg = await API.sharedConfig()
@@ -69,11 +70,17 @@ struct HomeView: View {
             openProduct = ProductLink(slug: slug)
         } else if href.hasPrefix("/skin-scan") || href.hasPrefix("/superscan") {
             router.tab = 2
+        } else if Self.sitePaths.contains(where: { href.hasPrefix($0) }) || href == "/brands/" || href == "/brands" {
+            // Pages the app shows as the website page (Christmas, advent, workout plan, brands A–Z, info pages).
+            link = nil
+            page = PageLink(title: title.replacingOccurrences(of: "🎄 ", with: "").replacingOccurrences(of: "💪 ", with: ""), path: href)
         } else if href.hasPrefix("/routine") || href.hasPrefix("/services") || href.hasPrefix("/clinic") || href.hasPrefix("/club") || href.hasPrefix("http") {
             if let u = URL(string: href.hasPrefix("http") ? href : "https://www.superyoulb.com\(href)") { UIApplication.shared.open(u) }
         } else { link = Link(title: title, query: query(fromHref: href)) }
     }
     @State private var openProduct: ProductLink?
+    @State private var page: PageLink?
+    static let sitePaths = ["/christmas", "/advent", "/fitness", "/superprice", "/pages/", "/plans/", "/gifts", "/blog"]
 
     /// SuperScan, AI and video-call shortcuts (the website's quick links under the banner).
     var quickActions: some View {
@@ -127,11 +134,38 @@ struct HomeSectionView<Actions: View>: View {
                 }
             }
         case "promise":
-            VStack(spacing: 14) { Promise(); actions() }
+            Promise(text: sec.text)
+        case "jumps":
+            // The website's one-tap aisles under the banner (Christmas, Offers, Sports nutrition, categories, Brands A–Z).
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 8) {
+                    ForEach(sec.items ?? [], id: \.self) { j in
+                        let hot = j.badge == "hot"
+                        Button { open(j.href, j.title) } label: {
+                            Text(j.title).font(.subheadline.weight(.semibold)).padding(.horizontal, 14).padding(.vertical, 9)
+                                .background(hot ? Color.rose : Color.paper, in: Capsule()).overlay(Capsule().stroke(Color.ink.opacity(hot ? 0 : 0.12)))
+                                .foregroundStyle(hot ? Color.white : Color.ink)
+                        }
+                    }
+                }.padding(.horizontal)
+            }
         case "scan":
             Callout(icon: "faceid", title: sec.title ?? "", text: sec.text ?? "", cta: "Start SuperScan") { open("/skin-scan/", "SuperScan") }
         case "pharmacist":
-            Callout(icon: "message", title: sec.title ?? "", text: sec.text ?? "", cta: "Chat on WhatsApp") { open("https://wa.me/96171512560", "WhatsApp") }
+            PharmacistBand(sec: sec, open: open)
+        case "reviews":
+            if let list = sec.reviews, !list.isEmpty {
+                VStack(alignment: .leading, spacing: 10) {
+                    heading
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        HStack(alignment: .top, spacing: 12) {
+                            ForEach(list) { r in
+                                Button { open("/products/\(r.slug)/", r.product) } label: { ReviewCard(r: r) }.buttonStyle(.plain)
+                            }
+                        }.padding(.horizontal)
+                    }
+                }
+            }
         case "circles":
             VStack(alignment: .leading, spacing: 10) {
                 heading
@@ -312,10 +346,12 @@ extension ISO8601DateFormatter {
 struct ProductLink: Identifiable, Hashable { var id: String { slug }; let slug: String }
 
 struct Promise: View {
+    /// The website's promise line (includes the free-delivery amount from the delivery settings).
+    var text: String? = nil
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             Text("REVEAL THE SUPER IN YOU").font(.caption2.weight(.bold)).kerning(2).foregroundStyle(Color.rose)
-            Text("Every product original. Every question answered. Every order at your door, paid when it arrives.").font(.subheadline.weight(.semibold))
+            Text((text ?? "").isEmpty ? "Every product original. Every question answered. Every order at your door, paid when it arrives." : text!).font(.subheadline.weight(.semibold))
         }.padding().frame(maxWidth: .infinity, alignment: .leading).background(Color.blush.opacity(0.6), in: RoundedRectangle(cornerRadius: 16)).padding(.horizontal)
     }
 }
@@ -465,5 +501,59 @@ struct WheelFace: View {
                 Circle().fill(Color.ink).frame(width: 26, height: 26)
             }
         }
+    }
+}
+
+struct PageLink: Identifiable, Hashable { var id: String { path }; let title: String; let path: String }
+
+/// "Not sure what your skin needs?": ask a pharmacist on WhatsApp, or SuperScan (the website's dark band).
+struct PharmacistBand: View {
+    let sec: HomeSection
+    let open: (String, String) -> Void
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            if let e = sec.eyebrow, !e.isEmpty { Text(e.uppercased()).font(.caption2.weight(.bold)).kerning(2).foregroundStyle(Color.white.opacity(0.7)) }
+            Text(sec.title ?? "").font(.display(24)).foregroundStyle(.white)
+            if let t = sec.text, !t.isEmpty { Text(t).font(.subheadline).foregroundStyle(.white.opacity(0.8)) }
+            HStack(spacing: 10) {
+                if let c = sec.cta, !c.isEmpty, let h = sec.href, !h.isEmpty {
+                    Button { open(h, c) } label: { Label(c, systemImage: "message.fill").frame(maxWidth: .infinity).padding(.vertical, 6) }
+                        .buttonStyle(.borderedProminent).tint(Color(hex: "#25D366"))
+                } else if sec.cta == nil {
+                    // Older feed: WhatsApp button only.
+                    Button { open("https://wa.me/96171512560", "WhatsApp") } label: { Label("Chat on WhatsApp", systemImage: "message.fill").frame(maxWidth: .infinity).padding(.vertical, 6) }
+                        .buttonStyle(.borderedProminent).tint(Color(hex: "#25D366"))
+                }
+                if let c = sec.cta2, !c.isEmpty {
+                    Button { open(sec.href2 ?? "/skin-scan/", c) } label: { Text(c).frame(maxWidth: .infinity).padding(.vertical, 6) }
+                        .buttonStyle(.bordered).tint(.white)
+                }
+            }.font(.subheadline.weight(.semibold))
+        }
+        .padding(20).frame(maxWidth: .infinity, alignment: .leading)
+        .background(Color.ink, in: RoundedRectangle(cornerRadius: 26))
+        .padding(.horizontal)
+    }
+}
+
+/// One customer review on the home page.
+struct ReviewCard: View {
+    let r: HomeReview
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: 2) { ForEach(0..<5, id: \.self) { i in Image(systemName: i < r.rating ? "star.fill" : "star").font(.caption).foregroundStyle(Color.rose) } }
+            if let t = r.title, !t.isEmpty { Text(t).font(.subheadline.weight(.bold)).foregroundStyle(Color.ink).lineLimit(1) }
+            Text(r.body).font(.caption).foregroundStyle(Color.ink.opacity(0.8)).lineLimit(4)
+            Spacer(minLength: 0)
+            HStack(spacing: 8) {
+                if let img = r.image, !img.isEmpty { RemoteImage(url: img).frame(width: 34, height: 34) }
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(r.name + (r.verified == true ? " · Verified buyer" : "")).font(.caption2.weight(.semibold)).foregroundStyle(Color.ink)
+                    Text(r.product).font(.caption2).foregroundStyle(.secondary).lineLimit(1)
+                }
+            }
+        }
+        .padding(14).frame(width: 250, height: 190, alignment: .topLeading)
+        .background(Color.paper, in: RoundedRectangle(cornerRadius: 20))
     }
 }

@@ -1,14 +1,12 @@
 import { codeShops } from "@/lib/shop-codes";
 import { NextResponse } from "next/server";
-import { cardsByTag, cardsFor, liveCards, queryShop } from "@/lib/listing";
-import { getLanding, getSettings } from "@/lib/site-store";
-import { getTaxonomy } from "@/lib/catalog";
-import { autoCategories, liveNav, pruneLinks } from "@/lib/live-nav";
-import { getGrowth } from "@/lib/growth-store";
+import { cardsByTag, queryShop } from "@/lib/listing";
+import { getLanding } from "@/lib/site-store";
+import { homeFeed, PHARMACIST_BAND } from "@/lib/home-feed";
 import { siteUrl } from "@/lib/site-url";
 import type { ProductSource, Tile } from "@/lib/site";
 
-// Native app home: the SAME sections, in the same order, as the website's home page (Admin → Homepage).
+// Native app home: the SAME sections, in the same order, as the website's home page (Admin → Homepage), from lib/home-feed.ts.
 // `sections` is the new feed; `banners`, `categories` and `rows` stay for app builds made before it.
 const abs = (u?: string) => (!u ? "" : u.startsWith("http") ? u : `${siteUrl()}${u}`);
 // iOS can't draw SVG: the app gets the PNG copies of our home artwork.
@@ -20,73 +18,75 @@ const hrefFor = (s: ProductSource) =>
     : s.kind === "search" ? `/shop/?q=${encodeURIComponent(s.value)}` : s.kind === "sale" ? "/shop/?sale=1" : s.kind === "concern" ? `/shop/?concern=${s.value.split(",")[0]}` : s.kind === "collection" ? `/collections/${s.value}/` : "/shop/";
 
 export async function GET() {
-  const [landing, cards, tax, nav, settings, growth] = await Promise.all([getLanding(), liveCards(), getTaxonomy(), liveNav(), getSettings(), getGrowth()]);
-  const auto = autoCategories(tax, nav);
-  const counts: Record<string, number> = {}, catCount: Record<string, number> = {}, catImage: Record<string, string> = {};
-  const brandCount = new Map<string, number>();
-  for (const c of cards) {
-    for (const k of c.concerns) counts[k] = (counts[k] ?? 0) + 1;
-    catCount[c.category] = (catCount[c.category] ?? 0) + 1;
-    if (!catImage[c.category] && c.image && c.inStock) catImage[c.category] = c.image;
-    brandCount.set(c.brand, (brandCount.get(c.brand) ?? 0) + 1);
-  }
-  const topBrands = [...brandCount.entries()].sort((a, b) => b[1] - a[1]).map(([b]) => b);
-  const live = landing.sections.filter((s) => s.enabled && !s.hideOnMobile);
-
-  const sections = (await Promise.all(live.map(async (s) => {
+  // The website's home page, worked out by the same function (lib/home-feed.ts): same blocks, same order, same clean-ups.
+  const f = await homeFeed();
+  const { tax, settings, catCount, catImage, counts } = f;
+  const free = settings.delivery.freeThreshold;
+  const wa = settings.store.waChat ? settings.store.whatsapp : "";
+  const mapOne = (s: (typeof f.sections)[number], n: number) => {
+    if (s.hideOnMobile) return null; // hidden on phones on the website too
     switch (s.type) {
-      case "bfhero": {
-        const products = s.slider?.enabled ? (await cardsFor(s.slider.source, s.slider.limit * 2, "featured")).filter((c) => c.image && c.inStock).slice(0, s.slider.limit).map(card) : [];
-        return { type: "campaign", id: s.id, eyebrow: s.eyebrow, title: s.title.replace(/\*/g, ""), text: s.text, badge: s.badge, cta: s.cta, href: s.href, cta2: s.cta2, href2: s.href2, endsAt: s.endsAt, cards: products };
-      }
+      case "bfhero":
+        return { type: "campaign", id: s.id, eyebrow: s.eyebrow, title: s.title.replace(/\*/g, ""), text: s.text, badge: s.badge, cta: s.cta, href: s.href, cta2: s.cta2, href2: s.href2, endsAt: s.endsAt, cards: (f.heroProducts.get(s.id) ?? []).map(card) };
       case "hero":
         return { type: "banners", id: s.id, title: "", items: s.slides.map((x) => ({ eyebrow: x.eyebrow, title: x.title, text: x.text, cta: x.cta, href: x.href, image: png(x.image), bg: x.from || "" })) };
       case "banners":
         return { type: "banners", id: s.id, title: s.title, items: s.items.map((x) => ({ eyebrow: "", title: x.title, text: x.text, cta: "", href: x.href, image: png(x.image), bg: "" })) };
       case "circles":
-        return { type: "circles", id: s.id, title: s.title, items: pruneLinks(s.items, nav, auto).map(tile) };
+        return { type: "circles", id: s.id, title: s.title, items: s.items.map(tile) };
       case "tiles":
       case "offers":
-        return { type: s.type, id: s.id, eyebrow: s.eyebrow, title: s.title, items: pruneLinks(s.items, nav, auto).map(tile) };
+        return { type: s.type, id: s.id, eyebrow: s.eyebrow, title: s.title, items: s.items.map(tile) };
       case "categories": {
         const list = (s.slugs.length ? s.slugs.map((slug) => tax.categories.find((c) => c.slug === slug)).filter((c) => !!c) : tax.categories.filter((c) => c.menu !== false))
           .filter((c) => (catCount[c!.slug] ?? 0) > 0)
-          .map((c) => ({ title: c!.name, text: "", cta: "", href: `/shop/?category=${c!.slug}`, image: abs(c!.image || catImage[c!.slug]), bg: "", badge: "" }));
-        return { type: "circles", id: s.id, title: s.title, items: list };
+          .map((c) => ({ title: c!.name, text: "", cta: "", href: `/shop/?category=${c!.slug}`, image: abs(catImage[c!.slug] || c!.image), bg: "", badge: "" }));
+        return { type: "circles", id: s.id, eyebrow: s.eyebrow, title: s.title, items: list };
       }
       case "concerns":
         return { type: "chips", id: s.id, eyebrow: s.eyebrow, title: s.title, items: tax.concerns.filter((c) => counts[c.slug]).map((c) => ({ title: c.name, href: `/shop/?concern=${c.slug}` })) };
       case "brands":
-        return { type: "chips", id: s.id, eyebrow: "", title: s.title, items: (s.brands.length ? s.brands : topBrands).slice(0, s.limit).map((b) => ({ title: b, href: `/shop/?brand=${encodeURIComponent(b)}` })) };
+        return { type: "chips", id: s.id, eyebrow: "", title: s.title, items: f.brandsFor(s).map((b) => ({ title: b, href: `/shop/?brand=${encodeURIComponent(b)}` })) };
       case "products": {
-        const items = (await cardsFor(s.source, s.limit, s.sort)).map(card);
-        if (!items.length) return null;
-        return { type: "products", id: s.id, eyebrow: s.eyebrow, title: s.title, href: hrefFor(s.source), cards: items };
+        const items = (f.rows[n] ?? []).map(card);
+        return items.length ? { type: "products", id: s.id, eyebrow: s.eyebrow, title: s.title, href: hrefFor(s.source), cards: items } : null;
+      }
+      case "reviews": {
+        const list = f.homeReviews.filter((r) => r.rating >= s.minRating).slice(0, s.limit);
+        return list.length < 3 ? null : { type: "reviews", id: s.id, eyebrow: s.eyebrow, title: s.title, reviews: list.map((r) => ({ id: r.id, slug: r.slug, product: r.product, rating: r.rating, title: r.title, body: r.body, name: r.name, verified: !!r.verified, image: abs(r.image) })) };
       }
       case "countdown":
         return s.endsAt && Date.parse(s.endsAt) > Date.now() ? { type: "countdown", id: s.id, eyebrow: s.eyebrow, title: s.title, endsAt: s.endsAt, href: s.href } : null;
       case "text":
         return { type: "text", id: s.id, eyebrow: s.eyebrow, title: s.title, text: s.body, cta: s.cta, href: s.href };
       case "newsletter":
-        return { type: "newsletter", id: s.id, title: s.title, text: s.text };
+        return { type: "newsletter", id: s.id, ...f.newsletter(s) };
       case "video":
         return s.url ? { type: "text", id: s.id, eyebrow: s.eyebrow, title: s.title, text: s.text, cta: s.cta || "Watch", href: s.href || s.url } : null;
       default:
-        return null; // reviews and social videos stay on the website for now
+        return null; // social video walls stay on the website
     }
-  }))).filter(Boolean) as { type: string; id: string; title?: string }[];
+  };
+  type Out = { type: string; id: string; [k: string]: unknown };
+  const sections: Out[] = [];
+  f.sections.forEach((s, n) => {
+    if (n === f.pinned) return; // drawn right under the first banner
+    const one = mapOne(s, n) as Out | null;
+    if (one) sections.push(one);
+    if (n === f.firstHero) {
+      if (f.pinned > 0) { const p = mapOne(f.sections[f.pinned], f.pinned) as Out | null; if (p) sections.push(p); }
+      // Under the first big banner: the promise, then one-tap jumps to the main aisles (as on the website).
+      sections.push({ type: "promise", id: "promise", title: "Reveal the super in you", text: `Every product original. Every question answered. Every order at your door, paid when it arrives.${free > 0 ? ` Free delivery over $${free}.` : ""}` });
+      sections.push({ type: "jumps", id: "jumps", title: "", items: f.jumps.map((j) => ({ title: j.label, href: j.href, badge: j.hot ? "hot" : "" })) });
+    }
+    if (n === f.bandAfter) sections.push({ type: "pharmacist", id: "pharmacist", eyebrow: PHARMACIST_BAND.eyebrow, title: PHARMACIST_BAND.title, text: PHARMACIST_BAND.text, cta: wa ? "Ask a pharmacist" : "", href: wa ? `https://wa.me/${wa}?text=${encodeURIComponent("Hello, I'd like advice from a pharmacist")}` : "", cta2: f.scanOn ? "Try SuperScan" : "Find my routine", href2: f.scanOn ? "/skin-scan/" : "/routine/" });
+  });
+  if (f.firstHero < 0) sections.unshift({ type: "promise", id: "promise", title: "Reveal the super in you", text: "" }, { type: "jumps", id: "jumps", title: "", items: f.jumps.map((j) => ({ title: j.label, href: j.href, badge: j.hot ? "hot" : "" })) });
+  const ig = settings.social?.instagram ?? "";
+  const handle = ig.match(/instagram\.com\/([\w.]+)/i)?.[1];
+  if (handle) sections.push({ type: "text", id: "instagram", eyebrow: "Instagram", title: `Follow @${handle}`, text: "New arrivals, routines and offers first.", cta: "Open Instagram", href: ig });
 
-  // Same extras the website adds: the promise and the SuperScan invitation under the first big banner,
-  // and the pharmacist band after the second product row.
-  const firstHero = sections.findIndex((x) => x.type === "campaign" || x.type === "banners");
-  const free = settings.delivery.freeThreshold;
-  const extras = [{ type: "promise", id: "promise", title: "Every product original", text: `Every question answered. Every order at your door, paid when it arrives.${free > 0 ? ` Free delivery over $${free}.` : ""}` }];
-  if (growth.skinScan?.enabled) extras.push({ type: "scan", id: "scan", title: "Not sure what your skin needs?", text: "Take a free 3D skin scan with SuperScan and get a routine in a minute." });
-  sections.splice(firstHero + 1, 0, ...extras);
-  const productAt = sections.map((x, i) => (x.type === "products" ? i : -1)).filter((i) => i >= 0);
-  const bandAt = productAt[1] ?? Math.floor(sections.length / 2);
-  sections.splice(bandAt + 1, 0, { type: "pharmacist", id: "pharmacist", title: "Ask a pharmacist, free", text: "Real advice on WhatsApp or a video call, before and after you buy." } as never);
-
+  const landing = await getLanding();
   // Older app builds: banners, categories and three rows.
   const hero = landing.sections.find((s) => s.type === "hero" && s.enabled) as { slides: { eyebrow: string; title: string; text: string; cta: string; href: string; image: string }[] } | undefined;
   const circles = landing.sections.find((s) => s.type === "circles" && s.enabled) as { items: { title: string; href: string; image: string; bg: string }[] } | undefined;

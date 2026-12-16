@@ -35,7 +35,10 @@ struct HomeSection: Codable, Identifiable {
     var eyebrow: String?; var title: String?; var text: String?; var badge: String?
     var cta: String?; var href: String?; var cta2: String?; var href2: String?; var endsAt: String?
     var items: [Item]?; var cards: [Card]?
+    /// Customer reviews ("Loved by our customers"), when the website's home page shows them.
+    var reviews: [HomeReview]?
 }
+struct HomeReview: Codable, Hashable, Identifiable { let id: String; let slug: String; let product: String; let rating: Int; let title: String?; let body: String; let name: String; var verified: Bool? = nil; var image: String? = nil }
 struct ProductPage: Codable { let items: [Card]; let total: Int; let page: Int; let pages: Int; var facets: Facets? = nil; var tips: [String]? = nil }
 /// Filters for a product list (brands, concerns, categories, price range), sent with page 1.
 struct Facets: Codable {
