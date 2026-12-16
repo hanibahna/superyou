@@ -43,7 +43,7 @@ export async function profileDefaults(): Promise<WaProfile> {
     about: "Original beauty & parapharmacy in Lebanon · superyoulb.com",
     description:
       "SuperYou is an online beauty and parapharmacy shop in Lebanon. Original skin care, make up, hair, baby care and supplements from trusted brands, " +
-      "with free advice from our pharmacist. Delivery all over Lebanon in 2–5 days, pay on delivery, free delivery over $100. Shop at superyoulb.com or chat with us here.",
+      "with free advice from our pharmacist. Delivery all over Lebanon in 2–5 days, pay on delivery" + (s?.delivery.freeThreshold ? `, free delivery over $${s.delivery.freeThreshold}` : "") + ". Shop at superyoulb.com or chat with us here.",
     email: s?.store.email || "",
     address: s?.store.address || "Beirut, Lebanon",
     websites: ["https://superyoulb.com"],
