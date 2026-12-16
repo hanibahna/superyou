@@ -34,6 +34,7 @@ struct MenuView: View {
                     NavigationLink { SitePage(title: "Brands", path: "/brands/") } label: { Label("All brands A–Z", systemImage: "textformat") }
                     Button { go(tab: 2) } label: { Label("SuperScan (3D skin scan)", systemImage: "faceid") }
                     NavigationLink { SitePage(title: "Routine finder", path: "/routine/") } label: { Label("Build my routine", systemImage: "sparkles.rectangle.stack") }
+                    NavigationLink { SitePage(title: "Workout plan", path: "/fitness/") } label: { Label("Workout & supplement plan", systemImage: "figure.strengthtraining.traditional") }
                     NavigationLink { SitePage(title: "Gift cards", path: "/gift-cards/") } label: { Label("Gift cards", systemImage: "giftcard") }
                     NavigationLink { SitePage(title: "SuperYou Club", path: "/club/") } label: { Label("SuperYou Club", systemImage: "star") }
                     if config?.features?.wholesale == true, !(config?.menu ?? []).contains(where: { $0.href.hasPrefix("/wholesale") }) {
