@@ -4,13 +4,14 @@ import { queryShop } from "@/lib/listing";
 import { parseQuery } from "@/lib/shop-query";
 import { siteUrl } from "@/lib/site-url";
 
-// Native app: search and browse (same filters as /shop: q, category, collection, brand, concern, origin, sale, sort, page).
+// Native app: search and browse (same filters as /shop: q, category, collection, brand, concern, origin, sale, sort, page,
+// plus the sports filters stype, flavour, form, diet on sports-nutrition collections).
 export async function GET(req: NextRequest) {
   const sp = Object.fromEntries([...req.nextUrl.searchParams.keys()].map((k) => [k, req.nextUrl.searchParams.getAll(k)]));
   const q = parseQuery(sp);
   const r = await queryShop({ ...q, perPage: 24 });
   const abs = (u?: string) => (!u ? "" : u.startsWith("http") ? u : `${siteUrl()}${u}`);
   // Filters for the app's filter sheet (first page only, so scrolling stays light).
-  const facets = r.page === 1 ? { brands: r.facets.brands.slice(0, 60), concerns: r.facets.concerns.map((c) => ({ slug: c.slug, name: c.name, count: c.count })), categories: r.facets.categories.map((c) => ({ slug: c.slug, name: c.name, count: c.count })), price: r.priceRange } : null;
+  const facets = r.page === 1 ? { brands: r.facets.brands.slice(0, 60), concerns: r.facets.concerns.map((c) => ({ slug: c.slug, name: c.name, count: c.count })), categories: r.facets.categories.map((c) => ({ slug: c.slug, name: c.name, count: c.count })), price: r.priceRange, sports: (r.facets.sports ?? []).map((g) => ({ key: g.key, title: g.title, options: g.options.filter((o) => o.count > 0).map((o) => ({ slug: o.slug, name: o.label, count: o.count })) })).filter((g) => g.options.length) } : null;
   return NextResponse.json({ items: r.items.map((p) => codeShops({ ...p, image: abs(p.image) })), total: r.total, page: r.page, pages: r.pages, facets });
 }

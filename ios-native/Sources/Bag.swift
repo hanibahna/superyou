@@ -6,6 +6,8 @@ import SwiftUI
 final class Bag: ObservableObject {
     @Published var lines: [BagLine] = [] { didSet { save() } }
     @Published var quote: Quote?
+    /// A SuperPrice code won on a product page, waiting to be put in the bag's code field.
+    @Published var pendingCode: String?
     private let key = "sy.bag"
 
     init() {

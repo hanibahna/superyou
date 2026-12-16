@@ -125,7 +125,9 @@ struct ListFilter: Equatable {
     var inStock = false
     var min: Double? = nil
     var max: Double? = nil
-    var count: Int { brands.count + concerns.count + (category.isEmpty ? 0 : 1) + (sale ? 1 : 0) + (inStock ? 1 : 0) + (min != nil || max != nil ? 1 : 0) }
+    /// Sports filters by group key (stype, flavour, form, diet).
+    var sport: [String: Set<String>] = [:]
+    var count: Int { sport.values.reduce(0) { $0 + $1.count } + brands.count + concerns.count + (category.isEmpty ? 0 : 1) + (sale ? 1 : 0) + (inStock ? 1 : 0) + (min != nil || max != nil ? 1 : 0) }
     var params: [String] {
         let enc = { (s: String) in s.addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? s }
         var out: [String] = []
@@ -137,6 +139,7 @@ struct ListFilter: Equatable {
         if inStock { out.append("instock=1") }
         if let m = min { out.append("min=\(Int(m))") }
         if let m = max { out.append("max=\(Int(m))") }
+        for k in sport.keys.sorted() { out += (sport[k] ?? []).sorted().map { "\(k)=\(enc($0))" } }
         return out
     }
 }
@@ -153,6 +156,18 @@ struct FilterSheet: View {
     var body: some View {
         NavigationStack {
             Form {
+                // Sports lists: type, flavour, form and diet come first (category and concern don't apply there).
+                ForEach(facets?.sports ?? [], id: \.key) { g in
+                    Section(g.title) {
+                        ForEach(g.options, id: \.slug) { t in
+                            check(t.name, t.count, draft.sport[g.key]?.contains(t.slug) == true) {
+                                var set = draft.sport[g.key] ?? []
+                                if set.contains(t.slug) { set.remove(t.slug) } else { set.insert(t.slug) }
+                                draft.sport[g.key] = set.isEmpty ? nil : set
+                            }
+                        }
+                    }
+                }
                 Section {
                     Toggle("On sale only", isOn: $draft.sale)
                     Toggle("In stock only", isOn: $draft.inStock)
@@ -164,7 +179,7 @@ struct FilterSheet: View {
                         TextField(facets.map { "Max \(Int($0.price.last ?? 0))" } ?? "Max", text: $maxText).keyboardType(.numberPad)
                     }
                 }
-                if let c = facets?.categories, c.count > 1 {
+                if let c = facets?.categories, c.count > 1, (facets?.sports ?? []).isEmpty {
                     Section("Category") {
                         Picker("Category", selection: $draft.category) {
                             Text("All").tag("")
@@ -172,7 +187,7 @@ struct FilterSheet: View {
                         }
                     }
                 }
-                if let c = facets?.concerns, !c.isEmpty {
+                if let c = facets?.concerns, !c.isEmpty, (facets?.sports ?? []).isEmpty {
                     Section("Concern") {
                         ForEach(c, id: \.slug) { t in check(t.name, t.count, draft.concerns.contains(t.slug)) { toggle(&draft.concerns, t.slug) } }
                     }

@@ -41,7 +41,10 @@ struct ProductPage: Codable { let items: [Card]; let total: Int; let page: Int; 
 struct Facets: Codable {
     struct Brand: Codable, Hashable { let name: String; let count: Int }
     struct Term: Codable, Hashable { let slug: String; let name: String; let count: Int }
+    /// Sports nutrition filters (type, flavour, form, diet), only on sports lists.
+    struct SportGroup: Codable, Hashable { let key: String; let title: String; let options: [Term] }
     let brands: [Brand]; let concerns: [Term]; let categories: [Term]; let price: [Double]
+    var sports: [SportGroup]? = nil
 }
 
 struct Variant: Codable, Identifiable, Hashable {
@@ -90,7 +93,9 @@ struct Config: Codable {
     struct Wheel: Codable { let title: String; let text: String; let slices: [String] }
     struct Checkin: Codable { let days: Int; let points: Int }
     struct Game: Codable { let celebrate: Bool; let checkin: Checkin? }
-    struct SuperPriceCfg: Codable { let beatPct: Double; let shops: [String] }
+    /// Price match: we match a cheaper Lebanese shop and add a gift (Club points + free samples), no extra discount.
+    struct SuperPriceCfg: Codable { let beatPct: Double; let shops: [String]; var gift: Gift? = nil }
+    struct Gift: Codable, Hashable { let points: Int; let samples: Int }
     struct AppOffer: Codable { let firstPct: Double; let doublePoints: Bool }
     struct BulkCfg: Codable { let pct: Double; let maxUnits: Int }
     struct Prime: Codable { let name: String; let monthlyPrice: Double; var yearlyPrice: Double? = nil; let trialMonths: Int; let trialMinOrder: Double; let freeMin: Double; let unlimitedSuperPrice: Bool; let promoLive: Bool }

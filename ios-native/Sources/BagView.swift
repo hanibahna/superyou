@@ -89,7 +89,10 @@ struct BagView: View {
             }
         }
     }
-    func refresh() { Task { await bag.refresh(zone: zone, code: code) } }
+    func refresh() {
+        if let c = bag.pendingCode, !c.isEmpty { code = c; bag.pendingCode = nil }
+        Task { await bag.refresh(zone: zone, code: code) }
+    }
 }
 
 /// Reward ladder like the website's bag: free delivery, double Club points, routine set progress.

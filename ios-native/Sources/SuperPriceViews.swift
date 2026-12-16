@@ -1,4 +1,5 @@
 import SwiftUI
+import PhotosUI
 
 // SuperPrice and SuperPrime in the app, matching the website:
 // - grids show the usual price; the product page reveals the SuperPrice (usual price struck, new price, −$ · %)
@@ -61,7 +62,7 @@ struct SuperPriceTag: View {
     }
 }
 
-/// "SuperPrice Guaranteed": who we compared with and by how much we beat them.
+/// "SuperPrice Guaranteed": who we compared with. A cheaper shop is matched (no extra % below); a gift comes with a claim.
 struct SuperPriceCard: View {
     let sp: SuperPrice; let price: Double; let cfg: Config.SuperPriceCfg?
     @State private var stage = 0
@@ -108,12 +109,15 @@ struct SuperPriceCard: View {
             if stage < 2 { ProgressView(value: 0.4).tint(mark).scaleEffect(y: 0.5) }
             else if d > 0.009 {
                 HStack {
-                    Text(tookOff ? (abs(s.price - before) < 0.01 * s.price ? "Same price → we took extra off" : "Cheaper there → we took extra off") : "Already cheaper here")
-                        .font(.caption2.bold()).foregroundStyle(tookOff ? .white : okGreen)
-                        .padding(.horizontal, 6).padding(.vertical, 2).background(tookOff ? plum : okSoft, in: Capsule())
+                    Text("Already cheaper here")
+                        .font(.caption2.bold()).foregroundStyle(okGreen)
+                        .padding(.horizontal, 6).padding(.vertical, 2).background(okSoft, in: Capsule())
                     Spacer()
-                    Text("Beaten by \(money(d)) · \(pct(d / s.price))").font(.caption2.bold()).foregroundStyle(okGreen)
+                    Text("\(money(d)) less here · \(pct(d / s.price))").font(.caption2.bold()).foregroundStyle(okGreen)
                 }.transition(.opacity.combined(with: .scale(scale: 0.9)))
+            } else if tookOff {
+                Text(d < -0.009 ? "Cheaper there → we lowered ours" : "Cheaper there → we matched it").font(.caption2.bold()).foregroundStyle(.white)
+                    .padding(.horizontal, 6).padding(.vertical, 2).background(plum, in: Capsule())
             } else { Text("Same price").font(.caption2.bold()) }
         }
         .padding(6).background(i % 2 == 0 ? pinkSoft.opacity(0.5) : .clear, in: RoundedRectangle(cornerRadius: 8))
@@ -124,8 +128,8 @@ struct SuperPriceCard: View {
     var beatLine: some View {
         let beaten = sp.shops.filter { $0.price - price > 0.009 }
         let list = beaten.map { "\($0.name) by \(money($0.price - price)) (\(pct(($0.price - price) / $0.price)))" }.joined(separator: ", ")
-        let status = sp.lowered ? (sp.partial ? "Extra discount applied, as far as this item allows." : "Cheaper elsewhere, so we went lower.") : ""
-        return (Text(list.isEmpty ? "✓ Same as the best price we found. " : "✓ \(sp.lowered ? "Beats" : "Cheaper than") \(list). ").bold().foregroundColor(okGreen) + Text("\(status) Checked every night.").foregroundColor(.secondary)).font(.caption)
+        let status = sp.lowered ? (sp.partial ? "Lowered as far as this item allows." : "Cheaper elsewhere, so we matched it.") : ""
+        return (Text(list.isEmpty ? (sp.lowered ? "✓ Matches the lowest price we found. " : "✓ Same as the best price we found. ") : "✓ Cheaper than \(list). ").bold().foregroundColor(okGreen) + Text("\(status) Checked every night.").foregroundColor(.secondary)).font(.caption)
     }
 }
 
@@ -161,7 +165,7 @@ struct NoCheaper: View {
                 Button("+\(shops.count - 12) more") { all = true }.font(.caption.bold()).foregroundStyle(plum)
             }
             if done {
-                Text("✓ Found it cheaper at another Lebanese shop? We match the price or go cheaper.").font(.footnote.bold()).foregroundStyle(.white)
+                Text("✓ Found it cheaper at another Lebanese shop? We match the price and add a gift.").font(.footnote.bold()).foregroundStyle(.white)
                     .padding(10).frame(maxWidth: .infinity, alignment: .leading).background(okGreen, in: RoundedRectangle(cornerRadius: 10))
                     .transition(.scale.combined(with: .opacity))
             }
@@ -273,4 +277,124 @@ struct PrimeChoice: View {
 
 extension ISO8601DateFormatter {
     static let full: ISO8601DateFormatter = { let f = ISO8601DateFormatter(); f.formatOptions = [.withInternetDateTime, .withFractionalSeconds]; return f }()
+}
+
+
+// MARK: - "Found it cheaper?" (same as the website's form)
+
+/// What /api/superprice/check answers: an instant offer, "ours is already lower", or "our team will check".
+struct CheaperResult: Decodable {
+    let status: String?
+    let error: String?
+    let code: String?; let price: Double?; let was: Double?; let sent: Bool?
+    let gift: Config.Gift?
+    let theirs: Double?; let ours: Double?
+    let waNumber: String?
+}
+
+/// The shopper pastes another Lebanese shop's link, or a screenshot of its product page, plus a WhatsApp number.
+/// We check it right away: if it's cheaper we match the price and add a gift (Club points + free samples).
+struct CheaperCheck: View {
+    let productId: String
+    let name: String
+    let gift: Config.Gift?
+    /// Several shades or sizes and none chosen yet.
+    let mustChoose: Bool
+    let word: String
+    let onAdd: (String) -> Void
+    let onChoose: (String) -> Void
+    @AppStorage("sy.waPhone") private var phone = ""
+    @State private var url = ""
+    @State private var pick: PhotosPickerItem?
+    @State private var shot: String?
+    @State private var busy = false
+    @State private var res: CheaperResult?
+    @State private var err: String?
+
+    private var giftLine: String {
+        guard let g = gift else { return "" }
+        return [g.points > 0 ? "\(g.points) Club points" : "", g.samples > 0 ? "a free pack of \(g.samples) samples" : ""].filter { !$0.isEmpty }.joined(separator: " + ")
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            if let r = res, r.status == "offer", let code = r.code {
+                (Text("✓ Price matched: ").bold() + Text(money(r.price ?? 0)).bold() + Text("  ") + Text(money(r.was ?? 0)).strikethrough().foregroundColor(.secondary))
+                    .font(.subheadline).foregroundStyle(okGreen)
+                if let g = r.gift, g.points > 0 || g.samples > 0 {
+                    Text("🎁 Your gift: \([g.points > 0 ? "\(g.points) Club points" : "", g.samples > 0 ? "a free pack of \(g.samples) samples" : ""].filter { !$0.isEmpty }.joined(separator: " + ")). The samples come with your order; the points are added when it's delivered.")
+                        .font(.caption).padding(8).frame(maxWidth: .infinity, alignment: .leading).background(pinkSoft, in: RoundedRectangle(cornerRadius: 8))
+                }
+                (Text("Code ") + Text(code).font(.caption.monospaced().bold()) + Text(r.sent == true ? " is on its way to your WhatsApp. " : ". ") + Text("Valid 48 hours, for this product, with this WhatsApp number.")).font(.caption)
+                Button(mustChoose ? "Keep my code and choose a \(word)" : "Add to bag with my SuperPrice") { mustChoose ? onChoose(code) : onAdd(code) }
+                    .font(.subheadline.bold()).frame(maxWidth: .infinity).padding(10).foregroundStyle(.white).background(Color.ink, in: Capsule())
+            } else if let r = res, r.status == "already" {
+                Text("Good news: our price is already lower.").font(.subheadline.bold())
+                Text("That shop lists it at \(money(r.theirs ?? 0)); ours is \(money(r.ours ?? 0)).").font(.caption)
+                Button("Check another link") { reset() }.font(.caption.bold())
+            } else if let r = res, r.status != nil {
+                Text("Thanks! Our team is checking this one and will reply on WhatsApp shortly.").font(.subheadline.bold())
+                Button {
+                    let msg = "Hi, I found a lower price for \(name): \(url.isEmpty ? "(screenshot sent in the app)" : url)"
+                    if let u = URL(string: "https://wa.me/\(r.waNumber ?? "96171512560")?text=\(msg.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? "")") { UIApplication.shared.open(u) }
+                } label: { Label("Chat with us on WhatsApp", systemImage: "message").font(.subheadline.bold()).frame(maxWidth: .infinity).padding(10) }
+                    .foregroundStyle(.white).background(Color(hex: "#25D366"), in: Capsule())
+            } else {
+                (Text("Found it cheaper? ").bold() + Text(giftLine.isEmpty ? "We match their price. " : "We match their price and add a gift: ") + Text(giftLine).bold() + Text(giftLine.isEmpty ? "" : ". ") + Text("Paste the other shop's link for \(name)."))
+                    .font(.footnote)
+                TextField("https://…", text: $url).keyboardType(.URL).textInputAutocapitalization(.never).autocorrectionDisabled()
+                    .padding(10).overlay(RoundedRectangle(cornerRadius: 8).stroke(pinkLine))
+                HStack {
+                    PhotosPicker(selection: $pick, matching: .images) {
+                        HStack {
+                            Image(systemName: "camera")
+                            Text(shot == nil ? "Or upload a screenshot of their product page" : "Screenshot added ✓").lineLimit(1)
+                            Spacer(minLength: 0)
+                        }.font(.footnote).foregroundStyle(.secondary).padding(10)
+                    }
+                    if shot != nil { Button("Remove") { shot = nil; pick = nil }.font(.caption.bold()).padding(.trailing, 10) }
+                }.overlay(RoundedRectangle(cornerRadius: 8).stroke(pinkLine, style: StrokeStyle(lineWidth: 1, dash: [4])))
+                TextField("Your WhatsApp number", text: $phone).keyboardType(.phonePad).textContentType(.telephoneNumber)
+                    .padding(10).overlay(RoundedRectangle(cornerRadius: 8).stroke(pinkLine))
+                Text("We check the price right away and send your offer on WhatsApp. By sending, you agree to get this offer on WhatsApp.").font(.caption2).foregroundStyle(.secondary)
+                if let e = err { Text(e).font(.caption).foregroundStyle(Color(hex: "#b42318")) }
+                Button { Task { await send() } } label: {
+                    Text(busy ? (shot != nil && url.isEmpty ? "Reading your screenshot…" : "Checking…") : "Check the price").font(.subheadline.bold()).frame(maxWidth: .infinity).padding(10)
+                }
+                .foregroundStyle(.white).background(Color.ink, in: Capsule()).disabled(busy || (url.isEmpty && shot == nil) || phone.count < 7).opacity(busy ? 0.6 : 1)
+            }
+        }
+        .padding(12).background(.white, in: RoundedRectangle(cornerRadius: 12)).overlay(RoundedRectangle(cornerRadius: 12).stroke(pinkLine))
+        .onChange(of: pick) { _, item in
+            Task {
+                guard let item, let d = try? await item.loadTransferable(type: Data.self), let img = UIImage(data: d) else { return }
+                shot = shrink(img)
+            }
+        }
+    }
+
+    private func reset() { res = nil; url = ""; shot = nil; pick = nil; err = nil }
+
+    /// Longest side at most 1600 px, JPEG 85%: small enough to send, sharp enough to read the price.
+    private func shrink(_ img: UIImage) -> String? {
+        let m = max(img.size.width, img.size.height)
+        let k = m > 1600 ? 1600 / m : 1
+        let size = CGSize(width: (img.size.width * k).rounded(), height: (img.size.height * k).rounded())
+        let fmt = UIGraphicsImageRendererFormat(); fmt.scale = 1
+        let out = UIGraphicsImageRenderer(size: size, format: fmt).image { _ in img.draw(in: CGRect(origin: .zero, size: size)) }
+        guard let j = out.jpegData(compressionQuality: 0.85) else { return nil }
+        return "data:image/jpeg;base64," + j.base64EncodedString()
+    }
+
+    private func send() async {
+        busy = true; err = nil; defer { busy = false }
+        var body: [String: Any] = ["productId": productId, "phone": phone, "consent": true]
+        let link = url.trimmingCharacters(in: .whitespaces)
+        if !link.isEmpty { body["url"] = link } else if let s = shot { body["image"] = s }
+        do {
+            let (_, data) = try await API.send("/api/superprice/check", body: body)
+            let r = try JSONDecoder().decode(CheaperResult.self, from: data)
+            if let e = r.error { err = e } else { res = r }
+        } catch { err = "Something went wrong. Try again." }
+    }
 }

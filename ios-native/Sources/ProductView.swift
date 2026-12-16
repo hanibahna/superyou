@@ -18,11 +18,19 @@ struct ProductView: View {
     @State private var added = false
     @State private var failed = false
     @State private var zoomAt: Int?
+    /// Asked to choose a shade or size before adding (red ring on the chooser).
+    @State private var nudge = false
 
     var body: some View {
+        ScrollViewReader { reader in
         ScrollView {
             if let p = product, let v = selected ?? p.variants.first {
+                // Several shades or sizes: nothing is picked for the shopper, they must choose (like the website).
+                let chosen = p.variants.count <= 1 || selected != nil
+                let word = variantWord(p)
                 VStack(alignment: .leading, spacing: 16) {
+                    // Tips first, at the top of every product page.
+                    TipsCarousel(slug: p.slug, productName: "\(p.brand) \(p.name)").padding(.horizontal)
                     TabView {
                         ForEach(Array(p.images.enumerated()), id: \.offset) { i, u in
                             RemoteImage(url: u).padding().contentShape(Rectangle()).onTapGesture { zoomAt = i }
@@ -72,19 +80,28 @@ struct ProductView: View {
                     }.padding(.horizontal)
 
                     if p.variants.count > 1 {
-                        ScrollView(.horizontal, showsIndicators: false) {
-                            HStack {
-                                ForEach(p.variants) { x in
-                                    Button { selected = x } label: {
-                                        Text(x.name).font(.footnote.weight(.semibold)).lineLimit(1).padding(.horizontal, 14).padding(.vertical, 9)
-                                            .foregroundStyle(x == v ? .white : Color.ink)
-                                            .background(x == v ? Color.ink : Color.white, in: Capsule())
-                                            .overlay(Capsule().stroke(Color(hex: "#eee5ea")))
-                                            .opacity(x.inStock ? 1 : 0.45)
+                        VStack(alignment: .leading, spacing: 8) {
+                            Text(chosen ? "\(word.capitalized): \(v.name)" : "Choose a \(word)").font(.subheadline.bold())
+                                .foregroundStyle(nudge && !chosen ? Color(hex: "#b42318") : Color.ink).padding(.horizontal)
+                            ScrollView(.horizontal, showsIndicators: false) {
+                                HStack {
+                                    ForEach(p.variants) { x in
+                                        let on = selected == x
+                                        Button { selected = x; nudge = false } label: {
+                                            Text(x.name).font(.footnote.weight(.semibold)).lineLimit(1).padding(.horizontal, 14).padding(.vertical, 9)
+                                                .foregroundStyle(on ? .white : Color.ink)
+                                                .background(on ? Color.ink : Color.white, in: Capsule())
+                                                .overlay(Capsule().stroke(Color(hex: "#eee5ea")))
+                                                .opacity(x.inStock ? 1 : 0.45)
+                                        }
                                     }
-                                }
-                            }.padding(.horizontal)
+                                }.padding(.horizontal).padding(.vertical, 4)
+                            }
+                            if nudge && !chosen { Text("Please choose a \(word) first.").font(.caption.bold()).foregroundStyle(Color(hex: "#b42318")).padding(.horizontal) }
                         }
+                        .padding(.vertical, 8)
+                        .overlay(RoundedRectangle(cornerRadius: 14).stroke(Color(hex: "#d92d20"), lineWidth: nudge && !chosen ? 2 : 0).padding(.horizontal, 8))
+                        .id("chooser")
                     }
 
                     if p.subscribable == true, let s = subscribe {
@@ -123,14 +140,25 @@ struct ProductView: View {
                     if let b = bulkCfg, v.inStock, every == nil, v.superPrice?.lowered != true { BulkOffer(cfg: b, price: v.price, qty: $qty).padding(.horizontal) }
                     if v.inStock { QtyStepper(qty: $qty).padding(.horizontal) }
                     Button {
+                        guard chosen else {
+                            nudge = true
+                            UINotificationFeedbackGenerator().notificationOccurred(.warning)
+                            withAnimation { reader.scrollTo("chooser", anchor: .center) }
+                            return
+                        }
                         bag.add(p, v, qty: qty, every: every); added = true
                     } label: {
-                        Text(v.inStock ? (added ? "Added ✓  ·  Add another" : "Add to bag") : "Out of stock").font(.headline).frame(maxWidth: .infinity).padding()
+                        Text(!chosen ? "Choose a \(word)" : v.inStock ? (added ? "Added ✓  ·  Add another" : "Add to bag") : "Out of stock").font(.headline).frame(maxWidth: .infinity).padding()
                     }
-                    .buttonStyle(.borderedProminent).tint(Color.ink).disabled(!v.inStock).padding(.horizontal)
-                    if !v.inStock { StockAlertBox(productId: v.id).padding(.horizontal) }
+                    .buttonStyle(.borderedProminent).tint(Color.ink).disabled(chosen && !v.inStock).padding(.horizontal)
+                    if chosen && !v.inStock { StockAlertBox(productId: v.id).padding(.horizontal) }
                     if let sp = v.superPrice, let cfg = spCfg, v.inStock { SuperPriceCard(sp: sp, price: v.price, cfg: cfg).id(v.id).padding(.horizontal) }
-                    TipsCarousel(slug: p.slug, productName: "\(p.brand) \(p.name)").padding(.horizontal)
+                    if let cfg = spCfg, v.inStock {
+                        CheaperCheck(productId: v.id, name: "\(p.brand) \(p.name)", gift: cfg.gift, mustChoose: !chosen, word: word,
+                                     onAdd: { code in bag.add(p, v, qty: 1, every: nil); bag.pendingCode = code; added = true; router.tab = 3 },
+                                     onChoose: { code in bag.pendingCode = code; nudge = true; withAnimation { reader.scrollTo("chooser", anchor: .center) } })
+                            .padding(.horizontal)
+                    }
                     PressSection(slug: p.slug, productName: "\(p.brand) \(p.name)").padding(.horizontal)
                     HowToBox(product: p, videos: videos) { playing = $0 }.padding(.horizontal)
                     if added { Button("Go to bag") { router.tab = 3 }.frame(maxWidth: .infinity) }
@@ -160,6 +188,7 @@ struct ProductView: View {
                 ContentUnavailable(text: "This product isn't available right now.") { Task { await load() } }
             } else { ProgressView().padding(60) }
         }
+        }
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             if let p = product {
@@ -175,8 +204,9 @@ struct ProductView: View {
     func load() async {
         do {
             let p = try await API.product(slug)
-            product = p; selected = p.variants.first(where: { $0.inStock }) ?? p.variants.first; failed = false
-            if let v = selected { RecentStore.shared.add(card(p, v)) }
+            // No default shade or size: with several, the shopper must choose one.
+            product = p; selected = p.variants.count == 1 ? p.variants.first : nil; failed = false
+            if let v = selected ?? p.variants.first { RecentStore.shared.add(card(p, v)) }
             let cfg = await API.sharedConfig()
             subscribe = cfg?.features?.subscribe
             spCfg = cfg?.features?.superPrice
@@ -184,6 +214,16 @@ struct ProductView: View {
             videos = (try? await API.videos(slug))?.videos ?? []
         } catch { failed = true }
     }
+}
+
+/// Matches the website: "size" when every option is a size (30 ml, 60 caps, pack of 2…), "shade" when they are colours, else "option".
+private let sizeRE = try! NSRegularExpression(pattern: #"^\s*(\d+([.,]\d+)?\s*(ml|l|cl|g|gr|kg|mg|mcg|oz|fl\.?\s?oz|iu|caps?(ules?)?|soft\s?gels?|tabs?(lets?)?|pcs|pieces|sachets?|ampoules?|vials?|patches|pairs?|count|ct|wipes|pads|x\s*\d+)\b.*|(pack|set|box) of \d+.*|travel size.*|mini( size)?|full size|refill.*)$"#, options: [.caseInsensitive])
+private func isSize(_ s: String) -> Bool { sizeRE.firstMatch(in: s, range: NSRange(s.startIndex..., in: s)) != nil }
+private func variantWord(_ p: Product) -> String {
+    let names = p.variants.map(\.name).filter { !$0.isEmpty && $0 != p.name }
+    if !names.isEmpty && names.allSatisfy(isSize) { return "size" }
+    let shadeish = p.category?.lowercased().contains("make") == true || names.contains { !isSize($0) }
+    return shadeish ? "shade" : "option"
 }
 
 private struct ZoomAt: Identifiable { let i: Int; var id: Int { i } }
