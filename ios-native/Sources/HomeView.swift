@@ -34,6 +34,10 @@ struct HomeView: View {
                 }.padding(.vertical)
             }
             .refreshable { await load() }
+            // The website's header categories, always visible under the top bar (same menu as the website: Admin › Navigation).
+            .safeAreaInset(edge: .top, spacing: 0) {
+                if let m = cfg?.menu, !m.isEmpty { CategoryBar(menu: m) { router.tab = $0 } }
+            }
             .navigationTitle("SuperYou")
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) { MenuButton() }
@@ -555,5 +559,30 @@ struct ReviewCard: View {
         }
         .padding(14).frame(width: 250, height: 190, alignment: .topLeading)
         .background(Color.paper, in: RoundedRectangle(cornerRadius: 20))
+    }
+}
+
+/// Horizontal row of the website's header categories (Offers, Skin Care, Make Up…). A category with sub-menus opens them.
+struct CategoryBar: View {
+    let menu: [MenuItem]
+    let onTab: (Int) -> Void
+    var body: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 8) {
+                ForEach(menu.filter { !$0.children.isEmpty || ($0.href != "#" && !$0.href.isEmpty) }) { m in
+                    NavigationLink {
+                        if m.children.isEmpty { MenuDest(item: m, onTab: onTab) } else { SubMenu(item: m, onTab: onTab) }
+                    } label: {
+                        let hot = m.href.contains("sale") || m.href.contains("value-deals") || m.label.lowercased().contains("offer")
+                        Text(m.label).font(.subheadline.weight(.semibold)).lineLimit(1)
+                            .padding(.horizontal, 14).padding(.vertical, 8)
+                            .background(hot ? Color.rose : Color.paper, in: Capsule())
+                            .overlay(Capsule().stroke(Color.ink.opacity(hot ? 0 : 0.1)))
+                            .foregroundStyle(hot ? Color.white : Color.ink)
+                    }.buttonStyle(.plain)
+                }
+            }.padding(.horizontal).padding(.vertical, 8)
+        }
+        .background(.bar)
     }
 }
