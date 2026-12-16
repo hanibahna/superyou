@@ -145,7 +145,7 @@ export function FitnessPlanner({ picks }: { picks: Record<string, Pick[]> }) {
                 <div className="mt-3 flex gap-2 overflow-x-auto pb-1">
                   {picks[s.shop].map((p) => (
                     <Link key={p.slug} href={`/products/${p.slug}/`} className="flex w-[15rem] shrink-0 items-center gap-3 rounded-xl border border-line p-2 hover:border-ink">
-                      {p.image ? <img src={p.image} alt="" className="h-14 w-14 shrink-0 rounded-lg bg-white object-contain" loading="lazy" /> : <span className="h-14 w-14 shrink-0 rounded-lg bg-soft" />}
+                      {p.image ? <img src={p.image} alt="" className="h-14 w-14 shrink-0 rounded-lg bg-white object-contain" loading="lazy" /> : <span className="h-14 w-14 shrink-0 rounded-lg bg-brand-50" />}
                       <span className="min-w-0 text-xs">
                         <span className="block text-muted">{p.brand}</span>
                         <span className="line-clamp-2 font-semibold">{p.name}</span>
@@ -161,7 +161,7 @@ export function FitnessPlanner({ picks }: { picks: Record<string, Pick[]> }) {
         </ol>
       </section>
 
-      <div className="mt-10 rounded-2xl bg-soft p-4 text-sm">
+      <div className="mt-10 rounded-2xl bg-brand-50 p-4 text-sm">
         <b>{t("Good to know")}</b>
         <ul className="mt-2 list-disc space-y-1 ps-5 text-muted">
           <li>{t("This is general guidance for healthy adults, not medical advice.")}</li>
