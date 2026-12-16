@@ -4,6 +4,10 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { money } from "@/lib/format";
 import { useT } from "@/lib/site-context";
+import { ExerciseAnim } from "@/components/anim/ExerciseAnim";
+import { HowToAnim } from "@/components/anim/HowToAnim";
+import { PlanTools } from "@/components/PlanTools";
+import { exerciseAnim, howToAnim, type Plan } from "@/lib/plan-types";
 
 // Workout routine + supplement routine for a goal and a number of training days. General guidance for healthy
 // adults, in line with ACSM training guidelines and the International Society of Sports Nutrition position
@@ -81,8 +85,25 @@ export function FitnessPlanner({ picks }: { picks: Record<string, Pick[]> }) {
   const t = useT();
   const [goal, setGoal] = useState<Goal>("muscle");
   const [days, setDays] = useState<Days>(3);
-  // Opening /fitness/#supplements or #workout scrolls to that part.
-  useEffect(() => { const h = window.location.hash.slice(1); if (h) document.getElementById(h)?.scrollIntoView(); }, []);
+  // Opening /fitness/#supplements or #workout scrolls to that part; ?goal=lean&days=4 opens that plan.
+  useEffect(() => {
+    const q = new URLSearchParams(window.location.search);
+    const g = q.get("goal"), d = Number(q.get("days"));
+    if (g && GOALS.some((x) => x.id === g)) setGoal(g as Goal);
+    if (d === 3 || d === 4 || d === 5) setDays(d);
+    const h = window.location.hash.slice(1); if (h) document.getElementById(h)?.scrollIntoView();
+  }, []);
+  // The plan as shown, to save, send, share or download as a workbook.
+  const toPlan = (): Plan => ({
+    kind: "workout",
+    title: `${t(GOALS.find((x) => x.id === goal)!.label)} · ${days} ${t("days a week")}`,
+    intro: t("Warm up 5–10 minutes first. Rest 1–2 minutes between sets (2–3 for heavy lifts). When every set feels easy, add a little weight or one more rep next week."),
+    source: `/fitness/?goal=${goal}&days=${days}`,
+    sections: [
+      ...PLANS[goal][days].map((d, i) => ({ title: t(d.title), tag: t(WEEK[days][i]), note: d.note ? t(d.note) : undefined, items: d.items.map(([n, dose]) => ({ name: t(n), detail: dose, anim: exerciseAnim(n) })) })),
+      { title: t("Supplement routine"), items: SUPPS[goal].map((x) => { const p = x.shop ? picks[x.shop]?.[0] : undefined; return { name: t(x.what), when: t(x.when), detail: t(x.why), anim: howToAnim(x.what), optional: x.optional, product: p ? { name: p.name, brand: p.brand, slug: p.slug } : undefined }; }) },
+    ],
+  });
   const plan = PLANS[goal][days];
   return (
     <div className="container-x pb-16 pt-4">
@@ -121,7 +142,12 @@ export function FitnessPlanner({ picks }: { picks: Record<string, Pick[]> }) {
               <h3 className="text-lg font-bold">{t(d.title)}</h3>
               {d.note && <p className="mt-1 text-xs text-muted">{t(d.note)}</p>}
               <ul className="mt-3 divide-y divide-line text-sm">
-                {d.items.map(([n, dose]) => <li key={n} className="flex justify-between gap-3 py-1.5"><span>{t(n)}</span><b className="shrink-0 tabular-nums">{dose}</b></li>)}
+                {d.items.map(([n, dose]) => (
+                  <li key={n} className="flex items-center gap-3 py-1.5">
+                    <ExerciseAnim move={exerciseAnim(n)} size={52} label={t(n)} />
+                    <span className="min-w-0 flex-1">{t(n)}</span><b className="shrink-0 tabular-nums">{dose}</b>
+                  </li>
+                ))}
               </ul>
             </div>
           ))}
@@ -135,12 +161,17 @@ export function FitnessPlanner({ picks }: { picks: Record<string, Pick[]> }) {
         <ol className="mt-4 grid gap-3">
           {SUPPS[goal].map((s, i) => (
             <li key={i} className="rounded-2xl border border-line bg-white p-4">
-              <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-                <span className="rounded-full bg-[#e8f1ec] px-2.5 py-0.5 text-xs font-semibold text-[#2f6f57]">{t(s.when)}</span>
-                <b>{t(s.what)}</b>
-                {s.optional && <span className="text-xs text-muted">({t("optional")})</span>}
+              <div className="flex items-start gap-3">
+                <HowToAnim use={howToAnim(s.what)} size={64} label={t(s.what)} />
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+                    <span className="rounded-full bg-[#e8f1ec] px-2.5 py-0.5 text-xs font-semibold text-[#2f6f57]">{t(s.when)}</span>
+                    <b>{t(s.what)}</b>
+                    {s.optional && <span className="text-xs text-muted">({t("optional")})</span>}
+                  </div>
+                  <p className="mt-1 text-sm text-muted">{t(s.why)}</p>
+                </div>
               </div>
-              <p className="mt-1 text-sm text-muted">{t(s.why)}</p>
               {s.shop && (picks[s.shop]?.length ?? 0) > 0 && (
                 <div className="mt-3 flex gap-2 overflow-x-auto pb-1">
                   {picks[s.shop].map((p) => (
@@ -160,6 +191,8 @@ export function FitnessPlanner({ picks }: { picks: Record<string, Pick[]> }) {
           ))}
         </ol>
       </section>
+
+      <PlanTools plan={toPlan} className="mt-10" />
 
       <div className="mt-10 rounded-2xl bg-brand-50 p-4 text-sm">
         <b>{t("Good to know")}</b>

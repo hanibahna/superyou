@@ -10,6 +10,9 @@ import type { CardItem } from "@/lib/listing";
 import type { RoutineAnswers } from "@/lib/routine";
 import { useShop } from "@/lib/store";
 import { AfterRoutine } from "../clinic/AfterRoutine";
+import { HowToAnim } from "@/components/anim/HowToAnim";
+import { PlanTools } from "@/components/PlanTools";
+import { howToAnim, type Plan } from "@/lib/plan-types";
 import type { ClinicItem } from "../clinic/ClinicView";
 
 type Step = { id: string; name: string; time: "am" | "pm" | "both"; tip: string; why?: string; skipped?: boolean; picks: CardItem[] };
@@ -120,6 +123,11 @@ export function RoutineWizard({ title, intro, skinTypes, concerns, goals, labels
     const total = picked.reduce((s, p) => s + p.price, 0);
     const am = steps.filter((s) => s.time !== "pm");
     const pm = steps.filter((s) => s.time !== "am");
+    // The routine as chosen (with any swapped products), to send, share or download as a workbook.
+    const toPlan = (): Plan => {
+      const items = (list: Step[]) => list.filter((s) => idx(s) >= 0 || !s.skipped).map((s) => { const p = s.picks[idx(s)]; return { name: s.name, detail: s.tip, anim: (howToAnim(s.id) ?? howToAnim(s.name)), optional: s.skipped || undefined, product: p ? { name: p.name, brand: p.brand, slug: p.slug } : undefined }; });
+      return { kind: "skin", title: `${tx("Skin routine")}${a.skinType ? ` · ${a.skinType} ${tx("skin")}` : ""}`, intro: meta?.summary || undefined, source: "/routine/", sections: [{ title: tx("Morning"), items: items(am) }, { title: tx("Evening"), items: items(pm) }].filter((x) => x.items.length) };
+    };
     return (
       <div className="container-x max-w-5xl py-10">
         <p className="text-xs font-bold uppercase tracking-[0.2em] text-brand-600">{tx("Your routine")}</p>
@@ -142,6 +150,7 @@ export function RoutineWizard({ title, intro, skinTypes, concerns, goals, labels
                   <li key={s.id} className="rounded-xl border border-line p-4">
                     <div className="flex flex-wrap items-start gap-4">
                       <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-brand-500 text-sm font-bold text-white">{i + 1}</span>
+                      <HowToAnim use={(howToAnim(s.id) ?? howToAnim(s.name))} size={64} label={s.name} />
                       <div className="min-w-48 flex-1">
                         <p className="font-semibold">{s.name}</p>
                         <p className="text-xs text-muted">{s.tip}</p>
@@ -171,6 +180,7 @@ export function RoutineWizard({ title, intro, skinTypes, concerns, goals, labels
             </ol>
           </section>
         ))}
+        <PlanTools plan={toPlan} className="mt-8" />
         {meta && <AfterRoutine items={meta.treatments} partner={meta.clinic?.partner} mock={meta.clinic?.mock} />}
         <div className="sticky bottom-4 mt-8 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-ink p-5 text-white shadow-xl">
           <p><span className="text-sm opacity-70">{picked.length} products · </span><b className="text-lg">{money(total)}</b></p>

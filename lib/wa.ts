@@ -37,7 +37,7 @@ export type Contact = {
 
 // ── Automations ─────────────────────────────────────────
 
-export type AutomationKey = "orderPlaced" | "orderConfirmed" | "orderShipped" | "orderDelivered" | "bookingReceived" | "bookingConfirmed" | "bookingReminder" | "welcomeOptIn" | "welcomeCode" | "reviewRequest" | "reorderReminder" | "clubReward" | "birthday" | "cartReminder" | "giftCardSent" | "subscriptionStarted" | "subscriptionReminder" | "subscriptionUnlocked" | "skinScanResult" | "skinScanSamples" | "skinScanFollowUp" | "backInStock" | "supplierOrder" | "pickupRequest" | "opsUpdate" | "courierDetails" | "welcomeWeek" | "priceDrop";
+export type AutomationKey = "orderPlaced" | "orderConfirmed" | "orderShipped" | "orderDelivered" | "bookingReceived" | "bookingConfirmed" | "bookingReminder" | "welcomeOptIn" | "welcomeCode" | "reviewRequest" | "reorderReminder" | "clubReward" | "birthday" | "cartReminder" | "giftCardSent" | "subscriptionStarted" | "subscriptionReminder" | "subscriptionUnlocked" | "skinScanResult" | "skinScanSamples" | "skinScanFollowUp" | "backInStock" | "supplierOrder" | "pickupRequest" | "opsUpdate" | "courierDetails" | "welcomeWeek" | "priceDrop" | "routinePlan";
 
 export type Automation = {
   enabled: boolean;
@@ -74,6 +74,7 @@ export const automationInfo: Record<AutomationKey, { label: string; when: string
   skinScanFollowUp: { label: "Rescan your skin (6 weeks)", when: "6 weeks after a skin scan, inviting the customer to rescan and compare", tokens: ["first_name", "link"], category: "MARKETING" },
   welcomeWeek: { label: "Double points week ending", when: "A few days after a Club member's first order, before their double points week ends", tokens: ["first_name", "days_left", "link"], category: "MARKETING" },
   priceDrop: { label: "Price drop alert", when: "When a product a shopper asked us to watch gets cheaper", tokens: ["first_name", "product", "price", "link"], category: "UTILITY" },
+  routinePlan: { label: "Routine and workbook", when: "When a shopper asks to get their workout, supplement or skin routine (with the tracking workbook) on WhatsApp", tokens: ["first_name", "title", "link", "workbook"], category: "UTILITY" },
   cartReminder: { label: "Forgot something? (abandoned cart)", when: "A few hours after someone leaves checkout without ordering (only if they ticked WhatsApp offers)", tokens: ["first_name", "items", "total", "link"], category: "MARKETING" },
 };
 
@@ -110,6 +111,8 @@ export const defaultWaConfig: WaConfig = {
     cartReminder: auto("cart_reminder", ["{{first_name}}", "{{link}}"]),
     welcomeWeek: auto("double_points_week", ["{{first_name}}", "{{days_left}}", "{{link}}"]),
     priceDrop: auto("price_drop_alert", ["{{first_name}}", "{{product}}", "{{price}}", "{{link}}"]),
+    // Off until the routine_plan template is approved by Meta; until then the page opens WhatsApp with the plan typed in.
+    routinePlan: auto("routine_plan", ["{{first_name}}", "{{title}}", "{{link}}"], false),
     giftCardSent: auto("gift_card_received", ["{{first_name}}", "{{from}}", "{{amount}}", "{{code}}"]),
     skinScanResult: auto("skin_scan_result", ["{{first_name}}", "{{skin_type}}", "{{link}}"]),
     skinScanSamples: auto("skin_scan_samples", ["{{first_name}}", "{{skin_type}}", "{{link}}", "{{code}}", "{{until}}"]),

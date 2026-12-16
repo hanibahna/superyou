@@ -41,19 +41,24 @@ struct SiteWeb: UIViewRepresentable {
         c.userContentController.add(context.coordinator, name: "superyouBag")
         let w = WKWebView(frame: .zero, configuration: c)
         w.navigationDelegate = context.coordinator
+        w.uiDelegate = context.coordinator
         w.allowsBackForwardNavigationGestures = true
         w.load(URLRequest(url: url))
         return w
     }
     func updateUIView(_ uiView: WKWebView, context: Context) { context.coordinator.parent = self }
 
-    final class Coord: NSObject, WKNavigationDelegate, WKScriptMessageHandler {
+    final class Coord: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptMessageHandler {
         var parent: SiteWeb
         init(_ p: SiteWeb) { parent = p }
 
         func webView(_ w: WKWebView, decidePolicyFor a: WKNavigationAction, decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
             guard let u = a.request.url else { return decisionHandler(.allow) }
             let host = u.host ?? ""
+            // Routine workbooks (Excel) open outside the app, where iOS can preview, save or share them.
+            if u.path.hasPrefix("/api/plans/") && u.path.contains("/workbook") {
+                UIApplication.shared.open(u); return decisionHandler(.cancel)
+            }
             // First load and in-page loads stay; only taps on links are routed.
             if a.navigationType != .linkActivated { return decisionHandler(.allow) }
             if !host.hasSuffix("superyoulb.com") {
@@ -70,6 +75,11 @@ struct SiteWeb: UIViewRepresentable {
                 parent.open(.list(title.isEmpty ? name : title, query(fromHref: u.absoluteString))); return decisionHandler(.cancel)
             }
             decisionHandler(.allow)
+        }
+        // Links that open a new window (WhatsApp share, outside pages): open them outside the app.
+        func webView(_ w: WKWebView, createWebViewWith c: WKWebViewConfiguration, for a: WKNavigationAction, windowFeatures f: WKWindowFeatures) -> WKWebView? {
+            if let u = a.request.url { UIApplication.shared.open(u) }
+            return nil
         }
         func webView(_ w: WKWebView, didStartProvisionalNavigation n: WKNavigation!) { parent.loading = true }
         func webView(_ w: WKWebView, didFinish n: WKNavigation!) { parent.loading = false }

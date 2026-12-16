@@ -134,6 +134,9 @@ struct ResultsView: View {
     @EnvironmentObject var router: Router
     @State private var sendOpen = false
     @State private var shareImage: Image?
+    /// The saved routine page (how-to animations, tracking workbook, WhatsApp/email), once opened.
+    @State private var planPath: String?
+    @State private var planBusy = false
 
     var body: some View {
         let a = result.analysis
@@ -179,6 +182,9 @@ struct ResultsView: View {
                 }.buttonStyle(.borderedProminent).tint(Color.ink)
             }
             AfterRoutineSection(items: result.treatments ?? [], partner: result.clinic?.partner ?? "DermaPro", mock: result.clinic?.mock ?? true)
+            Button { Task { await openPlan() } } label: {
+                Label(planBusy ? "Opening…" : "How to use each step + tracking workbook", systemImage: "play.rectangle").frame(maxWidth: .infinity).padding(12)
+            }.buttonStyle(.bordered).disabled(planBusy)
             Button { sendOpen = true } label: { Label("Send me my routine (WhatsApp / email)", systemImage: "paperplane").frame(maxWidth: .infinity).padding(12) }.buttonStyle(.bordered)
             if let img = shareImage {
                 ShareLink(item: img, preview: SharePreview("My SuperScan", image: img)) {
@@ -187,7 +193,30 @@ struct ResultsView: View {
             }
         }
         .sheet(isPresented: $sendOpen) { SendRoutineSheet(result: result) }
+        .navigationDestination(item: $planPath) { path in SitePage(title: "My routine", path: path) }
         .task { shareImage = renderShareCard() }
+    }
+
+    /// Saves the routine like the website does (/api/plans) and opens its page with the animations and the workbook.
+    private func openPlan() async {
+        planBusy = true; defer { planBusy = false }
+        func items(_ skip: String) -> [[String: Any]] {
+            result.steps.filter { $0.time != skip }.map { s in
+                var i: [String: Any] = ["name": s.name, "detail": s.tip]
+                if let p = s.picks.first { i["product"] = ["name": p.name, "brand": p.brand, "slug": p.slug] }
+                return i
+            }
+        }
+        var sections: [[String: Any]] = []
+        let am = items("pm"), pm = items("am")
+        if !am.isEmpty { sections.append(["title": "Morning", "items": am]) }
+        if !pm.isEmpty { sections.append(["title": "Evening", "items": pm]) }
+        guard !sections.isEmpty else { return }
+        let skin = result.analysis.skinType.map { " · \($0) skin" } ?? ""
+        let plan: [String: Any] = ["kind": "scan", "title": "SuperScan\(skin)", "source": "/skin-scan/", "sections": sections]
+        guard let (code, data) = try? await API.send("/api/plans/", body: ["plan": plan]), code == 200,
+              let d = try? JSONSerialization.jsonObject(with: data) as? [String: Any], let link = d["link"] as? String else { return }
+        planPath = link
     }
 
     /// Story-size picture: skin type and routine (never the face), "Made with SuperScan" and the link to try it.

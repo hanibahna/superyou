@@ -1,6 +1,9 @@
 "use client";
 
 import { AfterRoutine } from "../clinic/AfterRoutine";
+import { HowToAnim } from "@/components/anim/HowToAnim";
+import { PlanTools } from "@/components/PlanTools";
+import { howToAnim, type Plan } from "@/lib/plan-types";
 import type { ClinicItem } from "../clinic/ClinicView";
 import { useGrowth, useT } from "@/lib/site-context";
 
@@ -330,7 +333,10 @@ export function SkinScan({ intro, ready }: { intro: string; ready: boolean }) {
               <div className="mt-4 space-y-6">
                 {res.steps.map((s, i) => (
                   <div key={s.id}>
-                    <p className="font-semibold">{i + 1}. {s.name} <span className="text-xs font-normal uppercase text-muted">{s.time === "both" ? "AM + PM" : s.time.toUpperCase()}</span></p>
+                    <div className="flex items-center gap-3">
+                      <HowToAnim use={(howToAnim(s.id) ?? howToAnim(s.name))} size={56} label={s.name} />
+                      <p className="font-semibold">{i + 1}. {s.name} <span className="text-xs font-normal uppercase text-muted">{s.time === "both" ? "AM + PM" : s.time.toUpperCase()}</span></p>
+                    </div>
                     {s.keep && <p className="text-xs font-semibold text-green-700">✓ {tx("Already in your routine: keep it")}</p>}
                     {s.why && <p className="text-sm font-medium text-brand-700">{s.why}</p>}
                     {s.skipped && <p className="text-xs text-muted">{tx("Optional for your skin right now")}</p>}
@@ -341,6 +347,11 @@ export function SkinScan({ intro, ready }: { intro: string; ready: boolean }) {
               </div>
               <AfterRoutine items={res.treatments ?? []} partner={res.clinic?.partner} mock={res.clinic?.mock} />
               <SendRoutine analysis={res.analysis} steps={res.steps} />
+              {/* Tracking workbook and WhatsApp share (sending is the form above). */}
+              <PlanTools compact className="mt-6" plan={(): Plan => {
+                const items = (when: string) => res.steps.filter((s) => !s.skipped && s.time !== when).map((s) => { const p = s.picks[0]; return { name: s.name, detail: s.tip, anim: (howToAnim(s.id) ?? howToAnim(s.name)), product: p ? { name: p.name, brand: p.brand, slug: p.slug } : undefined }; });
+                return { kind: "scan", title: `SuperScan${res.analysis.skinType ? ` · ${res.analysis.skinType} ${tx("skin")}` : ""}`, intro: res.summary || undefined, source: "/skin-scan/", sections: [{ title: tx("Morning"), items: items("pm") }, { title: tx("Evening"), items: items("am") }].filter((x) => x.items.length) };
+              }} />
               <ShareScan analysis={res.analysis} steps={res.steps} />
               <PharmacistButton product="my SuperScan results" className="mt-6" />
             </>
