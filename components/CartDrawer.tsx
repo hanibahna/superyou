@@ -32,7 +32,7 @@ function usePhone() {
 
 export function CartDrawer() {
   const tx = useT();
-  const { drawerOpen, setDrawerOpen, detailed, subtotal, setQty, remove, lastAdded } = useShop();
+  const { drawerOpen, setDrawerOpen, detailed, subtotal, setQty, remove, lastAdded, toChoose, clearToChoose } = useShop();
   const phone = usePhone();
   const just = lastAdded && Date.now() - lastAdded.at < 15_000 ? detailed.find((l) => l.productId === lastAdded.id) : undefined;
   if (!drawerOpen) return null;
@@ -42,6 +42,17 @@ export function CartDrawer() {
       <BfCartBar saving={detailed.reduce((sum, l) => sum + (l.product.compareAt && l.product.compareAt > l.product.price ? (l.product.compareAt - l.product.price) * l.qty : 0), 0)} />
       <RewardLadder />
       {just && <SuperPriceReveal key={lastAdded!.at} p={{ ...just.product }} />}
+      {toChoose.length > 0 && (
+        <div className="mx-4 mt-3 rounded-xl border border-[#f3c4d2] bg-[#fdf2f6] p-3 text-sm">
+          <div className="flex items-start justify-between gap-2">
+            <b>{tx("Choose a shade, flavour or size to add:")}</b>
+            <button onClick={clearToChoose} aria-label={tx("Close")} className="text-muted">✕</button>
+          </div>
+          <ul className="mt-1.5 space-y-1">
+            {toChoose.map((p) => <li key={p.slug}><a href={`/products/${p.slug}/`} className="font-semibold underline underline-offset-2">{p.brand} {p.name} →</a></li>)}
+          </ul>
+        </div>
+      )}
     </>
   );
 

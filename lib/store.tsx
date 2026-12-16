@@ -11,6 +11,9 @@ import { deliveryFor } from "@/lib/site";
 import { useSettings } from "@/lib/site-context";
 import { track } from "@/lib/track";
 
+/** A listing card that stands for a product with several options (variantCount from lib/listing). */
+const manyOptions = (p: unknown) => ((p as { variantCount?: number }).variantCount ?? 1) > 1;
+
 export type ProductSnap = {
   id: string; slug: string; name: string; brand: string; price: number; compareAt?: number;
   size: string; variant?: string; image?: string; shape: AnyProduct["shape"]; color: string; inStock: boolean;
@@ -79,6 +82,9 @@ type ShopState = {
   drawerOpen: boolean;
   setDrawerOpen: (v: boolean) => void;
   addMany: (products: (AnyProduct | ProductSnap)[]) => void;
+  /** Products with several shades, flavours or sizes that an "add all" skipped: the shopper picks one first. */
+  toChoose: { slug: string; name: string; brand: string }[];
+  clearToChoose: () => void;
   code: string;
   setCode: (c: string) => void;
   giftCard: string;
@@ -131,6 +137,7 @@ export function ShopProvider({ children }: { children: ReactNode }) {
   const [giftPicks, setGiftPicks] = useState<Record<string, string[]>>({});
   const [quote, setQuote] = useState<ServerQuote | null>(null);
   const [lastAdded, setLastAdded] = useState<{ id: string; at: number } | null>(null);
+  const [toChoose, setToChoose] = useState<{ slug: string; name: string; brand: string }[]>([]);
   const [primePhone, setPrimePhone] = useState("");
   const [primeChoice, setPrimeChoice] = useState<"" | "trial" | "join" | "year">("");
   const settings = useSettings();
@@ -218,6 +225,8 @@ export function ShopProvider({ children }: { children: ReactNode }) {
       wishlist,
       setEvery: (productId, every, start, forMonths) => setLines((prev) => prev.map((l) => (l.productId === productId ? { ...l, every, start: every ? (start ?? l.start) : undefined, forMonths: every ? (forMonths ?? l.forMonths) : undefined } : l))),
       add: (product, qty = 1, every, start, forMonths) => {
+        // A product card with several shades, flavours or sizes: nothing is picked for the shopper.
+        if (manyOptions(product)) { window.location.href = `/products/${product.slug}/`; return; }
         if (toApp(product, qty)) return;
         add(product, qty, every, start, forMonths);
         setLastAdded({ id: product.id, at: Date.now() });
@@ -225,10 +234,17 @@ export function ShopProvider({ children }: { children: ReactNode }) {
         setDrawerOpen(true);
       },
       addMany: (products) => {
-        if (products.every((p) => toApp(p, 1))) return;
-        products.forEach((p) => add(p, 1));
+        // Single-option products go in the bag; the others wait in the bag for a choice of shade, flavour or size.
+        const many = products.filter(manyOptions), one = products.filter((p) => !manyOptions(p));
+        setToChoose(many.map((p) => ({ slug: p.slug, name: p.name, brand: p.brand })));
+        // Inside the iPhone app the single-option ones go to the app's bag (toApp); on the website, to this bag.
+        const inApp = one.length > 0 && one.every((p) => toApp(p, 1));
+        if (!inApp) one.forEach((p) => add(p, 1));
+        if (inApp && !many.length) return;
         setDrawerOpen(true);
       },
+      toChoose,
+      clearToChoose: () => setToChoose([]),
       code,
       setCode,
       giftCard,

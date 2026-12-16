@@ -4,6 +4,8 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { money } from "@/lib/format";
 import { useT } from "@/lib/site-context";
+import type { CardItem } from "@/lib/listing";
+import { useShop } from "@/lib/store";
 import { ExerciseAnim } from "@/components/anim/ExerciseAnim";
 import { HowToAnim } from "@/components/anim/HowToAnim";
 import { PlanTools } from "@/components/PlanTools";
@@ -13,7 +15,7 @@ import { exerciseAnim, howToAnim, type Plan } from "@/lib/plan-types";
 // adults, in line with ACSM training guidelines and the International Society of Sports Nutrition position
 // stands; not medical advice. The products are real, in stock picks from Sports Nutrition (passed by the page).
 
-export type Pick = { slug: string; name: string; brand: string; price: number; image: string; options: number };
+export type Pick = { slug: string; name: string; brand: string; price: number; image: string; options: number; card?: CardItem };
 type Goal = "muscle" | "lean" | "endurance" | "fit";
 type Days = 3 | 4 | 5;
 type Ex = [name: string, dose: string];
@@ -101,10 +103,18 @@ export function FitnessPlanner({ picks }: { picks: Record<string, Pick[]> }) {
     source: `/fitness/?goal=${goal}&days=${days}`,
     sections: [
       ...PLANS[goal][days].map((d, i) => ({ title: t(d.title), tag: t(WEEK[days][i]), note: d.note ? t(d.note) : undefined, items: d.items.map(([n, dose]) => ({ name: t(n), detail: dose, anim: exerciseAnim(n) })) })),
-      { title: t("Supplement routine"), items: SUPPS[goal].map((x) => { const p = x.shop ? picks[x.shop]?.[0] : undefined; return { name: t(x.what), when: t(x.when), detail: t(x.why), anim: howToAnim(x.what), optional: x.optional, product: p ? { name: p.name, brand: p.brand, slug: p.slug } : undefined }; }) },
+      { title: t("Supplement routine"), items: SUPPS[goal].map((x, i) => ({ x, i })).filter(({ x, i }) => !x.optional || pickIdx(i) >= 0).map(({ x, i }) => { const p = chosen[i]; return { name: t(x.what), when: t(x.when), detail: t(x.why), anim: howToAnim(x.what), optional: x.optional, product: p ? { name: p.name, brand: p.brand, slug: p.slug } : undefined }; }) },
     ],
   });
   const plan = PLANS[goal][days];
+  // The sports nutrition routine the shopper builds: one product per step (essentials picked, optional ones off).
+  const { add, addMany } = useShop();
+  const [choice, setChoice] = useState<Record<string, number>>({});
+  const pickIdx = (i: number) => choice[`${goal}-${i}`] ?? (SUPPS[goal][i].optional ? -1 : 0);
+  const setPick = (i: number, k: number) => setChoice((c) => ({ ...c, [`${goal}-${i}`]: k }));
+  const chosen = SUPPS[goal].map((x, i) => (x.shop && pickIdx(i) >= 0 ? picks[x.shop]?.[pickIdx(i)] : undefined));
+  const inRoutine = chosen.filter((p): p is Pick => !!p);
+  const routineTotal = inRoutine.reduce((n, p) => n + p.price, 0);
   return (
     <div className="container-x pb-16 pt-4">
       <nav className="mb-3 text-sm text-muted"><Link href="/">{t("Home")}</Link> / <Link href="/collections/sports-nutrition/">{t("Sports Nutrition")}</Link> / {t("Workout & supplement routine")}</nav>
@@ -158,9 +168,10 @@ export function FitnessPlanner({ picks }: { picks: Record<string, Pick[]> }) {
       <section id="supplements" className="mt-12 scroll-mt-28">
         <h2 className="font-display text-2xl font-bold">{t("Supplement routine")}</h2>
         <p className="mt-1 text-sm text-muted">{t("Food comes first; supplements fill the gaps. Start with the essentials; the optional ones are extras.")}</p>
+        <p className="mt-2 text-sm font-medium">{t("Build your routine: choose a product for each step, then add them to your bag one by one or all together.")}</p>
         <ol className="mt-4 grid gap-3">
           {SUPPS[goal].map((s, i) => (
-            <li key={i} className="rounded-2xl border border-line bg-white p-4">
+            <li key={i} className={`rounded-2xl border bg-white p-4 ${pickIdx(i) >= 0 ? "border-ink" : "border-line"}`}>
               <div className="flex items-start gap-3">
                 <HowToAnim use={howToAnim(s.what)} size={64} label={t(s.what)} />
                 <div className="min-w-0 flex-1">
@@ -173,23 +184,47 @@ export function FitnessPlanner({ picks }: { picks: Record<string, Pick[]> }) {
                 </div>
               </div>
               {s.shop && (picks[s.shop]?.length ?? 0) > 0 && (
-                <div className="mt-3 flex gap-2 overflow-x-auto pb-1">
-                  {picks[s.shop].map((p) => (
-                    <Link key={p.slug} href={`/products/${p.slug}/`} className="flex w-[15rem] shrink-0 items-center gap-3 rounded-xl border border-line p-2 hover:border-ink">
-                      {p.image ? <img src={p.image} alt="" className="h-14 w-14 shrink-0 rounded-lg bg-white object-contain" loading="lazy" /> : <span className="h-14 w-14 shrink-0 rounded-lg bg-brand-50" />}
-                      <span className="min-w-0 text-xs">
-                        <span className="block text-muted">{p.brand}</span>
-                        <span className="line-clamp-2 font-semibold">{p.name}</span>
-                        <span className="font-bold">{p.options > 1 ? `${t("From")} ` : ""}{money(p.price)}</span>
-                      </span>
-                    </Link>
-                  ))}
-                  <Link href={`/collections/sports-nutrition/${s.shop}/`} className="flex shrink-0 items-center rounded-xl border border-dashed border-line px-4 text-xs font-semibold">{t("See all")} →</Link>
-                </div>
+                <>
+                  <div className="mt-3 flex flex-wrap items-center gap-2 text-xs">
+                    {pickIdx(i) >= 0
+                      ? <><span className="rounded-full bg-ink px-2.5 py-1 font-semibold text-white">✓ {t("In my routine")}</span>{s.optional && <button onClick={() => setPick(i, -1)} className="font-semibold underline underline-offset-2">{t("Remove")}</button>}</>
+                      : <button onClick={() => setPick(i, 0)} className="rounded-full border border-ink px-3 py-1 font-semibold">+ {t("Add this step to my routine")}</button>}
+                  </div>
+                  <div className="mt-2 flex gap-2 overflow-x-auto pb-1">
+                    {picks[s.shop].map((p, k) => {
+                      const on = pickIdx(i) === k;
+                      return (
+                        <div key={p.slug} className={`flex w-[16rem] shrink-0 flex-col rounded-xl border p-2 ${on ? "border-ink ring-1 ring-ink" : "border-line"}`}>
+                          <Link href={`/products/${p.slug}/`} className="flex items-center gap-3">
+                            {p.image ? <img src={p.image} alt="" className="h-14 w-14 shrink-0 rounded-lg bg-white object-contain" loading="lazy" /> : <span className="h-14 w-14 shrink-0 rounded-lg bg-brand-50" />}
+                            <span className="min-w-0 text-xs">
+                              <span className="block text-muted">{p.brand}</span>
+                              <span className="line-clamp-2 font-semibold">{p.name}</span>
+                              <span className="font-bold">{p.options > 1 ? `${t("From")} ` : ""}{money(p.price)}</span>
+                            </span>
+                          </Link>
+                          <div className="mt-2 flex gap-1.5">
+                            <button onClick={() => setPick(i, on && s.optional ? -1 : k)} aria-pressed={on} className={`min-h-[36px] flex-1 rounded-full border text-xs font-semibold ${on ? "border-ink bg-ink text-white" : "border-line hover:border-ink"}`}>{on ? `✓ ${t("Chosen")}` : t("Choose")}</button>
+                            {p.options > 1
+                              ? <Link href={`/products/${p.slug}/`} className="inline-flex min-h-[36px] flex-1 items-center justify-center rounded-full bg-brand-600 text-xs font-semibold text-white">{t("Pick flavour/size")}</Link>
+                              : <button onClick={() => p.card && add(p.card)} className="min-h-[36px] flex-1 rounded-full bg-brand-600 text-xs font-semibold text-white">{t("Add to bag")}</button>}
+                          </div>
+                        </div>
+                      );
+                    })}
+                    <Link href={`/collections/sports-nutrition/${s.shop}/`} className="flex shrink-0 items-center rounded-xl border border-dashed border-line px-4 text-xs font-semibold">{t("See all")} →</Link>
+                  </div>
+                </>
               )}
             </li>
           ))}
         </ol>
+        {inRoutine.length > 0 && (
+          <div className="sticky bottom-20 z-10 mt-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-ink p-4 text-white shadow-xl md:bottom-4">
+            <p className="text-sm"><span className="opacity-70">{t("My sports nutrition routine")}: {inRoutine.length} {t("products")} · </span><b className="text-lg">{money(routineTotal)}</b></p>
+            <button onClick={() => addMany(inRoutine.map((p) => p.card).filter((c): c is CardItem => !!c))} className="min-h-[44px] rounded-full bg-brand-500 px-5 text-sm font-semibold hover:bg-brand-600">{t("Add my routine to bag")}</button>
+          </div>
+        )}
       </section>
 
       <PlanTools plan={toPlan} className="mt-10" />

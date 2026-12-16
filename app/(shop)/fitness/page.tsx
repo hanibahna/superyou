@@ -21,7 +21,7 @@ export default async function FitnessPage() {
     const cards = toCards((await collectionMembers(`sports-nutrition/${k}`)).filter((p) => p.inStock));
     // Prefer products with a photo, then the best rated, then the lower price.
     cards.sort((a, b) => Number(!!b.image) - Number(!!a.image) || (b.reviewCount ?? 0) - (a.reviewCount ?? 0) || a.price - b.price);
-    picks[k] = cards.slice(0, 3).map((c) => ({ slug: c.slug, name: c.name, brand: c.brand, price: c.price, image: shopImg(c.image) ?? "", options: c.variantCount }));
+    picks[k] = cards.slice(0, 3).map((c) => ({ slug: c.slug, name: c.name, brand: c.brand, price: c.price, image: shopImg(c.image) ?? "", options: c.variantCount, card: c }));
   }
   return <FitnessPlanner picks={picks} />;
 }
