@@ -44,7 +44,7 @@ export function QuickHelp({ className = "", minimal = false, product }: { classN
         <a href={`https://wa.me/${s.store.whatsapp}?text=${encodeURIComponent(t("Hi, I'd like advice from a pharmacist"))}`} target="_blank" rel="noreferrer" className={`${base} border-[#1ebe5b] bg-[#25D366] text-white hover:bg-[#1ebe5b]`}><Icon d={I.wa} />{t("WhatsApp a pharmacist")}</a>
       )}
       <button onClick={() => window.dispatchEvent(new Event("open-advisor"))} className={pill}><Icon d={I.ai} />{t("Ask AI")}</button>
-      <Link href="/routine/" className={pill}><Icon d={I.routine} />{t("Routine finder")}</Link>
+      <Link href="/routine/" className={pill}><Icon d={I.routine} />{t("Skin routine")}</Link>
       <Link href="/fitness/" className={pill}><span aria-hidden>💪</span>{t("Workout plan")}</Link>
       <Link href="/account/" className={pill}><Icon d={I.track} />{t("Track my order")}</Link>
     </div>
@@ -74,7 +74,7 @@ export function QuickHelpStrip() {
           </>
         ) : (
           <>
-            <Link href="/routine/" className={pill}><Icon d={I.routine} />{t("Routine finder")}</Link>
+            <Link href="/routine/" className={pill}><Icon d={I.routine} />{t("Skin routine")}</Link>
             <Link href="/fitness/" className={pill}><span aria-hidden>💪</span>{t("Workout plan")}</Link>
           </>
         )}

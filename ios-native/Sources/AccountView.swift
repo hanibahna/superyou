@@ -65,7 +65,7 @@ struct AccountView: View {
                 }
                 Section("Discover") {
                     NavigationLink { SitePage(title: "Brands", path: "/brands/") } label: { Label("All brands A–Z", systemImage: "textformat") }
-                    NavigationLink { SitePage(title: "Routine finder", path: "/routine/") } label: { Label("Build my routine", systemImage: "sparkles.rectangle.stack") }
+                    NavigationLink { SitePage(title: "Skin routine", path: "/routine/") } label: { Label("Skin routine", systemImage: "sparkles.rectangle.stack") }
                     NavigationLink { SitePage(title: "Shade finder", path: "/shade-finder/") } label: { Label("Find my shade", systemImage: "paintpalette") }
                     NavigationLink { FindersView() } label: { Label("Product finders", systemImage: "questionmark.circle") }
                     NavigationLink { SitePage(title: "Gift cards", path: "/gift-cards/") } label: { Label("Gift cards", systemImage: "giftcard") }
