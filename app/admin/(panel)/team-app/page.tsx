@@ -8,11 +8,10 @@ export const dynamic = "force-dynamic";
 // Team testing: how staff get the app on their phone before it is in the stores.
 // The links are set in Admin › Growth › Apps › Team testing.
 const DEFAULT_CHECKS = [
-  "Home loads and the menu opens every category",
+  "Home loads with the same blocks as the website and the menu opens every category",
   "Search finds a product you know, with the right price",
   "Add to bag, change quantity, remove",
   "Checkout: area, address, delivery fee and total are right (do not place a real order unless asked)",
-  "SuperPrime options show monthly and yearly",
   "SuperScan opens the camera",
   "Arabic and French: switch language and check a product page",
 ];
@@ -60,7 +59,14 @@ export default async function TeamAppPage() {
             </ol>
           </div>
         ) : (
-          <p className="mt-2 text-sm">Not available yet. The iPhone app can be shared with the team once the Apple Developer membership is active and a build is uploaded to TestFlight. Then paste the TestFlight link in <Link className="underline" href="/admin/growth/">Growth › Apps › Team testing</Link> and it appears here with a QR code.</p>
+          <div className="mt-2 space-y-2 text-sm">
+            <p>{a.testBuild ? <>Build <b>{a.testBuild}</b> is</> : <>The latest build is</>} on TestFlight for the <b>SuperYou team</b> group (internal testing, no Apple review needed).</p>
+            <ol className="list-decimal space-y-1 ps-5">
+              <li>Install Apple&apos;s free <b>TestFlight</b> app from the App Store.</li>
+              <li>Open the TestFlight email invite from Apple on the iPhone and tap <b>View in TestFlight</b>, then <b>Accept</b> and <b>Install</b>. New builds update by themselves.</li>
+            </ol>
+            <p className="text-muted">To add a team member: App Store Connect › Users and Access › add them (role Customer Support or App Manager), then TestFlight › SuperYou team › Testers ›&nbsp;+. A public join link (paste it in <Link className="underline" href="/admin/growth/">Growth › Apps › Team testing</Link> to show a QR code here) needs an external group and a short Apple beta review.</p>
+          </div>
         )}
       </section>
 
@@ -88,7 +94,6 @@ export default async function TeamAppPage() {
               <p className="font-semibold">Android (Chrome)</p>
               <ol className="list-decimal space-y-1 ps-5"><li>Scan the code and open the shop in Chrome.</li><li>Tap the three dots, then <b>Add to Home screen</b> or <b>Install app</b>.</li><li>Open SuperYou from the new icon.</li></ol>
             </div>
-            <p className="text-xs text-muted">While the shop is private, the first visit asks for the site password.</p>
           </div>
         </div>
       </section>
