@@ -10,6 +10,7 @@ Every customer-facing change to the website is made in the iPhone app too, in th
   1. raise `CURRENT_PROJECT_VERSION` in `ios-native/SuperYou.xcodeproj/project.pbxproj` once per batch (unless the current build number was never uploaded),
   2. copy `ios-native` to the owner's Mac (Downloads/SuperYou-iOS-build<N>) and build it in Xcode,
   3. update the App Store pack (Downloads/SuperYou App Store build <N>) if the listing, privacy answers or review notes change.
+- The home page is built once in `lib/home-feed.ts` for both the website (`app/(shop)/page.tsx`) and the app (`app/api/app/v1/home`). Change home blocks there, not in one place only; a new block type needs a case in `HomeSectionView` (ios-native/Sources/HomeView.swift).
 - Pages the app shows as web pages (SitePage) update with the website, but a new page needs a way in from the app.
 - Admin-only changes and the Google/Meta feeds don't need app work.
 
