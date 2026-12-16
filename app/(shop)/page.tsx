@@ -151,6 +151,7 @@ export default async function HomePage() {
     ...(xmas?.on ? [{ label: `🎄 ${t("Christmas")}`, href: "/christmas/", hot: true }] : []),
     ...(bfCount ? [{ label: t("Black Friday"), href: "/shop/?bf=1", hot: true }] : []),
     { label: t("Offers"), href: "/shop/?sale=1", hot: !bfCount },
+    { label: `💪 ${t("Sports nutrition")}`, href: "/collections/sports-nutrition/" },
     ...jumpCats.map((slug) => tax.categories.find((c) => c.slug === slug)).filter((c) => c && (catCount[c.slug] ?? 0) > 0).map((c) => ({ label: c!.name, href: `/shop/?category=${c!.slug}` })),
     { label: t("Brands A–Z"), href: "/brands/" },
   ];
