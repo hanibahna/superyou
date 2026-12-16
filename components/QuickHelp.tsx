@@ -68,7 +68,10 @@ export function QuickHelpStrip() {
         {/* SuperScan isn't repeated here: it's the big button in the phone tab bar. */}
         {/* Sports pages lead with the workout & supplement plan; elsewhere it sits after the (skin) routine finder. */}
         {sportsPath ? (
-          <Link href="/fitness/" className={pill}><span aria-hidden>💪</span>{t("Workout plan")}</Link>
+          <>
+            <Link href="/fitness/#workout" className={pill}><span aria-hidden>💪</span>{t("Workout plan")}</Link>
+            <Link href="/fitness/#supplements" className={pill}><span aria-hidden>🥤</span>{t("Supplement routine")}</Link>
+          </>
         ) : (
           <>
             <Link href="/routine/" className={pill}><Icon d={I.routine} />{t("Routine finder")}</Link>
