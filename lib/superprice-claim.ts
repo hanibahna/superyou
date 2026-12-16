@@ -134,3 +134,104 @@ export async function checkLink(input: { productId: string; url: string; phone: 
   await tellTeam(`SuperPrice code ${code} sent to +${phone}: ${label} at $${price.toFixed(2)} (ours $${ours.toFixed(2)}, ${site.label} $${theirs.toFixed(2)}). Gift: ${giftText(gift)}.`, u.toString());
   return { status: "offer", code, price, was: ours, theirs, site: site.showName ? shopCode(site.label) : "that shop", expires: claim.expires, sent: t?.status === "sent", waNumber: waNumber(), gift };
 }
+
+// ── "Found it cheaper?" from a screenshot ──
+// The shopper uploads a screenshot of the other shop's product page instead of a link. An AI vision model reads
+// the shop, the product and the price; we find that product's page on the shop (the address bar in the
+// screenshot, else the shop's own search) and then run the same check as a link, so the price we match is
+// always the one the shop shows today, never a number read off a picture.
+type Seen = { url?: string; shop?: string; domain?: string; brand?: string; title?: string; size?: string; price?: number; currency?: string; isProductPage?: boolean };
+
+async function readScreenshot(image: string): Promise<Seen | null> {
+  const m = image.match(/^data:(image\/(?:jpeg|png|webp));base64,(.+)$/);
+  if (!m) return null;
+  const key = await (await import("@/lib/extras")).anthropicKey().catch(() => "");
+  if (!key) return null;
+  const prompt = `This is a screenshot from an online shop (usually a Lebanese beauty, pharmacy or supplements shop). Read it and answer with JSON only, no other text:
+{"isProductPage": true|false, "url": "the full page address if an address bar or link is visible, else empty", "shop": "shop name as shown", "domain": "shop website domain if visible (e.g. example.com), else empty", "brand": "product brand", "title": "product name as written", "size": "size or variant (e.g. 30ml, 2kg, Chocolate) if shown", "price": current selling price as a number (the price after any discount shown, not the crossed-out one), "currency": "USD" or "LBP" or other}`;
+  const ctl = new AbortController();
+  const t = setTimeout(() => ctl.abort(), 30000);
+  try {
+    const r = await fetch("https://api.anthropic.com/v1/messages", {
+      method: "POST", signal: ctl.signal,
+      headers: { "x-api-key": key, "anthropic-version": "2023-06-01", "content-type": "application/json" },
+      body: JSON.stringify({ model: process.env.ANTHROPIC_MODEL || "claude-sonnet-5-5", max_tokens: 400, messages: [{ role: "user", content: [{ type: "image", source: { type: "base64", media_type: m[1], data: m[2] } }, { type: "text", text: prompt }] }] }),
+    });
+    if (!r.ok) return null;
+    const j = (await r.json()) as { content?: { type: string; text?: string }[] };
+    const text = j.content?.find((c) => c.type === "text")?.text ?? "";
+    const raw = text.match(/\{[\s\S]*\}/)?.[0];
+    return raw ? (JSON.parse(raw) as Seen) : null;
+  } catch { return null; } finally { clearTimeout(t); }
+}
+
+async function saveShot(image: string): Promise<string> {
+  const m = image.match(/^data:(image\/\w+);base64,(.+)$/);
+  if (!m) return "";
+  try {
+    const { put } = await import("@vercel/blob");
+    return (await put(`superprice/${new Date().toISOString().slice(0, 10)}.jpg`, Buffer.from(m[2], "base64"), { access: "public", addRandomSuffix: true, contentType: m[1] })).url;
+  } catch { return ""; }
+}
+
+/** Product pages on a Shopify shop that match a search (the shop's own search). */
+async function searchShop(origin: string, q: string): Promise<string[]> {
+  const ctl = new AbortController();
+  const t = setTimeout(() => ctl.abort(), 8000);
+  try {
+    const r = await fetch(`${origin}/search/suggest.json?q=${encodeURIComponent(q)}&resources[type]=product&resources[limit]=6`, { signal: ctl.signal, headers: { "user-agent": "Mozilla/5.0 (SuperYou price check)" } });
+    if (!r.ok) return [];
+    const j = (await r.json()) as { resources?: { results?: { products?: { handle?: string }[] } } };
+    return (j.resources?.results?.products ?? []).filter((x) => x.handle).map((x) => `${origin}/products/${x.handle}`);
+  } catch { return []; } finally { clearTimeout(t); }
+}
+
+export async function checkScreenshot(input: { productId: string; image: string; phone: string; name?: string }): Promise<CheckResult> {
+  const phone = normPhone(input.phone);
+  const idx = await getIndex();
+  const p = idx.byId.get(input.productId);
+  const label = p ? `${p.brand} ${p.name}${p.variant ? ` · ${p.variant}` : p.size ? ` ${p.size}` : ""}` : input.productId;
+  const [seen, shot] = await Promise.all([readScreenshot(input.image), saveShot(input.image)]);
+  const what = seen ? `${seen.shop || seen.domain || "unknown shop"}: ${[seen.brand, seen.title, seen.size].filter(Boolean).join(" ")} at ${seen.price ?? "?"} ${seen.currency ?? ""}`.trim() : "could not read the screenshot";
+  const review = async (reason: string): Promise<CheckResult> => {
+    await tellTeam(`Price check (screenshot) for ${label} (ours $${p?.price.toFixed(2) ?? "?"}) from +${phone}: ${reason}. Screenshot shows ${what}.`, shot || `https://www.superyoulb.com/products/${p?.slug ?? ""}/`);
+    return { status: "review", reason, waNumber: waNumber() };
+  };
+  if (!p || p.status !== "active") return review("product not found");
+  if (!seen) return review("could not read the screenshot");
+  if (seen.isProductPage === false) return review("the screenshot is not a product page");
+  const cfg = (await getGrowth()).priceMatch;
+  if (!cfg.enabled) return review("SuperPrice is switched off");
+  // 1) The address bar, if it shows a product page of a shop on our list.
+  const onList = (host: string) => cfg.sites.find((s) => s.enabled && (host === s.domain || host.endsWith(`.${s.domain}`)));
+  let url = "";
+  try {
+    const u = seen.url ? new URL(/^https?:\/\//.test(seen.url) ? seen.url : `https://${seen.url}`) : null;
+    if (u && onList(u.hostname.replace(/^www\./, "").toLowerCase()) && /\/products\/[^/]+\/?$/.test(u.pathname)) url = u.toString();
+  } catch {}
+  // 2) Else the shop by its domain or name, and the product through that shop's search.
+  if (!url) {
+    const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, "");
+    const dom = (seen.domain ?? "").replace(/^https?:\/\//, "").replace(/^www\./, "").split("/")[0].toLowerCase();
+    const site = (dom && onList(dom)) || cfg.sites.find((s) => s.enabled && !!seen.shop && (norm(s.label) === norm(seen.shop) || norm(s.domain.split(".")[0]) === norm(seen.shop)));
+    if (!site) return review(`${seen.shop || dom || "that shop"} is not on our SuperPrice shop list`);
+    const origin = `https://${site.domain}`;
+    const { bookOf, matchAll } = await import("@/lib/price-match");
+    const book = bookOf([p], site.domain);
+    const queries = [[seen.brand, seen.title].filter(Boolean).join(" "), seen.title ?? "", [p.brand, p.name].join(" ")].filter((q, i, a) => q && a.indexOf(q) === i);
+    for (const q of queries) {
+      for (const cand of await searchShop(origin, q)) {
+        const prod = await readShopify(new URL(cand));
+        if (!prod?.variants?.length) continue;
+        const sp = { title: prod.title, vendor: prod.vendor, variants: prod.variants } as unknown as Parameters<typeof matchAll>[1];
+        if (prod.variants.some((v) => matchAll(book, sp, v as never).some((m) => m.ids.includes(p.id) && (m.how === "barcode" || m.score >= 0.9)))) { url = cand; break; }
+      }
+      if (url) break;
+    }
+    if (!url) return review(`could not find the same item on ${site.label}`);
+  }
+  // 3) The same check as a pasted link: live price, same item, in stock, our margin rules.
+  const r = await checkLink({ productId: input.productId, url, phone: input.phone, name: input.name });
+  if (r.status === "review" && shot) await tellTeam(`(Screenshot for the request above: ${what}.)`, shot).catch(() => null);
+  return r;
+}

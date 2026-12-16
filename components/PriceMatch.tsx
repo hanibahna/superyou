@@ -414,12 +414,25 @@ type CheckRes =
   | { error: string };
 
 /** "Found it cheaper?": paste the other shop's link + WhatsApp number → instant SuperPrice code (or the team checks). */
+/** A screenshot resized in the browser (long side ≤ 1600 px, JPEG) so it uploads quickly and stays readable. */
+async function shrinkShot(f: File): Promise<string> {
+  const bm = await createImageBitmap(f);
+  const k = Math.min(1, 1600 / Math.max(bm.width, bm.height));
+  const c = document.createElement("canvas");
+  c.width = Math.round(bm.width * k); c.height = Math.round(bm.height * k);
+  const x = c.getContext("2d")!;
+  x.fillStyle = "#fff"; x.fillRect(0, 0, c.width, c.height);
+  x.drawImage(bm, 0, 0, c.width, c.height);
+  return c.toDataURL("image/jpeg", 0.85);
+}
+
 function CheaperCheck({ item, name, mustChoose = false }: { item: { id: string } & Record<string, unknown>; name: string; mustChoose?: boolean }) {
   const t = useT();
   const { add, setCode, setDrawerOpen } = useShop();
   const gift = (useGrowth() as { superPriceGift?: { points: number; samples: number } }).superPriceGift;
   const giftLine = [gift?.points ? `${gift.points} ${t("Club points")}` : "", gift?.samples ? `${t("a free pack of")} ${gift.samples} ${t("samples")}` : ""].filter(Boolean).join(" + ");
   const [url, setUrl] = useState("");
+  const [shot, setShot] = useState<{ data: string; name: string } | null>(null);
   const [phone, setPhone] = useState("");
   const [busy, setBusy] = useState(false);
   const [res, setRes] = useState<CheckRes | null>(null);
@@ -428,7 +441,7 @@ function CheaperCheck({ item, name, mustChoose = false }: { item: { id: string }
     e.preventDefault();
     setBusy(true); setRes(null);
     try { localStorage.setItem("sy-wa-phone", phone); } catch {}
-    const r = await fetch("/api/superprice/check", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ productId: item.id, url, phone, consent: true }) }).then((x) => x.json()).catch(() => ({ error: t("Something went wrong. Try again.") }));
+    const r = await fetch("/api/superprice/check", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ productId: item.id, ...(url.trim() ? { url: url.trim() } : shot ? { image: shot.data } : { url }), phone, consent: true }) }).then((x) => x.json()).catch(() => ({ error: t("Something went wrong. Try again.") }));
     setRes(r); setBusy(false);
   };
   return (
@@ -436,11 +449,18 @@ function CheaperCheck({ item, name, mustChoose = false }: { item: { id: string }
       {!res || "error" in res ? (
         <form onSubmit={send} className="grid gap-2">
           <b className="text-[13px]">{t("Found it cheaper?")} <span className="font-normal">{t("We match their price")}{giftLine ? <> {t("and add a gift")}: <b>{giftLine}</b></> : null}. {t("Paste the other shop's link for")} {name}</span></b>
-          <input required type="url" inputMode="url" placeholder="https://…" value={url} onChange={(e) => setUrl(e.target.value)} className="min-h-[40px] rounded-lg border border-line px-3 text-sm" />
+          <input required={!shot} type="url" inputMode="url" placeholder="https://…" value={url} onChange={(e) => setUrl(e.target.value)} className="min-h-[40px] rounded-lg border border-line px-3 text-sm" />
+          {/* No link handy? A screenshot of the other shop's product page works too: we read it and check that shop's live price. */}
+          <label className="flex min-h-[40px] cursor-pointer items-center gap-2 rounded-lg border border-dashed border-line px-3 text-sm text-muted">
+            <span aria-hidden>📷</span>
+            <span className="min-w-0 flex-1 truncate">{shot ? `${t("Screenshot added")}: ${shot.name}` : t("Or upload a screenshot of their product page")}</span>
+            {shot && <button type="button" onClick={(e) => { e.preventDefault(); setShot(null); }} className="text-[12px] font-semibold underline">{t("Remove")}</button>}
+            <input type="file" accept="image/*" className="sr-only" onChange={async (e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) setShot({ data: await shrinkShot(f), name: f.name }); }} />
+          </label>
           <input required type="tel" inputMode="tel" autoComplete="tel" placeholder={t("Your WhatsApp number")} value={phone} onChange={(e) => setPhone(e.target.value)} className="min-h-[40px] rounded-lg border border-line px-3 text-sm" />
           <span className="text-muted">{t("We check the price right away and send your offer on WhatsApp. By sending, you agree to get this offer on WhatsApp.")}</span>
           {res && "error" in res && <span className="text-[#b42318]">{res.error}</span>}
-          <button disabled={busy} className="min-h-[40px] rounded-full bg-ink px-4 text-sm font-semibold text-white disabled:opacity-60">{busy ? t("Checking…") : t("Check the price")}</button>
+          <button disabled={busy} className="min-h-[40px] rounded-full bg-ink px-4 text-sm font-semibold text-white disabled:opacity-60">{busy ? (shot && !url.trim() ? t("Reading your screenshot…") : t("Checking…")) : t("Check the price")}</button>
         </form>
       ) : res.status === "offer" ? (
         <span className="grid gap-2">
@@ -459,12 +479,12 @@ function CheaperCheck({ item, name, mustChoose = false }: { item: { id: string }
       ) : res.status === "already" ? (
         <span className="grid gap-2">
           <span><b>{t("Good news: our price is already lower.")}</b> {t("That shop lists it at")} ${res.theirs.toFixed(2)}; {t("ours is")} ${res.ours.toFixed(2)}.</span>
-          <button type="button" onClick={() => { setRes(null); setUrl(""); }} className="justify-self-start text-[12px] font-semibold underline underline-offset-2">{t("Check another link")}</button>
+          <button type="button" onClick={() => { setRes(null); setUrl(""); setShot(null); }} className="justify-self-start text-[12px] font-semibold underline underline-offset-2">{t("Check another link")}</button>
         </span>
       ) : (
         <span className="grid gap-2">
           <b>{t("Thanks! Our team is checking this one and will reply on WhatsApp shortly.")}</b>
-          <a href={`https://wa.me/${res.waNumber}?text=${encodeURIComponent(`${t("Hi, I found a lower price for")} ${name}: ${url}`)}`} target="_blank" rel="noreferrer" className="inline-flex min-h-[40px] items-center justify-center rounded-full bg-[#25D366] px-4 text-sm font-semibold text-white">{t("Chat with us on WhatsApp")}</a>
+          <a href={`https://wa.me/${res.waNumber}?text=${encodeURIComponent(`${t("Hi, I found a lower price for")} ${name}: ${url || t("(screenshot sent on the website)")}`)}`} target="_blank" rel="noreferrer" className="inline-flex min-h-[40px] items-center justify-center rounded-full bg-[#25D366] px-4 text-sm font-semibold text-white">{t("Chat with us on WhatsApp")}</a>
         </span>
       )}
     </span>
