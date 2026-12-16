@@ -220,7 +220,7 @@ export function FitnessPlanner({ picks }: { picks: Record<string, Pick[]> }) {
           ))}
         </ol>
         {inRoutine.length > 0 && (
-          <div className="sticky bottom-20 z-10 mt-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-ink p-4 text-white shadow-xl md:bottom-4">
+          <div className="sticky bottom-20 z-10 mt-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-ink p-4 text-white shadow-xl md:bottom-4 md:me-64">
             <p className="text-sm"><span className="opacity-70">{t("My sports nutrition routine")}: {inRoutine.length} {t("products")} · </span><b className="text-lg">{money(routineTotal)}</b></p>
             <button onClick={() => addMany(inRoutine.map((p) => p.card).filter((c): c is CardItem => !!c))} className="min-h-[44px] rounded-full bg-brand-500 px-5 text-sm font-semibold hover:bg-brand-600">{t("Add my routine to bag")}</button>
           </div>

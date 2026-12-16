@@ -19,7 +19,12 @@ export default async function FitnessPage() {
   const picks: Record<string, Pick[]> = {};
   for (const k of SUBS) {
     const cards = toCards((await collectionMembers(`sports-nutrition/${k}`)).filter((p) => p.inStock));
-    // Prefer products with a photo, then the best rated, then the lower price.
+    // Leave out single sachets and samples (far below the usual price for this kind of product), then prefer
+    // products with a photo, then the best rated, then the lower price.
+    const prices = cards.map((c) => c.price).sort((x, y) => x - y);
+    const median = prices[Math.floor(prices.length / 2)] ?? 0;
+    const full = cards.filter((c) => c.price >= median * 0.4);
+    cards.splice(0, cards.length, ...(full.length >= 3 ? full : cards));
     cards.sort((a, b) => Number(!!b.image) - Number(!!a.image) || (b.reviewCount ?? 0) - (a.reviewCount ?? 0) || a.price - b.price);
     picks[k] = cards.slice(0, 3).map((c) => ({ slug: c.slug, name: c.name, brand: c.brand, price: c.price, image: shopImg(c.image) ?? "", options: c.variantCount, card: c }));
   }
