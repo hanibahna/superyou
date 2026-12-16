@@ -88,7 +88,9 @@ export async function liveProducts() {
   const hiddenBrand = new Set(vis.hiddenBrands.map((x) => x.toLowerCase()));
   const hiddenCat = new Set(vis.hiddenCategories);
   // In-clinic treatments (laser hair removal…) can't be bought online; they stay in the admin only.
-  const shown = (p: ProductLite) => p.brand !== "SuperYou Clinic" && !hiddenBrand.has(p.brand.toLowerCase()) && !hiddenSrc.has((p.source || "manual").toLowerCase()) && !hiddenCat.has(p.category) && !inHiddenLine(p, vis.hiddenLines);
+  // Sports Nutrition (owner, 16 Dec 2026): every product in it shows, even from a brand or source hidden in Admin → Visibility.
+  const sportsItem = (p: ProductLite) => !!p.collections?.some((c) => c.toLowerCase().startsWith("sports-nutrition"));
+  const shown = (p: ProductLite) => p.brand !== "SuperYou Clinic" && ((!hiddenBrand.has(p.brand.toLowerCase()) && !hiddenSrc.has((p.source || "manual").toLowerCase())) || sportsItem(p)) && !hiddenCat.has(p.category) && !inHiddenLine(p, vis.hiddenLines);
   const nowMs = Date.now();
   let list = idx.all.filter((p) => p.status === "active" && shown(p)).map((p) => {
     const r = ratings.get(p.slug);
