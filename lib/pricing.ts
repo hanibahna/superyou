@@ -96,7 +96,9 @@ export async function liveProducts() {
     // Imported catalogs join the same menu collections as local stock (Make Up › Eyes › Mascara…).
     const cols = ship.origin === "international" && !p.collections?.length ? collectionsFor(p.name) : undefined;
     const lab = labelIds(labels, { ...p, collections: cols?.length ? cols : p.collections }, nowMs);
-    const q: ProductLite = { ...p, ...(r ? { rating: r.avg, reviewCount: r.count } : {}), ...(cols?.length ? { collections: cols } : {}), ...(lab.length ? { labels: lab } : {}), origin: ship.origin, shipFrom: ship.country, daysMin: ship.daysMin, daysMax: ship.daysMax };
+    // Sports Nutrition (owner's decision, 16 Dec 2026): sold-out items stay orderable and show as available.
+    const sportsAvail = !p.inStock && !!p.collections?.some((c) => c.toLowerCase().startsWith("sports-nutrition"));
+    const q: ProductLite = { ...p, ...(sportsAvail ? { inStock: true } : {}), ...(r ? { rating: r.avg, reviewCount: r.count } : {}), ...(cols?.length ? { collections: cols } : {}), ...(lab.length ? { labels: lab } : {}), origin: ship.origin, shipFrom: ship.country, daysMin: ship.daysMin, daysMax: ship.daysMax };
     let s = auto.length ? salePrice(q, auto) : null;
     // Minimum margin (Admin → Margins): a sale stops at cost + the floor; no sale at all when the floor is above our price.
     const floor = floorPrice(q, margins);

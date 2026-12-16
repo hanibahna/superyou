@@ -25,6 +25,10 @@ export function parseQuery(sp: SP): ShopQuery {
     sort: one(sp.sort) as ShopQuery["sort"],
     page: Number(one(sp.page) ?? 1) || 1,
     collection: one(sp.collection),
+    stype: many(sp.stype),
+    flavour: many(sp.flavour),
+    form: many(sp.form),
+    diet: many(sp.diet),
   };
 }
 

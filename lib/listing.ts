@@ -53,6 +53,11 @@ export type ShopQuery = {
   min?: number;
   max?: number;
   sort?: "featured" | "price-asc" | "price-desc" | "discount" | "new";
+  /** Sports Nutrition pages only: type, flavour, form and diet (see lib/sport-facets). */
+  stype?: string[];
+  flavour?: string[];
+  form?: string[];
+  diet?: string[];
   page?: number;
   perPage?: number;
 };
@@ -68,6 +73,7 @@ export type ShopResult = {
     brands: { name: string; count: number }[];
     origins: { local: number; international: number };
     who?: { women: number; men: number };
+    sports?: { key: string; title: string; options: { slug: string; label: string; count: number }[] }[];
   };
   taxonomy: Taxonomy;
   search: Pick<SearchSettings, "filters" | "popular">;
@@ -103,6 +109,18 @@ export async function queryShop(q: ShopQuery): Promise<ShopResult> {
   if (q.origin) filtered = filtered.filter((p) => (q.origin === "international" ? p.origin === "international" : p.origin !== "international"));
   const who = { women: slugsOf(filtered.filter((p) => forShopper(p, "women"))), men: slugsOf(filtered.filter((p) => forShopper(p, "men"))) };
   if (q.for) filtered = filtered.filter((p) => forShopper(p, q.for!));
+  // Sports Nutrition: Type, Flavour, Form and Diet. Each group is counted with the other groups' choices applied.
+  let sports: ShopResult["facets"]["sports"];
+  const { isSportsCollection, SPORT_FACETS, sportMatch } = await import("@/lib/sport-facets");
+  if (isSportsCollection(q.collection)) {
+    const want: Record<string, string[] | undefined> = { stype: q.stype, flavour: q.flavour, form: q.form, diet: q.diet };
+    const passes = (p: ProductLite, skip?: string) => SPORT_FACETS.every((g) => g.key === skip || !want[g.key]?.length || want[g.key]!.some((o) => sportMatch(g.key, o, p)));
+    sports = SPORT_FACETS.map((g) => {
+      const pool = filtered.filter((p) => passes(p, g.key));
+      return { key: g.key, title: g.title, options: g.opts.map((o) => ({ slug: o.slug, label: o.label, count: slugsOf(pool.filter((p) => sportMatch(g.key, o.slug, p))) })).filter((o) => o.count > 0 || want[g.key]?.includes(o.slug)) };
+    }).filter((g) => g.options.length > 1 || (want[g.key]?.length ?? 0) > 0);
+    filtered = filtered.filter((p) => passes(p));
+  }
 
   let cards = toCards(filtered);
   if (q.instock) cards = cards.filter((c) => c.inStock);
@@ -145,6 +163,7 @@ export async function queryShop(q: ShopQuery): Promise<ShopResult> {
       origins,
       // Women / Men were removed from the shop (28 Nov 2026): the "For" filter only shows while one is already chosen.
       who: q.for ? who : undefined,
+      sports,
     },
     taxonomy,
     search: { filters: ss.filters, popular: ss.popular },

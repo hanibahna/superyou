@@ -167,6 +167,8 @@ export async function priceOrder(input: CheckoutInput) {
   const idx = await getIndex();
   for (const i of input.items) {
     const p = idx.byId.get(i.productId);
+    // Sports Nutrition stays orderable when sold out (see liveProducts).
+    if (p?.collections?.some((c) => c.toLowerCase().startsWith("sports-nutrition"))) continue;
     if (p?.stock !== undefined && i.qty > p.stock) throw new Error(p.stock > 0 ? `Only ${p.stock} left of ${p.name}. Please lower the quantity.` : `${p.name} just sold out.`);
   }
   if (input.code && q.couponError) throw new Error(q.couponError);

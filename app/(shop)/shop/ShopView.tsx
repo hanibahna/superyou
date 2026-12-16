@@ -130,16 +130,26 @@ export function ShopView({ result, query, videos = [], category, base = "/shop/"
     return [...chosen, ...list.filter((b) => !brand.includes(b.name)).slice(0, t ? 60 : 25)];
   }, [brandFilter, facets.brands, brand]);
 
-  const activeCount = concern.length + brand.length + (query.instock ? 1 : 0) + (query.category && query.category !== pageCat ? 1 : 0) + (query.sale ? 1 : 0) + (query.bf ? 1 : 0) + (query.origin ? 1 : 0) + (query.for ? 1 : 0) + (query.min !== undefined || query.max !== undefined ? 1 : 0);
+  // Sports Nutrition pages: Type, Flavour, Form and Diet come first; Category and Concern don't help there.
+  const sports = facets.sports ?? [];
+  const sportsPage = sports.length > 0;
+  const sportSel = (key: string) => sp.getAll(key);
+  const sportCount = sports.reduce((n, g) => n + sportSel(g.key).length, 0);
+  const activeCount = sportCount + concern.length + brand.length + (query.instock ? 1 : 0) + (query.category && query.category !== pageCat ? 1 : 0) + (query.sale ? 1 : 0) + (query.bf ? 1 : 0) + (query.origin ? 1 : 0) + (query.for ? 1 : 0) + (query.min !== undefined || query.max !== undefined ? 1 : 0);
 
   const Filters = (
     <div className="space-y-7 text-sm">
-      {f.category && <FilterGroup title={tx("Category")}>
+      {sports.map((g) => (
+        <FilterGroup key={g.key} title={tx(g.title)}>
+          {g.options.map((o) => <Check key={o.slug} label={tx(o.label)} count={o.count} checked={sportSel(g.key).includes(o.slug)} onChange={() => set(g.key, o.slug, true)} />)}
+        </FilterGroup>
+      ))}
+      {f.category && !sportsPage && <FilterGroup title={tx("Category")}>
         {facets.categories.map((c) => (
           <Check key={c.slug} label={c.name} count={c.count} checked={query.category === c.slug} onChange={() => set("category", query.category === c.slug ? null : c.slug)} />
         ))}
       </FilterGroup>}
-      {f.concern && facets.concerns.length > 0 && (
+      {f.concern && !sportsPage && facets.concerns.length > 0 && (
         <FilterGroup title={tx("Concern")}>
           {facets.concerns.map((c) => (
             <Check key={c.slug} label={c.name} count={c.count} checked={concern.includes(c.slug)} onChange={() => set("concern", c.slug, true)} />
@@ -210,6 +220,7 @@ export function ShopView({ result, query, videos = [], category, base = "/shop/"
       {activeCount > 0 && (
         <div className="mt-4 flex flex-wrap gap-2">
           {query.category && query.category !== pageCat && <Chip label={catName(query.category) ?? query.category} onClear={() => set("category", null)} />}
+          {sports.flatMap((g) => sportSel(g.key).map((o) => <Chip key={`${g.key}-${o}`} label={tx(g.options.find((x) => x.slug === o)?.label ?? o)} onClear={() => set(g.key, o, true)} />))}
           {concern.map((c) => <Chip key={c} label={taxonomy.concerns.find((k) => k.slug === c)?.name ?? c} onClear={() => set("concern", c, true)} />)}
           {brand.map((b) => <Chip key={b} label={b} onClear={() => set("brand", b, true)} />)}
           {query.instock && <Chip label="In stock" onClear={() => set("instock", null)} />}
@@ -257,7 +268,7 @@ export function ShopView({ result, query, videos = [], category, base = "/shop/"
 
       {filtersOpen && (() => {
         const dConcern = dq.getAll("concern"), dBrand = dq.getAll("brand");
-        const dCount = dConcern.length + dBrand.length + ["instock", "category", "sale", "bf", "origin", "for"].filter((k) => dq.get(k) && !(k === "category" && dq.get(k) === pageCat)).length + (dq.get("min") || dq.get("max") ? 1 : 0);
+        const dCount = sports.reduce((n, g) => n + dq.getAll(g.key).length, 0) + dConcern.length + dBrand.length + ["instock", "category", "sale", "bf", "origin", "for"].filter((k) => dq.get(k) && !(k === "category" && dq.get(k) === pageCat)).length + (dq.get("min") || dq.get("max") ? 1 : 0);
         return (
           <div className="fixed inset-0 z-[60] lg:hidden" role="dialog" aria-modal="true" aria-label={tx("Filters")}>
             <div className="absolute inset-0 bg-black/40 backdrop-blur-[2px]" onClick={() => setFiltersOpen(false)} />
@@ -275,12 +286,17 @@ export function ShopView({ result, query, videos = [], category, base = "/shop/"
                 </div>
               </div>
               <div className="flex-1 overflow-y-auto overscroll-contain px-5 py-2 [-webkit-overflow-scrolling:touch]">
-                {f.category && facets.categories.length > 0 && (
+                {sports.map((g) => (
+                  <SheetGroup key={g.key} title={tx(g.title)} n={dq.getAll(g.key).length} open>
+                    {g.options.map((o) => <Pill key={o.slug} label={tx(o.label)} count={o.count} on={dq.getAll(g.key).includes(o.slug)} onClick={() => setD(g.key, o.slug, true)} />)}
+                  </SheetGroup>
+                ))}
+                {f.category && !sportsPage && facets.categories.length > 0 && (
                   <SheetGroup title={tx("Category")} n={dq.get("category") ? 1 : 0} open>
                     {facets.categories.map((c) => <Pill key={c.slug} label={c.name} count={c.count} on={dq.get("category") === c.slug} onClick={() => setD("category", dq.get("category") === c.slug ? null : c.slug)} />)}
                   </SheetGroup>
                 )}
-                {f.concern && facets.concerns.length > 0 && (
+                {f.concern && !sportsPage && facets.concerns.length > 0 && (
                   <SheetGroup title={tx("Concern")} n={dConcern.length} open>
                     {facets.concerns.map((c) => <Pill key={c.slug} label={c.name} count={c.count} on={dConcern.includes(c.slug)} onClick={() => setD("concern", c.slug, true)} />)}
                   </SheetGroup>
