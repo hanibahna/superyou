@@ -33,7 +33,7 @@ struct ProductView: View {
                     TipsCarousel(slug: p.slug, productName: "\(p.brand) \(p.name)").padding(.horizontal)
                     TabView {
                         ForEach(Array(p.images.enumerated()), id: \.offset) { i, u in
-                            RemoteImage(url: u).padding().contentShape(Rectangle()).onTapGesture { zoomAt = i }
+                            RemoteImage(url: u, maxPixels: 1200).padding().contentShape(Rectangle()).onTapGesture { zoomAt = i }
                                 .accessibilityAddTraits(.isButton).accessibilityHint("Opens the photo full screen")
                         }
                     }.tabViewStyle(.page).frame(height: 340).background(Color.white)

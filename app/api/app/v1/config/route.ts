@@ -80,5 +80,5 @@ export async function GET() {
     // Only our own core pages (imported brand landing pages and other shops' policies stay out).
     pages: ["about", "delivery", "payment", "rewards", "privacy", "contact"].flatMap((slug) => (s.pages[slug] ? [{ slug, title: s.pages[slug].title }] : [])),
     services: svc.enabled ? svc.services.filter((v) => v.enabled).map((v) => ({ id: v.id, title: v.title, category: v.category, description: v.description, duration: v.duration, price: v.price, priceNote: v.priceNote, video: v.video ?? "no" })) : [],
-  }, { headers: { "Cache-Control": "public, s-maxage=300" } });
+  }, { headers: { "Cache-Control": "public, s-maxage=300, stale-while-revalidate=86400" } });
 }

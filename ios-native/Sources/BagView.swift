@@ -23,7 +23,7 @@ struct BagView: View {
                         if let c = config, c.delivery.freeThreshold > 0 { Section { Goals(subtotal: bag.subtotal, threshold: c.delivery.freeThreshold, club: c.features?.club, quote: bag.quote) } }
                         ForEach(bag.lines) { l in
                             HStack(spacing: 12) {
-                                RemoteImage(url: l.image).frame(width: 64, height: 64).background(Color.white).clipShape(RoundedRectangle(cornerRadius: 10))
+                                RemoteImage(url: l.image, maxPixels: 240).frame(width: 64, height: 64).background(Color.white).clipShape(RoundedRectangle(cornerRadius: 10))
                                 VStack(alignment: .leading, spacing: 3) {
                                     Text(l.brand.uppercased()).font(.caption2).foregroundStyle(.secondary)
                                     Text(l.name).font(.footnote).lineLimit(2)

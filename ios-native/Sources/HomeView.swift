@@ -49,8 +49,13 @@ struct HomeView: View {
             .navigationDestination(item: $openProduct) { ProductView(slug: $0.slug) }
             .navigationDestination(item: $page) { SitePage(title: $0.title, path: $0.path) }
             .task {
-                if home == nil { await load() }
-                cfg = await API.sharedConfig()
+                // Open instantly with what this phone saw last time, then refresh both in parallel.
+                if home == nil { home = API.savedHome() }
+                if cfg == nil { cfg = API.savedConfig() }
+                async let fresh: Void = load()
+                async let c = API.sharedConfig()
+                _ = await fresh
+                if let c = await c { cfg = c }
                 if cfg?.features?.wheel != nil, !wheelShown { try? await Task.sleep(nanoseconds: 2_500_000_000); showWheel = true }
             }
             .sheet(isPresented: $showWheel, onDismiss: { wheelShown = true }) { if let w = cfg?.features?.wheel { SpinWheel(wheel: w) } }
@@ -65,7 +70,7 @@ struct HomeView: View {
     }
 
     func load() async {
-        do { home = try await API.home(); error = nil } catch { self.error = "We couldn't load the shop. Check your connection." }
+        do { home = try await API.home(); error = nil } catch { if home == nil { self.error = "We couldn't load the shop. Check your connection." } }
     }
     func open(_ href: String, _ title: String) {
         if href.hasPrefix("/products/") {
@@ -178,7 +183,7 @@ struct HomeSectionView<Actions: View>: View {
                         ForEach(sec.items ?? [], id: \.self) { c in
                             Button { open(c.href, c.title) } label: {
                                 VStack(spacing: 6) {
-                                    RemoteImage(url: c.image ?? "").padding(10).frame(width: 84, height: 84).background(Color(hex: (c.bg ?? "").isEmpty ? "#f5f5f5" : c.bg!), in: Circle())
+                                    RemoteImage(url: c.image ?? "", maxPixels: 260).padding(10).frame(width: 84, height: 84).background(Color(hex: (c.bg ?? "").isEmpty ? "#f5f5f5" : c.bg!), in: Circle())
                                     Text(c.title).font(.caption.weight(.semibold)).foregroundStyle(Color.ink).lineLimit(2).multilineTextAlignment(.center).frame(width: 84)
                                 }
                             }
@@ -369,7 +374,7 @@ struct Banners: View {
             ForEach(Array(banners.enumerated()), id: \.offset) { i, b in
                 Button { tap(b) } label: {
                     ZStack(alignment: .bottomLeading) {
-                        RemoteImage(url: b.image, fit: .fill).frame(maxWidth: .infinity).frame(height: 230).clipped()
+                        RemoteImage(url: b.image, fit: .fill, maxPixels: 1200).frame(maxWidth: .infinity).frame(height: 230).clipped()
                         VStack(alignment: .leading, spacing: 4) {
                             Text(b.eyebrow.uppercased()).font(.caption2.weight(.bold)).kerning(1.5).foregroundStyle(Color.rose)
                             Text(b.title).font(.display(20)).foregroundStyle(Color.ink)
@@ -550,7 +555,7 @@ struct ReviewCard: View {
             Text(r.body).font(.caption).foregroundStyle(Color.ink.opacity(0.8)).lineLimit(4)
             Spacer(minLength: 0)
             HStack(spacing: 8) {
-                if let img = r.image, !img.isEmpty { RemoteImage(url: img).frame(width: 34, height: 34) }
+                if let img = r.image, !img.isEmpty { RemoteImage(url: img, maxPixels: 120).frame(width: 34, height: 34) }
                 VStack(alignment: .leading, spacing: 1) {
                     Text(r.name + (r.verified == true ? " · Verified buyer" : "")).font(.caption2.weight(.semibold)).foregroundStyle(Color.ink)
                     Text(r.product).font(.caption2).foregroundStyle(.secondary).lineLimit(1)

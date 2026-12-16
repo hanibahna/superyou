@@ -102,5 +102,5 @@ export async function GET() {
       { title: "On sale", query: "sale=1", items: sale },
       { title: "Best sellers", query: "tag=bestseller", items: best },
     ].filter((r) => r.items.length).map((r) => ({ ...r, items: r.items.map(card) })),
-  }, { headers: { "Cache-Control": "public, s-maxage=120" } });
+  }, { headers: { "Cache-Control": "public, s-maxage=120, stale-while-revalidate=86400" } });
 }

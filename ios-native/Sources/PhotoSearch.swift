@@ -53,7 +53,7 @@ struct PhotoSearchView: View {
                         ForEach(hits) { h in
                             NavigationLink { ProductView(slug: h.slug) } label: {
                                 HStack(spacing: 12) {
-                                    RemoteImage(url: h.image ?? "").frame(width: 52, height: 52)
+                                    RemoteImage(url: h.image ?? "", maxPixels: 200).frame(width: 52, height: 52)
                                     VStack(alignment: .leading, spacing: 2) {
                                         Text(h.brand.uppercased()).font(.caption2.weight(.semibold)).foregroundStyle(.secondary)
                                         Text(h.name).font(.subheadline).lineLimit(2)

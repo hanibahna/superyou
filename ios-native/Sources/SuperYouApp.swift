@@ -22,6 +22,8 @@ struct SuperYouApp: App {
     @State private var themeVersion = 0
 
     init() {
+        // A bigger shared cache: product lists and pages the CDN marks cacheable come back instantly.
+        URLCache.shared = URLCache(memoryCapacity: 32 * 1024 * 1024, diskCapacity: 200 * 1024 * 1024)
         SiteTheme.registerFonts()
         SiteTheme.styleNavigationBars()
     }

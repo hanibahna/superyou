@@ -48,7 +48,7 @@ private struct ZoomableImage: View {
     @State private var offset: CGSize = .zero
     @State private var lastOffset: CGSize = .zero
     var body: some View {
-        RemoteImage(url: url)
+        RemoteImage(url: url, maxPixels: 2000)
             .scaleEffect(scale).offset(offset)
             .gesture(MagnificationGesture()
                 .onChanged { scale = min(max(last * $0, 1), 5) }

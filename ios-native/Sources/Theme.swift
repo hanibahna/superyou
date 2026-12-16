@@ -1,4 +1,5 @@
 import SwiftUI
+import ImageIO
 import UIKit
 import CoreText
 
@@ -81,17 +82,81 @@ extension Color {
     }
 }
 
+/// A product or banner photo: kept in memory and on disk, shrunk to the size it is shown at, and asked from the
+/// shop at that size (?w=), so lists scroll smoothly and images don't download twice.
 struct RemoteImage: View {
     let url: String
     var fit: ContentMode = .fit
+    /// Largest side in pixels the picture is shown at (cards ~480, full-width banners and product photos ~1200).
+    var maxPixels: CGFloat = 600
+    @State private var image: UIImage?
+    @State private var failed = false
     var body: some View {
-        AsyncImage(url: URL(string: url)) { phase in
-            switch phase {
-            case .success(let img): img.resizable().aspectRatio(contentMode: fit)
-            case .failure: Image(systemName: "photo").foregroundStyle(.secondary)
-            default: Color.paper
+        Group {
+            if let i = image ?? ImageLoader.memory(for: source) {
+                Image(uiImage: i).resizable().aspectRatio(contentMode: fit)
+            } else if failed {
+                Image(systemName: "photo").foregroundStyle(.secondary)
+            } else {
+                Color.paper
             }
         }
+        .task(id: url) {
+            failed = false
+            guard let u = source else { image = nil; failed = !url.isEmpty; return }
+            if let m = ImageLoader.memory(for: u) { image = m; return }
+            image = nil
+            if let i = await ImageLoader.shared.image(u, maxPixels: maxPixels) { image = i } else { failed = true }
+        }
+    }
+    /// The shop's own photos (/img/…) come resized by the server to the width that is needed.
+    private var source: URL? {
+        guard var c = URLComponents(string: url), c.host != nil else { return nil }
+        if (c.host ?? "").hasSuffix("superyoulb.com"), c.path.hasPrefix("/img/"), !(c.queryItems ?? []).contains(where: { $0.name == "w" }) {
+            let w = [320, 480, 640, 800, 1200, 1600].first { CGFloat($0) >= maxPixels } ?? 1600
+            c.queryItems = (c.queryItems ?? []) + [URLQueryItem(name: "w", value: String(w))]
+        }
+        return c.url
+    }
+}
+
+/// Loads, shrinks and caches pictures once for the whole app.
+actor ImageLoader {
+    static let shared = ImageLoader()
+    private static let cache: NSCache<NSURL, UIImage> = { let c = NSCache<NSURL, UIImage>(); c.totalCostLimit = 120 * 1024 * 1024; return c }()
+    private let session: URLSession = {
+        let c = URLSessionConfiguration.default
+        c.urlCache = URLCache(memoryCapacity: 16 * 1024 * 1024, diskCapacity: 400 * 1024 * 1024)
+        c.requestCachePolicy = .returnCacheDataElseLoad // photos never change at the same address
+        c.httpMaximumConnectionsPerHost = 6
+        return URLSession(configuration: c)
+    }()
+    private var running: [URL: Task<UIImage?, Never>] = [:]
+
+    nonisolated static func memory(for url: URL?) -> UIImage? { url.flatMap { cache.object(forKey: $0 as NSURL) } }
+
+    func image(_ url: URL, maxPixels: CGFloat) async -> UIImage? {
+        if let i = Self.cache.object(forKey: url as NSURL) { return i }
+        if let t = running[url] { return await t.value }
+        let session = self.session
+        let t = Task.detached(priority: .userInitiated) { () -> UIImage? in
+            guard let (data, _) = try? await session.data(from: url) else { return nil }
+            return ImageLoader.downsample(data, maxPixels: maxPixels)
+        }
+        running[url] = t
+        let img = await t.value
+        running[url] = nil
+        if let img { Self.cache.setObject(img, forKey: url as NSURL, cost: Int(img.size.width * img.size.height * img.scale * img.scale * 4)) }
+        return img
+    }
+
+    /// Decodes straight to the displayed size (much less memory and work than a full-size photo).
+    nonisolated static func downsample(_ data: Data, maxPixels: CGFloat) -> UIImage? {
+        guard let src = CGImageSourceCreateWithData(data as CFData, [kCGImageSourceShouldCache: false] as CFDictionary) else { return UIImage(data: data) }
+        let opts = [kCGImageSourceCreateThumbnailFromImageAlways: true, kCGImageSourceShouldCacheImmediately: true,
+                    kCGImageSourceCreateThumbnailWithTransform: true, kCGImageSourceThumbnailMaxPixelSize: max(64, maxPixels)] as CFDictionary
+        guard let cg = CGImageSourceCreateThumbnailAtIndex(src, 0, opts) else { return UIImage(data: data) }
+        return UIImage(cgImage: cg)
     }
 }
 

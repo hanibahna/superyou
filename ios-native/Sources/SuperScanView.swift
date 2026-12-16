@@ -184,7 +184,7 @@ struct ResultsView: View {
                     if let p = s.picks.first {
                         NavigationLink { ProductView(slug: p.slug) } label: {
                             HStack {
-                                RemoteImage(url: p.image ?? "").frame(width: 54, height: 54).background(Color.white, in: RoundedRectangle(cornerRadius: 8))
+                                RemoteImage(url: p.image ?? "", maxPixels: 200).frame(width: 54, height: 54).background(Color.white, in: RoundedRectangle(cornerRadius: 8))
                                 VStack(alignment: .leading) { Text(p.brand).font(.caption).foregroundStyle(.secondary); Text(p.name).font(.footnote.weight(.semibold)).lineLimit(2); Text(money(p.price)).font(.footnote) }
                                 Spacer()
                                 Image(systemName: "chevron.right").foregroundStyle(.secondary)
