@@ -11,6 +11,7 @@ struct SitePage: View {
     @State private var loading = true
     /// True while the Christmas show / bells contest plays on this page: taps then stay inside the game.
     @State private var game = false
+    private var fullScreenPage: Bool { path.contains("contest=1") || path.contains("dance=1") || path.hasPrefix("/advent") }
     var body: some View {
         ZStack {
             SiteWeb(url: API.url(path), loading: $loading, game: $game, open: { dest = $0 }, add: { card, qty in for _ in 0..<max(1, qty) { bag.addCard(card) } })
@@ -20,7 +21,8 @@ struct SitePage: View {
         // During the contest there is no Back button and no swipe-back, so a stray tap or swipe can't end it.
         // The page's own "Stop the show" button ends it, then Back comes back.
         .navigationBarBackButtonHidden(game)
-        .toolbar(game ? .hidden : .automatic, for: .tabBar)
+        // The contest/show page uses the whole screen: the app's tab bar would cover the contest's buttons.
+        .toolbar(game || fullScreenPage ? .hidden : .automatic, for: .tabBar)
         .navigationDestination(item: $dest) { d in
             switch d {
             case .product(let slug): ProductView(slug: slug)
