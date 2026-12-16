@@ -30,6 +30,7 @@ struct SuperScanView: View {
 
     var body: some View {
         NavigationStack {
+          ScrollViewReader { scroller in
             ScrollView {
                 VStack(alignment: .leading, spacing: 18) {
                     VStack(alignment: .leading, spacing: 4) {
@@ -47,7 +48,7 @@ struct SuperScanView: View {
                         }
                         if busy { Color.black.opacity(0.45); ProgressView("Reading your skin…").tint(.white).foregroundStyle(.white) }
                     }
-                    .frame(height: 380).frame(maxWidth: .infinity).clipShape(RoundedRectangle(cornerRadius: 22))
+                    .frame(height: 380).frame(maxWidth: .infinity).clipShape(RoundedRectangle(cornerRadius: 22)).id("scanImage")
 
                     consentCard
                     Button {
@@ -58,11 +59,20 @@ struct SuperScanView: View {
                     }
                     .buttonStyle(.borderedProminent).tint(Color.brand).disabled(busy)
                     if !faceID { Text("This iPhone has no Face ID camera, so SuperScan takes one front-camera photo instead.").font(.caption).foregroundStyle(.secondary) }
-                    if let e = error { Text(e).font(.footnote).foregroundStyle(Color.rose) }
+                    if let e = error {
+                        Label(e, systemImage: "exclamationmark.triangle.fill").font(.subheadline.weight(.semibold)).foregroundStyle(Color.rose)
+                            .padding(12).frame(maxWidth: .infinity, alignment: .leading)
+                            .background(Color(hex: "#fdeef3"), in: RoundedRectangle(cornerRadius: 12)).id("scanOut")
+                    }
 
-                    if let r = result { ResultsView(result: r) } else { tipsCard }
+                    if let r = result { ResultsView(result: r).id("scanOut") } else { tipsCard }
                 }.padding()
             }
+            // The reading lands below the fold: bring it (or what went wrong) into view.
+            .onChange(of: busy) { _, b in if b { withAnimation { scroller.scrollTo("scanImage", anchor: .top) } } }
+            .onChange(of: result == nil) { _, none in if !none { DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) { withAnimation { scroller.scrollTo("scanOut", anchor: .top) } } } }
+            .onChange(of: error) { _, e in if e != nil { DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) { withAnimation { scroller.scrollTo("scanOut", anchor: .center) } } } }
+          }
             .navigationBarTitleDisplayMode(.inline)
             .fullScreenCover(isPresented: $scanning) {
                 FaceScanScreen { out in
@@ -109,7 +119,7 @@ struct SuperScanView: View {
                 Image(systemName: consent ? "checkmark.square.fill" : "square").font(.system(size: 30)).foregroundStyle(consent ? Color.greenShip : Color.rose)
                 VStack(alignment: .leading, spacing: 4) {
                     Text(consent ? "Thank you, you're ready ✓" : "Tick to agree, then start").font(.headline).foregroundStyle(Color.ink)
-                    Text("I agree that the 5 photos from my SuperScan are sent once to Anthropic's Claude AI to read my skin. They aren't stored by SuperYou or used to train AI. The 3D face tracking only guides the scan and never leaves this phone.").font(.footnote).foregroundStyle(Color.ink).multilineTextAlignment(.leading)
+                    Text("I agree that the 5 photos from my SuperScan are sent once to SuperYou AI to read my skin. They aren't stored or used to train AI. The 3D face tracking only guides the scan and never leaves this phone.").font(.footnote).foregroundStyle(Color.ink).multilineTextAlignment(.leading)
                 }
             }
             .padding(14).frame(maxWidth: .infinity, alignment: .leading)
@@ -134,11 +144,15 @@ struct SuperScanView: View {
         var body: [String: Any] = ["image": front, "sides": sides]
         if let meta { body["meta"] = meta }
         do {
-            let (status, data) = try await API.send("/api/app/v1/skin-scan", body: body)
-            if status == 200, let r = try? JSONDecoder().decode(ScanResult.self, from: data) { withAnimation { result = r } }
-            else {
+            let (status, data) = try await API.send("/api/app/v1/skin-scan", body: body, timeout: 130)
+            if status == 200 {
+                do { let r = try JSONDecoder().decode(ScanResult.self, from: data); withAnimation { result = r } }
+                catch { print("SuperScan decode:", error); self.error = "Your reading came back but couldn't be shown. Please update the app or try again." }
+            } else if status == 413 {
+                error = "The photos were too large to send. Please scan again."
+            } else {
                 let e = (try? JSONDecoder().decode(ScanError.self, from: data))?.error
-                error = e == "not_configured" ? "SuperScan isn't switched on yet." : (e ?? "Please try again.")
+                error = e == "not_configured" ? "SuperScan isn't switched on yet." : (e ?? "Something went wrong (\(status)). Please scan again.")
             }
         } catch { self.error = "No connection, or the scan took too long. Please try again." }
     }
@@ -345,7 +359,7 @@ struct ScanReadySheet: View {
             }.font(.subheadline.weight(.medium)).frame(maxWidth: .infinity, alignment: .leading)
             .padding(14).background(Color.paper, in: RoundedRectangle(cornerRadius: 16)).padding(.horizontal)
             if !agreed {
-                Text("I agree that the 5 photos from my SuperScan are sent once to Anthropic's Claude AI to read my skin. They aren't stored by SuperYou or used to train AI.")
+                Text("I agree that the 5 photos from my SuperScan are sent once to SuperYou AI to read my skin. They aren't stored or used to train AI.")
                     .font(.caption).foregroundStyle(.secondary).multilineTextAlignment(.center).padding(.horizontal)
             }
             Button(action: start) {

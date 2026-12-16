@@ -415,12 +415,15 @@ final class FaceScanViewController: UIViewController, ARSCNViewDelegate, ARSessi
         let w = img.size.width, h = img.size.height
         let cw = min(w, h * 3 / 4), ch = cw * 4 / 3
         let crop = CGRect(x: (w - cw) / 2, y: max(0, (h - ch) / 2 - h * 0.05), width: cw, height: min(ch, h))
-        let scale = min(1, 900 / crop.height)
-        let size = CGSize(width: crop.width * scale, height: crop.height * scale)
-        let out = UIGraphicsImageRenderer(size: size).image { _ in
+        // Pixels, not points: at most 960 px tall, so 5 photos stay well under the server's upload limit.
+        let px = crop.height * img.scale
+        let scale = min(1, 960 / px) * img.scale
+        let size = CGSize(width: (crop.width * scale).rounded(), height: (crop.height * scale).rounded())
+        let fmt = UIGraphicsImageRendererFormat.default(); fmt.scale = 1
+        let out = UIGraphicsImageRenderer(size: size, format: fmt).image { _ in
             img.draw(in: CGRect(x: -crop.minX * scale, y: -crop.minY * scale, width: w * scale, height: h * scale))
         }
-        guard let data = out.jpegData(compressionQuality: 0.85) else { return nil }
+        guard let data = out.jpegData(compressionQuality: 0.8) else { return nil }
         return "data:image/jpeg;base64," + data.base64EncodedString()
     }
 
@@ -475,10 +478,11 @@ struct FrontCameraShot: UIViewControllerRepresentable {
     }
 }
 
-func jpegDataURL(_ img: UIImage, maxHeight: CGFloat = 900) -> String? {
-    let k = min(1, maxHeight / img.size.height)
-    let size = CGSize(width: img.size.width * k, height: img.size.height * k)
-    let out = UIGraphicsImageRenderer(size: size).image { _ in img.draw(in: CGRect(origin: .zero, size: size)) }
-    guard let d = out.jpegData(compressionQuality: 0.85) else { return nil }
+func jpegDataURL(_ img: UIImage, maxHeight: CGFloat = 960) -> String? {
+    let k = min(1, maxHeight / (img.size.height * img.scale)) * img.scale
+    let size = CGSize(width: (img.size.width * k).rounded(), height: (img.size.height * k).rounded())
+    let fmt = UIGraphicsImageRendererFormat.default(); fmt.scale = 1
+    let out = UIGraphicsImageRenderer(size: size, format: fmt).image { _ in img.draw(in: CGRect(origin: .zero, size: size)) }
+    guard let d = out.jpegData(compressionQuality: 0.8) else { return nil }
     return "data:image/jpeg;base64," + d.base64EncodedString()
 }

@@ -63,12 +63,12 @@ enum API {
     }
 
     /// POST with an Encodable body; returns the raw status and data (for screens that show server messages).
-    static func send(_ path: String, method: String = "POST", body: [String: Any]?) async throws -> (Int, Data) {
+    static func send(_ path: String, method: String = "POST", body: [String: Any]?, timeout: TimeInterval = 90) async throws -> (Int, Data) {
         var req = URLRequest(url: url(path))
         req.httpMethod = method
         req.setValue("application/json", forHTTPHeaderField: "Content-Type")
         req.setValue("SuperYou-iOS", forHTTPHeaderField: "X-Client")
-        req.timeoutInterval = 90
+        req.timeoutInterval = timeout
         if let b = body { req.httpBody = try JSONSerialization.data(withJSONObject: b) }
         let (data, res) = try await URLSession.shared.data(for: req)
         return ((res as? HTTPURLResponse)?.statusCode ?? 0, data)

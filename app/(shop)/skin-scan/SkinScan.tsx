@@ -247,7 +247,7 @@ export function SkinScan({ intro, ready }: { intro: string; ready: boolean }) {
               <li>{tx("Results depend on your photo: light, camera, make-up and filters can change the reading.")}</li>
               <li>{tx("It cannot detect skin diseases, check moles or spots for cancer, or judge allergies. See a doctor for any spot that changes, bleeds or itches, or for painful, spreading or persistent skin problems.")}</li>
               <li>{tx("Patch-test new products and stop if irritation occurs. If you're pregnant, breastfeeding or on prescription skin treatment, ask our pharmacist before starting new actives.")}</li>
-              <li>{tx("Your photo is sent once to an AI service (Anthropic) to read your skin. It is not stored by SuperYou or used to identify you.")}</li>
+              <li>{tx("Your photo is sent once to SuperYou AI to read your skin. It is not stored by SuperYou or used to identify you.")}</li>
             </ul>
           </details>
         </div>
@@ -498,7 +498,7 @@ function ConsentSheet({ onAgree, onClose }: { onAgree: () => void; onClose: () =
         </ul>
         <div className="mt-3 rounded-2xl bg-[#f6f1f3] p-4 text-start text-sm">
           <p className="font-semibold">{tx("Before we open your camera")}</p>
-          <p className="mt-1 text-muted">{tx("I agree that the 5 photos from my SuperScan are sent once to an AI service (Anthropic) to read my skin. They aren't stored or used to identify me. This is cosmetic advice, not a medical diagnosis.")}</p>
+          <p className="mt-1 text-muted">{tx("I agree that the 5 photos from my SuperScan are sent once to SuperYou AI to read my skin. They aren't stored or used to identify me. This is cosmetic advice, not a medical diagnosis.")}</p>
         </div>
         <button ref={agree} onClick={onAgree} className="tap mt-5 w-full rounded-2xl bg-[#b8325f] text-[17px] font-semibold text-white">{tx("Agree and start scan")}</button>
         <button onClick={onClose} className="mt-2 min-h-[44px] w-full text-[15px] font-semibold text-[#b8325f]">{tx("Not now")}</button>
