@@ -230,10 +230,10 @@ final class FaceScanViewController: UIViewController, ARSCNViewDelegate, ARSessi
         let wp = face.transform.columns.3
         let sp = sceneView.projectPoint(SCNVector3(wp.x, wp.y, wp.z))
         let loose = front != nil // turning the head moves the face, so allow more room during the circle
-        let tol: CGFloat = loose ? 0.4 : 0.24
+        let tol: CGFloat = loose ? 0.55 : 0.36 // generous: roughly in the oval is enough
         let place: String
-        if cm > (loose ? 50 : 45) { place = "far" }
-        else if cm < (loose ? 20 : 22) { place = "near" }
+        if cm > (loose ? 60 : 55) { place = "far" }
+        else if cm < (loose ? 17 : 19) { place = "near" }
         else if abs(CGFloat(sp.x) - ovalCenter.x) > ovalRX * tol || abs(CGFloat(sp.y) - ovalCenter.y) > ovalRY * tol { place = "off" }
         else { place = "ok" }
         updateOval(place: place, dt: dt)
@@ -243,11 +243,11 @@ final class FaceScanViewController: UIViewController, ARSCNViewDelegate, ARSessi
         }
 
         if front == nil {
-            if light < 350 { label.text = "Too dark: face a window or a light"; steady = 0; return }
-            if abs(yaw) > 0.12 || abs(pitch) > 0.12 { label.text = "Look straight at the screen"; steady = 0; return }
+            if light < 250 { label.text = "Too dark: face a window or a light"; steady = 0; return }
+            if abs(yaw) > 0.2 || abs(pitch) > 0.2 { label.text = "Look straight at the screen"; steady = max(0, steady - 1); return }
             steady += 1
             label.text = "Hold still…"
-            if steady > 15, let shot = photo() {
+            if steady > 8, let shot = photo() {
                 front = shot
                 startedAt = Date()
                 haptic.impactOccurred()
@@ -263,10 +263,10 @@ final class FaceScanViewController: UIViewController, ARSCNViewDelegate, ARSessi
         sYaw += (yaw - sYaw) * 0.25
         sPitch += (pitch - sPitch) * 0.25
         let mag = hypot(sYaw, sPitch)
-        if mag > 0.12 {
+        if mag > 0.09 {
             let ang = (atan2(sPitch, -sYaw) + .pi * 2).truncatingRemainder(dividingBy: .pi * 2)
             let i = Int(((ang / (.pi * 2)) * Float(lit.count)).rounded()) % lit.count
-            for k in -1...1 {
+            for k in -3...3 {
                 let j = (i + k + lit.count) % lit.count
                 if !lit[j] {
                     lit[j] = true
@@ -279,15 +279,16 @@ final class FaceScanViewController: UIViewController, ARSCNViewDelegate, ARSessi
             }
         }
         // Five photos: front (taken), both sides, chin up and chin down.
-        if sYaw > 0.38, sideA == nil, let shot = photo() { sideA = shot; haptic.impactOccurred(); if firstSide == 0 { firstSide = 1 } }
-        if sYaw < -0.38, sideB == nil, let shot = photo() { sideB = shot; haptic.impactOccurred(); if firstSide == 0 { firstSide = 2 } }
-        if sPitch > 0.25, abs(sYaw) < 0.15, chinUp == nil, let shot = photo() { chinUp = shot; haptic.impactOccurred() }
-        if sPitch < -0.25, abs(sYaw) < 0.15, chinDown == nil, let shot = photo() { chinDown = shot; haptic.impactOccurred() }
+        if sYaw > 0.28, sideA == nil, let shot = photo() { sideA = shot; haptic.impactOccurred(); if firstSide == 0 { firstSide = 1 } }
+        if sYaw < -0.28, sideB == nil, let shot = photo() { sideB = shot; haptic.impactOccurred(); if firstSide == 0 { firstSide = 2 } }
+        if sPitch > 0.17, abs(sYaw) < 0.25, chinUp == nil, let shot = photo() { chinUp = shot; haptic.impactOccurred() }
+        if sPitch < -0.17, abs(sYaw) < 0.25, chinDown == nil, let shot = photo() { chinDown = shot; haptic.impactOccurred() }
         if Date().timeIntervalSince(hintAt) > 1.5 { updateGuide() }
         let n = lit.filter { $0 }.count
         percent.text = "\(n * 100 / lit.count)%"
-        let enough = Double(n) / Double(lit.count) >= 0.92 && sideA != nil && sideB != nil && chinUp != nil && chinDown != nil
-        if enough || Date().timeIntervalSince(startedAt ?? Date()) > 45 {
+        // Done at 80% of the ring with all four angle photos (or after 30 s with the photos taken so far).
+        let enough = Double(n) / Double(lit.count) >= 0.8 && sideA != nil && sideB != nil && chinUp != nil && chinDown != nil
+        if enough || Date().timeIntervalSince(startedAt ?? Date()) > 30 {
             doneAt = Date()
             CATransaction.begin()
             CATransaction.setAnimationDuration(0.4)
@@ -302,9 +303,9 @@ final class FaceScanViewController: UIViewController, ARSCNViewDelegate, ARSessi
 
     /// Smoothly turns the oval green when the face is in place, pauses the scan (with hysteresis) when it isn't.
     private func updateOval(place: String, dt: TimeInterval) {
-        inS += ((place == "ok" ? 1 : 0) - inS) * 0.12
+        inS += ((place == "ok" ? 1 : 0) - inS) * 0.18
         let was = inside
-        if inside && inS < 0.35 { inside = false } else if !inside && inS > 0.7 { inside = true }
+        if inside && inS < 0.25 { inside = false } else if !inside && inS > 0.6 { inside = true }
         let col = UIColor(red: 1 - inS * 0.71, green: 1 - inS * 0.13, blue: 1 - inS * 0.5, alpha: 0.6 + inS * 0.4)
         CATransaction.begin(); CATransaction.setDisableActions(true)
         ovalLine.strokeColor = col.cgColor

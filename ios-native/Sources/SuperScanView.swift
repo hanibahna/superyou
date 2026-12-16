@@ -19,6 +19,7 @@ struct SuperScanView: View {
     @EnvironmentObject var router: Router
     @State private var consent = false
     @State private var nudge = 0
+    @State private var readySheet = false
     @State private var scanning = false
     @State private var simpleShot = false
     @State private var busy = false
@@ -50,9 +51,8 @@ struct SuperScanView: View {
 
                     consentCard
                     Button {
-                        if !consent { withAnimation(.default) { nudge += 1 }; UINotificationFeedbackGenerator().notificationOccurred(.warning); return }
-                        error = nil
-                        if faceID { scanning = true } else { simpleShot = true }
+                        if !consent { readySheet = true; return }
+                        startScan()
                     } label: {
                         Label(result == nil ? "Start SuperScan" : "Scan again", systemImage: "faceid").font(.headline).frame(maxWidth: .infinity).padding()
                     }
@@ -74,6 +74,15 @@ struct SuperScanView: View {
                     Task { await analyse(front: front, sides: sides, meta: meta) }
                 }.ignoresSafeArea()
             }
+            .sheet(isPresented: $readySheet) {
+                ScanReadySheet(agreed: consent, faceID: faceID) {
+                    consent = true
+                    readySheet = false
+                    // Let the pop-up close before the camera opens.
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) { startScan() }
+                } notNow: { readySheet = false }
+                .presentationDetents([.medium, .large]).presentationDragIndicator(.visible)
+            }
             .sheet(isPresented: $simpleShot) {
                 FrontCameraShot { img in
                     simpleShot = false
@@ -85,8 +94,17 @@ struct SuperScanView: View {
         }
     }
 
+    private func startScan() {
+        error = nil
+        if faceID { scanning = true } else { simpleShot = true }
+    }
+
     private var consentCard: some View {
-        Button { consent.toggle() } label: {
+        Button {
+            consent.toggle()
+            // Just agreed: pop up "Start your scan now", so nobody has to scroll for the button.
+            if consent { UINotificationFeedbackGenerator().notificationOccurred(.success); readySheet = true }
+        } label: {
             HStack(alignment: .top, spacing: 12) {
                 Image(systemName: consent ? "checkmark.square.fill" : "square").font(.system(size: 30)).foregroundStyle(consent ? Color.greenShip : Color.rose)
                 VStack(alignment: .leading, spacing: 4) {
@@ -306,6 +324,38 @@ struct SendRoutineSheet: View {
 }
 
 // MARK: - Bits
+
+/// "You're ready": pops up after agreeing (or when Start is tapped first), with the 3 things that make the scan easy
+/// and one big button that opens the camera. Same pop-up as the website's "How to SuperScan".
+struct ScanReadySheet: View {
+    let agreed: Bool
+    let faceID: Bool
+    let start: () -> Void
+    let notNow: () -> Void
+    var body: some View {
+        VStack(spacing: 14) {
+            Image(systemName: "faceid").font(.system(size: 64, weight: .light)).foregroundStyle(Color.rose).padding(.top, 22)
+            Text(agreed ? "You're ready to scan" : "How to SuperScan").font(.display(26)).multilineTextAlignment(.center)
+            Text(faceID ? "Put your face in the oval, then move your head slowly in a circle, just like setting up Face ID. It takes about 20 seconds." : "Hold the phone at eye level and take one photo of your face.")
+                .font(.subheadline).foregroundStyle(.secondary).multilineTextAlignment(.center).padding(.horizontal)
+            VStack(alignment: .leading, spacing: 8) {
+                Label("Face a window or a bright light", systemImage: "sun.max")
+                Label("Hold the phone at arm's length", systemImage: "iphone")
+                Label("Hair back, glasses off, no make-up", systemImage: "face.smiling")
+            }.font(.subheadline.weight(.medium)).frame(maxWidth: .infinity, alignment: .leading)
+            .padding(14).background(Color.paper, in: RoundedRectangle(cornerRadius: 16)).padding(.horizontal)
+            if !agreed {
+                Text("I agree that the 5 photos from my SuperScan are sent once to Anthropic's Claude AI to read my skin. They aren't stored by SuperYou or used to train AI.")
+                    .font(.caption).foregroundStyle(.secondary).multilineTextAlignment(.center).padding(.horizontal)
+            }
+            Button(action: start) {
+                Label(agreed ? "Start scan now" : "Agree and start scan", systemImage: "faceid").font(.headline).frame(maxWidth: .infinity).padding(.vertical, 8)
+            }.buttonStyle(.borderedProminent).tint(Color.rose).padding(.horizontal)
+            Button("Not now", action: notNow).font(.subheadline.weight(.semibold)).foregroundStyle(Color.rose)
+            Spacer(minLength: 0)
+        }.padding(.bottom)
+    }
+}
 
 /// Face ID-style placeholder: a 3D face mesh turning inside a ring that fills green.
 struct ScanPlaceholder: View {

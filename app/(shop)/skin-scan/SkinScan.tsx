@@ -491,7 +491,12 @@ function ConsentSheet({ onAgree, onClose }: { onAgree: () => void; onClose: () =
         <div className="mx-auto grid h-24 w-24 place-items-center text-[#b8325f]"><FaceIdGlyph size={84} draw /></div>
         <h2 id="scan-consent-title" className="mt-4 text-2xl font-bold">{tx("How to SuperScan")}</h2>
         <p className="mx-auto mt-2 max-w-xs text-[15px] text-muted">{tx("Position your face in the circle, then move your head slowly to complete it, just like setting up Face ID.")}</p>
-        <div className="mt-5 rounded-2xl bg-[#f6f1f3] p-4 text-start text-sm">
+        <ul className="mt-4 space-y-1.5 rounded-2xl bg-[#f6f1f3] p-4 text-start text-sm font-medium">
+          <li>☀️ {tx("Face a window or a bright light")}</li>
+          <li>📱 {tx("Hold the phone at arm's length")}</li>
+          <li>🙂 {tx("Hair back, glasses off, no make-up")}</li>
+        </ul>
+        <div className="mt-3 rounded-2xl bg-[#f6f1f3] p-4 text-start text-sm">
           <p className="font-semibold">{tx("Before we open your camera")}</p>
           <p className="mt-1 text-muted">{tx("I agree that the 5 photos from my SuperScan are sent once to an AI service (Anthropic) to read my skin. They aren't stored or used to identify me. This is cosmetic advice, not a medical diagnosis.")}</p>
         </div>

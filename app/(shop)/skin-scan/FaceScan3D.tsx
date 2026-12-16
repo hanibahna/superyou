@@ -106,12 +106,13 @@ export function FaceScan3D({ onDone, onFallback, onClose }: { onDone: (shots: st
         const X = (i: number) => W - ((lm[i].x * vw - sx) / s) * W, Y = (i: number) => ((lm[i].y * vh - sy) / s) * W;
         const fcx = (X(234) + X(454)) / 2, fcy = (Y(10) + Y(152)) / 2, fh = Y(152) - Y(10);
         const loose = !!base; // turning the head moves the face, so allow more room during the circle
-        const tol = loose ? 0.4 : 0.24, minH = CR * 2 * (loose ? 0.42 : 0.52), maxH = CR * 2 * (loose ? 1.05 : 0.95);
+        // Generous: the face only has to be roughly in the circle at a comfortable distance (easier to capture).
+        const tol = loose ? 0.55 : 0.36, minH = CR * 2 * (loose ? 0.36 : 0.44), maxH = CR * 2 * (loose ? 1.15 : 1.05);
         place = fh < minH ? "far" : fh > maxH ? "near" : Math.hypot(fcx - cx, fcy - cy) > CR * tol ? "off" : "ok";
       }
-      inS += ((place === "ok" ? 1 : 0) - inS) * 0.12;
-      if (inside && inS < 0.35) inside = false;
-      else if (!inside && inS > 0.7) inside = true;
+      inS += ((place === "ok" ? 1 : 0) - inS) * 0.18;
+      if (inside && inS < 0.25) inside = false;
+      else if (!inside && inS > 0.6) inside = true;
       if (doneAt) inside = true;
       if (!inside && !doneAt && now - placeAt > 700 && place !== lastPlace) {
         lastPlace = place; placeAt = now;
@@ -176,7 +177,7 @@ export function FaceScan3D({ onDone, onFallback, onClose }: { onDone: (shots: st
           if (!inside) { if (calib.length) calib = calib.slice(-4); }
           else {
             calib.push(dir);
-            if (calib.length > 12) {
+            if (calib.length > 8) {
               base = { x: calib.reduce((a, d) => a + d.x, 0) / calib.length, y: calib.reduce((a, d) => a + d.y, 0) / calib.length };
               shots.front = capture(v);
               startedCircle = now;
@@ -190,15 +191,16 @@ export function FaceScan3D({ onDone, onFallback, onClose }: { onDone: (shots: st
           sdx += (-(dir.x - base.x) - sdx) * 0.25;
           sdy += ((dir.y - base.y) - sdy) * 0.25;
           const mag = Math.hypot(sdx * 1.6, sdy * 2.2);
-          if (mag > 0.075) {
+          if (mag > 0.06) {
             const ang = (Math.atan2(sdy, sdx) + Math.PI * 2) % (Math.PI * 2);
             const i = Math.round((ang / (Math.PI * 2)) * TICKS) % TICKS;
-            for (let k = -4; k <= 4; k++) lit[(i + k + TICKS) % TICKS] = 1;
+            for (let k = -6; k <= 6; k++) lit[(i + k + TICKS) % TICKS] = 1;
           }
-          if (sdx > 0.14 && !shots.a) shots.a = capture(v);
-          if (sdx < -0.14 && !shots.b) shots.b = capture(v);
-          if (sdy < -0.07 && Math.abs(sdx) < 0.08 && !shots.up) shots.up = capture(v);
-          if (sdy > 0.08 && Math.abs(sdx) < 0.08 && !shots.down) shots.down = capture(v);
+          // The four angle photos need only a small turn or tilt.
+          if (sdx > 0.1 && !shots.a) shots.a = capture(v);
+          if (sdx < -0.1 && !shots.b) shots.b = capture(v);
+          if (sdy < -0.05 && Math.abs(sdx) < 0.12 && !shots.up) shots.up = capture(v);
+          if (sdy > 0.055 && Math.abs(sdx) < 0.12 && !shots.down) shots.down = capture(v);
           const n = lit.reduce((a, x) => a + x, 0);
           lastLit = n;
           let best = -1, bestLen = 0;
@@ -214,8 +216,9 @@ export function FaceScan3D({ onDone, onFallback, onClose }: { onDone: (shots: st
             const h = deg < 45 || deg >= 315 ? t("Keep going slowly this way →") : deg < 135 ? t("Slowly lower your chin ↓") : deg < 225 ? t("Now slowly the other way ←") : t("Slowly lift your chin ↑");
             if (h !== lastHint) { lastHint = h; hintAt = now; setMsg(h); }
           }
-          const enough = n / TICKS >= 0.94 && shots.a && shots.b && shots.up && shots.down;
-          if (enough || now - startedCircle > 45000) {
+          // Done at 80% of the ring with all four angle photos (or after 30 s with the photos taken so far).
+          const enough = n / TICKS >= 0.8 && shots.a && shots.b && shots.up && shots.down;
+          if (enough || now - startedCircle > 30000) {
             doneAt = now; lit.fill(1); setStage("done"); setMsg(t("SuperScan complete."));
             try { navigator.vibrate?.(30); } catch { /* not on iPhone */ }
           }
