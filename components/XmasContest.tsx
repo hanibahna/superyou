@@ -103,7 +103,8 @@ export function ContestCard({ x, titles, onClose, play, watch }: {
 
   return (
     <div className="fixed inset-0 z-[70] grid place-items-center p-4" role="dialog" aria-modal="true" aria-label={t("Daily bell contest")}>
-      <div className="absolute inset-0 bg-black/55" onClick={onClose} />
+      {/* The background doesn't close the contest (a stray tap would end it by mistake): only × or Close do. */}
+      <div className="absolute inset-0 bg-black/55" aria-hidden />
       <div className="xd-modal relative max-h-[92dvh] w-full max-w-sm overflow-y-auto rounded-3xl text-[#fbf2df] shadow-2xl" style={BG}>
         <button onClick={onClose} aria-label={t("Close")} className="absolute end-3 top-3 grid h-9 w-9 place-items-center rounded-full text-xl text-white/70 hover:bg-white/10">×</button>
         <div className="p-6">

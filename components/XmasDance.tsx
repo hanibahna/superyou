@@ -525,6 +525,10 @@ export function show(i: number, mode: ShowMode, parts: ShowParts = ALL_PARTS, wo
   const scroll = () => { if (scrollT) clearTimeout(scrollT); scrollT = setTimeout(() => { if (parts.dance || parts.shatter) els = els.concat(mark(main, small)); }, 250); };
   // another page: the show carries on, and the new page joins the dance
   const route = () => setTimeout(() => { if (!layer.isConnected) return; main = document.querySelector("main") ?? document.body; els = els.filter((e) => e.isConnected); if (parts.dance || parts.shatter) els = els.concat(mark(main, small)); }, 450);
+  // While the bells game runs, a tap that misses a bell must not open a link or button on the page underneath
+  // (that would leave the contest by mistake): only the bells, the show's props and its control bar answer taps.
+  const guard = (e: Event) => { const tg = e.target as Element | null; if (tg?.closest?.(".xs-bar,.xs-layer")) return; e.preventDefault(); e.stopPropagation(); };
+  if (parts.game) { window.addEventListener("click", guard, true); window.addEventListener("auxclick", guard, true); window.addEventListener("submit", guard, true); }
   window.addEventListener("xmas-route", route);
   window.addEventListener("pointerdown", tap, true);
   window.addEventListener("pointermove", move, { passive: true });
@@ -631,6 +635,7 @@ export function show(i: number, mode: ShowMode, parts: ShowParts = ALL_PARTS, wo
       layer.querySelectorAll(".xs-bell").forEach((b) => b.remove());
       window.removeEventListener("xmas-route", route);
       window.removeEventListener("pointerdown", tap, true);
+      window.removeEventListener("click", guard, true); window.removeEventListener("auxclick", guard, true); window.removeEventListener("submit", guard, true);
       window.removeEventListener("pointermove", move);
       window.removeEventListener("keydown", key);
       window.removeEventListener("scroll", scroll);
