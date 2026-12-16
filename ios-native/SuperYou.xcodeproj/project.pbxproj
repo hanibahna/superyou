@@ -136,7 +136,7 @@
 				INFOPLIST_FILE = Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = SuperYou;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.shopping";
-				INFOPLIST_KEY_NSCameraUsageDescription = "SuperYou uses the Face ID camera for SuperScan, the 3D skin scan. Photos are analysed once and never stored.";
+				INFOPLIST_KEY_NSCameraUsageDescription = "SuperYou uses the camera for SuperScan, the 3D skin scan, and to search the shop by a photo of a product. Photos are analysed once and never stored.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = NO;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = UIInterfaceOrientationPortrait;
@@ -166,7 +166,7 @@
 				INFOPLIST_FILE = Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = SuperYou;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.shopping";
-				INFOPLIST_KEY_NSCameraUsageDescription = "SuperYou uses the Face ID camera for SuperScan, the 3D skin scan. Photos are analysed once and never stored.";
+				INFOPLIST_KEY_NSCameraUsageDescription = "SuperYou uses the camera for SuperScan, the 3D skin scan, and to search the shop by a photo of a product. Photos are analysed once and never stored.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = NO;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = UIInterfaceOrientationPortrait;

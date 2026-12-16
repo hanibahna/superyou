@@ -38,12 +38,40 @@ struct ProductListView: View {
     @State private var showFilters = false
     @State private var failed = false
     @State private var imported = false
+    @State private var tips: [String] = []
+    @State private var tipAt = 0
+    private var sports: Bool { query.contains("sports-nutrition") || !(facets?.sports ?? []).isEmpty }
 
     static let sorts: [(String, String)] = [("", "Featured"), ("price-asc", "Price: low to high"), ("price-desc", "Price: high to low"), ("discount", "Biggest discount"), ("new", "New arrivals")]
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 12) {
+                // Like the website's listings: a tip at the top, and on sports lists the workout and supplement plan.
+                if sports {
+                    NavigationLink { SitePage(title: "Workout plan", path: "/fitness/") } label: {
+                        HStack(spacing: 10) {
+                            Text("💪").font(.title2)
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text("Workout & supplement plan").font(.subheadline.bold())
+                                Text("Pick your goal and days: get a weekly routine and what to take").font(.caption).foregroundStyle(.secondary)
+                            }
+                            Spacer()
+                            Image(systemName: "chevron.right").foregroundStyle(.secondary)
+                        }
+                        .padding(12).background(Color(hex: "#f6f1f3"), in: RoundedRectangle(cornerRadius: 14))
+                    }.buttonStyle(.plain).padding(.horizontal)
+                }
+                if !tips.isEmpty {
+                    HStack(alignment: .top, spacing: 8) {
+                        Text("💡")
+                        Text(tips[tipAt % tips.count]).font(.footnote).frame(maxWidth: .infinity, alignment: .leading)
+                        if tips.count > 1 {
+                            Button { withAnimation { tipAt += 1 } } label: { Image(systemName: "chevron.right.circle") }.accessibilityLabel("Next tip")
+                        }
+                    }
+                    .padding(10).background(Color(hex: "#fff7ed"), in: RoundedRectangle(cornerRadius: 12)).padding(.horizontal)
+                }
                 // Only when imported products are switched on in the admin (otherwise everything ships from Lebanon).
                 if imported {
                     Picker("Ships from", selection: $origin) {
@@ -107,6 +135,7 @@ struct ProductListView: View {
                 items = p == 1 ? r.items : items + r.items
                 page = r.page; pages = r.pages; total = r.total; failed = false
                 if p == 1, let fc = r.facets, f.count == 0 || facets == nil { facets = fc }
+                if p == 1, let t = r.tips, !t.isEmpty, tips.isEmpty { tips = t }
                 return
             } catch {
                 if attempt == 0 { try? await Task.sleep(nanoseconds: 400_000_000) } else { failed = true }
@@ -238,6 +267,9 @@ struct ShopView: View {
     private let cats: [(String, String)] = [("Skin care", "category=skincare"), ("Make up", "category=makeup"), ("Hair", "category=hair"), ("Fragrance", "category=fragrance"), ("Sun care", "category=suncare"), ("Baby & mom", "category=baby"), ("Supplements", "category=supplements"), ("On sale", "sale=1")]
     @State private var menu: [MenuItem] = []
     @State private var menuTried = false
+    /// A product code or barcode typed in full opens that product straight away (like the website).
+    @State private var openSlug: String?
+    @State private var photoSearch = false
     @EnvironmentObject private var router: Router
     var body: some View {
         NavigationStack {
@@ -266,9 +298,20 @@ struct ShopView: View {
                 }
             }
             .navigationTitle("Shop")
-            .toolbar { ToolbarItem(placement: .topBarLeading) { MenuButton() } }
-            .searchable(text: $text, prompt: "Products, brands or concerns")
-            .onSubmit(of: .search) { submitted = text.trimmingCharacters(in: .whitespaces) }
+            .toolbar {
+                ToolbarItem(placement: .topBarLeading) { MenuButton() }
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button { photoSearch = true } label: { Image(systemName: "camera.viewfinder") }.accessibilityLabel("Search by photo")
+                }
+            }
+            .searchable(text: $text, prompt: "Products, brands, concerns or a barcode")
+            .onSubmit(of: .search) {
+                let q = text.trimmingCharacters(in: .whitespaces)
+                submitted = q
+                Task { if let s = await API.exactProduct(q) { openSlug = s } }
+            }
+            .navigationDestination(item: $openSlug) { slug in ProductView(slug: slug) }
+            .sheet(isPresented: $photoSearch) { PhotoSearchView() }
             .onChange(of: text) { _, t in if t.isEmpty { submitted = "" } }
             .task {
                 if menu.isEmpty, let m = (await API.sharedConfig())?.menu { menu = m }

@@ -43,6 +43,14 @@ struct SuperYouApp: App {
                     // App offer, shown once on first launch.
                     if !offerSeen, let o = cfg?.features?.appOffer { appOffer = o }
                 }
+                // Advisor, SuperScan and in-app pages: products with several shades or sizes open here to choose one.
+                .sheet(item: $bag.choose) { c in
+                    NavigationStack {
+                        ProductView(slug: c.slug)
+                            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Close") { bag.choose = nil } } }
+                    }
+                    .environmentObject(bag).environmentObject(wishlist).environmentObject(router)
+                }
                 .sheet(isPresented: Binding(get: { appOffer != nil }, set: { if !$0 { appOffer = nil; offerSeen = true } })) {
                     if let o = appOffer { AppOfferSheet(offer: o) { appOffer = nil; offerSeen = true }.presentationDetents([.medium]) }
                 }

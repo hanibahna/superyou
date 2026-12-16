@@ -87,6 +87,10 @@ struct SuperPriceCard: View {
             } else {
                 NoCheaper(shops: cfg?.shops ?? [])
             }
+            // Same explainer the website links to from its SuperPrice box.
+            NavigationLink { SitePage(title: "SuperPrice", path: "/superprice/") } label: {
+                Text("How SuperPrice works ›").font(.caption.bold()).foregroundStyle(plum)
+            }.buttonStyle(.plain)
         }
         .padding(14)
         .background(LinearGradient(colors: [Color(hex: "#fff5f8"), .white], startPoint: .leading, endPoint: .trailing), in: RoundedRectangle(cornerRadius: 14))

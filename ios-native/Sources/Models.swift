@@ -36,7 +36,7 @@ struct HomeSection: Codable, Identifiable {
     var cta: String?; var href: String?; var cta2: String?; var href2: String?; var endsAt: String?
     var items: [Item]?; var cards: [Card]?
 }
-struct ProductPage: Codable { let items: [Card]; let total: Int; let page: Int; let pages: Int; var facets: Facets? = nil }
+struct ProductPage: Codable { let items: [Card]; let total: Int; let page: Int; let pages: Int; var facets: Facets? = nil; var tips: [String]? = nil }
 /// Filters for a product list (brands, concerns, categories, price range), sent with page 1.
 struct Facets: Codable {
     struct Brand: Codable, Hashable { let name: String; let count: Int }

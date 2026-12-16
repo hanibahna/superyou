@@ -29,8 +29,12 @@ final class Bag: ObservableObject {
     }
     func clear() { lines = []; quote = nil }
 
-    /// Add a product found by the AI advisor or SuperScan (we only have the card, so it opens as the first variant).
+    /// A product with several shades or sizes, opened so the shopper chooses one (nothing is picked for them).
+    @Published var choose: Card?
+
+    /// Add a product found by the AI advisor or SuperScan. With several shades or sizes it opens the product to choose one instead.
     func addCard(_ c: Card) {
+        if (c.variantCount ?? 1) > 1 { if choose == nil { choose = c }; return }
         if let i = lines.firstIndex(where: { $0.productId == c.id }) { lines[i].qty += 1 }
         else { lines.append(BagLine(productId: c.id, slug: c.slug, name: c.name, brand: c.brand, variant: "", price: c.price, image: c.image ?? "", qty: 1, origin: c.origin ?? "local")) }
         UIImpactFeedbackGenerator(style: .light).impactOccurred()
