@@ -26,8 +26,10 @@ export async function saveMargins(v: Margins) {
 }
 
 /** Lowest price a product may be sold at under any discount, or undefined when its cost is unknown. */
-export function floorPrice(p: { brand: string; cost?: number; price: number }, m: Margins): number | undefined {
+export function floorPrice(p: { brand: string; cost?: number; price: number; sku?: string }, m: Margins): number | undefined {
   if (!(typeof p.cost === "number" && p.cost > 0 && p.cost < p.price)) return undefined;
-  const f = Math.min(90, m.brandFloors[p.brand.toLowerCase()] ?? m.floorPct);
+  // A single product can have its own floor (key "sku:<sku>"), e.g. 0% to sell one item at cost.
+  const own = p.sku ? m.brandFloors[`sku:${p.sku.toLowerCase()}`] : undefined;
+  const f = Math.min(90, own ?? m.brandFloors[p.brand.toLowerCase()] ?? m.floorPct);
   return Math.ceil((p.cost / (1 - f / 100)) * 100) / 100;
 }
