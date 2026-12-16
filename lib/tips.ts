@@ -106,6 +106,14 @@ const RULES: Rule[] = [
     "Cuticle oil daily keeps nails flexible and less likely to split.",
     "Give nails a few polish-free days between manicures.",
     "See a doctor for discoloured, thickened or painful nails: it may be a fungal infection." ] },
+  // Sports nutrition: general guidance in line with the International Society of Sports Nutrition position stands.
+  { match: /sport|protein|creatine|workout|fitness|\bgym\b|amino|bcaa|electrolyte|hydration|pre-?workout|body ?building/i, tips: [
+    "Active people generally aim for about 1.4 to 2 g of protein per kg of body weight a day, spread over 3 to 5 meals; a shake helps fill the gap.",
+    "Creatine monohydrate is the most researched supplement for strength training: 3 to 5 g a day, every day, at any time of day.",
+    "Supplements add to good training, food and sleep; they don't replace them. 7 to 9 hours of sleep is when muscles recover.",
+    "Drink water steadily through the day; add electrolytes for sessions over an hour or very sweaty, hot days.",
+    "Most pre-workouts contain caffeine: count your coffee too, and skip them within 6 hours of bedtime.",
+    "Check with your doctor before starting supplements if you have kidney, heart or blood pressure problems, are pregnant, or take regular medication." ] },
   { match: /\bmen'?s?\b|shav|beard/i, tips: [
     "Shave after a warm shower, with the grain, using a sharp blade.",
     "A fragrance-free aftercare balm calms razor burn.",
@@ -134,6 +142,17 @@ const rx = (...r: RegExp[]) => new RegExp(r.map((x) => x.source).join("|"), "i")
 // Sets, duos and offers hold several different products: no tips, so none can be about the wrong one.
 const BUNDLE = /\b(trio|duo|set|kit|offer|bundle|coffret|routine|gift box|value pack)\b|\s&\s.*\s&\s/i;
 const PRODUCT: PRule[] = [
+  // Sports nutrition (by product name).
+  { match: /creatin/i, not: /pancreatin/i, tips: ["Take 3 to 5 g every day, training days or not; taking it daily matters more than the time of day.", "No loading phase needed: at 3 to 5 g a day your muscles are fully topped up in about 3 to 4 weeks.", "Drink enough water; the small weight gain at the start is water stored in the muscles."] },
+  { match: /casein/i, tips: ["Casein digests slowly, so many people take it in the evening or before bed.", "Mix one scoop with 250 to 300 ml of milk or water and shake well."] },
+  { match: /whey|vegan protein|plant[- ]based protein|beef protein|protein powder|mass gainer|gainer|diet whey/i, not: /bar|cookie|wafer|waffer|chips|shampoo|hair|cream\b/i, tips: ["Mix one scoop with 250 to 300 ml of water or milk; water gives a lighter shake, milk a creamier one.", "Use it to reach your daily protein, for example after training or with breakfast; whole meals still come first.", "20 to 40 g of protein per serving is what most people need after a workout."] },
+  { match: /protein (bar|cookie|wafer|chips)|protein snack|whey waf+er|crush .*bar/i, tips: ["A handy snack between meals or after training; check sugar and calories on the label if you are cutting.", "Keep bars out of direct heat so the chocolate coating doesn't melt."] },
+  { match: /\bbcaa|bcca|\beaa\b|mega amino|maximum amino/i, tips: ["Sip during or around training. If you already eat enough protein, extra amino acids add little; EAAs cover all 9 essential amino acids, BCAAs only 3."] },
+  { match: /pre[- ]?workout|\bpump\b|total rush|\brage\b|citrulline|beta[- ]?alanine|aakg/i, not: /nail|foam|bottle/i, tips: ["Take it 20 to 30 minutes before training; start with half a scoop to see how you react.", "Most pre-workouts contain caffeine: count your coffee too, and skip them within 6 hours of bedtime.", "Beta-alanine can cause a harmless tingling of the skin; a smaller dose reduces it."] },
+  { match: /electrolyte|energy gel|isotonic/i, not: /shower|hydrogel|eye/i, tips: ["Use them for sessions over an hour, heavy sweating or hot days; dissolve in the amount of water shown on the pack.", "On long runs or rides, energy gels work best with a few sips of water."] },
+  { match: /l-? ?carnitine/i, not: /acetyl|alcarex|fertil/i, tips: ["Take it as shown on the pack, usually before exercise. It works alongside training and a calorie deficit, not instead of them."] },
+  { match: /glutamine/i, need: SUPP, tips: ["Usually taken after training or before bed, mixed in water or a shake."] },
+  { match: /shaker/i, tips: ["Pour the liquid in first, then the powder, to avoid lumps; rinse the shaker right after use so it doesn't keep smells."] },
   { match: /make-?up sponge|beauty ?blender|blending sponge|powder puff/i, tips: ["Dampen the sponge and squeeze out the water, then bounce it on the skin rather than dragging.", "Wash make-up sponges after each use, let them dry fully and replace them every 1 to 3 months."] },
   { match: /(make-?up|foundation|powder|blush|kabuki|contour|eyeshadow|eye shadow|concealer) brush|kabuki|make-?up brushes/i, not: /tooth|hair|nail|cleansing/i, tips: ["Wash make-up brushes weekly with a gentle shampoo and dry them flat so water doesn't loosen the bristles."] },
   { match: /tweezer/i, tips: ["Clean tweezers with alcohol before and after use; plucking after a warm shower hurts less."] },
