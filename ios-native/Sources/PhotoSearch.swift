@@ -182,8 +182,24 @@ struct SearchScreen: View {
             }
             .navigationTitle("Search").navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .topBarTrailing) { Button("Close") { dismiss() } } }
-            .searchable(text: $text, isPresented: .constant(true), prompt: "Products, brands, concerns or a barcode")
-            .onSubmit(of: .search) { go() }
+            // The search box sits at the top with the keyboard already open, ready to type.
+            .safeAreaInset(edge: .top) {
+                HStack(spacing: 8) {
+                    Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
+                    TextField("Products, brands, concerns or a barcode", text: $text)
+                        .focused($focused).submitLabel(.search).autocorrectionDisabled()
+                        .onSubmit { go() }
+                    if !text.isEmpty {
+                        Button { text = "" } label: { Image(systemName: "xmark.circle.fill").foregroundStyle(.secondary) }.accessibilityLabel("Clear")
+                    }
+                }
+                .padding(.horizontal, 12).padding(.vertical, 10)
+                .background(Color.paper, in: Capsule())
+                .overlay(Capsule().stroke(Color.ink.opacity(0.1)))
+                .padding(.horizontal).padding(.vertical, 6)
+                .background(.bar)
+            }
+            .onAppear { DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { focused = true } }
             .onChange(of: text) { _, t in if t.isEmpty { submitted = "" } }
             .navigationDestination(item: $openSlug) { slug in ProductView(slug: slug) }
             .sheet(isPresented: $photo) { PhotoSearchView() }
@@ -194,6 +210,7 @@ struct SearchScreen: View {
         let q = text.trimmingCharacters(in: .whitespaces)
         guard !q.isEmpty else { return }
         submitted = q
+        focused = false
         Task { if let s = await API.exactProduct(q) { openSlug = s } }
     }
 }
