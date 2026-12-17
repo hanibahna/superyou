@@ -115,6 +115,8 @@ export function CheckoutForm({ methods }: { methods: Method[] }) {
       if (!res.ok) throw new Error(data.error ?? "Something went wrong.");
       // Keep the address on this phone for next time.
       rememberAddress({ label: f.addressLabel || undefined, zone: f.zone, city: f.city, address: f.address, notes: f.notes || undefined, ...(f.lat && f.lng ? { lat: Number(f.lat), lng: Number(f.lng) } : {}) });
+      // Marketplace: remember what was bought on this phone for "Buy again" on the home page.
+      if (MARKET) { try { const prev = JSON.parse(localStorage.getItem("sy:bought") ?? "[]") as { slug: string }[]; const now = detailed.map((l) => ({ ...l.product, id: l.product.id.split("~")[0] })); localStorage.setItem("sy:bought", JSON.stringify([...now, ...prev.filter((p) => !now.some((n) => n.slug === p.slug))].slice(0, 16))); } catch {} }
       clear();
       setGiftCard("");
       window.location.href = data.next.redirect; // full navigation: may leave the site for a payment page

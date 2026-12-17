@@ -516,6 +516,21 @@ export function TrackView({ product }: { product: ProductSnap }) {
   return null;
 }
 
+/** Marketplace home: what this phone bought before (saved at checkout), to buy again in one tap. */
+export function BuyAgain() {
+  const [list, setList] = useState<ProductSnap[]>([]);
+  useEffect(() => { try { setList((JSON.parse(localStorage.getItem("sy:bought") ?? "[]") as ProductSnap[]).slice(0, 10)); } catch { /* ignore */ } }, []);
+  if (!list.length) return null;
+  return (
+    <section className="rounded-2xl bg-white p-4 shadow-sm md:p-5">
+      <h2 className="mb-3 text-xl font-bold">Buy again</h2>
+      <div className="no-scrollbar -mx-1 flex gap-3 overflow-x-auto px-1 pb-2">
+        {list.map((p) => <div key={p.id} className="w-40 shrink-0 md:w-48"><ProductCard product={{ ...p, seller: undefined }} /></div>)}
+      </div>
+    </section>
+  );
+}
+
 export function RecentlyViewed({ exclude }: { exclude?: string }) {
   const t = useT();
   const [list, setList] = useState<ProductSnap[]>([]);

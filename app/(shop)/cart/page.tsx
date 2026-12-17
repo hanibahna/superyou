@@ -2,7 +2,8 @@
 
 import { cleanName } from "@/lib/data/catalog";
 import { LinePlan } from "@/components/SubscribePlan";
-import { useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
+import { MARKET } from "@/lib/market-mode";
 import { useT } from "@/lib/site-context";
 
 import Link from "next/link";
@@ -57,13 +58,16 @@ export default function CartPage() {
         <h1 className="mb-4 text-3xl font-semibold">{tx("Your bag")}</h1>
         <div className="mb-6"><FreeDeliveryBar /></div>
         <ul className="divide-y divide-line border-y border-line">
-          {detailed.map(({ product, qty, lineTotal, every, start, forMonths }) => (
-            <li key={product.id} className="flex gap-3 py-5 md:gap-4">
+          {MARKET && new Set(detailed.map((l) => l.product.seller ?? "")).size > 1 && <li className="py-2 text-sm text-muted">{tx("Items from")} {new Set(detailed.map((l) => l.product.seller ?? "")).size} {tx("sellers, delivered together by SuperYou in one parcel.")}</li>}
+          {(MARKET ? [...detailed].sort((a, b) => (a.product.seller ?? "").localeCompare(b.product.seller ?? "")) : detailed).map(({ product, qty, lineTotal, every, start, forMonths }, i, arr) => (
+            <Fragment key={product.id}>
+            {MARKET && (i === 0 || (arr[i - 1].product.seller ?? "") !== (product.seller ?? "")) && <li className="pb-1 pt-4 text-xs font-bold uppercase tracking-wide text-muted">{tx("Sold by")} {product.seller ?? "SuperYou"}</li>}
+            <li className="flex gap-3 py-5 md:gap-4">
               <ProductImage product={product} className="h-20 w-20 shrink-0 rounded-lg md:h-24 md:w-24" />
               <div className="flex min-w-0 flex-1 flex-col">
                 <p className="text-xs font-semibold uppercase text-muted">{product.brand}</p>
                 <Link href={`/products/${product.slug}/`} className="font-medium hover:text-brand-600">{cleanName(product.name)}</Link>
-                <p className="text-sm text-muted">{money(product.price)}{product.variant ? ` · ${product.variant}` : product.size ? ` · ${product.size}` : ""}{product.seller ? ` · sold by ${product.seller}` : ""}</p>
+                <p className="text-sm text-muted">{money(product.price)}{product.variant ? ` · ${product.variant}` : product.size ? ` · ${product.size}` : ""}</p>
                 <ShipBadge quiet p={product} className="mt-1 self-start" />
                     <PriceMatchBadge p={product} className="mt-1 self-start" />
                 <LinePlan name={product.name} productId={product.id} every={every} start={start} forMonths={forMonths} />
@@ -75,6 +79,7 @@ export default function CartPage() {
               </div>
               <p className="shrink-0 font-semibold">{money(lineTotal)}</p>
             </li>
+            </Fragment>
           ))}
         </ul>
         <DeliverySplit items={detailed.map((l) => l.product)} className="mt-4" />

@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { ProductCarousel } from "@/components/ProductCarousel";
-import { RecentlyViewed } from "@/components/Growth";
+import { BuyAgain, RecentlyViewed } from "@/components/Growth";
 import { getTaxonomy } from "@/lib/catalog";
 import { discountPct } from "@/lib/data/catalog";
 import { money } from "@/lib/format";
@@ -129,6 +129,7 @@ export async function MarketHome() {
           {boxes.slice(0, 4).map((k) => <Box key={k} title={catName(k)} items={byCat.get(k)!} more={`Shop all ${catName(k).toLowerCase()}`} moreHref={`/shop/${k}/`} />)}
         </div>
 
+        <BuyAgain />
         <RecentlyViewed />
 
         {deals.length > 0 && (
