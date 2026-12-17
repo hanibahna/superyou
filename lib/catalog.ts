@@ -159,20 +159,32 @@ export function ensureSeeded(): Promise<void> {
 
 async function seedIfEmpty() {
   if (g.__seeded) return;
+  if (MARKET) return seedMarket();
   if ((await db.cmd<number>(["HLEN", LITE])) > 0) return;
   // Only one server instance does the loading.
   if ((await db.cmd<string | null>(["SET", "seed:done", new Date().toISOString(), "NX"])) !== "OK") return;
-  // Marketplace copy: today's catalogue from the live shop (read-only copy), then the demo sellers.
-  if (MARKET && dbConfigured) await (await import("@/lib/market-seed")).cloneLive();
-  if ((await db.cmd<number>(["HLEN", LITE])) === 0) {
-    const seed = await readSeed();
-    await saveProducts(seed ?? (dbConfigured ? [] : sampleProducts));
-    await loadSiteSeed(false);
-  }
-  if (MARKET) {
+  const seed = await readSeed();
+  await saveProducts(seed ?? (dbConfigured ? [] : sampleProducts));
+  await loadSiteSeed(false);
+}
+
+/** Marketplace copy: today's catalogue from the live shop (read-only copy), then the demo sellers. Runs until it has finished once. */
+async function seedMarket() {
+  if (await db.cmd<string | null>(["GET", "market:seeded"])) return;
+  if ((await db.cmd<string | null>(["SET", "market:seeding", new Date().toISOString(), "NX", "EX", 600])) !== "OK") return;
+  try {
+    if (dbConfigured) await (await import("@/lib/market-seed")).cloneLive();
+    if ((await db.cmd<number>(["HLEN", LITE])) === 0) {
+      const seed = await readSeed();
+      await saveProducts(seed ?? sampleProducts);
+      await loadSiteSeed(false);
+    }
     g.__idx = undefined; g.__idxChecked = 0;
     const raw = await db.cmd<string[]>(["HVALS", LITE]);
     await (await import("@/lib/market-seed")).seedDemoSellers(raw.map((x) => JSON.parse(x)));
+    await db.cmd(["SET", "market:seeded", new Date().toISOString()]);
+  } finally {
+    await db.cmd(["DEL", "market:seeding"]).catch(() => {});
   }
 }
 

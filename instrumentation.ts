@@ -1,6 +1,6 @@
 // Marketplace copy only: the server may read from the web (product images, pages) but sends nothing out.
 // No WhatsApp, email, SMS, Meta, Google, payment or supplier messages can leave this copy; the only
-// writes allowed go to the shop's own database.
+// writes allowed go to the shop's own database (and Vercel's own cache).
 export async function register() {
   if (process.env.NEXT_PUBLIC_MARKET_MODE !== "1" || process.env.NEXT_RUNTIME === "edge") return;
   const dbUrl = process.env.KV_REST_API_URL ?? process.env.UPSTASH_REDIS_REST_URL ?? "";
@@ -17,7 +17,7 @@ export async function register() {
     let host = "";
     try { host = new URL(href, "http://localhost").host; } catch { /* relative */ }
     const outbound = method !== "GET" && method !== "HEAD";
-    if (outbound && host && !own.has(host)) {
+    if (outbound && host && !own.has(host) && !host.endsWith(".vercel-infra.com")) {
       console.warn(`[marketplace copy] blocked ${method} ${host}`);
       return new Response(JSON.stringify({ error: "Sending is switched off on the marketplace test copy." }), { status: 503, headers: { "Content-Type": "application/json" } });
     }

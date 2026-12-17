@@ -17,6 +17,8 @@ import { homeFeed } from "@/lib/home-feed";
 import { getVideoLibrary } from "@/lib/site-store";
 import { BfDoors } from "@/components/BlackFriday";
 import { AdventStrip } from "@/components/AdventHero";
+import { MARKET } from "@/lib/market-mode";
+import { MarketHome } from "@/components/market/MarketHome";
 
 
 export async function generateMetadata() {
@@ -24,6 +26,8 @@ export async function generateMetadata() {
 }
 
 export default async function HomePage() {
+  // Marketplace copy: a marketplace home page (search, category boxes, deals, compare sellers, shops).
+  if (MARKET) return <MarketHome />;
   const [cards0, lib] = await Promise.all([liveCards(), getVideoLibrary()]);
   if (!cards0.length)
     return (

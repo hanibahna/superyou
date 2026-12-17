@@ -10,10 +10,18 @@ import { saveSeller, setOffer, type Seller } from "@/lib/market";
 const DOCS = ["settings", "collections", "taxonomy", "landing", "layout", "theme", "search", "videos", "labels", "services", "routine", "visibility", "extras:config", "pages", "menu", "faq"];
 
 async function copyHash(key: string) {
+  // Writes in batches under ~4 MB (the database takes at most 10 MB a request); a single entry over 8 MB is skipped.
   let cursor = "0", n = 0;
   do {
-    const [next, flat] = await liveRead<[string, string[]]>(["HSCAN", key, cursor, "COUNT", 150]);
-    if (flat?.length) { await db.cmd(["HSET", key, ...flat]); n += flat.length / 2; }
+    const [next, flat] = await liveRead<[string, string[]]>(["HSCAN", key, cursor, "COUNT", 100]);
+    let batch: string[] = [], size = 0;
+    for (let i = 0; i < (flat?.length ?? 0); i += 2) {
+      const len = flat[i].length + flat[i + 1].length;
+      if (len > 8_000_000) continue;
+      if (size + len > 4_000_000 && batch.length) { await db.cmd(["HSET", key, ...batch]); batch = []; size = 0; }
+      batch.push(flat[i], flat[i + 1]); size += len; n++;
+    }
+    if (batch.length) await db.cmd(["HSET", key, ...batch]);
     cursor = next ?? "0";
   } while (cursor !== "0");
   return n;
