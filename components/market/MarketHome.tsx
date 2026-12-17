@@ -70,8 +70,8 @@ export async function MarketHome() {
   const boxes = topCats.slice(0, 8);
 
   // Deals: the biggest real discounts, one per product family.
-  const seen = new Set<string>();
-  const deals = live.filter((c) => (discountPct(c) ?? 0) >= 10).sort((a, b) => (discountPct(b) ?? 0) - (discountPct(a) ?? 0)).filter((c) => (seen.has(c.slug) ? false : (seen.add(c.slug), true))).slice(0, 18);
+  const seen = new Set<string>(), perBrand = new Map<string, number>();
+  const deals = live.filter((c) => (discountPct(c) ?? 0) >= 10).sort((a, b) => (discountPct(b) ?? 0) - (discountPct(a) ?? 0)).filter((c) => (seen.has(c.slug) ? false : (seen.add(c.slug), true))).filter((c) => { const n = perBrand.get(c.brand) ?? 0; perBrand.set(c.brand, n + 1); return n < 2; }).slice(0, 18);
 
   // Several sellers on one product: lowest price among SuperYou and the active sellers in stock.
   const active = new Set([...map.values()].filter((s) => s.status === "active").map((s) => s.id));
