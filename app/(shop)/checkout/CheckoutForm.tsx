@@ -1,5 +1,7 @@
 "use client";
 
+import { MARKET } from "@/lib/market-mode";
+
 import { cleanName } from "@/lib/data/catalog";
 import { TOWNS } from "@/lib/towns";
 import { LinePlan } from "@/components/SubscribePlan";
@@ -250,6 +252,7 @@ export function CheckoutForm({ methods }: { methods: Method[] }) {
             {busy ? tx("Placing order…") : method === "card" ? `Pay ${money(total)}` : tx("Place order")}
           </button>
           {method === "card" && <p className="mt-3 text-center text-xs text-muted">{tx("🔒 Card details are entered on the bank's secure page — never on this site.")}</p>}
+          {MARKET && <p className="mt-3 text-center text-xs text-muted">By placing your order you accept the <Link href="/policies/marketplace-terms/" className="underline">conditions of sale</Link>. Items marked “Sold by” another seller are sold by that seller and delivered by SuperYou. <Link href="/policies/returns/" className="underline">10-day returns</Link> · <Link href="/policies/guarantee/" className="underline">SuperYou Guarantee</Link></p>}
         </aside>
       </form>
     </div>

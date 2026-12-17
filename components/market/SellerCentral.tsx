@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import type { Payout, SellerProfile, SubOrder } from "@/lib/market";
+import type { Adjustment, Payout, SellerProfile, SubOrder } from "@/lib/market";
 import { call, Inventory, type Off } from "./SellerInventory";
 
 export type Tab = "dashboard" | "orders" | "inventory" | "pricing" | "payments" | "performance" | "settings" | "setup";
@@ -27,7 +27,7 @@ const STATUS: Record<SubOrder["status"], [string, string]> = {
 const NAV: [Tab, string][] = [["dashboard", "Dashboard"], ["orders", "Orders"], ["inventory", "Inventory"], ["pricing", "Pricing"], ["payments", "Payments"], ["performance", "Account health"], ["settings", "Settings"]];
 const card = "rounded-xl border border-[#d5d9d9] bg-white p-4 shadow-[0_1px_2px_rgba(15,17,17,.08)]";
 
-export function SellerCentral({ tab, seller, cfg, stats, subs, offers, payouts, categories }: { tab: Tab; seller: SellerView; cfg: { holdDays: number; orderFee: number; rates: Record<string, number>; defaultRate: number }; stats: Stats; subs: (SubOrder & { label: string })[]; offers: Off[]; payouts: Payout[]; categories: string[] }) {
+export function SellerCentral({ tab, seller, cfg, stats, subs, offers, payouts, adjustments, categories }: { tab: Tab; seller: SellerView; cfg: { holdDays: number; orderFee: number; rates: Record<string, number>; defaultRate: number }; stats: Stats; subs: (SubOrder & { label: string })[]; offers: Off[]; payouts: Payout[]; adjustments: Adjustment[]; categories: string[] }) {
   const [err, setErr] = useState("");
   const run = async (body: unknown) => { setErr(""); try { await call(body); location.reload(); } catch (e) { setErr((e as Error).message); } };
   const live = seller.status === "active";
@@ -62,7 +62,7 @@ export function SellerCentral({ tab, seller, cfg, stats, subs, offers, payouts, 
         {tab === "orders" && <Orders subs={subs} run={run} />}
         {tab === "inventory" && <Inventory offers={offers} run={run} setErr={setErr} />}
         {tab === "pricing" && <Pricing stats={stats} run={run} />}
-        {tab === "payments" && <Payments stats={stats} subs={subs} payouts={payouts} cfg={cfg} />}
+        {tab === "payments" && <Payments stats={stats} subs={subs} payouts={payouts} adjustments={adjustments} cfg={cfg} />}
         {tab === "performance" && <Health stats={stats} prepHours={seller.prepHours} />}
         {tab === "settings" && <Settings seller={seller} run={run} />}
         {tab === "setup" && <Setup seller={seller} categories={categories} setErr={setErr} />}
@@ -190,7 +190,7 @@ function Pricing({ stats, run }: { stats: Stats; run: (b: unknown) => Promise<vo
   );
 }
 
-function Payments({ stats, subs, payouts, cfg }: { stats: Stats; subs: (SubOrder & { label: string })[]; payouts: Payout[]; cfg: { holdDays: number; orderFee: number; rates: Record<string, number>; defaultRate: number } }) {
+function Payments({ stats, subs, payouts, adjustments, cfg }: { stats: Stats; subs: (SubOrder & { label: string })[]; payouts: Payout[]; adjustments: Adjustment[]; cfg: { holdDays: number; orderFee: number; rates: Record<string, number>; defaultRate: number } }) {
   const rates = [...new Set(Object.values(cfg.rates))].sort((a, b) => a - b);
   return (
     <div className="space-y-3">
@@ -209,10 +209,16 @@ function Payments({ stats, subs, payouts, cfg }: { stats: Stats; subs: (SubOrder
           </tbody>
         </table>
       </section>
+      {adjustments.length > 0 && (
+        <section className={`${card} text-sm`}>
+          <h2 className="font-bold">Returns and adjustments</h2>
+          <ul className="mt-2 divide-y divide-line">{adjustments.map((a) => <li key={a.id} className="flex justify-between gap-3 py-1.5"><span>{d(a.at)} · {a.reason}{a.payoutId ? ` · settled in ${a.payoutId}` : " · taken from your next payout"}</span><b className={a.amount < 0 ? "text-sale" : ""}>{m(a.amount)}</b></li>)}</ul>
+        </section>
+      )}
       <section className={`${card} text-sm`}>
         <h2 className="font-bold">Payouts</h2>
         {!payouts.length ? <p className="mt-1 text-muted">None yet.</p> : <ul className="mt-2 divide-y divide-line">{payouts.map((p) => <li key={p.id} className="flex justify-between py-1.5"><span>{p.id} · {d(p.at)}{p.ref ? ` · ref ${p.ref}` : ""}</span><b>{m(p.amount)}</b></li>)}</ul>}
-        <p className="mt-3 text-xs text-muted">Fees: commission {rates.length > 1 ? `${rates[0]}–${rates[rates.length - 1]}%` : `${rates[0] ?? cfg.defaultRate}%`} of the item price by category, plus {m(cfg.orderFee)} per parcel. No monthly fee.</p>
+        <p className="mt-3 text-xs text-muted"><Link href="/policies/seller-agreement/" className="underline">Seller Agreement</Link> · Fees: commission {rates.length > 1 ? `${rates[0]}–${rates[rates.length - 1]}%` : `${rates[0] ?? cfg.defaultRate}%`} of the item price by category, plus {m(cfg.orderFee)} per parcel. No monthly fee.</p>
       </section>
     </div>
   );

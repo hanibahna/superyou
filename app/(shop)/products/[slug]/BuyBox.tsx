@@ -30,6 +30,7 @@ import { ShipBadge } from "@/components/ShipBadge";
 import { PriceMatchBadge, SuperPriceButton, SuperPriceCard, SuperPriceTag } from "@/components/PriceMatch";
 import { BulkOffer } from "@/components/Bulk";
 import { SellerPanel, type MarketOffer } from "@/components/market/SellerPanel";
+import { MARKET } from "@/lib/market-mode";
 
 export function BuyBox({
   variants,
@@ -116,7 +117,10 @@ export function BuyBox({
   }, []);
   const rating = variants.find((x) => x.reviewCount)?.rating;
   const reviewCount = variants.find((x) => x.reviewCount)?.reviewCount ?? 0;
-  const by = deliveryBy(v.daysMax ? String(v.daysMax) : settings.delivery.estimate || "3").toLocaleDateString(localeOf(lang), { weekday: "short", day: "numeric", month: "short" });
+  // Another seller's offer: their preparation time is added before our delivery time.
+  const baseDays = v.daysMax ? String(v.daysMax) : settings.delivery.estimate || "3";
+  const offerDays = other && offer ? String((Number(String(baseDays).match(/\d+/g)?.pop() ?? 3) || 3) + Math.ceil(Math.max(0, offer.prepHours) / 24)) : baseDays;
+  const by = deliveryBy(offerDays).toLocaleDateString(localeOf(lang), { weekday: "short", day: "numeric", month: "short" });
 
   const buy = (e: { clientX: number; clientY: number }) => {
     if (!chosen) {
@@ -252,7 +256,7 @@ export function BuyBox({
         <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[13px] text-muted">
           <li>✓ {t("Sealed, genuine product")}</li>
           <li>✓ {t("Pay on delivery")}</li>
-          <li>✓ {t("Unopened returns within 7 days")}</li>
+          {MARKET ? <><li>✓ <Link href="/policies/returns/" className="underline-offset-2 hover:underline">{t("Unopened returns within 10 days")}</Link></li><li>✓ <Link href="/policies/guarantee/" className="underline-offset-2 hover:underline">SuperYou Guarantee</Link></li></> : <li>✓ {t("Unopened returns within 7 days")}</li>}
         </ul>
         {v.origin === "international" && (
           <p className="mt-2 rounded-lg border border-[#c7d2fe] bg-[#eef2ff] p-3 text-xs leading-relaxed text-[#312e81]">

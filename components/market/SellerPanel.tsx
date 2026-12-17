@@ -25,6 +25,7 @@ export function SellerPanel({ offers, offer, onPick }: { offers: MarketOffer[]; 
           <span className="block text-xs text-muted">
             {offer.self ? "Packed and delivered by SuperYou" : `Ships from ${offer.area} · delivered by SuperYou`}
             {offer.expiry ? ` · expiry ${offer.expiry}` : ""}
+            {!offer.self && <> · <Link href="/policies/guarantee/" className="underline">SuperYou Guarantee</Link></>}
           </span>
         </p>
         {offer.best && live.length > 1 && <span className="shrink-0 rounded-full bg-[#ecfdf3] px-2 py-0.5 text-xs font-semibold text-[#046c4e]">Best price</span>}

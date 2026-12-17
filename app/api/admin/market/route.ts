@@ -14,8 +14,8 @@ const act = z.discriminatedUnion("action", [
   z.object({ action: z.literal("status"), sellerId: z.string().max(60), status: z.enum(["active", "paused", "draft", "pending"]) }),
   z.object({ action: z.literal("link"), sellerId: z.string().max(60) }),
   z.object({ action: z.literal("picked"), subId: z.string().max(60) }),
-  z.object({ action: z.literal("payout"), sellerId: z.string().max(60), subIds: z.array(z.string().max(60)).max(500), ref: z.string().max(80) }),
-  z.object({ action: z.literal("cfg"), rates: z.record(z.string(), z.number().min(0).max(50)), defaultRate: z.number().min(0).max(50), orderFee: z.number().min(0).max(20), holdDays: z.number().int().min(0).max(60), pilotRate: z.number().min(0).max(50), pilotUntil: z.string().max(10) }),
+  z.object({ action: z.literal("payout"), sellerId: z.string().max(60), subIds: z.array(z.string().max(60)).max(500), adjIds: z.array(z.string().max(60)).max(500).default([]), ref: z.string().max(80) }),
+  z.object({ action: z.literal("cfg"), rates: z.record(z.string(), z.number().min(0).max(50)), defaultRate: z.number().min(0).max(50), orderFee: z.number().min(0).max(20), holdDays: z.number().int().min(0).max(60), returnFee: z.number().min(0).max(20).optional(), pilotRate: z.number().min(0).max(50), pilotUntil: z.string().max(10) }),
   z.object({ action: z.literal("demo"), add: z.boolean() }),
 ]);
 
@@ -82,7 +82,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ ok: true });
   }
   if (a.action === "payout") {
-    const p = await recordPayout(a.sellerId, a.subIds, a.ref, me?.name ?? "admin");
+    const p = await recordPayout(a.sellerId, a.subIds, a.ref, me?.name ?? "admin", a.adjIds);
     return NextResponse.json({ ok: true, payout: p });
   }
   if (a.action === "cfg") {

@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
 import { limited } from "@/lib/ratelimit";
+import { POLICY_VERSION } from "@/lib/market-policies";
 import { MARKET } from "@/lib/market-mode";
 import { createAccount, saveSeller, SELLER_COOKIE, sellers, sellerToken, slugifySeller, type Seller } from "@/lib/market";
 
@@ -14,6 +15,7 @@ const schema = z.object({
   password: z.string().min(8).max(200),
   kind: z.enum(["pharmacy", "beauty", "brand", "sports"]),
   city: z.string().trim().min(2).max(80),
+  accept: z.literal(true),
 });
 
 export async function POST(req: NextRequest) {
@@ -21,14 +23,14 @@ export async function POST(req: NextRequest) {
   const tooMany = await limited(req, "sellersignup", 6);
   if (tooMany) return tooMany;
   const b = schema.safeParse(await req.json().catch(() => null));
-  if (!b.success) return NextResponse.json({ error: b.error.issues.some((i) => i.path[0] === "password") ? "The password needs at least 8 characters." : "Please check the form." }, { status: 400 });
+  if (!b.success) return NextResponse.json({ error: b.error.issues.some((i) => i.path[0] === "accept") ? "Please accept the Seller Agreement." : b.error.issues.some((i) => i.path[0] === "password") ? "The password needs at least 8 characters." : "Please check the form." }, { status: 400 });
   const d = b.data;
   const taken = new Set([...(await sellers()).values()].map((s) => s.slug));
   let slug = slugifySeller(d.business), i = 2;
   while (taken.has(slug)) slug = `${slugifySeller(d.business)}-${i++}`;
   const id = `s-${slug}`.slice(0, 40);
   if (!(await createAccount(d.email, d.password, id))) return NextResponse.json({ error: "There is already a seller account with this email. Sign in instead." }, { status: 409 });
-  const s: Seller = { id, slug, name: d.business, kind: d.kind, city: d.city, area: d.city, about: "", phone: d.phone, email: d.email.toLowerCase(), pickup: "", rating: 0, ratings: 0, joined: new Date().toISOString().slice(0, 10), status: "draft", prepHours: 24, profile: { contact: d.name } };
+  const s: Seller = { id, slug, name: d.business, kind: d.kind, city: d.city, area: d.city, about: "", phone: d.phone, email: d.email.toLowerCase(), pickup: "", rating: 0, ratings: 0, joined: new Date().toISOString().slice(0, 10), status: "draft", prepHours: 24, profile: { contact: d.name, agreement: { version: POLICY_VERSION, at: new Date().toISOString() } } };
   await saveSeller(s);
   const res = NextResponse.json({ ok: true, next: "/seller/?tab=setup" });
   res.cookies.set(SELLER_COOKIE, sellerToken(id), { httpOnly: true, secure: true, sameSite: "lax", path: "/", maxAge: 30 * 86400 });

@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { MARKET } from "@/lib/market-mode";
 import { currentSeller } from "@/lib/market-session";
-import { allOffers, getCfg, listSubs, payouts, sellerStats, subToken } from "@/lib/market";
+import { adjustments, allOffers, getCfg, listSubs, payouts, sellerStats, subToken } from "@/lib/market";
 import { getIndex } from "@/lib/catalog";
 import { SellerCentral, type Tab } from "@/components/market/SellerCentral";
 
@@ -18,7 +18,7 @@ export default async function SellerHome({ searchParams }: { searchParams: Promi
   const s = await currentSeller();
   if (!s) redirect(sp.expired ? "/seller/login/?expired=1" : "/seller/login/");
   const tab: Tab = s.status === "draft" && !sp.tab ? "setup" : TABS.includes(sp.tab as Tab) ? (sp.tab as Tab) : "dashboard";
-  const [subs, offers, pays, cfg, idx, stats] = await Promise.all([listSubs(s.id, 300), allOffers(), payouts(s.id), getCfg(), getIndex(), sellerStats(s.id)]);
+  const [subs, offers, pays, cfg, idx, stats, adj] = await Promise.all([listSubs(s.id, 300), allOffers(), payouts(s.id), getCfg(), getIndex(), sellerStats(s.id), adjustments(s.id)]);
   const mine = [...offers].flatMap(([pid, list]) => {
     const o = list.find((x) => x.sellerId === s.id);
     const p = idx.byId.get(pid);
@@ -35,6 +35,7 @@ export default async function SellerHome({ searchParams }: { searchParams: Promi
       subs={subs.map((x) => ({ ...x, label: `/seller/label/${encodeURIComponent(x.id)}/?t=${subToken(x.id)}` }))}
       offers={mine}
       payouts={pays}
+      adjustments={adj}
       categories={[...new Set(idx.all.map((p) => p.category).filter(Boolean))].sort()}
     />
   );

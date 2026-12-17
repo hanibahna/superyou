@@ -35,6 +35,8 @@ export type SellerProfile = {
   payout?: { method: "bank" | "whish"; bank?: string; holder?: string; account?: string; whish?: string };
   docs?: { name: string; type: string; size: number }[];
   submittedAt?: string;
+  /** Seller Agreement accepted at sign-up (version and time). */
+  agreement?: { version: string; at: string };
 };
 export type Offer = { sellerId: string; price: number; stock: number; expiry?: string; updatedAt: string };
 export type Application = {
@@ -53,14 +55,15 @@ export type SubOrder = {
   customerArea: string; readyAt?: string; pickedAt?: string; deliveredAt?: string; payableAt?: string; payoutId?: string;
 };
 export type Payout = { id: string; sellerId: string; at: string; amount: number; subIds: string[]; ref: string; by: string };
-export type MarketCfg = { rates: Record<string, number>; defaultRate: number; orderFee: number; holdDays: number; pilotRate: number; pilotUntil: string };
+export type MarketCfg = { rates: Record<string, number>; defaultRate: number; orderFee: number; holdDays: number; returnFee: number; pilotRate: number; pilotUntil: string };
 
 export const DEFAULT_CFG: MarketCfg = {
   // Commission on the item price (before delivery), by category; pilot sellers pay pilotRate until pilotUntil.
   rates: { skincare: 15, suncare: 15, makeup: 15, hair: 15, body: 15, nails: 15, men: 15, "oral-care": 12, fragrance: 12, supplements: 12, health: 12, baby: 12, sports: 12 },
   defaultRate: 15,
   orderFee: 1.5, // per seller sub-order (pick-up and packaging)
-  holdDays: 7, // paid out this many days after delivery (returns window)
+  holdDays: 14, // paid out this many days after delivery: the 10-day return window plus time to collect and check a return
+  returnFee: 3, // return pick-up fee deducted from change-of-mind refunds
   pilotRate: 10,
   pilotUntil: "",
 };
@@ -246,10 +249,28 @@ export async function onOrderStatus(orderId: string, status: string) {
 }
 
 /** What each seller is owed: delivered sub-orders past the hold period and not yet paid. */
+// ── Adjustments: money taken back from (or added to) a seller's next payout, e.g. a refunded return ──
+export type Adjustment = { id: string; sellerId: string; at: string; amount: number; reason: string; returnId?: string; orderId?: string; payoutId?: string };
+export async function addAdjustment(a: Omit<Adjustment, "id" | "at">) {
+  const x: Adjustment = { ...a, amount: r2(a.amount), id: newId("ADJ-"), at: new Date().toISOString() };
+  await db.cmd(["HSET", "mkt:adj", x.id, JSON.stringify(x)]);
+  return x;
+}
+export async function adjustments(sellerId?: string): Promise<Adjustment[]> {
+  const raw = await db.cmd<string[]>(["HVALS", "mkt:adj"]).catch(() => [] as string[]);
+  return (raw ?? []).map((v) => j<Adjustment>(v)).filter((x): x is Adjustment => !!x && (!sellerId || x.sellerId === sellerId)).sort((a, b) => b.at.localeCompare(a.at));
+}
+
 export async function balances() {
-  const all = await listSubs(undefined, 2000);
+  const [all, adj] = await Promise.all([listSubs(undefined, 2000), adjustments()]);
   const now = Date.now();
-  const out = new Map<string, { due: number; pending: number; dueIds: string[]; paid: number }>();
+  const out = new Map<string, { due: number; pending: number; dueIds: string[]; paid: number; adjIds?: string[] }>();
+  for (const a of adj) {
+    if (a.payoutId) continue;
+    const b = out.get(a.sellerId) ?? { due: 0, pending: 0, dueIds: [], paid: 0 };
+    b.due = r2(b.due + a.amount); b.adjIds = [...(b.adjIds ?? []), a.id];
+    out.set(a.sellerId, b);
+  }
   for (const s of all) {
     if (s.test) continue;
     const b = out.get(s.sellerId) ?? { due: 0, pending: 0, dueIds: [], paid: 0 };
@@ -261,10 +282,12 @@ export async function balances() {
   return out;
 }
 
-export async function recordPayout(sellerId: string, subIds: string[], ref: string, by: string): Promise<Payout> {
+export async function recordPayout(sellerId: string, subIds: string[], ref: string, by: string, adjIds: string[] = []): Promise<Payout> {
   const subs = (await subsByIds(subIds)).filter((s) => s.sellerId === sellerId && s.status === "delivered" && !s.payoutId);
-  const p: Payout = { id: `PO-${Date.now().toString(36).toUpperCase()}`, sellerId, at: new Date().toISOString(), amount: r2(subs.reduce((a, s) => a + s.net, 0)), subIds: subs.map((s) => s.id), ref, by };
+  const adj = (await adjustments(sellerId)).filter((a) => adjIds.includes(a.id) && !a.payoutId);
+  const p: Payout = { id: `PO-${Date.now().toString(36).toUpperCase()}`, sellerId, at: new Date().toISOString(), amount: r2(subs.reduce((a, s) => a + s.net, 0) + adj.reduce((a, x) => a + x.amount, 0)), subIds: subs.map((s) => s.id), ref, by };
   for (const s of subs) { s.payoutId = p.id; await saveSub(s); }
+  for (const a of adj) await db.cmd(["HSET", "mkt:adj", a.id, JSON.stringify({ ...a, payoutId: p.id })]);
   await db.cmd(["HSET", "mkt:payouts", p.id, JSON.stringify(p)]);
   return p;
 }
@@ -374,7 +397,7 @@ export async function sellerStats(sellerId: string) {
   const pct = (a: number, b: number) => (b ? Math.round((a / b) * 1000) / 10 : 0);
   const health = { onTimePct: done.length ? pct(onTime, done.length) : 100, cancelPct: pct(cancelled, real.length), returnPct: pct(returned, real.length), late, orders: real.length };
   const status = health.onTimePct < 90 || health.cancelPct > 2.5 || late > 0 ? (health.onTimePct < 80 || health.cancelPct > 5 ? "At risk" : "Fair") : "Good";
-  const b = bal.get(sellerId) ?? { due: 0, pending: 0, dueIds: [], paid: 0 };
+  const b = bal.get(sellerId) ?? { due: 0, pending: 0, dueIds: [] as string[], paid: 0 };
   // Payouts go out every Monday for what's due.
   const nextMonday = new Date(startToday + ((8 - new Date(startToday + 3 * 3600e3).getUTCDay()) % 7 || 7) * day).toISOString().slice(0, 10);
   return {

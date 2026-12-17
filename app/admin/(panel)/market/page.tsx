@@ -11,7 +11,8 @@ export const dynamic = "force-dynamic";
 export default async function MarketPage() {
   if (!MARKET) notFound();
   await requireAdmin("settings");
-  const [cfg, map, apps, subs, bal, offers, pays, idx] = await Promise.all([getCfg(), sellers(), applications(), listSubs(undefined, 300), balances(), allOffers(), payouts(), getIndex()]);
+  const { listReturns } = await import("@/lib/market-returns");
+  const [cfg, map, apps, subs, bal, offers, pays, idx, rets] = await Promise.all([getCfg(), sellers(), applications(), listSubs(undefined, 300), balances(), allOffers(), payouts(), getIndex(), listReturns(200)]);
   const offerCount = new Map<string, number>();
   for (const list of offers.values()) for (const o of list) offerCount.set(o.sellerId, (offerCount.get(o.sellerId) ?? 0) + 1);
   const live = subs.filter((s) => !s.test);
@@ -32,6 +33,7 @@ export default async function MarketPage() {
       apps={apps}
       subs={subs}
       payouts={pays}
+      returns={rets}
     />
   );
 }

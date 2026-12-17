@@ -8,6 +8,8 @@ import { ShipmentTimeline } from "@/components/ShipmentTimeline";
 import { money } from "@/lib/format";
 import { useGrowth, useSettings, useT } from "@/lib/site-context";
 import { celebrate } from "@/components/Celebrate";
+import { MARKET } from "@/lib/market-mode";
+import { ReturnRequest } from "@/components/market/ReturnRequest";
 
 type PublicOrder = {
   id: string;
@@ -135,6 +137,7 @@ function OrderView() {
           Delivering to {order.customer.firstName}, {order.customer.address}, {order.customer.city}, {order.customer.zone} · {order.customer.phone}
         </div>}
       </div>
+      {MARKET && !sp.get("demo") && <ReturnRequest id={order.id} t={sp.get("t") ?? ""} />}
       <div className="mt-6 text-center">
         {settings.store.waChat && <a href={`https://wa.me/${settings.store.whatsapp}?text=${encodeURIComponent(`Hello, I'd like an update on my order ${order.id}`)}`} target="_blank" rel="noreferrer" className="me-3 inline-block rounded-lg bg-[#25D366] px-6 py-3 font-semibold text-white">{tx("Track on WhatsApp")}</a>}
         <Link href="/shop/" className="inline-block rounded-lg bg-brand-500 px-6 py-3 font-semibold text-white">{tx("Continue shopping")}</Link>

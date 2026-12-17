@@ -3,11 +3,12 @@
 import Link from "next/link";
 import { useState } from "react";
 import type { Application, MarketCfg, Payout, Seller, SubOrder } from "@/lib/market";
+import type { ReturnReq } from "@/lib/market-returns";
 
-type Row = Seller & { offers: number; bal: { due: number; pending: number; dueIds: string[]; paid: number } };
+type Row = Seller & { offers: number; bal: { due: number; pending: number; dueIds: string[]; paid: number; adjIds?: string[] } };
 const m = (n: number) => `$${n.toFixed(2)}`;
 const d = (s?: string) => (s ? new Date(s).toLocaleString("en-GB", { timeZone: "Asia/Beirut", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "");
-const TABS = ["Overview", "Applications", "Sellers", "Pick-up round", "Payouts", "Commission"] as const;
+const TABS = ["Overview", "Applications", "Sellers", "Pick-up round", "Returns", "Payouts", "Commission"] as const;
 
 async function post(body: unknown) {
   const r = await fetch("/api/admin/market/", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
@@ -16,7 +17,7 @@ async function post(body: unknown) {
   return j;
 }
 
-export function MarketAdmin({ cfg, categories, stats, sellers, apps, subs, payouts }: { cfg: MarketCfg; categories: string[]; stats: Record<string, number>; sellers: Row[]; apps: Application[]; subs: SubOrder[]; payouts: Payout[] }) {
+export function MarketAdmin({ cfg, categories, stats, sellers, apps, subs, payouts, returns }: { cfg: MarketCfg; categories: string[]; stats: Record<string, number>; sellers: Row[]; apps: Application[]; subs: SubOrder[]; payouts: Payout[]; returns: ReturnReq[] }) {
   const [tab, setTab] = useState<(typeof TABS)[number]>("Overview");
   const [msg, setMsg] = useState("");
   const [link, setLink] = useState<{ name: string; url: string } | null>(null);
@@ -37,7 +38,7 @@ export function MarketAdmin({ cfg, categories, stats, sellers, apps, subs, payou
       <div className="flex flex-wrap gap-2">
         {TABS.map((t) => (
           <button key={t} onClick={() => setTab(t)} className={`rounded-full px-4 py-1.5 text-sm ${tab === t ? "bg-ink text-white" : "bg-white shadow-sm"}`}>
-            {t}{t === "Applications" && newApps ? ` (${newApps})` : ""}{t === "Pick-up round" && toPick.length ? ` (${toPick.length})` : ""}
+            {t}{t === "Applications" && newApps ? ` (${newApps})` : ""}{t === "Pick-up round" && toPick.length ? ` (${toPick.length})` : ""}{t === "Returns" && returns.filter((r) => !["refunded", "rejected"].includes(r.status)).length ? ` (${returns.filter((r) => !["refunded", "rejected"].includes(r.status)).length})` : ""}
           </button>
         ))}
       </div>
@@ -162,6 +163,7 @@ export function MarketAdmin({ cfg, categories, stats, sellers, apps, subs, payou
         </section>
       )}
 
+      {tab === "Returns" && <Returns returns={returns} name={name} />}
       {tab === "Payouts" && <Payouts sellers={sellers} payouts={payouts} run={run} />}
       {tab === "Commission" && <Commission cfg={cfg} categories={categories} run={run} />}
     </div>
@@ -184,7 +186,7 @@ function Payouts({ sellers, payouts, run }: { sellers: Row[]; payouts: Payout[];
                 <td className="text-right text-muted">{m(s.bal.pending)}</td>
                 <td className="text-right text-muted">{m(s.bal.paid)}</td>
                 <td><input value={ref[s.id] ?? ""} onChange={(e) => setRef({ ...ref, [s.id]: e.target.value })} placeholder="Transfer ref." className="w-32 rounded border border-line px-2 py-1 text-xs" /></td>
-                <td className="text-right">{s.bal.due > 0 && <button onClick={() => run({ action: "payout", sellerId: s.id, subIds: s.bal.dueIds, ref: ref[s.id] ?? "" })} className="rounded-lg bg-ink px-3 py-1 text-xs font-semibold text-white">Record payout</button>}</td>
+                <td className="text-right">{s.bal.due > 0 && <button onClick={() => run({ action: "payout", sellerId: s.id, subIds: s.bal.dueIds, adjIds: s.bal.adjIds ?? [], ref: ref[s.id] ?? "" })} className="rounded-lg bg-ink px-3 py-1 text-xs font-semibold text-white">Record payout</button>}</td>
               </tr>
             ))}
           </tbody>
@@ -215,11 +217,60 @@ function Commission({ cfg, categories, run }: { cfg: MarketCfg; categories: stri
       <div className="grid grid-cols-2 gap-3 md:grid-cols-5">
         <label><span className="text-xs text-muted">Other categories %</span><input type="number" value={c.defaultRate} onChange={(e) => setC({ ...c, defaultRate: Number(e.target.value) })} className="block w-24 rounded border border-line px-2 py-1" /></label>
         <label><span className="text-xs text-muted">Fee per parcel $</span><input type="number" step="0.25" value={c.orderFee} onChange={(e) => setC({ ...c, orderFee: Number(e.target.value) })} className="block w-24 rounded border border-line px-2 py-1" /></label>
+        <label><span className="text-xs text-muted">Return pick-up fee $</span><input type="number" step="0.5" value={c.returnFee} onChange={(e) => setC({ ...c, returnFee: Number(e.target.value) })} className="block w-24 rounded border border-line px-2 py-1" /></label>
         <label><span className="text-xs text-muted">Hold days</span><input type="number" value={c.holdDays} onChange={(e) => setC({ ...c, holdDays: Number(e.target.value) })} className="block w-24 rounded border border-line px-2 py-1" /></label>
         <label><span className="text-xs text-muted">Pilot rate %</span><input type="number" value={c.pilotRate} onChange={(e) => setC({ ...c, pilotRate: Number(e.target.value) })} className="block w-24 rounded border border-line px-2 py-1" /></label>
         <label><span className="text-xs text-muted">Pilot until</span><input type="date" value={c.pilotUntil} onChange={(e) => setC({ ...c, pilotUntil: e.target.value })} className="block rounded border border-line px-2 py-1" /></label>
       </div>
-      <button onClick={() => run({ action: "cfg", rates: c.rates, defaultRate: c.defaultRate, orderFee: c.orderFee, holdDays: c.holdDays, pilotRate: c.pilotRate, pilotUntil: c.pilotUntil })} className="rounded-lg bg-ink px-4 py-2 font-semibold text-white">Save</button>
+      <button onClick={() => run({ action: "cfg", rates: c.rates, defaultRate: c.defaultRate, orderFee: c.orderFee, holdDays: c.holdDays, returnFee: c.returnFee, pilotRate: c.pilotRate, pilotUntil: c.pilotUntil })} className="rounded-lg bg-ink px-4 py-2 font-semibold text-white">Save</button>
+    </section>
+  );
+}
+
+const REASON_LABEL: Record<string, string> = { changed_mind: "Changed mind", damaged: "Arrived damaged", wrong: "Wrong item", expired: "Expired / near expiry", faulty: "Faulty / not as described", not_received: "Not received" };
+const DEFAULT_LIABLE: Record<string, "customer" | "seller" | "superyou"> = { changed_mind: "customer", damaged: "superyou", wrong: "seller", expired: "seller", faulty: "seller", not_received: "superyou" };
+
+function Returns({ returns, name }: { returns: ReturnReq[]; name: (id: string) => string }) {
+  const [msg, setMsg] = useState("");
+  const [amt, setAmt] = useState<Record<string, string>>({});
+  const [liable, setLiable] = useState<Record<string, "customer" | "seller" | "superyou">>({});
+  const act = async (body: Record<string, unknown>) => {
+    setMsg("");
+    const r = await fetch("/api/admin/market/returns/", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) return setMsg(j.error ?? "Something went wrong");
+    location.reload();
+  };
+  return (
+    <section className="space-y-3">
+      <p className="text-sm text-muted">Who pays: changed mind = the seller gives back their payout for the item (customer pays the pick-up fee); wrong, expired or faulty = the seller pays the full item price; damaged in delivery or not received = SuperYou pays. Money is taken from the seller&apos;s next payout.</p>
+      {msg && <p className="rounded-lg bg-sale/10 p-3 text-sm text-sale">{msg}</p>}
+      {!returns.length && <p className="rounded-xl bg-white p-6 text-center text-sm text-muted shadow-sm">No returns yet.</p>}
+      {returns.map((r) => {
+        const open = !["refunded", "rejected"].includes(r.status);
+        const lb = liable[r.id] ?? DEFAULT_LIABLE[r.reason];
+        return (
+          <div key={r.id} className="rounded-xl bg-white p-4 text-sm shadow-sm">
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
+              <p className="font-semibold">{r.id} · <Link href={`/admin/orders/${r.orderId}/`} className="underline">{r.orderId}</Link> · {REASON_LABEL[r.reason]}</p>
+              <span className="rounded-full bg-[#f2f2f2] px-2 py-0.5 text-xs font-semibold">{r.status}</span>
+            </div>
+            <ul className="mt-1 text-xs">{r.items.map((i, n) => <li key={n}>{i.qty}× {i.brand} {i.name} · ${(i.unitPrice * i.qty).toFixed(2)} · sold by {i.sellerId === "superyou" ? "SuperYou" : name(i.sellerId)}</li>)}</ul>
+            <p className="mt-1 text-xs text-muted">{d(r.at)} · refund to {r.refundVia}{r.note ? ` · "${r.note}"` : ""}{r.hasPhoto ? " · " : ""}{r.hasPhoto && <a href={`/api/admin/market/returns/?photo=${r.id}`} target="_blank" rel="noreferrer" className="underline">photo</a>}</p>
+            <p className="mt-1 text-xs">Suggested refund <b>${r.estimate.toFixed(2)}</b>{r.fee ? ` (after $${r.fee.toFixed(2)} pick-up fee)` : ""}{r.amount !== undefined ? ` · refunded $${r.amount.toFixed(2)} · paid by ${r.liable}` : ""}{r.decision ? ` · ${r.decision}` : ""}</p>
+            {open && (
+              <div className="mt-3 flex flex-wrap items-center gap-2">
+                {r.status === "requested" && <button onClick={() => act({ id: r.id, action: "approve" })} className="rounded-lg border border-ink px-3 py-1 text-xs font-semibold">Approve, arrange pick-up</button>}
+                {(r.status === "requested" || r.status === "approved") && <button onClick={() => act({ id: r.id, action: "collected" })} className="rounded-lg border border-ink px-3 py-1 text-xs font-semibold">Collected</button>}
+                <span className="text-xs">Refund $<input value={amt[r.id] ?? r.estimate.toFixed(2)} onChange={(e) => setAmt({ ...amt, [r.id]: e.target.value })} className="w-16 rounded border border-line px-1 py-0.5" /></span>
+                <select value={lb} onChange={(e) => setLiable({ ...liable, [r.id]: e.target.value as typeof lb })} className="rounded border border-line px-1 py-0.5 text-xs"><option value="customer">Changed mind (seller returns payout)</option><option value="seller">Seller&apos;s fault (seller pays)</option><option value="superyou">Our fault (SuperYou pays)</option></select>
+                <button onClick={() => confirm(`Refund $${amt[r.id] ?? r.estimate.toFixed(2)} to the customer?`) && act({ id: r.id, action: "refund", amount: Number(amt[r.id] ?? r.estimate), liable: lb })} className="rounded-lg bg-ink px-3 py-1 text-xs font-semibold text-white">Refund</button>
+                <button onClick={() => { const note = prompt("Why is it not accepted? (the customer sees this)") ?? ""; if (note) act({ id: r.id, action: "reject", note }); }} className="text-xs text-sale underline">Reject</button>
+              </div>
+            )}
+          </div>
+        );
+      })}
     </section>
   );
 }

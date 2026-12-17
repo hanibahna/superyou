@@ -127,7 +127,9 @@ function MasterMenu({ onClose, menu, departments, sellers, extras }: { onClose: 
     ["Your account", "/account/"],
     ["Track your order", "/account/"],
     ["Customer service", extras.whatsapp ? `https://wa.me/${extras.whatsapp}` : "/faq/"],
-    ["Delivery & returns", "/pages/delivery/"],
+    ["Returns & refunds", "/policies/returns/"],
+    ["SuperYou Guarantee", "/policies/guarantee/"],
+    ["Conditions of sale", "/policies/marketplace-terms/"],
     ["Sell on SuperYou", "/sell/"],
     ["Seller portal", "/seller/"],
   ];
