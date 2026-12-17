@@ -212,7 +212,7 @@ export function ShopView({ result, query, videos = [], category, base = "/shop/"
         <div>
           <h1 className="flex flex-wrap items-center gap-3 text-2xl font-semibold md:text-3xl">{fullTitle}<ShareMenu align="start" size={34} text={`🛍️ ${fullTitle} · SuperYou (${total.toLocaleString("en-US")} products)\n${typeof window !== "undefined" ? window.location.href.split("#")[0] : ""}`} /></h1>
           {(intro || (category?.description && !query.q)) && <p className="mt-1 max-w-2xl whitespace-pre-line text-sm text-muted">{intro || category?.description}</p>}
-          <p className="mt-1 text-sm text-muted">{total.toLocaleString("en-US")} {tx("products")}{facets.sellerCount ? ` ${tx("from")} ${facets.sellerCount} ${facets.sellerCount === 1 ? tx("seller") : tx("sellers")}` : ""}{pending ? ` · ${tx("updating…")}` : ""}</p>
+          <p className="mt-1 text-sm text-muted">{total.toLocaleString("en-US")} {total === 1 ? tx("product") : tx("products")}{facets.sellerCount ? ` ${tx("from")} ${facets.sellerCount} ${facets.sellerCount === 1 ? tx("seller") : tx("sellers")}` : ""}{pending ? ` · ${tx("updating…")}` : ""}</p>
         </div>
         <div className="filter-bar sticky top-14 z-20 md:top-[72px] flex items-center gap-2 bg-white/90 py-2 backdrop-blur-xl lg:static lg:bg-transparent lg:p-0">
           <button onClick={() => setFiltersOpen(true)} className="tap flex flex-1 items-center justify-center gap-2 rounded-full border border-line px-4 text-sm font-semibold lg:hidden">
