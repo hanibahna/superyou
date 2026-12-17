@@ -177,10 +177,6 @@ export function ShopView({ result, query, videos = [], category, base = "/shop/"
           </form>
         </FilterGroup>
       )}
-      {facets.who && <FilterGroup title="For">
-        <Check label={tx("Women")} count={facets.who.women} checked={query.for === "women"} onChange={() => set("for", query.for === "women" ? null : "women")} />
-        <Check label={tx("Men")} count={facets.who.men} checked={query.for === "men"} onChange={() => set("for", query.for === "men" ? null : "men")} />
-      </FilterGroup>}
       {facets.origins && facets.origins.international > 0 && <FilterGroup title={tx("Ships from")}>
         <Check label={tx("Lebanon (2–5 days)")} count={facets.origins.local} checked={query.origin === "local"} onChange={() => set("origin", query.origin === "local" ? null : "local")} />
         <Check label={tx("Imported (10–14 days)")} count={facets.origins.international} checked={query.origin === "international"} onChange={() => set("origin", query.origin === "international" ? null : "international")} />
@@ -323,12 +319,6 @@ export function ShopView({ result, query, videos = [], category, base = "/shop/"
                       <input value={max} onChange={(e) => setMax(e.target.value.replace(/[^\d.]/g, ""))} placeholder={`${tx("Max")} ${priceRange[1]}`} inputMode="decimal" aria-label={tx("Maximum price")} className="h-11 min-w-0 flex-1 rounded-xl bg-[#f2f0f1] px-3 text-[15px] outline-none" />
                       <button className="h-11 rounded-xl bg-ink px-4 text-sm font-semibold text-white">{tx("Apply")}</button>
                     </form>
-                  </SheetGroup>
-                )}
-                {facets.who && (
-                  <SheetGroup title={tx("For")} n={dq.get("for") ? 1 : 0}>
-                    <Pill label={tx("Women")} count={facets.who.women} on={dq.get("for") === "women"} onClick={() => setD("for", dq.get("for") === "women" ? null : "women")} />
-                    <Pill label={tx("Men")} count={facets.who.men} on={dq.get("for") === "men"} onClick={() => setD("for", dq.get("for") === "men" ? null : "men")} />
                   </SheetGroup>
                 )}
                 {(f.availability || f.onSale) && (
