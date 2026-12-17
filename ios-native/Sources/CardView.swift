@@ -260,59 +260,32 @@ struct FilterSheet: View {
 }
 
 struct ShopView: View {
-    @State private var who = ""
-    @State private var text = ""
-    @State private var submitted = ""
     // Shown until the website's menu loads (and if it can't): categories that always have products.
     private let cats: [(String, String)] = [("Skin care", "category=skincare"), ("Make up", "category=makeup"), ("Hair", "category=hair"), ("Fragrance", "category=fragrance"), ("Sun care", "category=suncare"), ("Baby & mom", "category=baby"), ("Supplements", "category=supplements"), ("On sale", "sale=1")]
     @State private var menu: [MenuItem] = []
     @State private var menuTried = false
-    /// A product code or barcode typed in full opens that product straight away (like the website).
-    @State private var openSlug: String?
-    @State private var photoSearch = false
     @EnvironmentObject private var router: Router
     var body: some View {
         NavigationStack {
-            Group {
-                if submitted.isEmpty {
-                    List {
-                        Picker("For", selection: $who) { Text("Everyone").tag(""); Text("Women").tag("women"); Text("Men").tag("men") }.pickerStyle(.segmented)
-                        if menu.isEmpty && !menuTried {
-                            HStack { Spacer(); ProgressView(); Spacer() }.task { try? await Task.sleep(nanoseconds: 4_000_000_000); menuTried = true }
-                        } else if menu.isEmpty {
-                            ForEach(cats, id: \.0) { c in NavigationLink(c.0) { ProductListView(title: c.0, query: c.1 + (who.isEmpty ? "" : "&for=\(who)")) } }
+            List {
+                if menu.isEmpty && !menuTried {
+                    HStack { Spacer(); ProgressView(); Spacer() }.task { try? await Task.sleep(nanoseconds: 4_000_000_000); menuTried = true }
+                } else if menu.isEmpty {
+                    ForEach(cats, id: \.0) { c in NavigationLink(c.0) { ProductListView(title: c.0, query: c.1) } }
+                } else {
+                    // Same sections as the website's menu (no Women / Men sections).
+                    ForEach(menu.filter { !$0.href.contains("for=") }) { m in
+                        if m.children.isEmpty {
+                            NavigationLink(m.label) { MenuDest(item: m, onTab: { router.tab = $0 }) }
                         } else {
-                            // Same sections as the website's menu (Women and Men are the picker above).
-                            ForEach(menu.filter { !$0.href.contains("for=") }) { m in
-                                if m.children.isEmpty {
-                                    NavigationLink(m.label) { MenuDest(item: m, onTab: { router.tab = $0 }) }
-                                } else {
-                                    NavigationLink(m.label) { SubMenu(item: m, onTab: { router.tab = $0 }) }
-                                }
-                            }
-                            NavigationLink("On sale") { ProductListView(title: "On sale", query: "sale=1" + (who.isEmpty ? "" : "&for=\(who)")) }
+                            NavigationLink(m.label) { SubMenu(item: m, onTab: { router.tab = $0 }) }
                         }
                     }
-                } else {
-                    ProductListView(title: "“\(submitted)”", query: "q=\(submitted.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? "")" + (who.isEmpty ? "" : "&for=\(who)")).id(submitted + who)
+                    NavigationLink("On sale") { ProductListView(title: "On sale", query: "sale=1") }
                 }
             }
             .navigationTitle("Shop")
-            .toolbar {
-                ToolbarItem(placement: .topBarLeading) { MenuButton() }
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button { photoSearch = true } label: { Image(systemName: "camera.viewfinder") }.accessibilityLabel("Search by photo")
-                }
-            }
-            .searchable(text: $text, prompt: "Products, brands, concerns or a barcode")
-            .onSubmit(of: .search) {
-                let q = text.trimmingCharacters(in: .whitespaces)
-                submitted = q
-                Task { if let s = await API.exactProduct(q) { openSlug = s } }
-            }
-            .navigationDestination(item: $openSlug) { slug in ProductView(slug: slug) }
-            .sheet(isPresented: $photoSearch) { PhotoSearchView() }
-            .onChange(of: text) { _, t in if t.isEmpty { submitted = "" } }
+            .toolbar { ToolbarItem(placement: .topBarLeading) { MenuButton() } }
             .task {
                 if menu.isEmpty, let m = (await API.sharedConfig())?.menu { menu = m }
                 if menu.isEmpty, let m = (try? await API.config())?.menu { menu = m }

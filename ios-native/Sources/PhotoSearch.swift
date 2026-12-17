@@ -112,3 +112,88 @@ struct CameraPicker: UIViewControllerRepresentable {
         func imagePickerControllerDidCancel(_ picker: UIImagePickerController) { parent.dismiss() }
     }
 }
+
+// MARK: - Search on every page
+
+/// The search bar shown at the top of every screen of the app (like the website's header search).
+/// Tapping it opens the full search: type a product, brand, concern or barcode, or search by photo.
+struct GlobalSearchBar: View {
+    @EnvironmentObject private var router: Router
+    @EnvironmentObject private var bag: Bag
+    @EnvironmentObject private var wishlist: Wishlist
+    @State private var open = false
+    @State private var photo = false
+    var body: some View {
+        HStack(spacing: 10) {
+            Button { open = true } label: {
+                HStack(spacing: 8) {
+                    Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
+                    Text("Search products, brands or concerns").foregroundStyle(.secondary).lineLimit(1)
+                    Spacer(minLength: 0)
+                }
+                .font(.subheadline)
+                .padding(.horizontal, 12).padding(.vertical, 9)
+                .background(Color.paper, in: Capsule())
+                .overlay(Capsule().stroke(Color.ink.opacity(0.08)))
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Search")
+            Button { photo = true } label: { Image(systemName: "camera.viewfinder").font(.title3) }
+                .accessibilityLabel("Search by photo")
+        }
+        .padding(.horizontal).padding(.vertical, 6)
+        .background(.bar)
+        .fullScreenCover(isPresented: $open) { SearchScreen().environmentObject(router).environmentObject(bag).environmentObject(wishlist) }
+        .sheet(isPresented: $photo) { PhotoSearchView().environmentObject(router).environmentObject(bag).environmentObject(wishlist) }
+    }
+}
+
+/// Full search: results open inside, so the shopper never loses the page they came from.
+struct SearchScreen: View {
+    @Environment(\.dismiss) private var dismiss
+    @State private var text = ""
+    @State private var submitted = ""
+    @State private var openSlug: String?
+    @State private var photo = false
+    @FocusState private var focused: Bool
+    private let quick: [(String, String)] = [("Sunscreen", "sunscreen"), ("Vitamin C serum", "vitamin c serum"), ("Acne", "acne"), ("Hair loss", "hair loss"), ("Whey protein", "whey"), ("Creatine", "creatine"), ("Baby", "baby"), ("On sale", "")]
+
+    var body: some View {
+        NavigationStack {
+            Group {
+                if submitted.isEmpty {
+                    List {
+                        Section("Popular searches") {
+                            ForEach(quick, id: \.0) { q in
+                                if q.1.isEmpty {
+                                    NavigationLink(q.0) { ProductListView(title: q.0, query: "sale=1") }
+                                } else {
+                                    Button { text = q.1; go() } label: { Label(q.0, systemImage: "magnifyingglass") }.foregroundStyle(Color.ink)
+                                }
+                            }
+                        }
+                        Section {
+                            Button { photo = true } label: { Label("Search by photo or barcode", systemImage: "camera.viewfinder") }
+                        }
+                    }
+                } else {
+                    ProductListView(title: "“\(submitted)”", query: "q=\(submitted.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? "")").id(submitted)
+                }
+            }
+            .navigationTitle("Search").navigationBarTitleDisplayMode(.inline)
+            .toolbar { ToolbarItem(placement: .topBarTrailing) { Button("Close") { dismiss() } } }
+            .searchable(text: $text, isPresented: .constant(true), prompt: "Products, brands, concerns or a barcode")
+            .onSubmit(of: .search) { go() }
+            .onChange(of: text) { _, t in if t.isEmpty { submitted = "" } }
+            .navigationDestination(item: $openSlug) { slug in ProductView(slug: slug) }
+            .sheet(isPresented: $photo) { PhotoSearchView() }
+        }
+    }
+
+    private func go() {
+        let q = text.trimmingCharacters(in: .whitespaces)
+        guard !q.isEmpty else { return }
+        submitted = q
+        Task { if let s = await API.exactProduct(q) { openSlug = s } }
+    }
+}

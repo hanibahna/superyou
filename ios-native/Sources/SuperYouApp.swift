@@ -66,6 +66,8 @@ final class Router: ObservableObject {
     static let shared = Router()
     @Published var tab = 0
     @Published var pendingLink: String?
+    /// True while a page needs the whole screen (the Christmas contest): the search bar steps aside.
+    @Published var immersive = false
 }
 
 /// Push notifications through Firebase (only when Firebase is added and GoogleService-Info.plist is in the app).
@@ -100,12 +102,16 @@ struct RootView: View {
     @EnvironmentObject var bag: Bag
     @EnvironmentObject var router: Router
     var body: some View {
-        TabView(selection: $router.tab) {
-            HomeView().tabItem { Label("Home", systemImage: "house") }.tag(0)
-            ShopView().tabItem { Label("Shop", systemImage: "square.grid.2x2") }.tag(1)
-            SuperScanView().tabItem { Label("SuperScan", systemImage: "faceid") }.tag(2)
-            BagView().tabItem { Label("Bag", systemImage: "bag") }.badge(bag.count).tag(3)
-            AccountView().tabItem { Label("Account", systemImage: "person") }.tag(4)
+        VStack(spacing: 0) {
+            // Search on every page, like the website's header.
+            if !router.immersive { GlobalSearchBar() }
+            TabView(selection: $router.tab) {
+                HomeView().tabItem { Label("Home", systemImage: "house") }.tag(0)
+                ShopView().tabItem { Label("Shop", systemImage: "square.grid.2x2") }.tag(1)
+                SuperScanView().tabItem { Label("SuperScan", systemImage: "faceid") }.tag(2)
+                BagView().tabItem { Label("Bag", systemImage: "bag") }.badge(bag.count).tag(3)
+                AccountView().tabItem { Label("Account", systemImage: "person") }.tag(4)
+            }
         }
     }
 }

@@ -7,6 +7,7 @@ import WebKit
 struct SitePage: View {
     let title: String; let path: String
     @EnvironmentObject private var bag: Bag
+    @EnvironmentObject private var router: Router
     @State private var dest: SiteDest?
     @State private var loading = true
     /// True while the Christmas show / bells contest plays on this page: taps then stay inside the game.
@@ -23,6 +24,9 @@ struct SitePage: View {
         .navigationBarBackButtonHidden(game)
         // The contest/show page uses the whole screen: the app's tab bar would cover the contest's buttons.
         .toolbar(game || fullScreenPage ? .hidden : .automatic, for: .tabBar)
+        .onAppear { if fullScreenPage { router.immersive = true } }
+        .onChange(of: game) { _, g in router.immersive = g || fullScreenPage }
+        .onDisappear { router.immersive = false }
         .navigationDestination(item: $dest) { d in
             switch d {
             case .product(let slug): ProductView(slug: slug)
