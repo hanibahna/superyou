@@ -180,8 +180,15 @@ async function seedMarket() {
       await loadSiteSeed(false);
     }
     g.__idx = undefined; g.__idxChecked = 0;
-    const raw = await db.cmd<string[]>(["HVALS", LITE]);
-    await (await import("@/lib/market-seed")).seedDemoSellers(raw.map((x) => JSON.parse(x)));
+    // The whole index in pages (one HVALS would be too big for one database reply).
+    const all: ProductLite[] = [];
+    let cursor = "0";
+    do {
+      const [next, flat] = (await db.cmd<[string, string[]]>(["HSCAN", LITE, cursor, "COUNT", 2000])) ?? ["0", []];
+      for (let i = 1; i < flat.length; i += 2) all.push(JSON.parse(flat[i]) as ProductLite);
+      cursor = next;
+    } while (cursor !== "0");
+    await (await import("@/lib/market-seed")).seedDemoSellers(all);
     await db.cmd(["SET", "market:seeded", new Date().toISOString()]);
   } finally {
     await db.cmd(["DEL", "market:seeding"]).catch(() => {});

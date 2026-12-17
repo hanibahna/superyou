@@ -9,11 +9,11 @@ import { saveSeller, setOffer, type Seller } from "@/lib/market";
 
 const DOCS = ["settings", "collections", "taxonomy", "landing", "layout", "theme", "search", "videos", "labels", "services", "routine", "visibility", "extras:config", "pages", "menu", "faq"];
 
-async function copyHash(key: string) {
+async function copyHash(key: string, count: number) {
   // Writes in batches under ~4 MB (the database takes at most 10 MB a request); a single entry over 8 MB is skipped.
   let cursor = "0", n = 0;
   do {
-    const [next, flat] = await liveRead<[string, string[]]>(["HSCAN", key, cursor, "COUNT", 100]);
+    const [next, flat] = await liveRead<[string, string[]]>(["HSCAN", key, cursor, "COUNT", count]);
     let batch: string[] = [], size = 0;
     for (let i = 0; i < (flat?.length ?? 0); i += 2) {
       const len = flat[i].length + flat[i + 1].length;
@@ -28,8 +28,8 @@ async function copyHash(key: string) {
 }
 
 export async function cloneLive(): Promise<{ products: number; docs: string[] }> {
-  const products = await copyHash("p:lite");
-  await copyHash("p:detail");
+  const products = await copyHash("p:lite", 500);
+  await copyHash("p:detail", 15);
   await db.cmd(["INCR", "p:ver"]);
   const vals = await liveRead<(string | null)[]>(["MGET", ...DOCS]);
   const docs: string[] = [];
