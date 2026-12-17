@@ -13,7 +13,7 @@ import { bfConfetti } from "./BlackFriday";
 import { BfLogo } from "./BfLogo";
 import { ProductLabels, useLabelCorner } from "./ProductLabels";
 
-type Card = (AnyProduct | ProductSnap) & { variantCount?: number; priceMax?: number; rating?: number; reviewCount?: number };
+type Card = (AnyProduct | ProductSnap) & { variantCount?: number; priceMax?: number; rating?: number; reviewCount?: number; offers?: { n: number; from: number } };
 
 export function ProductCard({ product }: { product: Card }) {
   const tx = useT();
@@ -59,6 +59,8 @@ export function ProductCard({ product }: { product: Card }) {
             </span>
             {pct && <span className="text-xs text-muted line-through">{money(product.compareAt!)}</span>}
           </div>
+          {/* Marketplace copy: other sellers' offers, like "More buying choices". */}
+          {product.offers && product.offers.n > 1 && <Link href={href} className="mt-0.5 block text-xs text-brand-600 hover:underline">{product.offers.n} offers from {money(product.offers.from)}</Link>}
           {!product.inStock ? (
             <button disabled className="tap mt-2 w-full cursor-not-allowed rounded-lg bg-line py-2 text-sm font-semibold text-muted">{t("Sold out")}</button>
           ) : multi ? (

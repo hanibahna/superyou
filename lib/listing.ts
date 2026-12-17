@@ -1,3 +1,4 @@
+import { MARKET } from "@/lib/market-mode";
 import { babyGroup } from "@/lib/baby";
 import { suppGroup } from "@/lib/supplements";
 import { skinGroup } from "@/lib/skin";
@@ -15,7 +16,7 @@ import type { ProductSource, SearchSettings } from "@/lib/site";
 import { getCollections, getSearchSettings } from "@/lib/site-store";
 
 /** One card on a listing = one item, possibly with several sizes/shades. */
-export type CardItem = ProductLite & { variantCount: number; priceMax: number };
+export type CardItem = ProductLite & { variantCount: number; priceMax: number; /** Marketplace copy: other sellers' offers (count incl. SuperYou, lowest price). */ offers?: { n: number; from: number } };
 
 export function toCards(list: ProductLite[]): CardItem[] {
   const groups = new Map<string, ProductLite[]>();
@@ -60,6 +61,9 @@ export type ShopQuery = {
   diet?: string[];
   page?: number;
   perPage?: number;
+  /** Marketplace copy: only one seller's products, and customer rating (4 = 4★ & up). */
+  seller?: string;
+  rating?: number;
 };
 
 export type ShopResult = {
@@ -74,6 +78,9 @@ export type ShopResult = {
     origins: { local: number; international: number };
     who?: { women: number; men: number };
     sports?: { key: string; title: string; options: { slug: string; label: string; count: number }[] }[];
+    /** Marketplace copy: sellers with a count of matching products, and how many are rated 4★ and up. */
+    sellers?: { slug: string; name: string; count: number }[];
+    rated4?: number;
   };
   taxonomy: Taxonomy;
   search: Pick<SearchSettings, "filters" | "popular">;
@@ -122,7 +129,32 @@ export async function queryShop(q: ShopQuery): Promise<ShopResult> {
     filtered = filtered.filter((p) => passes(p));
   }
 
+  // Marketplace copy: seller and customer-rating filters (counted before their own filter).
+  let market: { sellers: ShopResult["facets"]["sellers"]; rated4: number; offers: Map<string, { n: number; from: number }> } | undefined;
+  if (MARKET) {
+    const mk = await import("@/lib/market");
+    const [offers, map] = await Promise.all([mk.allOffers(), mk.sellers()]);
+    const active = [...map.values()].filter((s) => s.status === "active");
+    const ids = new Set(active.map((s) => s.id));
+    const sellsIt = (p: ProductLite, sid: string) => (sid === mk.SELF ? p.inStock : !!offers.get(p.id)?.some((o) => o.sellerId === sid && o.stock > 0));
+    const sellerFacet = [{ slug: mk.SELF_SELLER.slug, id: mk.SELF, name: "SuperYou" }, ...active.map((s) => ({ slug: s.slug, id: s.id, name: s.name }))];
+    const wantSeller = q.seller ? sellerFacet.find((s) => s.slug === q.seller) : undefined;
+    const rated4 = slugsOf(filtered.filter((p) => (p.rating ?? 0) >= 4 && (p.reviewCount ?? 0) > 0));
+    const sellers = sellerFacet.map((s) => ({ slug: s.slug, name: s.name, count: slugsOf(filtered.filter((p) => sellsIt(p, s.id))) })).filter((s) => s.count > 0 || s.slug === q.seller);
+    if (wantSeller) filtered = filtered.filter((p) => sellsIt(p, wantSeller.id));
+    if (q.rating) filtered = filtered.filter((p) => (p.rating ?? 0) >= q.rating! && (p.reviewCount ?? 0) > 0);
+    const om = new Map<string, { n: number; from: number }>();
+    for (const p of filtered) {
+      const live = (offers.get(p.id) ?? []).filter((o) => o.stock > 0 && ids.has(o.sellerId));
+      if (!live.length) continue;
+      const prices = [...live.map((o) => o.price), ...(p.inStock ? [p.price] : [])];
+      om.set(p.id, { n: prices.length, from: Math.min(...prices) });
+    }
+    market = { sellers, rated4, offers: om };
+  }
+
   let cards = toCards(filtered);
+  if (market) cards = cards.map((c) => (market!.offers.has(c.id) ? { ...c, offers: market!.offers.get(c.id) } : c));
   if (q.instock) cards = cards.filter((c) => c.inStock);
 
   const sort = q.sort ?? ss.defaultSort;
@@ -164,6 +196,7 @@ export async function queryShop(q: ShopQuery): Promise<ShopResult> {
       // Women / Men were removed from the shop (28 Nov 2026): the "For" filter only shows while one is already chosen.
       who: q.for ? who : undefined,
       sports,
+      ...(market ? { sellers: market.sellers, rated4: market.rated4 } : {}),
     },
     taxonomy,
     search: { filters: ss.filters, popular: ss.popular },

@@ -32,6 +32,7 @@ import { Suspense } from "react";
 import { XmasStyle } from "@/components/XmasStyle";
 import { xmasPublic } from "@/lib/xmas-store";
 import { MARKET } from "@/lib/market-mode";
+import { MarketHeader } from "@/components/market/MarketHeader";
 
 // Catalog lives in the database, so pages render on request and always show current data.
 export const dynamic = "force-dynamic";
@@ -54,6 +55,7 @@ export default async function ShopLayout({ children }: { children: React.ReactNo
   const bfNow = await bfPublic().catch(() => null);
   const bfOn = !!bfNow && bfNow.fx.strip && (bfNow.phase === "soon" || bfNow.phase === "live") && Date.parse(bfNow.endsAt) > Date.now();
   const xmas = await xmasPublic().catch(() => null);
+  const marketSellers = MARKET ? [...(await (await import("@/lib/market")).sellers()).values()].filter((x) => x.status === "active").map((x) => ({ slug: x.slug, name: x.name, area: x.area })) : [];
   return (
     <ShopNavProvider nav={menus}>
     <ShopProvider>
@@ -62,14 +64,20 @@ export default async function ShopLayout({ children }: { children: React.ReactNo
           The HTML is the same for app and web so pages can be cached; WebOnly and html[data-app] hide these in the app. */}
       <a href="#main" className="sr-only z-[100] rounded-full bg-ink px-4 py-2 text-sm font-bold text-white focus:not-sr-only focus:fixed focus:start-3 focus:top-3">{lang === "ar" ? "انتقل إلى المحتوى" : lang === "fr" ? "Aller au contenu" : "Skip to content"}</a>
       <WebOnly>
+        {MARKET ? (
+          <>
+            <div className="bg-[#0f1111] px-3 py-1.5 text-center text-xs text-white">
+              Marketplace test copy · orders placed here are not delivered · <a href="/sell/" className="font-semibold underline">Sell on SuperYou</a> · <a href="/seller/" className="underline">Seller portal</a>
+            </div>
+            <MarketHeader taxonomy={taxonomy} sellers={marketSellers} />
+          </>
+        ) : (
+          <>
         {bfOn ? <div className="min-h-[44px] bg-black sm:min-h-[48px]"><BfStrip /></div> : xmas?.strip ? <XmasStrip x={xmas} /> : <><BfStrip /><AnnouncementBar /></>}
-        {MARKET && (
-          <div className="bg-ink px-3 py-1.5 text-center text-xs text-white">
-            Marketplace test copy · orders placed here are not delivered · <a href="/sell/" className="font-semibold underline">Sell on SuperYou</a> · <a href="/seller/" className="underline">Seller portal</a>
-          </div>
-        )}
         <Header taxonomy={taxonomy} xmasOn={!!xmas?.on} />
         <QuickHelpStrip />
+          </>
+        )}
       </WebOnly>
       <main id="main" tabIndex={-1} className="min-h-[60vh] outline-none">{children}</main>
       <WebOnly>

@@ -136,7 +136,7 @@ export function ShopView({ result, query, videos = [], category, base = "/shop/"
   const sportsPage = sports.length > 0;
   const sportSel = (key: string) => sp.getAll(key);
   const sportCount = sports.reduce((n, g) => n + sportSel(g.key).length, 0);
-  const activeCount = sportCount + concern.length + brand.length + (query.instock ? 1 : 0) + (query.category && query.category !== pageCat ? 1 : 0) + (query.sale ? 1 : 0) + (query.bf ? 1 : 0) + (query.origin ? 1 : 0) + (query.for ? 1 : 0) + (query.min !== undefined || query.max !== undefined ? 1 : 0);
+  const activeCount = sportCount + concern.length + brand.length + (query.instock ? 1 : 0) + (query.category && query.category !== pageCat ? 1 : 0) + (query.sale ? 1 : 0) + (query.bf ? 1 : 0) + (query.origin ? 1 : 0) + (query.for ? 1 : 0) + (query.seller ? 1 : 0) + (query.rating ? 1 : 0) + (query.min !== undefined || query.max !== undefined ? 1 : 0);
 
   const Filters = (
     <div className="space-y-7 text-sm">
@@ -180,6 +180,12 @@ export function ShopView({ result, query, videos = [], category, base = "/shop/"
       {facets.origins && facets.origins.international > 0 && <FilterGroup title={tx("Ships from")}>
         <Check label={tx("Lebanon (2–5 days)")} count={facets.origins.local} checked={query.origin === "local"} onChange={() => set("origin", query.origin === "local" ? null : "local")} />
         <Check label={tx("Imported (10–14 days)")} count={facets.origins.international} checked={query.origin === "international"} onChange={() => set("origin", query.origin === "international" ? null : "international")} />
+      </FilterGroup>}
+      {facets.rated4 !== undefined && <FilterGroup title={tx("Customer reviews")}>
+        <Check label="★★★★ & up" count={facets.rated4} checked={query.rating === 4} onChange={() => set("rating", query.rating === 4 ? null : "4")} />
+      </FilterGroup>}
+      {facets.sellers && facets.sellers.length > 1 && <FilterGroup title={tx("Seller")}>
+        {facets.sellers.map((x) => <Check key={x.slug} label={x.name} count={x.count} checked={query.seller === x.slug} onChange={() => set("seller", query.seller === x.slug ? null : x.slug)} />)}
       </FilterGroup>}
       {(f.availability || f.onSale) && <FilterGroup title={tx("Availability & offers")}>
         {f.availability && <Check label="In stock only" checked={!!query.instock} onChange={() => set("instock", query.instock ? null : "1")} />}
@@ -226,6 +232,8 @@ export function ShopView({ result, query, videos = [], category, base = "/shop/"
           {query.instock && <Chip label="In stock" onClear={() => set("instock", null)} />}
           {query.for && <Chip label={query.for === "men" ? tx("Men") : tx("Women")} onClear={() => set("for", null)} />}
           {query.origin && <Chip label={query.origin === "international" ? "Imported" : "Ships from Lebanon"} onClear={() => set("origin", null)} />}
+          {query.seller && <Chip label={`Sold by ${facets.sellers?.find((x) => x.slug === query.seller)?.name ?? query.seller}`} onClear={() => set("seller", null)} />}
+          {query.rating && <Chip label={`${query.rating}★ & up`} onClear={() => set("rating", null)} />}
           {query.sale && <Chip label={tx("On sale")} onClear={() => set("sale", null)} />}
           {query.bf && <Chip label={tx("Black Friday")} onClear={() => set("bf", null)} />}
           {(query.min !== undefined || query.max !== undefined) && <Chip label={`$${query.min ?? 0}–${query.max ?? "∞"}`} onClear={() => { const n = new URLSearchParams(sp.toString()); n.delete(tx("min")); n.delete("max"); go(n); }} />}
@@ -268,7 +276,7 @@ export function ShopView({ result, query, videos = [], category, base = "/shop/"
 
       {filtersOpen && (() => {
         const dConcern = dq.getAll("concern"), dBrand = dq.getAll("brand");
-        const dCount = sports.reduce((n, g) => n + dq.getAll(g.key).length, 0) + dConcern.length + dBrand.length + ["instock", "category", "sale", "bf", "origin", "for"].filter((k) => dq.get(k) && !(k === "category" && dq.get(k) === pageCat)).length + (dq.get("min") || dq.get("max") ? 1 : 0);
+        const dCount = sports.reduce((n, g) => n + dq.getAll(g.key).length, 0) + dConcern.length + dBrand.length + ["instock", "category", "sale", "bf", "origin", "for", "seller", "rating"].filter((k) => dq.get(k) && !(k === "category" && dq.get(k) === pageCat)).length + (dq.get("min") || dq.get("max") ? 1 : 0);
         return (
           <div className="fixed inset-0 z-[60] lg:hidden" role="dialog" aria-modal="true" aria-label={tx("Filters")}>
             <div className="absolute inset-0 bg-black/40 backdrop-blur-[2px]" onClick={() => setFiltersOpen(false)} />
@@ -319,6 +327,16 @@ export function ShopView({ result, query, videos = [], category, base = "/shop/"
                       <input value={max} onChange={(e) => setMax(e.target.value.replace(/[^\d.]/g, ""))} placeholder={`${tx("Max")} ${priceRange[1]}`} inputMode="decimal" aria-label={tx("Maximum price")} className="h-11 min-w-0 flex-1 rounded-xl bg-[#f2f0f1] px-3 text-[15px] outline-none" />
                       <button className="h-11 rounded-xl bg-ink px-4 text-sm font-semibold text-white">{tx("Apply")}</button>
                     </form>
+                  </SheetGroup>
+                )}
+                {facets.rated4 !== undefined && (
+                  <SheetGroup title={tx("Customer reviews")} n={dq.get("rating") ? 1 : 0} open>
+                    <Pill label="★★★★ & up" count={facets.rated4} on={dq.get("rating") === "4"} onClick={() => setD("rating", dq.get("rating") === "4" ? null : "4")} />
+                  </SheetGroup>
+                )}
+                {facets.sellers && facets.sellers.length > 1 && (
+                  <SheetGroup title={tx("Seller")} n={dq.get("seller") ? 1 : 0} open>
+                    {facets.sellers.map((x) => <Pill key={x.slug} label={x.name} count={x.count} on={dq.get("seller") === x.slug} onClick={() => setD("seller", dq.get("seller") === x.slug ? null : x.slug)} />)}
                   </SheetGroup>
                 )}
                 {(f.availability || f.onSale) && (

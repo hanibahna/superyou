@@ -29,6 +29,8 @@ export function parseQuery(sp: SP): ShopQuery {
     flavour: many(sp.flavour),
     form: many(sp.form),
     diet: many(sp.diet),
+    seller: one(sp.seller)?.slice(0, 60),
+    rating: one(sp.rating) ? Math.min(5, Math.max(1, Number(one(sp.rating)) || 0)) || undefined : undefined,
   };
 }
 

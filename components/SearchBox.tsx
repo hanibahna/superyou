@@ -23,7 +23,8 @@ type Suggest = {
 
 /** Suggestions already fetched in this visit, by lowercase query. */
 const suggestCache = new Map<string, Suggest>();
-export function SearchBox({ onDone, className = "", autoFocus = false }: { onDone?: () => void; className?: string; autoFocus?: boolean }) {
+export function SearchBox({ onDone, className = "", autoFocus = false, departments }: { onDone?: () => void; className?: string; autoFocus?: boolean; /** Marketplace copy: a department picker ("All" by default) in front of the field. */ departments?: { slug: string; name: string }[] }) {
+  const [dept, setDept] = useState("");
   const tx = useT();
   const { search, lang } = useSite();
   const [recent, setRecent] = useState<string[]>([]);
@@ -75,7 +76,7 @@ export function SearchBox({ onDone, className = "", autoFocus = false }: { onDon
     const term = q.trim();
     if (!term) return;
     try { localStorage.setItem("sy:searches", JSON.stringify([term, ...recent.filter((r) => r !== term)].slice(0, 6))); } catch { /* ignore */ }
-    go(data?.redirect ?? `/shop/?q=${encodeURIComponent(term)}`);
+    go(dept ? `/shop/?q=${encodeURIComponent(term)}&category=${encodeURIComponent(dept)}` : data?.redirect ?? `/shop/?q=${encodeURIComponent(term)}`);
   };
 
   const empty = data && !data.products.length && !data.brands.length && !data.categories.length && !data.concerns.length;
@@ -83,8 +84,13 @@ export function SearchBox({ onDone, className = "", autoFocus = false }: { onDon
   return (
     <div ref={box} className={`relative ${className}`}>
       <form onSubmit={submit} role="search">
-        <label className="flex items-center gap-2 rounded-full border-2 border-brand-500 bg-white py-1 pe-1 ps-4 shadow-sm focus-within:ring-2 focus-within:ring-brand-500/30">
-          <SearchIcon width={18} height={18} className="shrink-0 text-brand-600" />
+        <label className={`flex items-center gap-2 border-2 bg-white shadow-sm ${departments ? "overflow-hidden rounded-xl border-[#f5a524] py-0 pe-0 ps-0 focus-within:ring-2 focus-within:ring-[#f5a524]/40" : "rounded-full border-brand-500 py-1 pe-1 ps-4 focus-within:ring-2 focus-within:ring-brand-500/30"}`}>
+          {departments ? (
+            <select value={dept} onChange={(e) => setDept(e.target.value)} aria-label={tx("Search in")} className="h-10 max-w-[7.5rem] shrink-0 cursor-pointer border-e border-line bg-[#f3f3f3] px-2 text-xs text-ink outline-none md:max-w-[10rem]">
+              <option value="">{tx("All")}</option>
+              {departments.map((d) => <option key={d.slug} value={d.slug}>{d.name}</option>)}
+            </select>
+          ) : <SearchIcon width={18} height={18} className="shrink-0 text-brand-600" />}
           <input
             value={q}
             onChange={(e) => (setQ(e.target.value), setOpen(true))}
@@ -95,7 +101,11 @@ export function SearchBox({ onDone, className = "", autoFocus = false }: { onDon
             className="min-w-0 w-full bg-transparent py-1 text-sm outline-none placeholder:text-muted"
           />
           <PhotoSearch />
-          <button type="submit" className="shrink-0 rounded-full bg-white px-4 py-1.5 text-sm font-semibold text-ink ring-1 ring-ink/15 transition hover:bg-ink hover:text-white">{tx("Search")}</button>
+          {departments ? (
+            <button type="submit" aria-label={tx("Search")} className="grid h-10 w-12 shrink-0 place-items-center bg-[#f5a524] text-ink hover:bg-[#f0b84a]"><SearchIcon width={20} height={20} /></button>
+          ) : (
+            <button type="submit" className="shrink-0 rounded-full bg-white px-4 py-1.5 text-sm font-semibold text-ink ring-1 ring-ink/15 transition hover:bg-ink hover:text-white">{tx("Search")}</button>
+          )}
         </label>
       </form>
       {open && (q.trim().length < 2 ? search.popular.length + recent.length > 0 : !!data) && (
@@ -122,6 +132,14 @@ export function SearchBox({ onDone, className = "", autoFocus = false }: { onDon
           ) : (
             <div className="grid gap-4 md:grid-cols-[1fr_200px]">
               <div>
+                {/* Marketplace copy: the search limited to a department, like "sunscreen in Skincare". */}
+                {departments && data!.categories.length > 0 && (
+                  <ul className="mb-2 border-b border-line pb-2">
+                    {data!.categories.slice(0, 3).map((c) => (
+                      <li key={c.slug}><button type="button" onClick={() => go(`/shop/?q=${encodeURIComponent(q.trim())}&category=${encodeURIComponent(c.slug)}`)} className="w-full rounded-lg px-2 py-1.5 text-start hover:bg-brand-50"><b>{q.trim()}</b> <span className="text-muted">in</span> <span className="font-semibold text-brand-600">{c.name}</span></button></li>
+                    ))}
+                  </ul>
+                )}
                 {data!.products.length > 0 && <p className="mb-1 text-xs font-bold uppercase tracking-wider text-muted">{tx("Products")}</p>}
                 <ul>
                   {data!.products.map((p) => (
