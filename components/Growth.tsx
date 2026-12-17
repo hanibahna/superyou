@@ -16,6 +16,8 @@ import { useGrowth, useLang, useSettings, useT } from "@/lib/site-context";
 import { useShop, type ProductSnap } from "@/lib/store";
 import { BagIcon, ChatIcon, CloseIcon, GridIcon, HomeIcon, SearchIcon, UserIcon } from "./Icons";
 import { ProductCard } from "./ProductCard";
+import { MARKET } from "@/lib/market-mode";
+import { imgUrl } from "@/lib/img";
 import { celebrate, celebrateLevel } from "./Celebrate";
 import { SearchBox } from "./SearchBox";
 
@@ -525,7 +527,12 @@ export function BuyAgain() {
     <section className="rounded-2xl bg-white p-4 shadow-sm md:p-5">
       <h2 className="mb-3 text-xl font-bold">Buy again</h2>
       <div className="no-scrollbar -mx-1 flex gap-3 overflow-x-auto px-1 pb-2">
-        {list.map((p) => <div key={p.id} className="w-40 shrink-0 md:w-48"><ProductCard product={{ ...p, seller: undefined }} /></div>)}
+        {list.map((p) => (
+          <Link key={p.id} href={`/products/${p.slug}/`} className="w-32 shrink-0 md:w-40">
+            <div className="flex h-32 items-center justify-center rounded-lg bg-[#f6f6f6] md:h-40">{/* eslint-disable-next-line @next/next/no-img-element */}{p.image ? <img src={imgUrl(p.image, 300)} alt="" loading="lazy" className="h-full w-full object-contain mix-blend-multiply" /> : null}</div>
+            <p className="mt-1 text-xs text-muted">{p.brand}</p><p className="line-clamp-2 text-sm">{p.name}</p><p className="text-xs font-semibold text-brand-600">Buy again</p>
+          </Link>
+        ))}
       </div>
     </section>
   );
@@ -542,7 +549,12 @@ export function RecentlyViewed({ exclude }: { exclude?: string }) {
     <section className="container-x py-8">
       <h2 className="mb-4 text-xl font-semibold">{t("Recently viewed")}</h2>
       <div className="no-scrollbar -mx-1 flex gap-3 overflow-x-auto px-1 pb-2">
-        {list.map((p) => <div key={p.id} className="w-40 shrink-0 md:w-48"><ProductCard product={p} /></div>)}
+        {list.map((p) => MARKET ? (
+          <Link key={p.id} href={`/products/${p.slug}/`} className="w-32 shrink-0 md:w-40">
+            <div className="flex h-32 items-center justify-center rounded-lg bg-[#f6f6f6] md:h-40">{/* eslint-disable-next-line @next/next/no-img-element */}{p.image ? <img src={imgUrl(p.image, 300)} alt="" loading="lazy" className="h-full w-full object-contain mix-blend-multiply" /> : null}</div>
+            <p className="mt-1 text-xs text-muted">{p.brand}</p><p className="line-clamp-2 text-sm">{p.name}</p><p className="text-xs font-semibold text-brand-600">See offers</p>
+          </Link>
+        ) : <div key={p.id} className="w-40 shrink-0 md:w-48"><ProductCard product={p} /></div>)}
       </div>
     </section>
   );

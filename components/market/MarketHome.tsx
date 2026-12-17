@@ -8,6 +8,7 @@ import { imgUrl } from "@/lib/img";
 import { liveCards, type CardItem } from "@/lib/listing";
 import { allOffers, applyBestOffers, baseDeliveryDays, getCfg, liveDeal, SELF_SELLER, sellers } from "@/lib/market";
 import { getSettings } from "@/lib/site-store";
+import { isSupplement } from "@/lib/supplements";
 
 // Marketplace home page (marketplace copy only), laid out like a big marketplace:
 // search first, category boxes, today's deals, "compare sellers", shops, best sellers, brands, sell with us.
@@ -25,8 +26,9 @@ function distinct(items: CardItem[], n: number) {
 const TOP = /la roche|cerave|vichy|av[eè]ne|bioderma|eucerin|uriage|nuxe|svr|isdin|filorga|caudalie|ducray|klorane|mustela|the ordinary|cosrx|maybelline|l.or[eé]al|essence|nyx|dior|chanel|lanc[oô]me|olaplex|moroccanoil|optimum|myprotein|biotech|chicco|philips|oral-b|colgate|sensodyne|garnier|nivea|neutrogena|kerastase|k[eé]rastase|sebamed|bepanthen/i;
 // Feeds sometimes file a protein powder or capsules under a beauty shelf: keep those out of beauty boxes.
 const BEAUTY = new Set(["skincare", "suncare", "makeup", "hair", "body", "nails", "fragrance", "men"]);
-const OFF_BEAUTY = /\b(whey|protein|creatine|bcaa|mass gainer|pre-?workout|capsules?|caps|tablets?|softgels?|gummies|sachets?|effervescent)\b/i;
-const onShelf = (p: CardItem) => !(BEAUTY.has(p.category) && OFF_BEAUTY.test(p.name));
+const OFF_BEAUTY = /\b(whey|protein|creatine|bcaa|eaa|glutamine|amino|isolate|mass gainer|pre-?workout|capsules?|caps|tablets?|softgels?|gummies|sachets?|effervescent)\b/i;
+const SPORT_BRANDS = /biotech usa|optimum nutrition|myprotein|muscletech|dymatize|applied nutrition|scitec|olimp|bsn|rule ?1|cellucor|universal nutrition|mutant|grenade/i;
+const onShelf = (p: CardItem) => !(BEAUTY.has(p.category) && (OFF_BEAUTY.test(p.name) || SPORT_BRANDS.test(p.brand) || isSupplement({ ...p, category: "body" })));
 const score = (p: CardItem) => (TOP.test(p.brand) ? 1000 : 0) + (p.reviewCount ?? 0) * 3 + (p.rating ?? 0) + (discountPct(p) ?? 0) / 10;
 
 function Thumb({ p, size = "h-20 md:h-28" }: { p: CardItem; size?: string }) {
