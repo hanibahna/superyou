@@ -124,7 +124,9 @@ export function BuyBox({
       chooser.current?.scrollIntoView({ behavior: "smooth", block: "center" });
       return;
     }
-    add(v, qty, plan || null, plan ? start : undefined, plan ? forMonths : undefined);
+    // Subscriptions are SuperYou's own: another seller's offer is always a one-time purchase.
+    const sub = other ? 0 : plan;
+    add(v, qty, sub || null, sub ? start : undefined, sub ? forMonths : undefined);
     if (v.bf) bfConfetti(e.clientX, e.clientY);
   };
   const pick = (x: ProductLite) => {
@@ -215,7 +217,7 @@ export function BuyBox({
             <>
               <Qty qty={qty} onChange={(n) => setQty(Math.max(1, n))} />
               <span ref={mainBuy} className="relative flex flex-1">
-                <SuperPriceButton show={!!sp && !v.pmLose} label={!chosen ? t(W.btn) : plan ? t("Subscribe") : t("Add to bag")} onClick={buy} className="tap flex-1 rounded-lg bg-brand-500 py-3 font-semibold text-white hover:bg-brand-600" />
+                <SuperPriceButton show={!!sp && !v.pmLose} label={!chosen ? t(W.btn) : plan && !other ? t("Subscribe") : t("Add to bag")} onClick={buy} className="tap flex-1 rounded-lg bg-brand-500 py-3 font-semibold text-white hover:bg-brand-600" />
               </span>
             </>
           ) : (
@@ -264,7 +266,7 @@ export function BuyBox({
               <p className="truncate text-xs text-muted">{v.brand}</p>
               <p className={`font-bold ${pct ? "text-sale" : ""}`}>{v.price > 0 ? money(v.price) : t("Sold out")}</p>
             </div>
-            <SuperPriceButton short show={!!sp && !v.pmLose} label={!chosen ? t(W.btn) : plan ? t("Subscribe") : t("Add to bag")} onClick={buy} className="tap min-w-[10.5rem] shrink-0 rounded-full bg-ink px-6 font-semibold text-white" />
+            <SuperPriceButton short show={!!sp && !v.pmLose} label={!chosen ? t(W.btn) : plan && !other ? t("Subscribe") : t("Add to bag")} onClick={buy} className="tap min-w-[10.5rem] shrink-0 rounded-full bg-ink px-6 font-semibold text-white" />
           </div>
         )}
         </div>
