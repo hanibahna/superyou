@@ -16,7 +16,7 @@ type Stats = {
   balance: { due: number; pending: number; paid: number; nextPayout: string };
   holdDays: number;
 };
-type SellerView = { id: string; name: string; slug: string; kind: string; area: string; city: string; about: string; pickup: string; phone: string; email: string; prepHours: number; status: "draft" | "pending" | "active" | "paused"; demo: boolean; profile: SellerProfile };
+type SellerView = { id: string; name: string; slug: string; kind: string; area: string; city: string; about: string; pickup: string; phone: string; email: string; prepHours: number; terms: { returnDays: number; warrantyMonths: number }; status: "draft" | "pending" | "active" | "paused"; demo: boolean; profile: SellerProfile };
 
 const m = (n: number) => `$${n.toFixed(2)}`;
 const d = (s?: string) => (s ? new Date(s).toLocaleString("en-GB", { timeZone: "Asia/Beirut", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "");
@@ -246,8 +246,8 @@ function Health({ stats, prepHours }: { stats: Stats; prepHours: number }) {
 const inp = "mt-1 w-full rounded-lg border border-[#a6a6a6] bg-white px-3 py-2 text-sm outline-none focus:border-[#e77600] focus:ring-2 focus:ring-[#e77600]/30";
 
 function Settings({ seller, run }: { seller: SellerView; run: (b: unknown) => Promise<void> }) {
-  const [f, setF] = useState({ name: seller.name, about: seller.about, area: seller.area, city: seller.city, pickup: seller.pickup, phone: seller.phone, prepHours: String(seller.prepHours) });
-  const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => setF({ ...f, [k]: e.target.value });
+  const [f, setF] = useState({ name: seller.name, about: seller.about, area: seller.area, city: seller.city, pickup: seller.pickup, phone: seller.phone, prepHours: String(seller.prepHours), returnDays: String(seller.terms.returnDays), warrantyMonths: String(seller.terms.warrantyMonths) });
+  const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => setF({ ...f, [k]: e.target.value });
   return (
     <section className={`${card} max-w-2xl space-y-3`}>
       <h2 className="font-bold">Store settings</h2>
@@ -262,7 +262,15 @@ function Settings({ seller, run }: { seller: SellerView; run: (b: unknown) => Pr
         <label className="text-sm font-semibold">Phone<input value={f.phone} onChange={set("phone")} className={inp} /></label>
         <label className="text-sm font-semibold">Preparation time (hours)<input value={f.prepHours} onChange={set("prepHours")} inputMode="numeric" className={inp} /></label>
       </div>
-      <button onClick={() => run({ action: "profile", name: f.name, about: f.about, area: f.area, city: f.city, pickup: f.pickup, phone: f.phone, prepHours: Math.max(1, Math.min(96, Math.round(Number(f.prepHours) || 24))) })} className="rounded-lg bg-[#ffd814] px-5 py-2 text-sm font-semibold">Save</button>
+      <div className="rounded-lg border border-line p-3">
+        <p className="text-sm font-semibold">Your offer terms</p>
+        <p className="text-xs text-muted">What every customer gets from SuperYou stays the same (genuine products, 10-day returns, the SuperYou Guarantee). You can offer more on all your products here, or per product in Inventory.</p>
+        <div className="mt-2 grid grid-cols-2 gap-3">
+          <label className="text-sm font-semibold">Return window<select value={f.returnDays} onChange={set("returnDays")} className={inp}><option value="10">10 days (SuperYou minimum)</option><option value="14">14 days</option><option value="30">30 days</option></select></label>
+          <label className="text-sm font-semibold">Warranty (months, devices)<input value={f.warrantyMonths} onChange={set("warrantyMonths")} inputMode="numeric" className={inp} /></label>
+        </div>
+      </div>
+      <button onClick={() => run({ action: "profile", name: f.name, about: f.about, area: f.area, city: f.city, pickup: f.pickup, phone: f.phone, prepHours: Math.max(1, Math.min(96, Math.round(Number(f.prepHours) || 24))), terms: { returnDays: Math.max(10, Number(f.returnDays) || 10), warrantyMonths: Math.max(0, Math.min(36, Math.round(Number(f.warrantyMonths) || 0))) } })} className="rounded-lg bg-[#ffd814] px-5 py-2 text-sm font-semibold">Save</button>
       <p className="text-xs text-muted">Company, payout and documents: <Link href="/seller/?tab=setup" className="text-[#007185] hover:underline">Account set-up</Link>.</p>
     </section>
   );

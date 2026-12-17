@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { imgUrl } from "@/lib/img";
 
-export type Off = { productId: string; slug: string; name: string; brand: string; size: string; barcode: string; image: string; ourPrice: number; price: number; stock: number; expiry: string; best: boolean; sellers: number };
+export type Off = { productId: string; slug: string; name: string; brand: string; size: string; barcode: string; image: string; ourPrice: number; price: number; stock: number; expiry: string; best: boolean; sellers: number; returnDays?: number; warrantyMonths?: number };
 type Hit = { id: string; name: string; brand: string; size: string; barcode: string; image: string; ourPrice: number; mine: { price: number; stock: number; expiry?: string } | null };
 export async function call(body: unknown) {
   const r = await fetch("/api/seller/", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
@@ -16,7 +16,7 @@ export async function call(body: unknown) {
 export function Inventory({ offers, run, setErr }: { offers: Off[]; run: (b: unknown) => Promise<void>; setErr: (s: string) => void }) {
   const [q, setQ] = useState("");
   const [hits, setHits] = useState<Hit[] | null>(null);
-  const [edit, setEdit] = useState<Record<string, { price: string; stock: string; expiry: string }>>({});
+  const [edit, setEdit] = useState<Record<string, { price: string; stock: string; expiry: string; returnDays: string; warrantyMonths: string }>>({});
   const [csv, setCsv] = useState("");
   const [csvMsg, setCsvMsg] = useState("");
   const search = async (e: React.FormEvent) => {
@@ -25,21 +25,24 @@ export function Inventory({ offers, run, setErr }: { offers: Off[]; run: (b: unk
     const j = await r.json().catch(() => ({ items: [] }));
     setHits(j.items ?? []);
   };
-  const val = (id: string, base: { price: number; stock: number; expiry?: string }) => edit[id] ?? { price: String(base.price), stock: String(base.stock), expiry: base.expiry ?? "" };
-  const save = (id: string, base: { price: number; stock: number; expiry?: string }) => {
+  type Base = { price: number; stock: number; expiry?: string; returnDays?: number; warrantyMonths?: number };
+  const val = (id: string, base: Base) => edit[id] ?? { price: String(base.price), stock: String(base.stock), expiry: base.expiry ?? "", returnDays: base.returnDays ? String(base.returnDays) : "", warrantyMonths: base.warrantyMonths ? String(base.warrantyMonths) : "" };
+  const save = (id: string, base: Base) => {
     const v = val(id, base);
     const price = Number(v.price), stock = Math.floor(Number(v.stock));
     if (!(price > 0) || !(stock >= 0)) return setErr("Please enter a price and a stock number.");
-    return run({ action: "offer", productId: id, price, stock, expiry: v.expiry });
+    return run({ action: "offer", productId: id, price, stock, expiry: v.expiry, ...(v.returnDays ? { returnDays: Number(v.returnDays) } : {}), ...(v.warrantyMonths !== "" ? { warrantyMonths: Math.max(0, Math.round(Number(v.warrantyMonths) || 0)) } : {}) });
   };
-  const row = (id: string, base: { price: number; stock: number; expiry?: string }) => {
+  const row = (id: string, base: Base) => {
     const v = val(id, base);
-    const up = (k: "price" | "stock" | "expiry") => (e: React.ChangeEvent<HTMLInputElement>) => setEdit({ ...edit, [id]: { ...v, [k]: e.target.value } });
+    const up = (k: "price" | "stock" | "expiry" | "returnDays" | "warrantyMonths") => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => setEdit({ ...edit, [id]: { ...v, [k]: e.target.value } });
     return (
       <div className="flex flex-wrap items-center gap-2">
         <label className="text-xs">$<input value={v.price} onChange={up("price")} inputMode="decimal" className="ml-1 w-20 rounded border border-line px-2 py-1 text-sm" /></label>
         <label className="text-xs">Stock<input value={v.stock} onChange={up("stock")} inputMode="numeric" className="ml-1 w-16 rounded border border-line px-2 py-1 text-sm" /></label>
         <label className="text-xs">Expiry<input value={v.expiry} onChange={up("expiry")} placeholder="2027-06" className="ml-1 w-20 rounded border border-line px-2 py-1 text-sm" /></label>
+        <label className="text-xs" title="Your own return window on this offer; SuperYou's 10 days is the minimum">Returns<select value={v.returnDays} onChange={up("returnDays")} className="ml-1 rounded border border-line px-1 py-1 text-sm"><option value="">Default</option><option value="10">10 days</option><option value="14">14 days</option><option value="30">30 days</option></select></label>
+        <label className="text-xs" title="Optional seller warranty, for devices">Warranty<input value={v.warrantyMonths} onChange={up("warrantyMonths")} inputMode="numeric" placeholder="0" className="ml-1 w-12 rounded border border-line px-2 py-1 text-sm" />mo</label>
         <button onClick={() => save(id, base)} className="rounded-lg bg-ink px-3 py-1 text-xs font-semibold text-white">Save</button>
       </div>
     );
@@ -76,7 +79,7 @@ export function Inventory({ offers, run, setErr }: { offers: Off[]; run: (b: unk
                 <Link href={`/products/${o.slug}/`} className="truncate font-semibold hover:underline">{o.brand} {o.name}</Link>
                 <p className="text-xs text-muted">{o.size} · {o.sellers} sellers · SuperYou ${o.ourPrice.toFixed(2)} · {o.best ? <b className="text-[#046c4e]">you have the best price</b> : "another seller is cheaper"}{o.stock === 0 ? " · sold out" : ""}</p>
               </div>
-              {row(o.productId, { price: o.price, stock: o.stock, expiry: o.expiry })}
+              {row(o.productId, { price: o.price, stock: o.stock, expiry: o.expiry, returnDays: o.returnDays, warrantyMonths: o.warrantyMonths })}
               <button onClick={() => confirm("Stop selling this product?") && run({ action: "remove", productId: o.productId })} className="text-xs text-muted underline">Remove</button>
             </li>
           ))}

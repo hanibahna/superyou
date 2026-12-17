@@ -38,8 +38,8 @@ export async function cloneLive(): Promise<{ products: number; docs: string[] }>
 }
 
 export const DEMO_SELLERS: (Seller & { cats: string[]; n: number })[] = [
-  { id: "demo-pharma", slug: "demo-pharmacy-hamra", name: "Demo Pharmacy Hamra (test)", kind: "pharmacy", city: "Beirut", area: "Hamra", about: "Test seller for the marketplace demo. Not a real pharmacy.", phone: "", email: "", pickup: "Hamra (demo address)", rating: 4.7, ratings: 128, joined: "2026-12-17", status: "active", prepHours: 4, demo: true, cats: ["skincare", "suncare", "health", "baby", "oral-care"], n: 32 },
-  { id: "demo-beauty", slug: "demo-beauty-jounieh", name: "Demo Beauty Store Jounieh (test)", kind: "beauty", city: "Keserwan", area: "Jounieh", about: "Test seller for the marketplace demo. Not a real store.", phone: "", email: "", pickup: "Jounieh (demo address)", rating: 4.5, ratings: 74, joined: "2026-12-17", status: "active", prepHours: 6, demo: true, cats: ["makeup", "fragrance", "hair", "body", "skincare", "nails"], n: 30 },
+  { id: "demo-pharma", slug: "demo-pharmacy-hamra", name: "Demo Pharmacy Hamra (test)", kind: "pharmacy", city: "Beirut", area: "Hamra", about: "Test seller for the marketplace demo. Not a real pharmacy.", phone: "", email: "", pickup: "Hamra (demo address)", rating: 4.7, ratings: 128, joined: "2026-12-17", status: "active", prepHours: 4, demo: true, terms: { returnDays: 14, warrantyMonths: 12 }, cats: ["skincare", "suncare", "health", "baby", "oral-care"], n: 32 },
+  { id: "demo-beauty", slug: "demo-beauty-jounieh", name: "Demo Beauty Store Jounieh (test)", kind: "beauty", city: "Keserwan", area: "Jounieh", about: "Test seller for the marketplace demo. Not a real store.", phone: "", email: "", pickup: "Jounieh (demo address)", rating: 4.5, ratings: 74, joined: "2026-12-17", status: "active", prepHours: 6, demo: true, terms: { returnDays: 30, warrantyMonths: 0 }, cats: ["makeup", "fragrance", "hair", "body", "skincare", "nails"], n: 30 },
   { id: "demo-sport", slug: "demo-sports-nutrition-dbayeh", name: "Demo Sports Nutrition Dbayeh (test)", kind: "sports", city: "Metn", area: "Dbayeh", about: "Test seller for the marketplace demo. Not a real store.", phone: "", email: "", pickup: "Dbayeh (demo address)", rating: 4.8, ratings: 51, joined: "2026-12-17", status: "active", prepHours: 4, demo: true, cats: ["supplements", "health"], n: 30 },
 ];
 
@@ -90,4 +90,14 @@ export async function removeDemoSellers() {
   const ids = new Set(DEMO_SELLERS.map((s) => s.id));
   for (const [pid, list] of map) for (const o of list) if (ids.has(o.sellerId)) await setOffer(pid, { sellerId: o.sellerId, remove: true });
   for (const id of ids) await db.cmd(["HDEL", "mkt:sellers", id]);
+}
+
+/** Once: give the demo sellers that already exist their offer terms (14 days + 12-month warranty, 30 days). */
+export async function upgradeDemo() {
+  if ((await db.cmd<string | null>(["SET", "market:demo:v2", "1", "NX"])) !== "OK") return;
+  const { getSeller } = await import("@/lib/market");
+  for (const d of DEMO_SELLERS) {
+    const s = await getSeller(d.id);
+    if (s && d.terms && !s.terms) await saveSeller({ ...s, terms: d.terms });
+  }
 }

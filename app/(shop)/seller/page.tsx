@@ -24,12 +24,12 @@ export default async function SellerHome({ searchParams }: { searchParams: Promi
     const p = idx.byId.get(pid);
     if (!o || !p) return [];
     const best = Math.min(p.inStock ? p.price : Infinity, ...list.filter((x) => x.stock > 0).map((x) => x.price));
-    return [{ productId: pid, slug: p.slug, name: p.name, brand: p.brand, size: p.variant ?? p.size, barcode: p.barcode ?? "", image: p.image ?? "", ourPrice: p.price, price: o.price, stock: o.stock, expiry: o.expiry ?? "", best: o.price <= best, sellers: list.length + 1 }];
+    return [{ productId: pid, slug: p.slug, name: p.name, brand: p.brand, size: p.variant ?? p.size, barcode: p.barcode ?? "", image: p.image ?? "", ourPrice: p.price, price: o.price, stock: o.stock, expiry: o.expiry ?? "", best: o.price <= best, sellers: list.length + 1, returnDays: o.returnDays, warrantyMonths: o.warrantyMonths }];
   }).sort((a, b) => a.brand.localeCompare(b.brand) || a.name.localeCompare(b.name));
   return (
     <SellerCentral
       tab={tab}
-      seller={{ id: s.id, name: s.name, slug: s.slug, kind: s.kind, area: s.area, city: s.city, about: s.about, pickup: s.pickup, phone: s.phone, email: s.email, prepHours: s.prepHours, status: s.status, demo: !!s.demo, profile: s.profile ?? {} }}
+      seller={{ id: s.id, name: s.name, slug: s.slug, kind: s.kind, area: s.area, city: s.city, about: s.about, pickup: s.pickup, phone: s.phone, email: s.email, prepHours: s.prepHours, terms: { returnDays: s.terms?.returnDays ?? 10, warrantyMonths: s.terms?.warrantyMonths ?? 0 }, status: s.status, demo: !!s.demo, profile: s.profile ?? {} }}
       cfg={{ holdDays: cfg.holdDays, orderFee: cfg.orderFee, rates: cfg.rates, defaultRate: cfg.defaultRate }}
       stats={stats}
       subs={subs.map((x) => ({ ...x, label: `/seller/label/${encodeURIComponent(x.id)}/?t=${subToken(x.id)}` }))}

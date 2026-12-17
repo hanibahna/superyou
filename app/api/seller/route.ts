@@ -32,12 +32,12 @@ export async function GET(req: NextRequest) {
 }
 
 const act = z.discriminatedUnion("action", [
-  z.object({ action: z.literal("offer"), productId: z.string().max(80), price: z.number().positive().max(5000), stock: z.number().int().min(0).max(9999), expiry: z.string().regex(/^\d{4}-\d{2}$/).optional().or(z.literal("")) }),
+  z.object({ action: z.literal("offer"), productId: z.string().max(80), price: z.number().positive().max(5000), stock: z.number().int().min(0).max(9999), expiry: z.string().regex(/^\d{4}-\d{2}$/).optional().or(z.literal("")), returnDays: z.number().int().min(10).max(60).optional(), warrantyMonths: z.number().int().min(0).max(36).optional() }),
   z.object({ action: z.literal("remove"), productId: z.string().max(80) }),
   z.object({ action: z.literal("csv"), text: z.string().max(200_000) }),
   z.object({ action: z.literal("ready"), subId: z.string().max(60) }),
   // Set-up and settings (Seller Central)
-  z.object({ action: z.literal("profile"), name: z.string().trim().min(2).max(120).optional(), about: z.string().max(600).optional(), city: z.string().max(80).optional(), area: z.string().max(80).optional(), pickup: z.string().max(300).optional(), phone: z.string().max(30).optional(), prepHours: z.number().int().min(1).max(96).optional(), kind: z.enum(["pharmacy", "beauty", "brand", "sports"]).optional(),
+  z.object({ action: z.literal("profile"), terms: z.object({ returnDays: z.number().int().min(10).max(60), warrantyMonths: z.number().int().min(0).max(36) }).optional(), name: z.string().trim().min(2).max(120).optional(), about: z.string().max(600).optional(), city: z.string().max(80).optional(), area: z.string().max(80).optional(), pickup: z.string().max(300).optional(), phone: z.string().max(30).optional(), prepHours: z.number().int().min(1).max(96).optional(), kind: z.enum(["pharmacy", "beauty", "brand", "sports"]).optional(),
     profile: z.object({ legalName: z.string().max(160).optional(), licence: z.string().max(80).optional(), vat: z.string().max(40).optional(), contact: z.string().max(80).optional(), address: z.string().max(300).optional(), categories: z.array(z.string().max(40)).max(15).optional(), catalogueSize: z.string().max(40).optional(),
       payout: z.object({ method: z.enum(["bank", "whish"]), bank: z.string().max(80).optional(), holder: z.string().max(120).optional(), account: z.string().max(40).optional(), whish: z.string().max(30).optional() }).optional() }).optional() }),
   z.object({ action: z.literal("doc"), name: z.string().max(120), type: z.string().max(80), data: z.string().max(2_200_000) }),
@@ -55,7 +55,10 @@ export async function POST(req: NextRequest) {
   if (a.action === "offer") {
     const p = idx.byId.get(a.productId);
     if (!p || p.status !== "active") return NextResponse.json({ error: "Product not found" }, { status: 404 });
-    await setOffer(p.id, { sellerId: s!.id, price: +a.price.toFixed(2), stock: a.stock, ...(a.expiry ? { expiry: a.expiry } : {}), updatedAt: new Date().toISOString() });
+    // Layer 3: the seller's own extras on this offer (never below SuperYou's 10 days); unset = the seller's defaults.
+    const prev = (await offersOf(p.id)).find((o) => o.sellerId === s!.id);
+    const rd = a.returnDays ?? prev?.returnDays, wm = a.warrantyMonths ?? prev?.warrantyMonths;
+    await setOffer(p.id, { sellerId: s!.id, price: +a.price.toFixed(2), stock: a.stock, ...(a.expiry ? { expiry: a.expiry } : {}), ...(rd !== undefined ? { returnDays: Math.max(10, rd) } : {}), ...(wm !== undefined ? { warrantyMonths: wm } : {}), updatedAt: new Date().toISOString() });
     return NextResponse.json({ ok: true });
   }
   if (a.action === "remove") {
@@ -74,7 +77,8 @@ export async function POST(req: NextRequest) {
       const pid = byCode.get(cells[0]) ?? (cells[0].replace(/\D/g, "").length >= 6 ? byCode.get(cells[0].replace(/\D/g, "")) : undefined) ?? byCode.get(cells[0].toLowerCase());
       const price = Number(cells[1].replace(/[^0-9.]/g, "")), stock = Math.floor(Number(cells[2]));
       if (!pid || !(price > 0 && price <= 5000) || !(stock >= 0)) { missed.push(cells[0]); continue; }
-      await setOffer(pid, { sellerId: s!.id, price: +price.toFixed(2), stock, ...(/^\d{4}-\d{2}$/.test(cells[3] ?? "") ? { expiry: cells[3] } : {}), updatedAt: new Date().toISOString() });
+      const prevOffer = (await offersOf(pid)).find((o) => o.sellerId === s!.id);
+      await setOffer(pid, { ...(prevOffer?.returnDays ? { returnDays: prevOffer.returnDays } : {}), ...(prevOffer?.warrantyMonths ? { warrantyMonths: prevOffer.warrantyMonths } : {}), sellerId: s!.id, price: +price.toFixed(2), stock, ...(/^\d{4}-\d{2}$/.test(cells[3] ?? "") ? { expiry: cells[3] } : {}), updatedAt: new Date().toISOString() });
       done++;
     }
     return NextResponse.json({ ok: true, done, missed: missed.slice(0, 50), missedCount: missed.length });

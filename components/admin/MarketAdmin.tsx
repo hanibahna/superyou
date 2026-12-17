@@ -4,11 +4,12 @@ import Link from "next/link";
 import { useState } from "react";
 import type { Application, MarketCfg, Payout, Seller, SubOrder } from "@/lib/market";
 import type { ReturnReq } from "@/lib/market-returns";
+import { DEFAULT_PRODUCT_RULES, PLATFORM_PROMISE, RETURN_RULE_TEXT, ruleFor, type ProductRule } from "@/lib/market-promise";
 
 type Row = Seller & { offers: number; bal: { due: number; pending: number; dueIds: string[]; paid: number; adjIds?: string[] } };
 const m = (n: number) => `$${n.toFixed(2)}`;
 const d = (s?: string) => (s ? new Date(s).toLocaleString("en-GB", { timeZone: "Asia/Beirut", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "");
-const TABS = ["Overview", "Applications", "Sellers", "Pick-up round", "Returns", "Payouts", "Commission"] as const;
+const TABS = ["Overview", "Applications", "Sellers", "Pick-up round", "Returns", "Payouts", "Commission", "Product rules"] as const;
 
 async function post(body: unknown) {
   const r = await fetch("/api/admin/market/", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
@@ -166,6 +167,7 @@ export function MarketAdmin({ cfg, categories, stats, sellers, apps, subs, payou
       {tab === "Returns" && <Returns returns={returns} name={name} />}
       {tab === "Payouts" && <Payouts sellers={sellers} payouts={payouts} run={run} />}
       {tab === "Commission" && <Commission cfg={cfg} categories={categories} run={run} />}
+      {tab === "Product rules" && <Rules cfg={cfg} categories={categories} run={run} />}
     </div>
   );
 }
@@ -271,6 +273,40 @@ function Returns({ returns, name }: { returns: ReturnReq[]; name: (id: string) =
           </div>
         );
       })}
+    </section>
+  );
+}
+
+/** Layer 2: what each type of product allows (shown on product pages, applied to return requests). */
+function Rules({ cfg, categories, run }: { cfg: MarketCfg; categories: string[]; run: (b: unknown, reload?: boolean) => Promise<unknown> }) {
+  const cats = [...new Set([...Object.keys(DEFAULT_PRODUCT_RULES), ...categories])].sort();
+  const [r, setR] = useState<Record<string, ProductRule>>(Object.fromEntries(cats.map((c) => [c, ruleFor(cfg.productRules, c)])));
+  return (
+    <section className="space-y-4">
+      <div className="rounded-xl bg-white p-4 text-sm shadow-sm">
+        <p className="font-semibold">The three layers on every product page</p>
+        <ol className="mt-1 list-decimal space-y-1 pl-5 text-muted">
+          <li><b className="text-ink">SuperYou promise</b>, the same for every seller: {PLATFORM_PROMISE.map((x) => x.title).join(" · ")}.</li>
+          <li><b className="text-ink">This product</b>: set below by type of product (what can be returned once opened, care notes).</li>
+          <li><b className="text-ink">This offer</b>: set by each seller (price, expiry, ships from, preparation time, and a longer return window or a warranty if they offer one; never less than the SuperYou promise).</li>
+        </ol>
+      </div>
+      <div className="overflow-x-auto rounded-xl bg-white p-4 shadow-sm">
+        <table className="w-full text-sm">
+          <thead className="text-left text-xs text-muted"><tr><th className="py-1">Type of product</th><th>Change-of-mind returns</th><th>Seller warranty</th><th>Note shown on the product page</th></tr></thead>
+          <tbody className="divide-y divide-line">
+            {cats.map((c) => (
+              <tr key={c}>
+                <td className="py-2 font-semibold">{c}</td>
+                <td><select value={r[c].returns} onChange={(e) => setR({ ...r, [c]: { ...r[c], returns: e.target.value as ProductRule["returns"] } })} title={RETURN_RULE_TEXT[r[c].returns]} className="rounded border border-line px-1 py-1 text-xs"><option value="unopened">Unopened, unused</option><option value="sealed">Seal intact only</option><option value="none">Not returnable (unless faulty)</option></select></td>
+                <td className="text-center"><input type="checkbox" checked={!!r[c].warranty} onChange={(e) => setR({ ...r, [c]: { ...r[c], warranty: e.target.checked } })} /></td>
+                <td><input value={r[c].note} onChange={(e) => setR({ ...r, [c]: { ...r[c], note: e.target.value } })} className="w-full rounded border border-line px-2 py-1 text-xs" /></td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        <button onClick={() => run({ action: "rules", rules: r })} className="mt-3 rounded-lg bg-ink px-4 py-2 text-sm font-semibold text-white">Save</button>
+      </div>
     </section>
   );
 }

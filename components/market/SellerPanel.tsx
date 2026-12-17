@@ -7,10 +7,12 @@ import { money } from "@/lib/format";
 export type MarketOffer = {
   sellerId: string; sellerName: string; sellerSlug: string; self: boolean; rating: number; ratings: number; area: string;
   price: number; stock: number; inStock: boolean; cartId: string; best?: boolean; expiry?: string; prepHours: number;
+  /** Layer 3: what this seller adds (never below SuperYou's 10 days). */
+  returnDays: number; warrantyMonths: number;
 };
 
 /** Marketplace: who sells this item, and the other sellers' prices (one tap to buy from another seller). */
-export function SellerPanel({ offers, offer, onPick }: { offers: MarketOffer[]; offer: MarketOffer; onPick: (id: string) => void }) {
+export function SellerPanel({ offers, offer, onPick, warranty = false }: { offers: MarketOffer[]; offer: MarketOffer; onPick: (id: string) => void; warranty?: boolean }) {
   const [open, setOpen] = useState(false);
   const live = offers.filter((o) => o.inStock);
   const others = offers.filter((o) => o.sellerId !== offer.sellerId);
@@ -25,7 +27,6 @@ export function SellerPanel({ offers, offer, onPick }: { offers: MarketOffer[]; 
           <span className="block text-xs text-muted">
             {offer.self ? "Packed and delivered by SuperYou" : `Ships from ${offer.area} · delivered by SuperYou`}
             {offer.expiry ? ` · expiry ${offer.expiry}` : ""}
-            {!offer.self && <> · <Link href="/policies/guarantee/" className="underline">SuperYou Guarantee</Link></>}
           </span>
         </p>
         {offer.best && live.length > 1 && <span className="shrink-0 rounded-full bg-[#ecfdf3] px-2 py-0.5 text-xs font-semibold text-[#046c4e]">Best price</span>}
@@ -45,6 +46,7 @@ export function SellerPanel({ offers, offer, onPick }: { offers: MarketOffer[]; 
                     <p className="text-xs text-muted">
                       {o.self ? "Zalka" : o.area}{!o.self && o.ratings > 0 ? ` · ★ ${o.rating.toFixed(1)}` : ""}{o.expiry ? ` · exp ${o.expiry}` : ""}
                       {o.inStock ? (o.stock <= 3 ? ` · only ${o.stock} left` : "") : " · sold out"}
+                      {o.returnDays > 10 ? ` · ${o.returnDays}-day returns` : ""}{o.warrantyMonths > 0 && warranty ? ` · ${o.warrantyMonths}-mo warranty` : ""}
                     </p>
                   </div>
                   <span className="font-bold">{money(o.price)}</span>

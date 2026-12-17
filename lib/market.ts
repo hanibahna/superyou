@@ -3,6 +3,7 @@ import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import { db } from "@/lib/db";
 import { getIndex } from "@/lib/catalog";
 import type { ProductLite } from "@/lib/data/catalog";
+import { termsFor, type OfferTerms, type ProductRule } from "@/lib/market-promise";
 
 // Marketplace: several sellers (pharmacies, beauty stores, brands) offer the same product.
 // SuperYou itself is seller "superyou": its offer is the product's own price and stock.
@@ -26,6 +27,8 @@ export type Seller = {
   /** draft = signed up, setting up · pending = sent for review · active = live · paused = hidden by SuperYou */
   status: "draft" | "pending" | "active" | "paused";
   prepHours: number; demo?: boolean; commission?: Record<string, number>;
+  /** Layer 3 defaults for all this seller's offers (a longer return window, a warranty). */
+  terms?: Partial<OfferTerms>;
   /** Filled in by the seller during set-up (Seller Central → Set up your account). */
   profile?: SellerProfile;
 };
@@ -38,7 +41,7 @@ export type SellerProfile = {
   /** Seller Agreement accepted at sign-up (version and time). */
   agreement?: { version: string; at: string };
 };
-export type Offer = { sellerId: string; price: number; stock: number; expiry?: string; updatedAt: string };
+export type Offer = { sellerId: string; price: number; stock: number; expiry?: string; updatedAt: string; returnDays?: number; warrantyMonths?: number };
 export type Application = {
   id: string; at: string; status: "new" | "approved" | "declined";
   business: string; legalName: string; kind: Seller["kind"]; licence: string; vat: string;
@@ -47,7 +50,7 @@ export type Application = {
   /** Where the documents are kept (mkt:doc:<docKey>:<n>): the application id, or the seller id for Seller Central sign-ups. */
   docKey?: string;
 };
-export type SubLine = { productId: string; name: string; brand: string; qty: number; unitPrice: number; lineTotal: number; category: string; ratePct: number; commission: number };
+export type SubLine = { productId: string; name: string; brand: string; qty: number; unitPrice: number; lineTotal: number; category: string; ratePct: number; commission: number; /** Offer terms at the time of the order. */ returnDays?: number; warrantyMonths?: number };
 export type SubOrder = {
   id: string; orderId: string; sellerId: string; createdAt: string; test?: boolean;
   status: "new" | "ready" | "picked" | "delivered" | "cancelled" | "returned";
@@ -55,7 +58,7 @@ export type SubOrder = {
   customerArea: string; readyAt?: string; pickedAt?: string; deliveredAt?: string; payableAt?: string; payoutId?: string;
 };
 export type Payout = { id: string; sellerId: string; at: string; amount: number; subIds: string[]; ref: string; by: string };
-export type MarketCfg = { rates: Record<string, number>; defaultRate: number; orderFee: number; holdDays: number; returnFee: number; pilotRate: number; pilotUntil: string };
+export type MarketCfg = { rates: Record<string, number>; defaultRate: number; orderFee: number; holdDays: number; returnFee: number; pilotRate: number; pilotUntil: string; /** Layer 2: product rules by category (Admin → Marketplace → Product rules). */ productRules?: Record<string, ProductRule> };
 
 export const DEFAULT_CFG: MarketCfg = {
   // Commission on the item price (before delivery), by category; pilot sellers pay pilotRate until pilotUntil.
@@ -131,16 +134,16 @@ export async function setOffer(productId: string, o: Offer | { sellerId: string;
   go.__mkOffers = undefined;
 }
 
-export type ShownOffer = { sellerId: string; seller: Seller; price: number; stock: number; inStock: boolean; expiry?: string; cartId: string; best?: boolean };
+export type ShownOffer = { sellerId: string; seller: Seller; price: number; stock: number; inStock: boolean; expiry?: string; cartId: string; best?: boolean; terms: OfferTerms };
 
 /** All offers on one product, SuperYou's included, best first (in stock, lowest price, then rating). */
 export async function offersFor(p: ProductLite): Promise<ShownOffer[]> {
   const [list, map] = await Promise.all([offersOf(p.id), sellers()]);
-  const out: ShownOffer[] = [{ sellerId: SELF, seller: SELF_SELLER, price: p.price, stock: p.stock ?? (p.inStock ? 99 : 0), inStock: p.inStock && p.status === "active", cartId: p.id }];
+  const out: ShownOffer[] = [{ sellerId: SELF, seller: SELF_SELLER, price: p.price, stock: p.stock ?? (p.inStock ? 99 : 0), inStock: p.inStock && p.status === "active", cartId: p.id, terms: termsFor(undefined, undefined) }];
   for (const o of list) {
     const s = map.get(o.sellerId);
     if (!s || s.status !== "active") continue;
-    out.push({ sellerId: o.sellerId, seller: s, price: o.price, stock: o.stock, inStock: o.stock > 0, expiry: o.expiry, cartId: `${p.id}${VSEP}${o.sellerId}` });
+    out.push({ sellerId: o.sellerId, seller: s, price: o.price, stock: o.stock, inStock: o.stock > 0, expiry: o.expiry, cartId: `${p.id}${VSEP}${o.sellerId}`, terms: termsFor(o, s.terms) });
   }
   out.sort((a, b) => Number(b.inStock) - Number(a.inStock) || a.price - b.price || b.seller.rating - a.seller.rating);
   if (out[0]?.inStock) out[0].best = true;
@@ -180,7 +183,7 @@ export async function takeOfferStock(cartId: string, qty: number) {
 type OrderLike = { id: string; createdAt: string; test?: boolean; customer: { zone: string; city: string }; lines: { productId: string; name: string; brand: string; qty: number; unitPrice: number; lineTotal: number; gift?: boolean }[] };
 
 export async function splitOrder(order: OrderLike): Promise<SubOrder[]> {
-  const [cfg, map, idx] = await Promise.all([getCfg(), sellers(), getIndex()]);
+  const [cfg, map, idx, offers] = await Promise.all([getCfg(), sellers(), getIndex(), allOffers()]);
   const bySeller = new Map<string, SubLine[]>();
   for (const l of order.lines) {
     if (l.gift || l.unitPrice <= 0) continue;
@@ -190,7 +193,8 @@ export async function splitOrder(order: OrderLike): Promise<SubOrder[]> {
     const category = idx.byId.get(productId)?.category ?? "";
     const ratePct = rateFor(cfg, seller, category);
     const arr = bySeller.get(sellerId) ?? [];
-    arr.push({ productId, name: l.name, brand: l.brand, qty: l.qty, unitPrice: l.unitPrice, lineTotal: l.lineTotal, category, ratePct, commission: r2((l.lineTotal * ratePct) / 100) });
+    const t = termsFor(offers.get(productId)?.find((o) => o.sellerId === sellerId), seller?.terms);
+    arr.push({ productId, name: l.name, brand: l.brand, qty: l.qty, unitPrice: l.unitPrice, lineTotal: l.lineTotal, category, ratePct, commission: r2((l.lineTotal * ratePct) / 100), returnDays: t.returnDays, warrantyMonths: t.warrantyMonths });
     bySeller.set(sellerId, arr);
   }
   const subs: SubOrder[] = [];
@@ -331,7 +335,7 @@ export async function marketFor(variants: ProductLite[]): Promise<Record<string,
   for (const v of variants) {
     const list = await offersFor(v);
     if (list.length > 1) any = true;
-    out[v.id] = list.map((o) => ({ sellerId: o.sellerId, sellerName: o.seller.name, sellerSlug: o.seller.slug, self: o.sellerId === SELF, rating: o.seller.rating, ratings: o.seller.ratings, area: o.seller.area, price: o.price, stock: o.stock, inStock: o.inStock, cartId: o.cartId, best: o.best, expiry: o.expiry, prepHours: o.seller.prepHours }));
+    out[v.id] = list.map((o) => ({ sellerId: o.sellerId, sellerName: o.seller.name, sellerSlug: o.seller.slug, self: o.sellerId === SELF, rating: o.seller.rating, ratings: o.seller.ratings, area: o.seller.area, price: o.price, stock: o.stock, inStock: o.inStock, cartId: o.cartId, best: o.best, expiry: o.expiry, prepHours: o.seller.prepHours, returnDays: o.terms.returnDays, warrantyMonths: o.terms.warrantyMonths }));
   }
   return any ? out : undefined;
 }

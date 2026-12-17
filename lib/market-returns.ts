@@ -2,6 +2,7 @@ import "server-only";
 import { db } from "@/lib/db";
 import { getOrder, refundOrder, type Order } from "@/lib/orders";
 import { addAdjustment, getCfg, getSeller, newId, rateFor, sellers, SELF, splitCartId, takeOfferStock } from "@/lib/market";
+import { LEGAL_RETURN_DAYS, ruleFor, termsFor } from "@/lib/market-promise";
 
 // Returns and SuperYou Guarantee claims (marketplace copy). One returns desk for every seller:
 // the customer asks on the order page, SuperYou collects, checks and refunds, then settles with the seller.
@@ -10,7 +11,9 @@ import { addAdjustment, getCfg, getSeller, newId, rateFor, sellers, SELF, splitC
 //   mkt:ret:o:<id> set   returnIds of one order
 //   mkt:retph:<id> one photo (data URL)
 
-export const RETURN_DAYS = 10; // Law 659/2005, art. 55: 10 days to change one's mind on a distance purchase
+export const RETURN_DAYS = LEGAL_RETURN_DAYS; // Law 659/2005, art. 55: 10 days to change one's mind on a distance purchase
+export const GUARANTEE_DAYS = 30; // SuperYou Guarantee: problems reported within 30 days of delivery
+const PROBLEM_FAST: Reason[] = ["damaged", "wrong"]; // must be reported within the 10-day window
 export const REASONS = {
   changed_mind: { label: "Changed my mind (unopened, sealed)", fault: "customer" },
   damaged: { label: "Arrived damaged", fault: "superyou" },
@@ -41,21 +44,35 @@ export function deliveredAt(o: Order): number | null {
   return o.status === "delivered" ? Date.parse(o.fulfil?.deliveredAt ?? o.createdAt) : null;
 }
 
-/** What the customer can still return on this order, line by line (quantities already requested are taken off). */
+/** What the customer can still return on this order, line by line (quantities already requested are taken off).
+ *  Each line follows its product rule (layer 2) and the seller's terms at the time of the order (layer 3):
+ *  changing your mind = the seller's return window (at least 10 days) unless the product can't be returned;
+ *  a problem (faulty, expired, not as described) = the SuperYou Guarantee's 30 days, or the seller's warranty if longer. */
 export async function returnable(o: Order) {
-  const prior = await returnsOfOrder(o.id);
+  const [prior, map, cfg, subs, idx] = await Promise.all([returnsOfOrder(o.id), sellers(), getCfg(), (await import("@/lib/market")).subsOfOrder(o.id), (await import("@/lib/catalog")).getIndex()]);
   const taken = new Map<string, number>();
   for (const r of prior) if (r.status !== "rejected") for (const i of r.items) taken.set(i.productId, (taken.get(i.productId) ?? 0) + i.qty);
-  const map = await sellers();
   const del = deliveredAt(o);
-  const daysLeft = del ? Math.ceil(RETURN_DAYS - (Date.now() - del) / 864e5) : null;
+  const since = del ? (Date.now() - del) / 864e5 : 0;
+  const left = (days: number) => (del ? Math.max(0, Math.ceil(days - since)) : 0);
+  const lines = o.lines.filter((l) => !l.gift && l.unitPrice > 0 && !["superprime"].includes(l.productId)).map((l) => {
+    const { productId, sellerId } = splitCartId(l.productId);
+    const sub = subs.find((x) => x.sellerId === sellerId)?.lines.find((x) => `${x.productId}${sellerId === SELF ? "" : "~" + sellerId}` === l.productId);
+    const terms = termsFor(sub, undefined);
+    const rule = ruleFor(cfg.productRules, idx.byId.get(productId)?.category ?? sub?.category ?? "");
+    return {
+      productId: l.productId, name: l.name, brand: l.brand, unitPrice: l.unitPrice, qty: l.qty - (taken.get(l.productId) ?? 0),
+      seller: sellerId === SELF ? "SuperYou" : map.get(sellerId)?.name ?? "Seller", sellerId,
+      rule: rule.returns, returnDays: terms.returnDays, warrantyMonths: rule.warranty ? terms.warrantyMonths : 0,
+      changeDaysLeft: rule.returns === "none" ? 0 : left(terms.returnDays),
+      problemDaysLeft: left(Math.max(GUARANTEE_DAYS, rule.warranty ? terms.warrantyMonths * 30 : 0)),
+      fastDaysLeft: left(LEGAL_RETURN_DAYS), // damage or a wrong item: report within 10 days
+    };
+  }).filter((l) => l.qty > 0);
   return {
     delivered: !!del,
-    daysLeft,
-    lines: o.lines.filter((l) => !l.gift && l.unitPrice > 0 && !["superprime"].includes(l.productId)).map((l) => {
-      const { sellerId } = splitCartId(l.productId);
-      return { productId: l.productId, name: l.name, brand: l.brand, unitPrice: l.unitPrice, qty: l.qty - (taken.get(l.productId) ?? 0), seller: sellerId === SELF ? "SuperYou" : map.get(sellerId)?.name ?? "Seller", sellerId };
-    }).filter((l) => l.qty > 0),
+    daysLeft: del ? Math.max(0, ...lines.map((l) => Math.max(l.changeDaysLeft, l.problemDaysLeft))) : null,
+    lines,
     requests: prior.map(publicReturn),
   };
 }
@@ -70,14 +87,18 @@ export async function createReturn(o: Order, input: { items: { productId: string
   if (input.reason === "not_received") {
     if (info.delivered) throw new Error("This order shows as delivered. Please choose another reason or contact us.");
     if (Date.now() - Date.parse(o.createdAt) < 5 * 864e5) throw new Error("Orders usually arrive within 5 days. If it hasn't come after that, report it here.");
-  } else {
-    if (!info.delivered) throw new Error("You can ask for a return once the order is delivered.");
-    if ((info.daysLeft ?? 0) <= 0) throw new Error(`Returns are open for ${RETURN_DAYS} days after delivery. Contact us if the product is faulty.`);
-  }
+  } else if (!info.delivered) throw new Error("You can ask for a return once the order is delivered.");
   const items: ReturnItem[] = [];
   for (const it of input.items) {
     const l = info.lines.find((x) => x.productId === it.productId);
     if (!l || it.qty < 1) continue;
+    if (input.reason === "changed_mind") {
+      if (l.rule === "none") throw new Error(`${l.name} can't be returned once delivered unless it's faulty, damaged, wrong or expired.`);
+      if (l.changeDaysLeft <= 0) throw new Error(`The ${l.returnDays}-day return window for ${l.name} has closed.`);
+    } else if (input.reason !== "not_received") {
+      const daysLeft = PROBLEM_FAST.includes(input.reason) ? l.fastDaysLeft : l.problemDaysLeft;
+      if (daysLeft <= 0) throw new Error(`It's too late to report this for ${l.name}. Contact us and we'll look at it with the seller.`);
+    }
     items.push({ productId: l.productId, name: l.name, brand: l.brand, qty: Math.min(it.qty, l.qty), unitPrice: l.unitPrice, sellerId: l.sellerId });
   }
   if (!items.length) throw new Error("Choose at least one item.");

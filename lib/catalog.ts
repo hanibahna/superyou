@@ -170,7 +170,7 @@ async function seedIfEmpty() {
 
 /** Marketplace copy: today's catalogue from the live shop (read-only copy), then the demo sellers. Runs until it has finished once. */
 async function seedMarket() {
-  if (await db.cmd<string | null>(["GET", "market:seeded"])) return;
+  if (await db.cmd<string | null>(["GET", "market:seeded"])) { await (await import("@/lib/market-seed")).upgradeDemo().catch(() => {}); return; }
   if ((await db.cmd<string | null>(["SET", "market:seeding", new Date().toISOString(), "NX", "EX", 600])) !== "OK") return;
   try {
     if (dbConfigured) await (await import("@/lib/market-seed")).cloneLive();

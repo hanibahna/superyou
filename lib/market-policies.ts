@@ -19,6 +19,7 @@ export function policies(cfg: { holdDays: number; returnFee: number; orderFee: n
         { h: "1. Changed your mind: 10 days", p: [
           "You can return an item within 10 days of delivery if it is unopened, with its seal intact, unused and in its original packaging, with any free gift that came with it.",
           `A return pick-up fee of ${fee} is taken off the refund. The delivery fee you paid is not refunded when you change your mind.`,
+          "Some sellers give a longer return window (14 or 30 days). It is shown on the product page under “This offer” and applies to your order.",
           "For hygiene and safety, these cannot be returned once opened or unsealed: skincare, make-up, fragrance, hair and body care, personal-care and hygiene products, medicines and medical devices, supplements and sports nutrition, and baby feeding items. Gift cards, services and bookings cannot be returned.",
         ] },
         { h: "2. Something is wrong with your order", p: [
@@ -47,7 +48,7 @@ export function policies(cfg: { holdDays: number; returnFee: number; orderFee: n
           "You are covered if your order doesn't arrive; if an item arrives damaged, is the wrong item, is expired or expires within 3 months of delivery, is faulty or not as described, or is not genuine; and if a seller doesn't honour a return that this policy allows.",
         ] },
         { h: "How it works", p: [
-          "Report the problem from your order page within 30 days of delivery (or of the expected delivery date).",
+          "Report the problem from your order page within 30 days of delivery (or of the expected delivery date), or within the seller’s warranty if the offer has one and it is longer.",
           "We may ask the seller to fix it first and give them 2 working days. If it isn't fixed, SuperYou refunds you directly, up to the amount you paid, and settles with the seller afterwards.",
         ] },
         { h: "Genuine products only", p: ["Every seller must buy from authorised distributors and show their invoices on request. If a product sold on SuperYou is not genuine, you get a full refund and the seller is removed."] },
@@ -64,16 +65,20 @@ export function policies(cfg: { holdDays: number; returnFee: number; orderFee: n
           "Each item shows who sells it. “Sold by SuperYou”: SuperYou is the seller.",
           "“Sold by [seller] · Delivered by SuperYou”: that seller is the seller, and the sale is between you and the seller. SuperYou runs the marketplace, takes your payment on the seller’s behalf, checks that the parcel is sealed and delivers it. SuperYou does not make these products and does not open sealed packs.",
         ] },
-        { h: "2. What sellers must do", p: ["Sellers on SuperYou are licensed pharmacies, registered stores and brands that we check before they can sell. They must sell only genuine products bought from authorised distributors, legally imported and registered where required, stored correctly, within their shelf life and labelled as the law requires, and describe them accurately."] },
-        { h: "3. What SuperYou does", p: ["We check each seller’s licence or commercial register before they can sell, watch their performance, make random checks, and remove sellers who break the rules. Our returns policy and the SuperYou Guarantee apply to every order, whoever the seller."] },
-        { h: "4. Responsibility", p: [
+        { h: "2. What you are promised", p: [
+          "Every product page shows three things. “SuperYou promise”: the same for every item, whoever sells it (genuine sealed products, pay on delivery, 10-day returns, the SuperYou Guarantee). “This product”: rules set by the type of product, such as what can be returned once opened. “This offer”: what the seller of that offer promises, such as the expiry date, where it ships from, the delivery date, and any longer return window or warranty.",
+          "A seller can promise more than SuperYou’s minimum, never less. What was shown when you ordered is what applies to your order.",
+        ] },
+        { h: "3. What sellers must do", p: ["Sellers on SuperYou are licensed pharmacies, registered stores and brands that we check before they can sell. They must sell only genuine products bought from authorised distributors, legally imported and registered where required, stored correctly, within their shelf life and labelled as the law requires, and describe them accurately."] },
+        { h: "4. What SuperYou does", p: ["We check each seller’s licence or commercial register before they can sell, watch their performance, make random checks, and remove sellers who break the rules. Our returns policy and the SuperYou Guarantee apply to every order, whoever the seller."] },
+        { h: "5. Responsibility", p: [
           "For items sold by other sellers, the seller is responsible for the product: its authenticity, safety, quality, labelling and compliance. SuperYou is responsible for the service it provides (payment, checking the seal and delivery) and for the SuperYou Guarantee.",
           "To the extent the law allows, SuperYou is not liable for the condition, safety or quality of products sold by other sellers beyond the SuperYou Guarantee. Nothing in these conditions limits your rights under Lebanese consumer law or any liability that cannot be excluded by law.",
         ] },
-        { h: "5. Prices and payment", p: ["Prices are in US dollars and are set by the seller of each item. You pay SuperYou, cash on delivery or by the other methods shown at checkout; a payment to SuperYou for a seller’s item counts as a payment to that seller."] },
-        { h: "6. Product information", p: ["Product details come from manufacturers and sellers. They are not medical advice: read the label, and ask a pharmacist or doctor if you are pregnant, breastfeeding, taking medicines or have a health condition."] },
-        { h: "7. Invoices", p: ["Items sold by other sellers are invoiced in the seller’s name; SuperYou issues the invoice on their behalf."] },
-        { h: "8. Law and complaints", p: ["These conditions are governed by Lebanese law. Contact us first; you can also contact the Consumer Protection Directorate of the Ministry of Economy and Trade."] },
+        { h: "6. Prices and payment", p: ["Prices are in US dollars and are set by the seller of each item. You pay SuperYou, cash on delivery or by the other methods shown at checkout; a payment to SuperYou for a seller’s item counts as a payment to that seller."] },
+        { h: "7. Product information", p: ["Product details come from manufacturers and sellers. They are not medical advice: read the label, and ask a pharmacist or doctor if you are pregnant, breastfeeding, taking medicines or have a health condition."] },
+        { h: "8. Invoices", p: ["Items sold by other sellers are invoiced in the seller’s name; SuperYou issues the invoice on their behalf."] },
+        { h: "9. Law and complaints", p: ["These conditions are governed by Lebanese law. Contact us first; you can also contact the Consumer Protection Directorate of the Ministry of Economy and Trade."] },
       ],
     },
     {
@@ -88,7 +93,10 @@ export function policies(cfg: { holdDays: number; returnFee: number; orderFee: n
           "Not allowed: counterfeit or tampered products, prescription medicines, controlled substances, products recalled or banned in Lebanon, and medical claims that the product’s registration does not allow.",
           "You must show your purchase invoices within 2 working days when SuperYou asks.",
         ] },
-        { h: "3. Listings, prices and stock", p: ["You set your price (including any VAT) and keep stock up to date. Offers show on SuperYou’s product pages; SuperYou may show the lowest in-stock price first and may hide an offer that breaks these rules."] },
+        { h: "3. Listings, prices, stock and your offer terms", p: [
+          "You set your price (including any VAT) and keep stock and expiry dates up to date. Offers show on SuperYou’s product pages; SuperYou may show the lowest in-stock price first and may hide an offer that breaks these rules.",
+          "SuperYou’s promise to customers (genuine products, 10-day returns, the SuperYou Guarantee) applies to all your offers. You may add more, such as a 14- or 30-day return window or a warranty, for all your offers or one product. You must honour what was shown when the customer ordered. You may not offer less than SuperYou’s promise.",
+        ] },
         { h: "4. Orders", p: ["You pack each order within the preparation time in your settings, in a sealed bag with SuperYou’s label, and hand it to SuperYou’s driver. You may not contact customers directly or use their details for anything except the order."] },
         { h: "5. Fees", p: [`A commission of ${rateText} of the item price by category, and $${cfg.orderFee.toFixed(2)} per parcel for pick-up and packing. No monthly fee. SuperYou gives 30 days’ notice before changing fees.`] },
         { h: "6. Payment", p: [

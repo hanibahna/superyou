@@ -31,6 +31,8 @@ import { PriceMatchBadge, SuperPriceButton, SuperPriceCard, SuperPriceTag } from
 import { BulkOffer } from "@/components/Bulk";
 import { SellerPanel, type MarketOffer } from "@/components/market/SellerPanel";
 import { MARKET } from "@/lib/market-mode";
+import { PromiseBox } from "@/components/market/PromiseBox";
+import type { ProductRule } from "@/lib/market-promise";
 
 export function BuyBox({
   variants,
@@ -44,9 +46,12 @@ export function BuyBox({
   life = null,
   underImage,
   market,
+  rule,
 }: {
   /** Marketplace copy: every seller's offer per variant id, best first. */
   market?: Record<string, MarketOffer[]>;
+  /** Marketplace copy: rules for this type of product (layer 2). */
+  rule?: ProductRule;
   subOk?: boolean;
   life?: { days: number; every: Every; basis: string } | null;
   underImage?: React.ReactNode;
@@ -194,7 +199,7 @@ export function BuyBox({
           <p className="mt-3 text-xs text-muted">✦ Earn <b className="text-ink">{Math.floor(v.price * growth.club.pointsPerDollar)} {growth.club.name || "Club"} points</b>{growth.game.badges.enabled && growth.game.badges.points.review ? <> · review it after delivery for +{growth.club.bonus.review || growth.game.badges.points.review}</> : null}</p>
         )}
 
-        {offers.length > 0 && offer && <SellerPanel offers={offers} offer={offer} onPick={setSellerPick} />}
+        {offers.length > 0 && offer && <SellerPanel offers={offers} offer={offer} onPick={setSellerPick} warranty={!!rule?.warranty} />}
 
         {variants.length > 1 && (
           <div ref={chooser} data-variant-chooser className={`mt-5 scroll-mt-28 rounded-xl ${nudge ? "-m-2 p-2 ring-2 ring-sale" : ""}`}>
@@ -253,11 +258,15 @@ export function BuyBox({
           {v.inStock && <p>🚚 {t("Delivered by")} <b>{by}</b>{freeOver && <span className="text-muted"> · {t("free over")} {freeOver}</span>}</p>}
           <PriceMatchBadge p={v} size="md" />
         </div>
-        <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[13px] text-muted">
-          <li>✓ {t("Sealed, genuine product")}</li>
-          <li>✓ {t("Pay on delivery")}</li>
-          {MARKET ? <><li>✓ <Link href="/policies/returns/" className="underline-offset-2 hover:underline">{t("Unopened returns within 10 days")}</Link></li><li>✓ <Link href="/policies/guarantee/" className="underline-offset-2 hover:underline">SuperYou Guarantee</Link></li></> : <li>✓ {t("Unopened returns within 7 days")}</li>}
-        </ul>
+        {MARKET && rule ? (
+          <PromiseBox rule={rule} self={!other} seller={offer && !offer.self ? offer.sellerName : "SuperYou"} area={offer?.area} by={by} expiry={offer?.expiry} returnDays={offer?.returnDays ?? 10} warrantyMonths={offer?.warrantyMonths ?? 0} />
+        ) : (
+          <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[13px] text-muted">
+            <li>✓ {t("Sealed, genuine product")}</li>
+            <li>✓ {t("Pay on delivery")}</li>
+            <li>✓ {t("Unopened returns within 7 days")}</li>
+          </ul>
+        )}
         {v.origin === "international" && (
           <p className="mt-2 rounded-lg border border-[#c7d2fe] bg-[#eef2ff] p-3 text-xs leading-relaxed text-[#312e81]">
             {t("Imported for you from")} {v.shipFrom || t("abroad")}. {t("The price already includes international shipping, customs duty and VAT, with nothing more to pay at the door. Original product, ordered from an authorised supplier when you place your order.")}

@@ -17,6 +17,7 @@ const act = z.discriminatedUnion("action", [
   z.object({ action: z.literal("payout"), sellerId: z.string().max(60), subIds: z.array(z.string().max(60)).max(500), adjIds: z.array(z.string().max(60)).max(500).default([]), ref: z.string().max(80) }),
   z.object({ action: z.literal("cfg"), rates: z.record(z.string(), z.number().min(0).max(50)), defaultRate: z.number().min(0).max(50), orderFee: z.number().min(0).max(20), holdDays: z.number().int().min(0).max(60), returnFee: z.number().min(0).max(20).optional(), pilotRate: z.number().min(0).max(50), pilotUntil: z.string().max(10) }),
   z.object({ action: z.literal("demo"), add: z.boolean() }),
+  z.object({ action: z.literal("rules"), rules: z.record(z.string().max(40), z.object({ returns: z.enum(["unopened", "sealed", "none"]), note: z.string().max(300), warranty: z.boolean().optional() })) }),
 ]);
 
 export async function GET(req: NextRequest) {
@@ -89,6 +90,10 @@ export async function POST(req: NextRequest) {
     const { action: _, ...rest } = a;
     void _;
     await saveCfg({ ...(await getCfg()), ...rest });
+    return NextResponse.json({ ok: true });
+  }
+  if (a.action === "rules") {
+    await saveCfg({ ...(await getCfg()), productRules: a.rules });
     return NextResponse.json({ ok: true });
   }
   const seed = await import("@/lib/market-seed");

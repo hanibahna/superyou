@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { money } from "@/lib/format";
 
-type Line = { productId: string; name: string; brand: string; unitPrice: number; qty: number; seller: string };
+type Line = { productId: string; name: string; brand: string; unitPrice: number; qty: number; seller: string; rule: "unopened" | "sealed" | "none"; returnDays: number; warrantyMonths: number; changeDaysLeft: number; problemDaysLeft: number; fastDaysLeft: number };
 type Info = { delivered: boolean; daysLeft: number | null; windowDays: number; lines: Line[]; status: string; reasons: { key: string; label: string }[]; requests: { id: string; at: string; status: string; reason: string; items: { name: string; qty: number }[]; estimate: number; amount?: number; decision?: string }[] };
 const STATUS: Record<string, string> = { requested: "Received, we'll contact you to arrange pick-up", approved: "Approved, pick-up being arranged", collected: "Collected, being checked", refunded: "Refunded", rejected: "Not accepted" };
 const read = (f: File) => new Promise<string>((ok, no) => { const r = new FileReader(); r.onload = () => ok(String(r.result)); r.onerror = no; r.readAsDataURL(f); });
@@ -24,11 +24,13 @@ export function ReturnRequest({ id, t }: { id: string; t: string }) {
   useEffect(() => { load(); }, [id, t]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!info || ["cancelled", "payment_failed", "awaiting_payment"].includes(info.status)) return null;
   const canReturn = info.delivered && (info.daysLeft ?? 0) > 0 && info.lines.length > 0;
+  // A changed reason may make a picked line no longer eligible: it is dropped from the request.
   const canClaim = !info.delivered && ["shipped", "packed", "confirmed", "pending_cod", "paid"].includes(info.status);
   const reasons = info.reasons.filter((r) => (info.delivered ? r.key !== "not_received" : r.key === "not_received"));
   const submit = async () => {
     setErr("");
-    const items = Object.entries(pick).filter(([, q]) => q > 0).map(([productId, qty]) => ({ productId, qty }));
+    const ok = (l: Line) => !info.delivered || (reason === "changed_mind" ? l.rule !== "none" && l.changeDaysLeft > 0 : (["damaged", "wrong"].includes(reason) ? l.fastDaysLeft : l.problemDaysLeft) > 0);
+    const items = Object.entries(pick).filter(([id, q]) => q > 0 && info.lines.some((l) => l.productId === id && ok(l))).map(([productId, qty]) => ({ productId, qty }));
     if (!items.length) return setErr("Choose at least one item.");
     if (photo && photo.size > 1.5 * 1024 * 1024) return setErr("The photo must be under 1.5 MB.");
     setBusy(true);
@@ -55,17 +57,21 @@ export function ReturnRequest({ id, t }: { id: string; t: string }) {
           ))}
         </ul>
       )}
-      {info.delivered && !canReturn && info.lines.length > 0 && <p className="mt-2 text-muted">The {info.windowDays}-day return window has closed. If a product is faulty, message us.</p>}
+      {info.delivered && !canReturn && info.lines.length > 0 && <p className="mt-2 text-muted">The return and problem windows on this order have closed. If a product is faulty, message us.</p>}
       {(canReturn || canClaim) && !open && (
-        <button onClick={() => setOpen(true)} className="mt-3 rounded-lg border border-ink px-4 py-2 font-semibold">{canReturn ? `Return an item (${info.daysLeft} day${info.daysLeft === 1 ? "" : "s"} left)` : "My order hasn't arrived"}</button>
+        <button onClick={() => setOpen(true)} className="mt-3 rounded-lg border border-ink px-4 py-2 font-semibold">{canReturn ? "Return an item or report a problem" : "My order hasn't arrived"}</button>
       )}
       {open && (
         <div className="mt-3 space-y-3">
           <ul className="divide-y divide-line rounded-xl border border-line">
             {info.lines.map((l) => (
               <li key={l.productId} className="flex items-center gap-3 p-3">
-                <div className="min-w-0 flex-1"><p className="truncate">{l.brand} {l.name}</p><p className="text-xs text-muted">Sold by {l.seller} · {money(l.unitPrice)}</p></div>
-                <select value={pick[l.productId] ?? 0} onChange={(e) => setPick({ ...pick, [l.productId]: Number(e.target.value) })} className="rounded border border-line px-2 py-1">
+                <div className="min-w-0 flex-1">
+                  <p className="truncate">{l.brand} {l.name}</p>
+                  <p className="text-xs text-muted">Sold by {l.seller} · {money(l.unitPrice)}</p>
+                  {info.delivered && <p className="text-xs text-muted">{l.rule === "none" ? "Not returnable for a change of mind" : l.changeDaysLeft > 0 ? `Change of mind: ${l.changeDaysLeft} day${l.changeDaysLeft === 1 ? "" : "s"} left${l.rule === "sealed" ? " (seal intact)" : " (unopened)"}${l.returnDays > 10 ? ` · ${l.returnDays}-day seller window` : ""}` : "Change-of-mind window closed"} · Problems: {l.problemDaysLeft} days left{l.warrantyMonths ? ` (${l.warrantyMonths}-month seller warranty)` : ""}</p>}
+                </div>
+                <select disabled={info.delivered && (reason === "changed_mind" ? l.rule === "none" || l.changeDaysLeft <= 0 : (["damaged", "wrong"].includes(reason) ? l.fastDaysLeft : l.problemDaysLeft) <= 0)} value={pick[l.productId] ?? 0} onChange={(e) => setPick({ ...pick, [l.productId]: Number(e.target.value) })} className="rounded border border-line px-2 py-1 disabled:opacity-40">
                   {Array.from({ length: l.qty + 1 }, (_, n) => <option key={n} value={n}>{n}</option>)}
                 </select>
               </li>
