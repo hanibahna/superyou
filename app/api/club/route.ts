@@ -4,6 +4,7 @@ import { z } from "zod";
 import { tierFor } from "@/lib/growth";
 import { getGrowth, getMember, joinClub, orderIdsByPhone, yearSpend } from "@/lib/growth-store";
 import { getOrder, publicOrder } from "@/lib/orders";
+import { MARKET } from "@/lib/market-mode";
 import { addressListSchema } from "@/lib/addresses";
 import { getAddresses, saveAddresses } from "@/lib/address-store";
 
@@ -20,7 +21,8 @@ export async function GET(req: NextRequest) {
   return NextResponse.json({
     game,
     member: m ? { name: m.name, points: m.points, lifetimePoints: m.lifetimePoints, spend, tier: t.tier.name, next: t.next?.name, toNext: t.toNext, rewards: m.rewards.slice(-10), birthday: m.birthday ?? "", ref: m.ref ?? "", history: (m.history ?? []).slice(-50).reverse() } : null,
-    orders: orders.filter((o) => !!o).map((o) => publicOrder(o!)),
+    // Marketplace copy: each order carries its private page link (tracking, sellers, invoices, returns).
+    orders: orders.filter((o) => !!o).map((o) => ({ ...publicOrder(o!), ...(MARKET ? { link: `/order/?id=${o!.id}&t=${o!.accessToken}` } : {}) })),
   });
 }
 

@@ -4,12 +4,15 @@ import Link from "next/link";
 import { useState } from "react";
 import type { Application, MarketCfg, Payout, Seller, SubOrder } from "@/lib/market";
 import type { ReturnReq } from "@/lib/market-returns";
+import type { ProductRequest } from "@/lib/market-extra";
 import { DEFAULT_PRODUCT_RULES, PLATFORM_PROMISE, RETURN_RULE_TEXT, ruleFor, type ProductRule } from "@/lib/market-promise";
 
 type Row = Seller & { offers: number; bal: { due: number; pending: number; dueIds: string[]; paid: number; adjIds?: string[] } };
 const m = (n: number) => `$${n.toFixed(2)}`;
 const d = (s?: string) => (s ? new Date(s).toLocaleString("en-GB", { timeZone: "Asia/Beirut", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "");
-const TABS = ["Overview", "Applications", "Sellers", "Pick-up round", "Returns", "Payouts", "Commission", "Product rules"] as const;
+const TABS = ["Overview", "Applications", "Sellers", "Pick-up round", "Returns", "Payouts", "Product requests", "Questions", "Messages", "Commission", "Product rules"] as const;
+type AQ = { id: string; productId: string; product: string; slug: string; q: string; at: string };
+type AThread = { sellerId: string; seller: string; msgs: { from: "seller" | "superyou"; text: string; at: string }[]; unread: number };
 
 async function post(body: unknown) {
   const r = await fetch("/api/admin/market/", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
@@ -18,7 +21,7 @@ async function post(body: unknown) {
   return j;
 }
 
-export function MarketAdmin({ cfg, categories, stats, sellers, apps, subs, payouts, returns }: { cfg: MarketCfg; categories: string[]; stats: Record<string, number>; sellers: Row[]; apps: Application[]; subs: SubOrder[]; payouts: Payout[]; returns: ReturnReq[] }) {
+export function MarketAdmin({ cfg, categories, stats, sellers, apps, subs, payouts, returns, questions, threads, requests }: { cfg: MarketCfg; categories: string[]; stats: Record<string, number>; sellers: Row[]; apps: Application[]; subs: SubOrder[]; payouts: Payout[]; returns: ReturnReq[]; questions: AQ[]; threads: AThread[]; requests: ProductRequest[] }) {
   const [tab, setTab] = useState<(typeof TABS)[number]>("Overview");
   const [msg, setMsg] = useState("");
   const [link, setLink] = useState<{ name: string; url: string } | null>(null);
@@ -39,7 +42,7 @@ export function MarketAdmin({ cfg, categories, stats, sellers, apps, subs, payou
       <div className="flex flex-wrap gap-2">
         {TABS.map((t) => (
           <button key={t} onClick={() => setTab(t)} className={`rounded-full px-4 py-1.5 text-sm ${tab === t ? "bg-ink text-white" : "bg-white shadow-sm"}`}>
-            {t}{t === "Applications" && newApps ? ` (${newApps})` : ""}{t === "Pick-up round" && toPick.length ? ` (${toPick.length})` : ""}{t === "Returns" && returns.filter((r) => !["refunded", "rejected"].includes(r.status)).length ? ` (${returns.filter((r) => !["refunded", "rejected"].includes(r.status)).length})` : ""}
+            {t}{t === "Applications" && newApps ? ` (${newApps})` : ""}{t === "Pick-up round" && toPick.length ? ` (${toPick.length})` : ""}{t === "Questions" && questions.length ? ` (${questions.length})` : ""}{t === "Messages" && threads.some((x) => x.unread) ? ` (${threads.reduce((a, x) => a + x.unread, 0)})` : ""}{t === "Product requests" && requests.some((r) => r.status === "new") ? ` (${requests.filter((r) => r.status === "new").length})` : ""}{t === "Returns" && returns.filter((r) => !["refunded", "rejected"].includes(r.status)).length ? ` (${returns.filter((r) => !["refunded", "rejected"].includes(r.status)).length})` : ""}
           </button>
         ))}
       </div>
@@ -74,6 +77,7 @@ export function MarketAdmin({ cfg, categories, stats, sellers, apps, subs, payou
               <button onClick={() => run({ action: "demo", add: true })} className="underline">Add demo sellers again</button>
             </div>
           </div>
+          <BannerEdit cfg={cfg} run={run} />
         </section>
       )}
 
@@ -166,6 +170,9 @@ export function MarketAdmin({ cfg, categories, stats, sellers, apps, subs, payou
 
       {tab === "Returns" && <Returns returns={returns} name={name} />}
       {tab === "Payouts" && <Payouts sellers={sellers} payouts={payouts} run={run} />}
+      {tab === "Product requests" && <Requests requests={requests} name={name} categories={categories} run={run} />}
+      {tab === "Questions" && <AdminQuestions items={questions} run={run} />}
+      {tab === "Messages" && <AdminMessages threads={threads} run={run} />}
       {tab === "Commission" && <Commission cfg={cfg} categories={categories} run={run} />}
       {tab === "Product rules" && <Rules cfg={cfg} categories={categories} run={run} />}
     </div>
@@ -308,5 +315,92 @@ function Rules({ cfg, categories, run }: { cfg: MarketCfg; categories: string[];
         <button onClick={() => run({ action: "rules", rules: r })} className="mt-3 rounded-lg bg-ink px-4 py-2 text-sm font-semibold text-white">Save</button>
       </div>
     </section>
+  );
+}
+
+/** The home page banner (marketplace copy): a short line with a link, optionally until a date. */
+function BannerEdit({ cfg, run }: { cfg: MarketCfg; run: (b: unknown, reload?: boolean) => Promise<unknown> }) {
+  const [b, setB] = useState({ title: "", text: "", href: "", button: "", until: "", ...cfg.banner });
+  const f = (k: keyof typeof b, ph: string, w = "w-full") => <input value={b[k] ?? ""} onChange={(e) => setB({ ...b, [k]: e.target.value })} placeholder={ph} className={`${w} rounded-lg border border-line px-3 py-2`} />;
+  return (
+    <div className="col-span-2 space-y-2 rounded-xl bg-white p-4 text-sm shadow-sm md:col-span-3">
+      <p className="font-semibold">Home page banner</p>
+      <p className="text-xs text-muted">Shown under the search on the marketplace home page. Leave the title empty to hide it.</p>
+      {f("title", "Title, e.g. Winter skincare week: up to 30% off")}
+      {f("text", "Line under the title (optional)")}
+      <div className="flex flex-wrap gap-2">{f("href", "Link, e.g. /shop/skincare/", "min-w-0 flex-1")}{f("button", "Button text", "w-40")}<input type="date" value={b.until ?? ""} onChange={(e) => setB({ ...b, until: e.target.value })} className="rounded-lg border border-line px-3 py-2" title="Hide after this day (optional)" /></div>
+      <button onClick={() => run({ action: "banner", banner: b.title.trim() ? b : null })} className="rounded-lg bg-ink px-4 py-2 font-semibold text-white">Save banner</button>
+    </div>
+  );
+}
+
+/** New products sellers asked for: approve to add the product (SuperYou not stocking it) with the seller's offer. */
+function Requests({ requests, name, categories, run }: { requests: ProductRequest[]; name: (id: string) => string; categories: string[]; run: (b: unknown, reload?: boolean) => Promise<unknown> }) {
+  const [cat, setCat] = useState<Record<string, string>>({});
+  const [reply, setReply] = useState<Record<string, string>>({});
+  if (!requests.length) return <p className="rounded-xl bg-white p-4 text-sm text-muted shadow-sm">No product requests yet. Sellers send them from Seller Central → Inventory.</p>;
+  return (
+    <ul className="space-y-3">
+      {requests.map((r) => (
+        <li key={r.id} className="rounded-xl bg-white p-4 text-sm shadow-sm">
+          <div className="flex flex-wrap items-start gap-3">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            {r.image && <img src={r.image} alt="" className="h-16 w-16 rounded border border-line object-contain" />}
+            <div className="min-w-0 flex-1">
+              <p className="font-semibold">{r.brand} {r.name} {r.size}</p>
+              <p className="text-xs text-muted">{name(r.sellerId)} · {d(r.at)} · barcode {r.barcode} · {r.category} · ${r.price.toFixed(2)} · stock {r.stock}{r.link ? <> · <a href={r.link} target="_blank" rel="noreferrer" className="underline">brand page</a></> : null}</p>
+              {r.description && <p className="mt-1 text-xs">{r.description}</p>}
+              {r.note && <p className="mt-1 text-xs text-muted">Note: {r.note}</p>}
+            </div>
+            <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${r.status === "new" ? "bg-[#fff7e6]" : r.status === "approved" ? "bg-[#ecfdf3] text-[#046c4e]" : "bg-[#f2f2f2] text-muted"}`}>{r.status}</span>
+          </div>
+          {r.status === "new" && (
+            <div className="mt-3 flex flex-wrap items-center gap-2">
+              <select value={cat[r.id] ?? (categories.includes(r.category) ? r.category : "")} onChange={(e) => setCat({ ...cat, [r.id]: e.target.value })} className="rounded-lg border border-line px-2 py-1.5"><option value="">Category…</option>{categories.map((c) => <option key={c} value={c}>{c}</option>)}</select>
+              <input value={reply[r.id] ?? ""} onChange={(e) => setReply({ ...reply, [r.id]: e.target.value })} placeholder="Note to the seller (optional)" className="min-w-0 flex-1 rounded-lg border border-line px-3 py-1.5" />
+              <button onClick={() => run({ action: "request", id: r.id, approve: true, category: cat[r.id] ?? r.category, reply: reply[r.id] })} className="rounded-lg bg-ink px-3 py-1.5 font-semibold text-white">Add product</button>
+              <button onClick={() => run({ action: "request", id: r.id, approve: false, reply: reply[r.id] })} className="rounded-lg border border-line px-3 py-1.5">Decline</button>
+            </div>
+          )}
+          {r.productId && <p className="mt-2 text-xs">Added: <Link href={`/admin/products/${r.productId}/`} className="underline">edit the product (photos, description)</Link></p>}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** Customer questions nobody has answered yet: answer as SuperYou, or hide. */
+function AdminQuestions({ items, run }: { items: AQ[]; run: (b: unknown, reload?: boolean) => Promise<unknown> }) {
+  const [a, setA] = useState<Record<string, string>>({});
+  if (!items.length) return <p className="rounded-xl bg-white p-4 text-sm text-muted shadow-sm">No unanswered questions. Sellers answer in Seller Central; you can answer or hide any question here.</p>;
+  return (
+    <ul className="space-y-3">
+      {items.map((q) => (
+        <li key={q.id} className="rounded-xl bg-white p-4 text-sm shadow-sm">
+          <p className="text-xs text-muted"><Link href={`/products/${q.slug}/#questions`} className="underline">{q.product}</Link> · {d(q.at)}</p>
+          <p className="mt-1 font-semibold">{q.q}</p>
+          <div className="mt-2 flex gap-2"><input value={a[q.id] ?? ""} onChange={(e) => setA({ ...a, [q.id]: e.target.value })} placeholder="Answer as SuperYou" className="min-w-0 flex-1 rounded-lg border border-line px-3 py-1.5" /><button onClick={() => run({ action: "answer", productId: q.productId, qid: q.id, a: a[q.id] ?? "" })} className="rounded-lg bg-ink px-3 font-semibold text-white">Answer</button><button onClick={() => run({ action: "hideq", productId: q.productId, qid: q.id })} className="rounded-lg border border-line px-3">Hide</button></div>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** Conversations with sellers. */
+function AdminMessages({ threads, run }: { threads: AThread[]; run: (b: unknown, reload?: boolean) => Promise<unknown> }) {
+  const [open, setOpen] = useState(threads[0]?.sellerId ?? "");
+  const [text, setText] = useState("");
+  const t = threads.find((x) => x.sellerId === open);
+  if (!threads.length) return <p className="rounded-xl bg-white p-4 text-sm text-muted shadow-sm">No messages yet. Sellers write from Seller Central → Messages.</p>;
+  return (
+    <div className="grid gap-3 md:grid-cols-[220px_1fr]">
+      <ul className="rounded-xl bg-white p-2 text-sm shadow-sm">{threads.map((x) => <li key={x.sellerId}><button onClick={() => { setOpen(x.sellerId); if (x.unread) void run({ action: "readmsg", sellerId: x.sellerId }, false); }} className={`w-full rounded px-2 py-1.5 text-left ${open === x.sellerId ? "bg-brand-50 font-semibold" : ""}`}>{x.seller}{x.unread ? <span className="ms-1 rounded-full bg-[#f5a524] px-1.5 text-xs font-bold">{x.unread}</span> : null}</button></li>)}</ul>
+      {t && (
+        <div className="rounded-xl bg-white p-4 shadow-sm">
+          <div className="max-h-96 space-y-2 overflow-y-auto">{t.msgs.map((m2, i) => <div key={i} className={`max-w-[85%] rounded-xl px-3 py-2 text-sm ${m2.from === "superyou" ? "ms-auto bg-[#e7f4f5]" : "bg-[#f6f6f6]"}`}><p className="whitespace-pre-wrap">{m2.text}</p><p className="text-[10px] text-muted">{m2.from === "superyou" ? "SuperYou" : t.seller} · {d(m2.at)}</p></div>)}</div>
+          <div className="mt-3 flex gap-2"><textarea value={text} onChange={(e) => setText(e.target.value)} rows={2} placeholder={`Reply to ${t.seller}`} className="min-w-0 flex-1 rounded-lg border border-line px-3 py-2 text-sm" /><button onClick={() => text.trim() && run({ action: "message", sellerId: t.sellerId, text: text.trim() })} className="rounded-lg bg-ink px-4 font-semibold text-white">Send</button></div>
+        </div>
+      )}
+    </div>
   );
 }

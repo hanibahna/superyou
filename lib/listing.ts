@@ -16,7 +16,7 @@ import type { ProductSource, SearchSettings } from "@/lib/site";
 import { getCollections, getSearchSettings } from "@/lib/site-store";
 
 /** One card on a listing = one item, possibly with several sizes/shades. */
-export type CardItem = ProductLite & { variantCount: number; priceMax: number; /** Marketplace copy: other sellers' offers (count incl. SuperYou, lowest price). */ offers?: { n: number; from: number } };
+export type CardItem = ProductLite & { variantCount: number; priceMax: number; /** Marketplace copy: the offer shown (seller, days to arrive) and how many offers there are. */ seller?: string; mk?: { seller: string; sellerSlug: string; days: number; n: number; from: number } };
 
 export function toCards(list: ProductLite[]): CardItem[] {
   const groups = new Map<string, ProductLite[]>();
@@ -64,6 +64,7 @@ export type ShopQuery = {
   /** Marketplace copy: only one seller's products, and customer rating (4 = 4★ & up). */
   seller?: string;
   rating?: number;
+  fast?: boolean;
 };
 
 export type ShopResult = {
@@ -81,6 +82,8 @@ export type ShopResult = {
     /** Marketplace copy: sellers with a count of matching products, and how many are rated 4★ and up. */
     sellers?: { slug: string; name: string; count: number }[];
     rated4?: number;
+    fast?: number;
+    sellerCount?: number;
   };
   taxonomy: Taxonomy;
   search: Pick<SearchSettings, "filters" | "popular">;
@@ -93,7 +96,11 @@ export async function queryShop(q: ShopQuery): Promise<ShopResult> {
   if (q.collection) list = await collectionMembers(q.collection, list);
   if (q.q) {
     list = searchProducts(list, q.q, taxonomy, ss);
-    if (ss.outOfStock === "hide") list = list.filter((p) => p.inStock);
+    if (ss.outOfStock === "hide") {
+      // Marketplace copy: a product another seller has in stock is in stock, even when SuperYou has none.
+      const sellerStock = MARKET ? new Set([...(await (await import("@/lib/market")).allOffers())].filter(([, l]) => l.some((o) => o.stock > 0)).map(([id]) => id)) : null;
+      list = list.filter((p) => p.inStock || !!sellerStock?.has(p.id));
+    }
   }
   const prices = list.map((p) => p.price);
   const priceRange: [number, number] = prices.length ? [Math.floor(Math.min(...prices)), Math.ceil(Math.max(...prices))] : [0, 0];
@@ -129,13 +136,14 @@ export async function queryShop(q: ShopQuery): Promise<ShopResult> {
     filtered = filtered.filter((p) => passes(p));
   }
 
-  // Marketplace copy: seller and customer-rating filters (counted before their own filter).
-  let market: { sellers: ShopResult["facets"]["sellers"]; rated4: number; offers: Map<string, { n: number; from: number }> } | undefined;
+  // Marketplace copy: seller, customer-rating and delivery-speed filters (counted before their own filter).
+  let market: { sellers: ShopResult["facets"]["sellers"]; rated4: number; fast: number } | undefined;
+  let cards = toCards(filtered);
   if (MARKET) {
     const mk = await import("@/lib/market");
-    const [offers, map] = await Promise.all([mk.allOffers(), mk.sellers()]);
+    const [offers, map, settings] = await Promise.all([mk.allOffers(), mk.sellers(), (await import("@/lib/site-store")).getSettings()]);
+    const base = mk.baseDeliveryDays(settings.delivery.estimate);
     const active = [...map.values()].filter((s) => s.status === "active");
-    const ids = new Set(active.map((s) => s.id));
     const sellsIt = (p: ProductLite, sid: string) => (sid === mk.SELF ? p.inStock : !!offers.get(p.id)?.some((o) => o.sellerId === sid && o.stock > 0));
     const sellerFacet = [{ slug: mk.SELF_SELLER.slug, id: mk.SELF, name: "SuperYou" }, ...active.map((s) => ({ slug: s.slug, id: s.id, name: s.name }))];
     const wantSeller = q.seller ? sellerFacet.find((s) => s.slug === q.seller) : undefined;
@@ -143,18 +151,12 @@ export async function queryShop(q: ShopQuery): Promise<ShopResult> {
     const sellers = sellerFacet.map((s) => ({ slug: s.slug, name: s.name, count: slugsOf(filtered.filter((p) => sellsIt(p, s.id))) })).filter((s) => s.count > 0 || s.slug === q.seller);
     if (wantSeller) filtered = filtered.filter((p) => sellsIt(p, wantSeller.id));
     if (q.rating) filtered = filtered.filter((p) => (p.rating ?? 0) >= q.rating! && (p.reviewCount ?? 0) > 0);
-    const om = new Map<string, { n: number; from: number }>();
-    for (const p of filtered) {
-      const live = (offers.get(p.id) ?? []).filter((o) => o.stock > 0 && ids.has(o.sellerId));
-      if (!live.length) continue;
-      const prices = [...live.map((o) => o.price), ...(p.inStock ? [p.price] : [])];
-      om.set(p.id, { n: prices.length, from: Math.min(...prices) });
-    }
-    market = { sellers, rated4, offers: om };
+    cards = await mk.applyBestOffers(toCards(filtered), base, q.seller);
+    // "Arrives in 2 days or less": the offer shown can arrive within the shop's usual time.
+    const fast = slugsOf(cards.filter((c) => (c as { mk?: { days: number } }).mk!.days <= Math.max(2, base)));
+    if (q.fast) cards = cards.filter((c) => (c as { mk?: { days: number } }).mk!.days <= Math.max(2, base));
+    market = { sellers, rated4, fast };
   }
-
-  let cards = toCards(filtered);
-  if (market) cards = cards.map((c) => (market!.offers.has(c.id) ? { ...c, offers: market!.offers.get(c.id) } : c));
   if (q.instock) cards = cards.filter((c) => c.inStock);
 
   const sort = q.sort ?? ss.defaultSort;
@@ -196,7 +198,7 @@ export async function queryShop(q: ShopQuery): Promise<ShopResult> {
       // Women / Men were removed from the shop (28 Nov 2026): the "For" filter only shows while one is already chosen.
       who: q.for ? who : undefined,
       sports,
-      ...(market ? { sellers: market.sellers, rated4: market.rated4 } : {}),
+      ...(market ? { sellers: market.sellers, rated4: market.rated4, fast: market.fast, sellerCount: (market.sellers ?? []).filter((x) => x.count > 0).length } : {}),
     },
     taxonomy,
     search: { filters: ss.filters, popular: ss.popular },

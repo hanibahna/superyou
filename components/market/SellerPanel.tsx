@@ -8,7 +8,7 @@ export type MarketOffer = {
   sellerId: string; sellerName: string; sellerSlug: string; self: boolean; rating: number; ratings: number; area: string;
   price: number; stock: number; inStock: boolean; cartId: string; best?: boolean; expiry?: string; prepHours: number;
   /** Layer 3: what this seller adds (never below SuperYou's 10 days). */
-  returnDays: number; warrantyMonths: number;
+  returnDays: number; warrantyMonths: number; wasPrice?: number; dealUntil?: string;
 };
 
 /** Marketplace: who sells this item, and the other sellers' prices (one tap to buy from another seller). */
@@ -49,7 +49,9 @@ export function SellerPanel({ offers, offer, onPick, warranty = false }: { offer
                       {o.returnDays > 10 ? ` · ${o.returnDays}-day returns` : ""}{o.warrantyMonths > 0 && warranty ? ` · ${o.warrantyMonths}-mo warranty` : ""}
                     </p>
                   </div>
+                  {o.wasPrice && <span className="mr-1 text-xs text-muted line-through">{money(o.wasPrice)}</span>}
                   <span className="font-bold">{money(o.price)}</span>
+                  {o.dealUntil && <span className="block text-[11px] font-semibold text-[#cc0c39]">Deal until {new Date(o.dealUntil + "T12:00:00").toLocaleDateString("en-GB", { day: "numeric", month: "short" })}</span>}
                   {o.sellerId === offer.sellerId ? (
                     <span className="w-20 text-center text-xs font-semibold text-brand-600">Selected</span>
                   ) : (

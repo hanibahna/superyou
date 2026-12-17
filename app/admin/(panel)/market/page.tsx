@@ -16,6 +16,8 @@ export default async function MarketPage() {
   const offerCount = new Map<string, number>();
   for (const list of offers.values()) for (const o of list) offerCount.set(o.sellerId, (offerCount.get(o.sellerId) ?? 0) + 1);
   const live = subs.filter((s) => !s.test);
+  const x = await import("@/lib/market-extra");
+  const [openQs, threads, reqs] = await Promise.all([x.openQuestions(), x.allThreads(), x.requests()]);
   const stats = {
     sellers: [...map.values()].filter((s) => s.status === "active").length,
     products: offers.size,
@@ -34,6 +36,9 @@ export default async function MarketPage() {
       subs={subs}
       payouts={pays}
       returns={rets}
+      questions={openQs.map((q) => { const p = idx.byId.get(q.productId); return { id: q.id, productId: q.productId, product: p ? `${p.brand} ${p.name}` : q.productId, slug: p?.slug ?? "", q: q.q, at: q.at }; })}
+      threads={threads.map((t) => ({ sellerId: t.seller.id, seller: t.seller.name, msgs: t.thread.msgs, unread: x.unread(t.thread, "superyou") }))}
+      requests={reqs}
     />
   );
 }

@@ -4,8 +4,11 @@ import Link from "next/link";
 import { useState } from "react";
 import type { Adjustment, Payout, SellerProfile, SubOrder } from "@/lib/market";
 import { call, Inventory, type Off } from "./SellerInventory";
+import { Messages, Notifications, PasswordBox, Questions, RequestProduct, StatementCsv, type Note, type SellerMsg, type SellerQ, type SellerReq } from "./SellerExtras";
 
-export type Tab = "dashboard" | "orders" | "inventory" | "pricing" | "payments" | "performance" | "settings" | "setup";
+type Extras = { questions: SellerQ[]; msgs: SellerMsg[]; notes: Note[]; openQs: number; newMsgs: number; hasAccount: boolean; requests: SellerReq[] };
+
+export type Tab = "dashboard" | "orders" | "inventory" | "pricing" | "payments" | "performance" | "questions" | "messages" | "settings" | "setup";
 type Stats = {
   sales: { today: number; d7: number; d30: number; units30: number; orders30: number };
   open: number; ready: number;
@@ -24,10 +27,10 @@ const STATUS: Record<SubOrder["status"], [string, string]> = {
   new: ["To prepare", "bg-[#fff7e6] text-[#92400e]"], ready: ["Ready for pick-up", "bg-[#eef2ff] text-[#312e81]"], picked: ["Picked up", "bg-[#f2f2f2] text-ink"],
   delivered: ["Delivered", "bg-[#ecfdf3] text-[#046c4e]"], cancelled: ["Cancelled", "bg-[#f2f2f2] text-muted"], returned: ["Returned", "bg-[#f2f2f2] text-muted"],
 };
-const NAV: [Tab, string][] = [["dashboard", "Dashboard"], ["orders", "Orders"], ["inventory", "Inventory"], ["pricing", "Pricing"], ["payments", "Payments"], ["performance", "Account health"], ["settings", "Settings"]];
+const NAV: [Tab, string][] = [["dashboard", "Dashboard"], ["orders", "Orders"], ["inventory", "Inventory"], ["pricing", "Pricing"], ["payments", "Payments"], ["performance", "Account health"], ["questions", "Questions"], ["messages", "Messages"], ["settings", "Settings"]];
 const card = "rounded-xl border border-[#d5d9d9] bg-white p-4 shadow-[0_1px_2px_rgba(15,17,17,.08)]";
 
-export function SellerCentral({ tab, seller, cfg, stats, subs, offers, payouts, adjustments, categories }: { tab: Tab; seller: SellerView; cfg: { holdDays: number; orderFee: number; rates: Record<string, number>; defaultRate: number }; stats: Stats; subs: (SubOrder & { label: string })[]; offers: Off[]; payouts: Payout[]; adjustments: Adjustment[]; categories: string[] }) {
+export function SellerCentral({ tab, seller, cfg, stats, subs, offers, payouts, adjustments, categories, extras }: { extras: Extras; tab: Tab; seller: SellerView; cfg: { holdDays: number; orderFee: number; rates: Record<string, number>; defaultRate: number }; stats: Stats; subs: (SubOrder & { label: string })[]; offers: Off[]; payouts: Payout[]; adjustments: Adjustment[]; categories: string[] }) {
   const [err, setErr] = useState("");
   const run = async (body: unknown) => { setErr(""); try { await call(body); location.reload(); } catch (e) { setErr((e as Error).message); } };
   const live = seller.status === "active";
@@ -45,7 +48,7 @@ export function SellerCentral({ tab, seller, cfg, stats, subs, offers, payouts, 
         <nav className="border-t border-white/10 bg-[#00464f]">
           <div className="container-x no-scrollbar flex gap-1 overflow-x-auto whitespace-nowrap text-sm">
             {(seller.status === "active" || seller.status === "paused" ? NAV : [["setup", "Set up your account"] as [Tab, string], ...NAV]).map(([k, l]) => (
-              <Link key={k} href={`/seller/?tab=${k}`} className={`px-3 py-2.5 ${tab === k ? "border-b-2 border-[#7fdbca] font-semibold" : "text-white/80 hover:text-white"}`}>{l}{k === "orders" && stats.open ? <span className="ms-1 rounded-full bg-[#f5a524] px-1.5 text-xs font-bold text-ink">{stats.open}</span> : null}</Link>
+              <Link key={k} href={`/seller/?tab=${k}`} className={`px-3 py-2.5 ${tab === k ? "border-b-2 border-[#7fdbca] font-semibold" : "text-white/80 hover:text-white"}`}>{l}{(k === "orders" ? stats.open : k === "questions" ? extras.openQs : k === "messages" ? extras.newMsgs : 0) ? <span className="ms-1 rounded-full bg-[#f5a524] px-1.5 text-xs font-bold text-ink">{k === "orders" ? stats.open : k === "questions" ? extras.openQs : extras.newMsgs}</span> : null}</Link>
             ))}
           </div>
         </nav>
@@ -58,13 +61,15 @@ export function SellerCentral({ tab, seller, cfg, stats, subs, offers, payouts, 
         {seller.status === "paused" && <Notice tone="warn">Your listings are paused by SuperYou. Contact the team.</Notice>}
         {err && <p className="rounded-lg bg-sale/10 p-3 text-sm text-sale">{err}</p>}
 
-        {tab === "dashboard" && <Dashboard stats={stats} subs={subs} live={live} />}
+        {tab === "dashboard" && <><Notifications notes={extras.notes} /><Dashboard stats={stats} subs={subs} live={live} /></>}
         {tab === "orders" && <Orders subs={subs} run={run} />}
-        {tab === "inventory" && <Inventory offers={offers} run={run} setErr={setErr} />}
+        {tab === "inventory" && <><Inventory offers={offers} run={run} setErr={setErr} /><RequestProduct categories={categories} mine={extras.requests} /></>}
         {tab === "pricing" && <Pricing stats={stats} run={run} />}
         {tab === "payments" && <Payments stats={stats} subs={subs} payouts={payouts} adjustments={adjustments} cfg={cfg} />}
         {tab === "performance" && <Health stats={stats} prepHours={seller.prepHours} />}
-        {tab === "settings" && <Settings seller={seller} run={run} />}
+        {tab === "questions" && <Questions items={extras.questions} />}
+        {tab === "messages" && <Messages msgs={extras.msgs} />}
+        {tab === "settings" && <><Settings seller={seller} run={run} /><PasswordBox hasAccount={extras.hasAccount} /></>}
         {tab === "setup" && <Setup seller={seller} categories={categories} setErr={setErr} />}
       </div>
     </div>
@@ -200,7 +205,7 @@ function Payments({ stats, subs, payouts, adjustments, cfg }: { stats: Stats; su
         <Widget title="Paid to you so far" value={m(stats.balance.paid)} />
       </div>
       <section className={`${card} overflow-x-auto`}>
-        <h2 className="font-bold">Statement</h2>
+        <div className="flex flex-wrap items-baseline justify-between gap-2"><h2 className="font-bold">Statement</h2><StatementCsv subs={subs} adjustments={adjustments} /></div>
         <table className="mt-2 w-full text-sm">
           <thead className="text-left text-xs text-muted"><tr><th className="py-1">Order</th><th>Status</th><th className="text-right">Sale</th><th className="text-right">Commission</th><th className="text-right">Fee</th><th className="text-right">You get</th><th>Payable</th></tr></thead>
           <tbody className="divide-y divide-line">
@@ -230,7 +235,7 @@ function Health({ stats, prepHours }: { stats: Stats; prepHours: number }) {
     ["Ready on time", `${h.onTimePct}%`, `Parcels marked ready within your ${prepHours} hours. Target: 90% or more.`, h.onTimePct >= 90],
     ["Late right now", String(h.late), "Orders older than your preparation time and not ready yet. Target: 0.", h.late === 0],
     ["Cancellations by seller", `${h.cancelPct}%`, "Orders cancelled because of stock. Target: under 2.5%.", h.cancelPct <= 2.5],
-    ["Returns", `${h.returnPct}%`, "Unopened returns within 7 days.", h.returnPct <= 5],
+    ["Returns", `${h.returnPct}%`, "Orders with a return, any reason. Target: under 5%.", h.returnPct <= 5],
   ];
   return (
     <section className={card}>

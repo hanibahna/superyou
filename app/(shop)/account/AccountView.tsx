@@ -136,6 +136,7 @@ function OrderRow({ o }: { o: Order }) {
         <p className="truncate text-muted">{o.lines.filter((l) => !l.gift).map((l) => `${l.qty}× ${l.name}`).join(", ")}</p>
         <p className="text-xs capitalize text-muted">{o.status.replace(/_/g, " ")}</p>
       </div>
+      {(o as Order & { link?: string }).link && <Link href={(o as Order & { link?: string }).link!} className="rounded-full bg-ink px-4 py-1.5 font-semibold text-white">{t("Track, invoices & returns")}</Link>}
       <button onClick={again} className="rounded-full border border-ink px-4 py-1.5 font-semibold">{t("Buy again")}</button>
       {state && <span className="w-full text-xs text-brand-700">{state}</span>}
     </li>

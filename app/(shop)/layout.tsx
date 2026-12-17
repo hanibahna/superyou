@@ -33,6 +33,7 @@ import { XmasStyle } from "@/components/XmasStyle";
 import { xmasPublic } from "@/lib/xmas-store";
 import { MARKET } from "@/lib/market-mode";
 import { MarketHeader } from "@/components/market/MarketHeader";
+import { MarketFooter, MarketTabBar, ShopOnlyNote } from "@/components/market/MarketChrome";
 
 // Catalog lives in the database, so pages render on request and always show current data.
 export const dynamic = "force-dynamic";
@@ -59,17 +60,16 @@ export default async function ShopLayout({ children }: { children: React.ReactNo
   return (
     <ShopNavProvider nav={menus}>
     <ShopProvider>
-      {xmas?.on && <XmasStyle x={xmas} />}
+      {xmas?.on && !MARKET && <XmasStyle x={xmas} />}
       {/* Inside the iPhone app (its web pages say "SuperYouApp"): no site header, footer, tab bar or pop-ups; the app has its own.
           The HTML is the same for app and web so pages can be cached; WebOnly and html[data-app] hide these in the app. */}
       <a href="#main" className="sr-only z-[100] rounded-full bg-ink px-4 py-2 text-sm font-bold text-white focus:not-sr-only focus:fixed focus:start-3 focus:top-3">{lang === "ar" ? "انتقل إلى المحتوى" : lang === "fr" ? "Aller au contenu" : "Skip to content"}</a>
       <WebOnly>
         {MARKET ? (
           <>
-            <div className="bg-[#0f1111] px-3 py-1.5 text-center text-xs text-white">
-              Marketplace test copy · orders placed here are not delivered · <a href="/sell/" className="font-semibold underline">Sell on SuperYou</a> · <a href="/seller/" className="underline">Seller portal</a>
-            </div>
+            <div className="truncate bg-[#0f1111] px-3 py-1 text-center text-[11px] text-white/80">Test copy: orders here are not delivered</div>
             <MarketHeader taxonomy={taxonomy} sellers={marketSellers} />
+            <ShopOnlyNote />
           </>
         ) : (
           <>
@@ -81,26 +81,26 @@ export default async function ShopLayout({ children }: { children: React.ReactNo
       </WebOnly>
       <main id="main" tabIndex={-1} className="min-h-[60vh] outline-none">{children}</main>
       <WebOnly>
-        <TrustStrip />
-        <Footer categories={taxonomy.categories} />
+        {MARKET ? <MarketFooter categories={taxonomy.categories} /> : <><TrustStrip /><Footer categories={taxonomy.categories} /></>}
       </WebOnly>
       <CartDrawer />
       <WebOnly>
         {chat ? <WaChat cfg={chat} stacked={!!aiCfg} /> : waOn ? <FloatingWidgets /> : null}
-        {aiCfg && <Advisor cfg={aiCfg} merged={!!chat} />}
-        {aiCfg && chat && <HelpButton aiName={aiCfg.name} />}
+        {/* Marketplace copy: one floating help button (WhatsApp); no pop-ups, scroll arrows or Christmas extras. */}
+        {aiCfg && !MARKET && <Advisor cfg={aiCfg} merged={!!chat} />}
+        {aiCfg && chat && !MARKET && <HelpButton aiName={aiCfg.name} />}
         <PageViews />
-        <SignupPopup />
-        <WaPricePopup />
-        {launchItems.length > 0 && <LaunchOfferPopup items={launchItems} endsAt={LAUNCH_OFFER.endsAt} />}
+        {!MARKET && <SignupPopup />}
+        {!MARKET && <WaPricePopup />}
+        {launchItems.length > 0 && !MARKET && <LaunchOfferPopup items={launchItems} endsAt={LAUNCH_OFFER.endsAt} />}
         <RefCapture />
         <Motion />
-        <ScrollCue />
-        <MobileTabBar />
-        {xmas?.on && <XmasFxLazy x={xmas} />}
+        {!MARKET && <ScrollCue />}
+        {MARKET ? <MarketTabBar /> : <MobileTabBar />}
+        {xmas?.on && !MARKET && <XmasFxLazy x={xmas} />}
       </WebOnly>
       {/* The app opens the Christmas show and contest with ?dance=1 / ?contest=1; no launcher button in the app. */}
-      {xmas?.dance && <Suspense fallback={null}><XmasDanceLazy x={xmas} /></Suspense>}
+      {xmas?.dance && !MARKET && <Suspense fallback={null}><XmasDanceLazy x={xmas} /></Suspense>}
       <Presence />
     </ShopProvider>
     </ShopNavProvider>

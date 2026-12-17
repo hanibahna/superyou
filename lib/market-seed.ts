@@ -76,7 +76,7 @@ export async function seedDemoSellers(all: ProductLite[]) {
       const h = hash(`${s.id}:${p.id}`);
       const f = 0.94 + (h % 15) / 100; // 0.94 … 1.08
       const price = Math.max(1, Math.round(p.price * f * 2) / 2 - 0.01);
-      await setOffer(p.id, { sellerId: s.id, price: +price.toFixed(2), stock: 2 + (h % 14), ...(s.kind === "pharmacy" ? { expiry: `2027-${String(3 + (h % 9)).padStart(2, "0")}` } : {}), updatedAt: new Date().toISOString() });
+      await setOffer(p.id, { sellerId: s.id, price: +price.toFixed(2), stock: 2 + (h % 14), ...(s.kind === "pharmacy" ? { expiry: `2027-${String(3 + (h % 9)).padStart(2, "0")}` } : {}), updatedAt: new Date().toISOString(), priceSince: DEMO_SINCE() });
       offers++;
     }
   }
@@ -93,7 +93,19 @@ export async function removeDemoSellers() {
 }
 
 /** Once: give the demo sellers that already exist their offer terms (14 days + 12-month warranty, 30 days). */
+/** Demo prices count as set a month ago, so a seller deal can be tried on the test copy straight away. */
+const DEMO_SINCE = () => new Date(Date.now() - 30 * 86_400_000).toISOString();
+
 export async function upgradeDemo() {
+  if ((await db.cmd<string | null>(["SET", "market:demo:v3", "1", "NX"])) === "OK") {
+    const { allOffers } = await import("@/lib/market");
+    const ids = new Set(DEMO_SELLERS.map((d) => d.id));
+    for (const [pid, list] of await allOffers()) {
+      if (!list.some((o) => ids.has(o.sellerId) && !o.priceSince)) continue;
+      await db.cmd(["HSET", "mkt:offers", pid, JSON.stringify(list.map((o) => (ids.has(o.sellerId) && !o.priceSince ? { ...o, priceSince: DEMO_SINCE() } : o)))]);
+    }
+    (globalThis as unknown as { __mkOffers?: unknown }).__mkOffers = undefined;
+  }
   if ((await db.cmd<string | null>(["SET", "market:demo:v2", "1", "NX"])) !== "OK") return;
   const { getSeller } = await import("@/lib/market");
   for (const d of DEMO_SELLERS) {

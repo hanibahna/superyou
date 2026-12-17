@@ -6,7 +6,8 @@ import { discountPct } from "@/lib/data/catalog";
 import { money } from "@/lib/format";
 import { imgUrl } from "@/lib/img";
 import { liveCards, type CardItem } from "@/lib/listing";
-import { allOffers, SELF_SELLER, sellers } from "@/lib/market";
+import { allOffers, applyBestOffers, baseDeliveryDays, getCfg, liveDeal, SELF_SELLER, sellers } from "@/lib/market";
+import { getSettings } from "@/lib/site-store";
 
 // Marketplace home page (marketplace copy only), laid out like a big marketplace:
 // search first, category boxes, today's deals, "compare sellers", shops, best sellers, brands, sell with us.
@@ -22,6 +23,10 @@ function distinct(items: CardItem[], n: number) {
 }
 // Well-known brands first (what shoppers recognise in a category box), then reviews and savings.
 const TOP = /la roche|cerave|vichy|av[eè]ne|bioderma|eucerin|uriage|nuxe|svr|isdin|filorga|caudalie|ducray|klorane|mustela|the ordinary|cosrx|maybelline|l.or[eé]al|essence|nyx|dior|chanel|lanc[oô]me|olaplex|moroccanoil|optimum|myprotein|biotech|chicco|philips|oral-b|colgate|sensodyne|garnier|nivea|neutrogena|kerastase|k[eé]rastase|sebamed|bepanthen/i;
+// Feeds sometimes file a protein powder or capsules under a beauty shelf: keep those out of beauty boxes.
+const BEAUTY = new Set(["skincare", "suncare", "makeup", "hair", "body", "nails", "fragrance", "men"]);
+const OFF_BEAUTY = /\b(whey|protein|creatine|bcaa|mass gainer|pre-?workout|capsules?|caps|tablets?|softgels?|gummies|sachets?|effervescent)\b/i;
+const onShelf = (p: CardItem) => !(BEAUTY.has(p.category) && OFF_BEAUTY.test(p.name));
 const score = (p: CardItem) => (TOP.test(p.brand) ? 1000 : 0) + (p.reviewCount ?? 0) * 3 + (p.rating ?? 0) + (discountPct(p) ?? 0) / 10;
 
 function Thumb({ p, size = "h-20 md:h-28" }: { p: CardItem; size?: string }) {
@@ -60,8 +65,11 @@ function Row({ title, sub, link, children }: { title: string; sub?: string; link
 }
 
 export async function MarketHome() {
-  const [cards, tax, offers, map] = await Promise.all([liveCards(), getTaxonomy(), allOffers(), sellers()]);
+  const [raw, tax, offers, map, cfg, settings] = await Promise.all([liveCards(), getTaxonomy(), allOffers(), sellers(), getCfg(), getSettings()]);
+  // Every card shows the offer a shopper would get (lowest price, its seller and arrival date), as on the listings.
+  const cards: CardItem[] = (await applyBestOffers(raw.filter(onShelf), baseDeliveryDays(settings.delivery?.estimate))) as CardItem[];
   const live = cards.filter((c) => c.inStock && c.price > 0 && c.image);
+  const banner = cfg.banner?.title && (!cfg.banner.until || cfg.banner.until >= new Date().toISOString().slice(0, 10)) ? cfg.banner : null;
   const byCat = new Map<string, CardItem[]>();
   for (const c of live) byCat.set(c.category, [...(byCat.get(c.category) ?? []), c]);
   for (const list of byCat.values()) list.sort((a, b) => score(b) - score(a));
@@ -73,9 +81,13 @@ export async function MarketHome() {
   const seen = new Set<string>(), perBrand = new Map<string, number>();
   const deals = live.filter((c) => (discountPct(c) ?? 0) >= 10).sort((a, b) => (discountPct(b) ?? 0) - (discountPct(a) ?? 0)).filter((c) => (seen.has(c.slug) ? false : (seen.add(c.slug), true))).filter((c) => { const n = perBrand.get(c.brand) ?? 0; perBrand.set(c.brand, n + 1); return n < 2; }).slice(0, 18);
 
+  // Sellers' own deals (their earlier price and an end date), best saving first.
+  const rawById = new Map(raw.map((c) => [c.id, c]));
+  const sellerDeals = [...offers].flatMap(([pid, list]) => list.filter((o) => o.stock > 0 && liveDeal(o) && map.get(o.sellerId)?.status === "active").map((o) => ({ c: rawById.get(pid), o }))).filter((x): x is { c: CardItem; o: (typeof x)["o"] } => !!x.c?.image).sort((a, b) => (b.o.wasPrice! - b.o.price) / b.o.wasPrice! - (a.o.wasPrice! - a.o.price) / a.o.wasPrice!).slice(0, 18);
+
   // Several sellers on one product: lowest price among SuperYou and the active sellers in stock.
   const active = new Set([...map.values()].filter((s) => s.status === "active").map((s) => s.id));
-  const cardById = new Map(cards.map((c) => [c.id, c]));
+  const cardById = rawById;
   const multi = [...offers].flatMap(([pid, list]) => {
     const c = cardById.get(pid);
     const ok = list.filter((o) => o.stock > 0 && active.has(o.sellerId));
@@ -106,10 +118,18 @@ export async function MarketHome() {
       </section>
 
       <div className="container-x -mt-4 space-y-5 md:-mt-6">
+        {banner && (
+          <section className="flex flex-wrap items-center gap-3 rounded-2xl bg-[#f5a524] px-5 py-4 text-ink shadow-sm">
+            <div className="min-w-0 flex-1"><p className="text-lg font-bold leading-tight">{banner.title}</p>{banner.text && <p className="text-sm">{banner.text}</p>}</div>
+            {banner.href && <Link href={banner.href} className="rounded-xl bg-ink px-4 py-2 text-sm font-bold text-white">{banner.button || "Shop now"}</Link>}
+          </section>
+        )}
         {/* Category boxes, four products each */}
         <div className="grid grid-cols-2 gap-3 md:gap-4 lg:grid-cols-4">
           {boxes.slice(0, 4).map((k) => <Box key={k} title={catName(k)} items={byCat.get(k)!} more={`Shop all ${catName(k).toLowerCase()}`} moreHref={`/shop/${k}/`} />)}
         </div>
+
+        <RecentlyViewed />
 
         {deals.length > 0 && (
           <Row title="Today's deals" sub="Biggest savings right now" link={{ href: "/shop/?sort=discount", label: "See all deals" }}>
@@ -122,6 +142,24 @@ export async function MarketHome() {
                 <p className="mt-2 flex items-center gap-2 text-xs"><span className="rounded bg-[#cc0c39] px-1.5 py-0.5 font-bold text-white">-{discountPct(p)}%</span><span className="font-semibold text-[#cc0c39]">Deal</span></p>
                 <p className="mt-1 text-sm"><b>{money(p.price)}</b> <span className="text-xs text-muted line-through">{money(p.compareAt!)}</span></p>
                 <p className="line-clamp-2 text-xs text-muted">{p.brand} {p.name}</p>
+                {p.mk && <p className="text-[11px] text-muted">Sold by {p.mk.seller}</p>}
+              </Link>
+            ))}
+          </Row>
+        )}
+
+        {sellerDeals.length > 0 && (
+          <Row title="Seller deals" sub="Limited-time prices from our sellers">
+            {sellerDeals.map(({ c, o }) => (
+              <Link key={c.id + o.sellerId} href={`${href(c)}?seller=${encodeURIComponent(map.get(o.sellerId)!.slug)}`} className="w-40 shrink-0 md:w-44">
+                <div className="flex h-40 items-center justify-center rounded-lg bg-[#f6f6f6] md:h-44">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={img(c)} alt="" loading="lazy" className="h-full w-full object-contain mix-blend-multiply" />
+                </div>
+                <p className="mt-2 flex items-center gap-2 text-xs"><span className="rounded bg-[#cc0c39] px-1.5 py-0.5 font-bold text-white">-{Math.round((1 - o.price / o.wasPrice!) * 100)}%</span><span className="text-muted">ends {new Date(o.dealUntil + "T12:00:00").toLocaleDateString("en-GB", { day: "numeric", month: "short" })}</span></p>
+                <p className="mt-1 text-sm"><b>{money(o.price)}</b> <span className="text-xs text-muted line-through">{money(o.wasPrice!)}</span></p>
+                <p className="line-clamp-2 text-xs text-muted">{c.brand} {c.name}</p>
+                <p className="text-[11px] text-muted">Sold by {map.get(o.sellerId)!.name}</p>
               </Link>
             ))}
           </Row>
@@ -183,12 +221,10 @@ export async function MarketHome() {
         </section>
 
         <ul className="grid grid-cols-2 gap-3 text-sm md:grid-cols-4">
-          {[["🛡️", "Sealed, genuine products", "Authorised distributors only"], ["💵", "Pay on delivery", "Cash or card at your door"], ["🚚", "One delivery", "Every seller in one parcel"], ["↩️", "Easy returns", "Unopened, within 7 days"]].map(([i, t, s]) => (
+          {[["🛡️", "Sealed, genuine products", "Authorised distributors only"], ["💵", "Pay on delivery", "Cash or card at your door"], ["🚚", "One delivery", "Every seller in one parcel"], ["↩️", "Returns", "10 days or more, set by each seller"]].map(([i, t, s]) => (
             <li key={t} className="rounded-2xl bg-white p-4 shadow-sm"><p className="text-xl">{i}</p><p className="mt-1 font-semibold">{t}</p><p className="text-xs text-muted">{s}</p></li>
           ))}
         </ul>
-
-        <RecentlyViewed />
       </div>
     </div>
   );

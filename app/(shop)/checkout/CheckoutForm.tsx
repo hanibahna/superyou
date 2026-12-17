@@ -1,6 +1,7 @@
 "use client";
 
 import { MARKET } from "@/lib/market-mode";
+import { deliveryBy } from "@/lib/growth";
 
 import { cleanName } from "@/lib/data/catalog";
 import { TOWNS } from "@/lib/towns";
@@ -245,6 +246,13 @@ export function CheckoutForm({ methods }: { methods: Method[] }) {
           )}
           <DeliverySplit items={detailed.map((l) => l.product)} className="mt-4" />
           <PriceGuaranteeNote items={detailed.map((l) => ({ ...l.product, qty: l.qty }))} className="mt-3" />
+          {MARKET && detailed.length > 0 && (() => {
+            // One parcel: it leaves when the slowest seller has packed, so the date is the latest of the items'.
+            const base = Math.max(1, ...((settings.delivery.estimate || "3").match(/\d+/g) ?? ["3"]).map(Number));
+            const days = Math.max(base, ...detailed.map((l) => l.product.days ?? base));
+            const sellers = new Set(detailed.map((l) => l.product.seller ?? "SuperYou")).size;
+            return <p className="mt-3 rounded-lg bg-[#f0f9fa] p-2 text-xs">🚚 Arrives by <b>{deliveryBy(String(days)).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" })}</b>{sellers > 1 ? ` · ${sellers} sellers, one parcel` : ""}</p>;
+          })()}
           <div className="mt-4 border-t border-line pt-4"><CouponBox checkout /></div>
           <div className="mt-4"><Totals /></div>
           {error && <p className="mt-4 rounded-lg bg-sale/10 p-3 text-sm text-sale">{error}</p>}

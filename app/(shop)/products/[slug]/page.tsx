@@ -26,6 +26,7 @@ import { getLang } from "@/lib/i18n-server";
 import { translateMany } from "@/lib/translate";
 import { BuyBox } from "./BuyBox";
 import { MARKET } from "@/lib/market-mode";
+import { ProductQuestions } from "@/components/market/ProductQuestions";
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
   const slug = ((s) => { try { return decodeURIComponent(s); } catch { return s; } })((await params).slug);
@@ -159,9 +160,10 @@ export default async function ProductPage({ params, searchParams }: { params: Pr
           <span>{initial.name}</span>
         </nav>
         {/* Tips for this product: at the top of the page on phones and computers. */}
-        <div><TipLine tips={sec.tips} slug={slug} name={fullName(initial.brand, initial.name)} banner={{ ...sec.banner, href: "" }} /></div>
+        {!MARKET && <div><TipLine tips={sec.tips} slug={slug} name={fullName(initial.brand, initial.name)} banner={{ ...sec.banner, href: "" }} /></div>}
 
         <BuyBox market={MARKET ? await (await import("@/lib/market")).marketFor(variants) : undefined} rule={MARKET ? (await import("@/lib/market-promise")).ruleFor((await (await import("@/lib/market")).getCfg()).productRules, initial.category) : undefined} underImage={<HowToUse slug={slug} name={initial.name} brand={initial.brand} how={L(detail.howToUse) ?? ""} tips={ptips} initialGuide={await (await import("@/lib/product-guide")).getGuide(slug)} ours={videos.map((v) => ({ id: v.id, url: v.url, title: v.title, thumbnail: v.thumbnail }))} />} subOk={subOk} life={life && life.every ? { days: life.days, every: life.every, basis: life.basis } : null} variants={variants} initialId={initial.id} preselected={!!wanted && variants.some((x) => x.id === wanted)} gallery={gallery} concernNames={Object.fromEntries(concerns.map((c) => [c.slug, L(c.name)]))} freeOver={settings.delivery.freeThreshold > 0 ? money(settings.delivery.freeThreshold) : ""}>
+          {MARKET && <div className="mt-6"><TipLine tips={sec.tips} slug={slug} name={fullName(initial.brand, initial.name)} banner={{ ...sec.banner, href: "" }} /></div>}
           <div className="mt-8 divide-y divide-line border-y border-line">
             {detail.description && <Section title={tx("Description")} open>{L(detail.description)}</Section>}
             {(detail.howToUse || how) && (
@@ -188,6 +190,7 @@ export default async function ProductPage({ params, searchParams }: { params: Pr
           <div className="grid grid-cols-2 gap-3 md:grid-cols-4">{toCards(pairs).map((p) => <ProductCard key={p.id} product={p} />)}</div>
         </section>
       )}
+      {MARKET && <ProductQuestions productIds={variants.map((v) => v.id)} initial={await (await import("@/lib/market-extra")).publicQa(variants.map((v) => v.id))} />}
       {growth.reviews.enabled && <Reviews slug={slug} product={`${fullName(initial.brand, initial.name)}`} reviews={reviews.map(({ id, rating, title, body, name, skinType, photo, verified, createdAt, reply }) => ({ id, rating, title, body, name, skinType, photo, verified, createdAt, reply }))} />}
       {/* One help row after the reviews: a pharmacist on WhatsApp about this product, or the AI advisor. */}
       <div className="container-x py-6">

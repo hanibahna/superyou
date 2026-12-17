@@ -34,16 +34,20 @@ export function MarketHeader({ taxonomy, sellers }: { taxonomy: Taxonomy; seller
   }, []);
   const departments = taxonomy.categories.filter((c) => c.menu !== false).map((c) => ({ slug: c.slug, name: c.name }));
   const store = settings.store;
-  const quick: [string, string, string?][] = [
+  const quick: [string, string][] = [
     ["Today's deals", "/shop/?sale=1&sort=discount"],
     ["Best sellers", "/shop/"],
     ["New arrivals", "/shop/?sort=new"],
     ["Sellers", "/sellers/"],
-    ...(growth.skinScan?.enabled ? [["SuperScan", "/skin-scan/"] as [string, string]] : []),
-    ["Gift cards", "/gift-cards/"],
     ["Customer service", store.whatsapp ? `https://wa.me/${store.whatsapp}` : "/faq/"],
-    ["Track order", "/account/"],
   ];
+  // Phones: the quick-links row folds away once the shopper scrolls down, so content gets the screen.
+  const [folded, setFolded] = useState(false);
+  useEffect(() => {
+    const on = () => setFolded((v) => (v ? scrollY > 40 : scrollY > 120));
+    addEventListener("scroll", on, { passive: true });
+    return () => removeEventListener("scroll", on);
+  }, []);
 
   return (
     <header ref={hdr} className="site-header sticky top-0 z-40 text-white">
@@ -60,12 +64,16 @@ export function MarketHeader({ taxonomy, sellers }: { taxonomy: Taxonomy; seller
             <span className="block text-[11px] text-white/70">{tx("Deliver to")}</span>
             <span className="block text-sm font-bold">📍 {tx("Lebanon")}</span>
           </Link>
-          <SearchBox departments={departments} className="mx-2 hidden max-w-4xl flex-1 text-ink lg:block" />
+          <SearchBox departments={departments} sellers={sellers} className="mx-2 hidden min-w-0 max-w-4xl flex-1 text-ink lg:block" />
           <nav className="ms-auto flex items-center gap-0.5 lg:ms-0">
-            <LangSwitch className="hidden px-2 text-sm font-semibold sm:block" />
+            <LangSwitch className="hidden px-2 text-sm font-semibold xl:block" />
             <Link href="/account/" className="hidden rounded px-2 py-1 leading-tight ring-white/70 hover:ring-1 sm:block">
               <span className="block text-[11px] text-white/70">{tx("Hello, sign in")}</span>
-              <span className="block text-sm font-bold">{tx("Account & orders")}</span>
+              <span className="block text-sm font-bold">{tx("Account")}</span>
+            </Link>
+            <Link href="/account/" className="hidden rounded px-2 py-1 leading-tight ring-white/70 hover:ring-1 lg:block">
+              <span className="block text-[11px] text-white/70">{tx("Returns")}</span>
+              <span className="block text-sm font-bold">{tx("& Orders")}</span>
             </Link>
             <Link href="/wishlist/" aria-label={tx("Wishlist")} className="relative grid h-11 w-11 place-items-center rounded ring-white/70 hover:ring-1">
               <HeartIcon />
@@ -78,14 +86,15 @@ export function MarketHeader({ taxonomy, sellers }: { taxonomy: Taxonomy; seller
             </button>
           </nav>
         </div>
-        <div className="container-x pb-2 lg:hidden"><SearchBox departments={departments} className="text-ink" /></div>
+        <div className="container-x pb-2 lg:hidden"><SearchBox departments={departments} sellers={sellers} className="text-ink" /></div>
       </div>
-      <div className="bg-[#232f3e]">
+      <div className={`bg-[#232f3e] ${folded ? "max-lg:hidden" : ""}`}>
         <div className="container-x no-scrollbar flex h-10 items-center gap-1 overflow-x-auto whitespace-nowrap text-[13.5px]">
           <button onClick={() => setOpen(true)} className="-ms-1 flex h-8 shrink-0 items-center gap-1.5 rounded px-2 font-bold ring-white/70 hover:ring-1"><MenuIcon width={18} height={18} /> {tx("All")}</button>
           {quick.map(([l, h]) => (
             <Link key={l} href={h} target={h.startsWith("http") ? "_blank" : undefined} className="flex h-8 shrink-0 items-center rounded px-2 ring-white/70 hover:ring-1">{tx(l)}</Link>
           ))}
+          <Link href="/account/" className="flex h-8 shrink-0 items-center rounded px-2 ring-white/70 hover:ring-1 lg:hidden">{tx("Returns & orders")}</Link>
           <Link href="/sell/" className="ms-auto flex h-8 shrink-0 items-center rounded px-2 font-bold text-[#febd69] ring-white/70 hover:ring-1">{tx("Sell on SuperYou")}</Link>
         </div>
       </div>
@@ -120,12 +129,12 @@ function MasterMenu({ onClose, menu, departments, sellers, extras }: { onClose: 
     ...(extras.routine ? [["Skin routine finder", "/routine/"] as [string, string]] : []),
     ...(extras.fitness ? [["Workout & supplement plan", "/fitness/"] as [string, string]] : []),
     ["Gift cards", "/gift-cards/"],
-    ["SuperYou Club", "/club/"],
+    ["SuperYou Club (SuperYou offers)", "/club/"],
     ["Services & events", "/services/"],
   ];
   const help: [string, string][] = [
     ["Your account", "/account/"],
-    ["Track your order", "/account/"],
+    ["Your orders, tracking & returns", "/account/"],
     ["Customer service", extras.whatsapp ? `https://wa.me/${extras.whatsapp}` : "/faq/"],
     ["Returns & refunds", "/policies/returns/"],
     ["SuperYou Guarantee", "/policies/guarantee/"],

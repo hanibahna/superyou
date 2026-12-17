@@ -23,7 +23,7 @@ type Suggest = {
 
 /** Suggestions already fetched in this visit, by lowercase query. */
 const suggestCache = new Map<string, Suggest>();
-export function SearchBox({ onDone, className = "", autoFocus = false, departments }: { onDone?: () => void; className?: string; autoFocus?: boolean; /** Marketplace copy: a department picker ("All" by default) in front of the field. */ departments?: { slug: string; name: string }[] }) {
+export function SearchBox({ onDone, className = "", autoFocus = false, departments, sellers }: { onDone?: () => void; className?: string; autoFocus?: boolean; /** Marketplace copy: a department picker ("All" by default) in front of the field. */ departments?: { slug: string; name: string }[]; /** Marketplace copy: sellers suggested by name. */ sellers?: { slug: string; name: string; area: string }[] }) {
   const [dept, setDept] = useState("");
   const tx = useT();
   const { search, lang } = useSite();
@@ -86,11 +86,12 @@ export function SearchBox({ onDone, className = "", autoFocus = false, departmen
       <form onSubmit={submit} role="search">
         <label className={`flex items-center gap-2 border-2 bg-white shadow-sm ${departments ? "overflow-hidden rounded-xl border-[#f5a524] py-0 pe-0 ps-0 focus-within:ring-2 focus-within:ring-[#f5a524]/40" : "rounded-full border-brand-500 py-1 pe-1 ps-4 focus-within:ring-2 focus-within:ring-brand-500/30"}`}>
           {departments ? (
-            <select value={dept} onChange={(e) => setDept(e.target.value)} aria-label={tx("Search in")} className="h-10 max-w-[7.5rem] shrink-0 cursor-pointer border-e border-line bg-[#f3f3f3] px-2 text-xs text-ink outline-none md:max-w-[10rem]">
+            <select value={dept} onChange={(e) => setDept(e.target.value)} aria-label={tx("Search in")} style={{ width: `${Math.min(9, Math.max(3, (departments.find((x) => x.slug === dept)?.name ?? tx("All")).length)) + 2.2}ch` }} className="hidden h-10 shrink-0 cursor-pointer border-e border-line bg-[#f3f3f3] px-1.5 text-xs text-ink outline-none md:block">
               <option value="">{tx("All")}</option>
               {departments.map((d) => <option key={d.slug} value={d.slug}>{d.name}</option>)}
             </select>
           ) : <SearchIcon width={18} height={18} className="shrink-0 text-brand-600" />}
+          {departments && <span className="w-3 shrink-0 md:hidden" />}
           <input
             value={q}
             onChange={(e) => (setQ(e.target.value), setOpen(true))}
@@ -132,6 +133,10 @@ export function SearchBox({ onDone, className = "", autoFocus = false, departmen
           ) : (
             <div className="grid gap-4 md:grid-cols-[1fr_200px]">
               <div>
+                {/* Marketplace copy: sellers whose name matches. */}
+                {sellers && sellers.filter((x) => x.name.toLowerCase().includes(q.trim().toLowerCase())).slice(0, 3).map((x) => (
+                  <button key={x.slug} type="button" onClick={() => go(`/sellers/${x.slug}/`)} className="mb-1 flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-start hover:bg-brand-50"><span className="grid h-6 w-6 place-items-center rounded-full bg-[#232f3e] text-[10px] font-bold text-white">{x.name.replace(/^Demo /, "").slice(0, 1)}</span><span><b>{x.name}</b> <span className="text-xs text-muted">· seller · {x.area}</span></span></button>
+                ))}
                 {/* Marketplace copy: the search limited to a department, like "sunscreen in Skincare". */}
                 {departments && data!.categories.length > 0 && (
                   <ul className="mb-2 border-b border-line pb-2">

@@ -10,12 +10,15 @@ import { useGrowth, useSettings, useT } from "@/lib/site-context";
 import { celebrate } from "@/components/Celebrate";
 import { MARKET } from "@/lib/market-mode";
 import { ReturnRequest } from "@/components/market/ReturnRequest";
+import { RateSellers } from "@/components/market/RateSellers";
 
 type PublicOrder = {
   id: string;
   status: keyof typeof statusCopy;
   paymentMethod: "cod" | "card" | "whish";
-  lines: { productId: string; name: string; brand: string; qty: number; lineTotal: number }[];
+  lines: { productId: string; name: string; brand: string; qty: number; lineTotal: number; seller?: string }[];
+  invoices?: { seller: string; href: string }[];
+  sellers?: { id: string; name: string; delivered: boolean; stars: number }[];
   subtotal: number;
   delivery: number;
   total: number;
@@ -109,7 +112,7 @@ function OrderView() {
         <ul className="space-y-2 text-sm">
           {order.lines.map((l) => (
             <li key={l.productId} className="flex justify-between gap-4">
-              <span>{l.qty} × {l.brand} {l.name}</span>
+              <span>{l.qty} × {l.brand} {l.name}{l.seller && <span className="block text-xs text-muted">Sold by {l.seller}</span>}</span>
               <span>{money(l.lineTotal)}</span>
             </li>
           ))}
@@ -120,6 +123,10 @@ function OrderView() {
           <div className="flex justify-between text-base font-semibold"><dt>{tx("Total")}</dt><dd>{money(order.total)}</dd></div>
           {!!order.refunded && <div className="flex justify-between text-muted"><dt>{tx("Refunded")}</dt><dd>{money(order.refunded)}</dd></div>}
         </dl>
+        {order.invoices && order.invoices.length > 0 && (
+          <p className="mt-4 flex flex-wrap gap-x-4 gap-y-1 text-xs">{order.invoices.map((i) => <a key={i.href} href={i.href} target="_blank" rel="noreferrer" className="text-brand-700 underline">Invoice · {i.seller}</a>)}</p>
+        )}
+        {order.sellers?.some((x) => x.delivered) && <RateSellers orderId={order.id} t={sp.get("t") ?? ""} sellers={order.sellers} />}
         {order.giftCardPurchase && (
           <div className="mt-4 rounded-xl bg-brand-50 p-4 text-sm">
             <p className="font-semibold">🎁 {tx("Gift card for")} {order.giftCardPurchase.recipient}</p>

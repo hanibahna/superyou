@@ -98,10 +98,11 @@ export function BuyBox({
   // Marketplace: the shopper buys from the best offer unless they pick another seller.
   const offers = market?.[v0.id] ?? [];
   const [sellerPick, setSellerPick] = useState<string | null>(null);
-  useEffect(() => setSellerPick(null), [v0.id]);
+  // A link from a seller's page or a seller deal (?seller=<slug>) opens with that seller's offer chosen.
+  useEffect(() => { const want = new URLSearchParams(location.search).get("seller"); setSellerPick(want ? offers.find((o) => o.sellerSlug === want)?.sellerId ?? null : null); }, [v0.id]); // eslint-disable-line react-hooks/exhaustive-deps
   const offer = offers.find((o) => o.sellerId === sellerPick) ?? offers.find((o) => o.best) ?? offers[0];
   const other = !!offer && !offer.self;
-  const v: ProductLite & { seller?: string } = other ? { ...v0, id: offer.cartId, price: offer.price, compareAt: undefined, match: undefined, matchWas: undefined, matchVs: undefined, inStock: offer.inStock, stock: offer.stock, bf: undefined, origin: undefined, seller: offer.sellerName } as ProductLite & { seller?: string } : v0;
+  const v: ProductLite & { seller?: string } = other ? { ...v0, id: offer.cartId, price: offer.price, compareAt: offer.wasPrice, match: undefined, matchWas: undefined, matchVs: undefined, inStock: offer.inStock, stock: offer.stock, bf: undefined, origin: undefined, seller: offer.sellerName } as ProductLite & { seller?: string } : v0;
   const [shown, setShown] = useState<string | undefined>(v.image ?? gallery[0]);
   const pct = discountPct(v);
   const wished = isWished(v0.id);
@@ -135,7 +136,7 @@ export function BuyBox({
     }
     // Subscriptions are SuperYou's own: another seller's offer is always a one-time purchase.
     const sub = other ? 0 : plan;
-    add(v, qty, sub || null, sub ? start : undefined, sub ? forMonths : undefined);
+    add(MARKET ? { ...v, days: Number(offerDays.match(/\d+/g)?.pop() ?? 3) } as typeof v : v, qty, sub || null, sub ? start : undefined, sub ? forMonths : undefined);
     if (v.bf) bfConfetti(e.clientX, e.clientY);
   };
   const pick = (x: ProductLite) => {
@@ -152,6 +153,13 @@ export function BuyBox({
     // Phones: photos, then name, price and Add to bag, then pharmacist, how-to and videos.
     // Desktop: photos and extras on the left, the buy column on the right.
     <div className="grid grid-cols-[minmax(0,1fr)] gap-6 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] md:grid-rows-[auto_1fr] md:gap-x-10 md:gap-y-0">
+      {MARKET && (
+        <div className="order-0 md:hidden" aria-hidden>
+          <p className="text-sm font-bold uppercase tracking-wider text-brand-600">{v.brand}</p>
+          <p className="mt-0.5 text-xl font-semibold leading-tight">{shortName(v.brand, v.name)}</p>
+          <p className="mt-1 flex flex-wrap items-baseline gap-x-2 text-sm"><b className="text-2xl">{v.price > 0 ? money(v.price) : t("Sold out")}</b><span className="text-muted">Sold by {other && offer ? offer.sellerName : "SuperYou"}{offers.length > 1 ? ` · ${offers.length} offers` : ""}</span></p>
+        </div>
+      )}
       <div className="relative order-1 min-w-0 md:col-start-1 md:row-start-1">
         <TrackView product={snap(variants.find((x) => x.inStock) ?? v)} />
         <div className="relative">
@@ -173,8 +181,8 @@ export function BuyBox({
       {/* On phones this wrapper "disappears" (display: contents) so its two parts can sit either side of the extras. */}
       <div className="contents md:col-start-2 md:row-span-2 md:row-start-1 md:block">
         <div className="order-2">
-        <Link href={brandHref(v.brand)} className="pdp-brand text-sm font-bold uppercase tracking-wider text-brand-600 hover:underline">{v.brand}</Link>
-        <h1 className="pdp-title mt-1 text-2xl font-semibold leading-tight md:text-3xl">{shortName(v.brand, v.name)}</h1>
+        <Link href={brandHref(v.brand)} className={`pdp-brand text-sm font-bold uppercase tracking-wider text-brand-600 hover:underline ${MARKET ? "max-md:hidden" : ""}`}>{v.brand}</Link>
+        <h1 className={`pdp-title mt-1 text-2xl font-semibold leading-tight md:text-3xl ${MARKET ? "max-md:sr-only" : ""}`}>{shortName(v.brand, v.name)}</h1>
         {growth.reviews.enabled && reviewCount >= 3 && (
           <a href="#reviews" className="mt-1 inline-flex items-center gap-2 text-sm hover:underline">
             {rating ? <><Stars value={rating} size={15} /> <span>{rating.toFixed(1)} · {reviewCount} {t("Reviews")}</span></> : <span className="text-muted">{t("Write a review")}</span>}
@@ -195,7 +203,7 @@ export function BuyBox({
           {pct && !v.matchWas && <span className="rounded bg-sale/10 px-2 py-0.5 text-sm font-semibold text-sale">Save {money(v.compareAt! - v.price)}</span>}
         </div>
         {v.bf && <BfProductTag slug={v.slug} price={v.price} was={v.compareAt} />}
-        {growth.club?.enabled && growth.game?.enabled && growth.club.pointsPerDollar > 0 && v.price >= 1 && (
+        {growth.club?.enabled && growth.game?.enabled && growth.club.pointsPerDollar > 0 && v.price >= 1 && !other && (
           <p className="mt-3 text-xs text-muted">✦ Earn <b className="text-ink">{Math.floor(v.price * growth.club.pointsPerDollar)} {growth.club.name || "Club"} points</b>{growth.game.badges.enabled && growth.game.badges.points.review ? <> · review it after delivery for +{growth.club.bonus.review || growth.game.badges.points.review}</> : null}</p>
         )}
 
@@ -244,7 +252,7 @@ export function BuyBox({
         {v.inStock && !other && (subOk || !v.matchWas) && (
           <details className="save-more group mt-3 rounded-2xl border border-line" open={!!plan || qty > 1}>
             <summary className="flex min-h-[48px] cursor-pointer list-none items-center justify-between gap-3 px-4 text-sm font-semibold">
-              <span>{tx("Save more")} <span className="font-normal text-muted">· {[subOk && tx("subscribe"), !v.matchWas && tx("buy 2 or more")].filter(Boolean).join(` ${tx("or")} `)}</span></span>
+              <span>{tx("Save more")}{MARKET && offers.length > 1 ? <span className="font-normal text-muted"> (SuperYou offer)</span> : null} <span className="font-normal text-muted">· {[subOk && tx("subscribe"), !v.matchWas && tx("buy 2 or more")].filter(Boolean).join(` ${tx("or")} `)}</span></span>
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden className="transition group-open:rotate-180"><path d="M6 9l6 6 6-6" /></svg>
             </summary>
             <div className="space-y-3 px-3 pb-3">
@@ -276,7 +284,7 @@ export function BuyBox({
         {v.inStock && !mainOnScreen && (
           <div className="sheet-up fixed inset-x-3 bottom-[calc(80px+env(safe-area-inset-bottom))] z-30 flex items-center gap-3 rounded-[22px] border border-line bg-white/90 px-3 py-2 shadow-lg backdrop-blur-xl md:inset-x-0 md:bottom-6 md:mx-auto md:w-[460px]">
             <div className="min-w-0 flex-1">
-              <p className="truncate text-xs text-muted">{v.brand}</p>
+              <p className="truncate text-xs text-muted">{other && offer ? `Sold by ${offer.sellerName}` : MARKET ? "Sold by SuperYou" : v.brand}</p>
               <p className={`font-bold ${pct ? "text-sale" : ""}`}>{v.price > 0 ? money(v.price) : t("Sold out")}</p>
             </div>
             <SuperPriceButton short show={!!sp && !v.pmLose} label={!chosen ? t(W.btn) : plan && !other ? t("Subscribe") : t("Add to bag")} onClick={buy} className="tap min-w-[10.5rem] shrink-0 rounded-full bg-ink px-6 font-semibold text-white" />

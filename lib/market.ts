@@ -41,7 +41,10 @@ export type SellerProfile = {
   /** Seller Agreement accepted at sign-up (version and time). */
   agreement?: { version: string; at: string };
 };
-export type Offer = { sellerId: string; price: number; stock: number; expiry?: string; updatedAt: string; returnDays?: number; warrantyMonths?: number };
+export type Offer = { sellerId: string; price: number; stock: number; expiry?: string; updatedAt: string; returnDays?: number; warrantyMonths?: number; /** When the current price was first set (a deal's "was" price must have been on sale for a while). */ priceSince?: string; /** Seller deal: the seller's own earlier price (must be a price they really charged) and the last day of the deal. */ wasPrice?: number; dealUntil?: string };
+/** A seller deal that is on today: the earlier price is higher than today's and the end date has not passed. */
+export const DEAL_MIN_DAYS = 7, DEAL_MAX_DAYS = 14;
+export const liveDeal = (o: Pick<Offer, "price" | "wasPrice" | "dealUntil">, now = new Date()) => !!o.wasPrice && o.wasPrice > o.price && !!o.dealUntil && o.dealUntil >= now.toISOString().slice(0, 10);
 export type Application = {
   id: string; at: string; status: "new" | "approved" | "declined";
   business: string; legalName: string; kind: Seller["kind"]; licence: string; vat: string;
@@ -58,7 +61,8 @@ export type SubOrder = {
   customerArea: string; readyAt?: string; pickedAt?: string; deliveredAt?: string; payableAt?: string; payoutId?: string;
 };
 export type Payout = { id: string; sellerId: string; at: string; amount: number; subIds: string[]; ref: string; by: string };
-export type MarketCfg = { rates: Record<string, number>; defaultRate: number; orderFee: number; holdDays: number; returnFee: number; pilotRate: number; pilotUntil: string; /** Layer 2: product rules by category (Admin → Marketplace → Product rules). */ productRules?: Record<string, ProductRule> };
+export type MarketCfg = { rates: Record<string, number>; defaultRate: number; orderFee: number; holdDays: number; returnFee: number; pilotRate: number; pilotUntil: string; /** Layer 2: product rules by category (Admin → Marketplace → Product rules). */ productRules?: Record<string, ProductRule>; /** Home page banner (Admin → Marketplace → Overview). */ banner?: HomeBanner };
+export type HomeBanner = { title: string; text?: string; href?: string; button?: string; until?: string };
 
 export const DEFAULT_CFG: MarketCfg = {
   // Commission on the item price (before delivery), by category; pilot sellers pay pilotRate until pilotUntil.
@@ -127,14 +131,21 @@ export async function offersOf(productId: string): Promise<Offer[]> {
   return j<Offer[]>(await db.cmd<string | null>(["HGET", "mkt:offers", productId])) ?? [];
 }
 export async function setOffer(productId: string, o: Offer | { sellerId: string; remove: true }) {
-  const list = (await offersOf(productId)).filter((x) => x.sellerId !== o.sellerId);
-  if (!("remove" in o)) list.push(o);
+  const all = await offersOf(productId);
+  const prev = all.find((x) => x.sellerId === o.sellerId);
+  const list = all.filter((x) => x.sellerId !== o.sellerId);
+  if (!("remove" in o)) {
+    // Track how long a price has been on sale; a new price ends any deal unless the deal set it.
+    const same = prev && prev.price === o.price;
+    const keepDeal = same && prev.dealUntil && !("dealUntil" in o) ? { wasPrice: prev.wasPrice, dealUntil: prev.dealUntil } : {};
+    list.push({ ...o, ...keepDeal, priceSince: o.priceSince ?? (same ? prev.priceSince ?? prev.updatedAt : new Date().toISOString()) });
+  }
   if (list.length) await db.cmd(["HSET", "mkt:offers", productId, JSON.stringify(list)]);
   else await db.cmd(["HDEL", "mkt:offers", productId]);
   go.__mkOffers = undefined;
 }
 
-export type ShownOffer = { sellerId: string; seller: Seller; price: number; stock: number; inStock: boolean; expiry?: string; cartId: string; best?: boolean; terms: OfferTerms };
+export type ShownOffer = { sellerId: string; seller: Seller; price: number; stock: number; inStock: boolean; expiry?: string; cartId: string; best?: boolean; terms: OfferTerms; wasPrice?: number; dealUntil?: string };
 
 /** All offers on one product, SuperYou's included, best first (in stock, lowest price, then rating). */
 export async function offersFor(p: ProductLite): Promise<ShownOffer[]> {
@@ -143,7 +154,7 @@ export async function offersFor(p: ProductLite): Promise<ShownOffer[]> {
   for (const o of list) {
     const s = map.get(o.sellerId);
     if (!s || s.status !== "active") continue;
-    out.push({ sellerId: o.sellerId, seller: s, price: o.price, stock: o.stock, inStock: o.stock > 0, expiry: o.expiry, cartId: `${p.id}${VSEP}${o.sellerId}`, terms: termsFor(o, s.terms) });
+    out.push({ sellerId: o.sellerId, seller: s, price: o.price, stock: o.stock, inStock: o.stock > 0, expiry: o.expiry, cartId: `${p.id}${VSEP}${o.sellerId}`, terms: termsFor(o, s.terms), ...(liveDeal(o) ? { wasPrice: o.wasPrice, dealUntil: o.dealUntil } : {}) });
   }
   out.sort((a, b) => Number(b.inStock) - Number(a.inStock) || a.price - b.price || b.seller.rating - a.seller.rating);
   if (out[0]?.inStock) out[0].best = true;
@@ -335,7 +346,7 @@ export async function marketFor(variants: ProductLite[]): Promise<Record<string,
   for (const v of variants) {
     const list = await offersFor(v);
     if (list.length > 1) any = true;
-    out[v.id] = list.map((o) => ({ sellerId: o.sellerId, sellerName: o.seller.name, sellerSlug: o.seller.slug, self: o.sellerId === SELF, rating: o.seller.rating, ratings: o.seller.ratings, area: o.seller.area, price: o.price, stock: o.stock, inStock: o.inStock, cartId: o.cartId, best: o.best, expiry: o.expiry, prepHours: o.seller.prepHours, returnDays: o.terms.returnDays, warrantyMonths: o.terms.warrantyMonths }));
+    out[v.id] = list.map((o) => ({ sellerId: o.sellerId, sellerName: o.seller.name, sellerSlug: o.seller.slug, self: o.sellerId === SELF, rating: o.seller.rating, ratings: o.seller.ratings, area: o.seller.area, price: o.price, stock: o.stock, inStock: o.inStock, cartId: o.cartId, best: o.best, expiry: o.expiry, prepHours: o.seller.prepHours, returnDays: o.terms.returnDays, warrantyMonths: o.terms.warrantyMonths, wasPrice: o.wasPrice, dealUntil: o.dealUntil }));
   }
   return any ? out : undefined;
 }
@@ -411,3 +422,24 @@ export async function sellerStats(sellerId: string) {
     health: { ...health, status }, balance: { ...b, nextPayout: nextMonday }, holdDays: cfg.holdDays,
   };
 }
+
+/** Listing cards (marketplace copy): each card shows and adds the best in-stock offer, the same rule as the
+ *  product page (lowest price, then fastest). With a seller filter, that seller's offer is shown instead. */
+export async function applyBestOffers<T extends ProductLite & { id: string }>(cards: T[], baseDays: number, onlySeller?: string): Promise<(T & { seller?: string; mk: { seller: string; sellerSlug: string; days: number; n: number; from: number } })[]> {
+  const [offers, map] = await Promise.all([allOffers(), sellers()]);
+  return cards.map((c) => {
+    const base = c.daysMax ?? baseDays;
+    const opts = [
+      ...(c.inStock && c.price > 0 ? [{ sid: SELF, name: SELF_SELLER.name, slug: SELF_SELLER.slug, price: c.price, days: base }] : []),
+      ...(offers.get(c.id) ?? []).filter((o) => o.stock > 0 && map.get(o.sellerId)?.status === "active").map((o) => { const s = map.get(o.sellerId)!; return { sid: o.sellerId, name: s.name, slug: s.slug, price: o.price, days: base + Math.ceil(Math.max(0, s.prepHours) / 24), was: liveDeal(o) ? o.wasPrice : undefined }; }),
+    ].sort((a, b) => a.price - b.price || a.days - b.days);
+    if (!opts.length) return { ...c, mk: { seller: SELF_SELLER.name, sellerSlug: SELF_SELLER.slug, days: base, n: 0, from: c.price } };
+    const pick = (onlySeller && opts.find((o) => o.slug === onlySeller)) || opts[0];
+    const mk = { seller: pick.name, sellerSlug: pick.slug, days: pick.days, n: opts.length, from: opts[0].price };
+    if (pick.sid === SELF) return { ...c, mk };
+    return { ...c, id: `${c.id}${VSEP}${pick.sid}`, price: pick.price, compareAt: "was" in pick ? pick.was : undefined, match: undefined, matchWas: undefined, matchVs: undefined, inStock: true, seller: pick.name, mk };
+  });
+}
+
+/** The shop's usual delivery time in days (Admin → Settings → delivery estimate, e.g. "2–3 days" → 3). */
+export const baseDeliveryDays = (estimate: string | undefined) => Math.max(1, ...((estimate ?? "3").match(/\d+/g) ?? ["3"]).map(Number));

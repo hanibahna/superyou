@@ -1,8 +1,9 @@
+import { limited } from "@/lib/ratelimit";
 import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
 import { MARKET } from "@/lib/market-mode";
 import { currentSeller } from "@/lib/market-session";
-import { getSub, newId, offersOf, saveApplication, saveSeller, saveSub, setOffer } from "@/lib/market";
+import { DEAL_MAX_DAYS, DEAL_MIN_DAYS, getSub, liveDeal, newId, offersOf, saveApplication, saveSeller, saveSub, setOffer } from "@/lib/market";
 import { db } from "@/lib/db";
 import { getIndex } from "@/lib/catalog";
 
@@ -34,7 +35,14 @@ export async function GET(req: NextRequest) {
 const act = z.discriminatedUnion("action", [
   z.object({ action: z.literal("offer"), productId: z.string().max(80), price: z.number().positive().max(5000), stock: z.number().int().min(0).max(9999), expiry: z.string().regex(/^\d{4}-\d{2}$/).optional().or(z.literal("")), returnDays: z.number().int().min(10).max(60).optional(), warrantyMonths: z.number().int().min(0).max(36).optional() }),
   z.object({ action: z.literal("remove"), productId: z.string().max(80) }),
+  // Seller deal: a lower price until a date; the "was" price is the seller's own price before the deal.
+  z.object({ action: z.literal("deal"), productId: z.string().max(80), price: z.number().positive().max(5000).optional(), until: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(), end: z.boolean().optional() }),
   z.object({ action: z.literal("csv"), text: z.string().max(200_000) }),
+  z.object({ action: z.literal("xlsx"), data: z.string().max(4_000_000) }),
+  z.object({ action: z.literal("answer"), productId: z.string().max(80), qid: z.string().max(20), a: z.string().trim().min(2).max(800) }),
+  z.object({ action: z.literal("message"), text: z.string().trim().min(1).max(2000) }),
+  z.object({ action: z.literal("password"), current: z.string().min(1).max(200), next: z.string().min(8).max(200) }),
+  z.object({ action: z.literal("request"), brand: z.string().trim().min(1).max(80), name: z.string().trim().min(2).max(200), size: z.string().trim().max(60), barcode: z.string().trim().regex(/^\d{6,14}$/, "barcode"), category: z.string().max(60), price: z.number().positive().max(5000), stock: z.number().int().min(0).max(9999), image: z.string().trim().max(500).regex(/^(https:\/\/\S+)?$/).optional(), link: z.string().trim().max(500).regex(/^(https:\/\/\S+)?$/).optional(), description: z.string().max(3000).optional(), note: z.string().max(500).optional() }),
   z.object({ action: z.literal("ready"), subId: z.string().max(60) }),
   // Set-up and settings (Seller Central)
   z.object({ action: z.literal("profile"), terms: z.object({ returnDays: z.number().int().min(10).max(60), warrantyMonths: z.number().int().min(0).max(36) }).optional(), name: z.string().trim().min(2).max(120).optional(), about: z.string().max(600).optional(), city: z.string().max(80).optional(), area: z.string().max(80).optional(), pickup: z.string().max(300).optional(), phone: z.string().max(30).optional(), prepHours: z.number().int().min(1).max(96).optional(), kind: z.enum(["pharmacy", "beauty", "brand", "sports"]).optional(),
@@ -49,7 +57,7 @@ export async function POST(req: NextRequest) {
   const { s, err } = await who();
   if (err) return err;
   const b = act.safeParse(await req.json().catch(() => null));
-  if (!b.success) return NextResponse.json({ error: "Please check the values" }, { status: 400 });
+  if (!b.success) return NextResponse.json({ error: b.error.issues.some((i) => i.message === "barcode") ? "Please enter the barcode (6–14 digits)" : "Please check the values" }, { status: 400 });
   const a = b.data;
   const idx = await getIndex();
   if (a.action === "offer") {
@@ -58,20 +66,75 @@ export async function POST(req: NextRequest) {
     // Layer 3: the seller's own extras on this offer (never below SuperYou's 10 days); unset = the seller's defaults.
     const prev = (await offersOf(p.id)).find((o) => o.sellerId === s!.id);
     const rd = a.returnDays ?? prev?.returnDays, wm = a.warrantyMonths ?? prev?.warrantyMonths;
+    // Saving a price that differs from a live deal's ends the deal (setOffer keeps it when the price is unchanged).
     await setOffer(p.id, { sellerId: s!.id, price: +a.price.toFixed(2), stock: a.stock, ...(a.expiry ? { expiry: a.expiry } : {}), ...(rd !== undefined ? { returnDays: Math.max(10, rd) } : {}), ...(wm !== undefined ? { warrantyMonths: wm } : {}), updatedAt: new Date().toISOString() });
+    return NextResponse.json({ ok: true });
+  }
+  if (a.action === "answer") {
+    // Only a seller of this product (with an offer on it) can answer, and without contact details.
+    if (!(await offersOf(a.productId)).some((o) => o.sellerId === s!.id)) return NextResponse.json({ error: "You can answer questions about products you sell" }, { status: 403 });
+    if (/https?:\/\/|www\.|\+?\d[\d\s-]{7,}|@\w+\./i.test(a.a)) return NextResponse.json({ error: "Please leave out phone numbers, emails and links." }, { status: 400 });
+    if (!(await (await import("@/lib/market-extra")).answerQuestion(a.productId, a.qid, s!.id, a.a))) return NextResponse.json({ error: "Question not found" }, { status: 404 });
+    return NextResponse.json({ ok: true });
+  }
+  if (a.action === "message") {
+    await (await import("@/lib/market-extra")).postMessage(s!.id, "seller", a.text);
+    return NextResponse.json({ ok: true });
+  }
+  if (a.action === "password") {
+    const stop = await limited(req, "mk-pw", 10);
+    if (stop) return stop;
+    if (!(await (await import("@/lib/market-extra")).changePassword(s!.email, a.current, a.next))) return NextResponse.json({ error: "The current password is not right" }, { status: 400 });
+    return NextResponse.json({ ok: true });
+  }
+  if (a.action === "request") {
+    if (idx.all.some((p) => p.barcode && p.barcode.replace(/\D/g, "") === a.barcode)) return NextResponse.json({ error: "This barcode is already in the catalogue: search it under Add a product." }, { status: 409 });
+    const { image, link, description, note, ...rest } = a;
+    void rest.category;
+    await (await import("@/lib/market-extra")).addRequest({ sellerId: s!.id, brand: a.brand, name: a.name, size: a.size, barcode: a.barcode, category: a.category, price: +a.price.toFixed(2), stock: a.stock, ...(image ? { image } : {}), ...(link ? { link } : {}), ...(description ? { description } : {}), ...(note ? { note } : {}) });
+    return NextResponse.json({ ok: true });
+  }
+  if (a.action === "deal") {
+    const prev = (await offersOf(a.productId)).find((o) => o.sellerId === s!.id);
+    if (!prev) return NextResponse.json({ error: "List the product first" }, { status: 400 });
+    if (a.end) {
+      if (!liveDeal(prev)) return NextResponse.json({ ok: true });
+      await setOffer(a.productId, { ...prev, price: prev.wasPrice!, wasPrice: undefined, dealUntil: undefined, priceSince: undefined, updatedAt: new Date().toISOString() });
+      return NextResponse.json({ ok: true });
+    }
+    const was = liveDeal(prev) ? prev.wasPrice! : prev.price;
+    const since = new Date(liveDeal(prev) ? "1970-01-01" : prev.priceSince ?? prev.updatedAt).getTime();
+    // The earlier price has to be one the seller really charged, for at least a week, so the saving shown is true.
+    if (Date.now() - since < DEAL_MIN_DAYS * 86_400_000) return NextResponse.json({ error: `Your current price must have been on sale for ${DEAL_MIN_DAYS} days before you can show a saving against it.` }, { status: 400 });
+    const today = new Date().toISOString().slice(0, 10), max = new Date(Date.now() + DEAL_MAX_DAYS * 86_400_000).toISOString().slice(0, 10);
+    if (!a.price || !a.until || a.price >= was || a.until < today || a.until > max) return NextResponse.json({ error: `Set a deal price below ${was.toFixed(2)} and an end date within ${DEAL_MAX_DAYS} days.` }, { status: 400 });
+    await setOffer(a.productId, { ...prev, price: +a.price.toFixed(2), wasPrice: was, dealUntil: a.until, priceSince: prev.priceSince, updatedAt: new Date().toISOString() });
     return NextResponse.json({ ok: true });
   }
   if (a.action === "remove") {
     await setOffer(a.productId, { sellerId: s!.id, remove: true });
     return NextResponse.json({ ok: true });
   }
-  if (a.action === "csv") {
-    // One line per product: barcode (or SKU), price, stock[, expiry YYYY-MM]
+  if (a.action === "csv" || a.action === "xlsx") {
+    // One line per product: barcode (or SKU), price, stock[, expiry YYYY-MM]. An Excel file is read as its first sheet.
+    let text = a.action === "csv" ? a.text : "";
+    if (a.action === "xlsx") {
+      try {
+        const ExcelJS = (await import("exceljs")).default;
+        const wb = new ExcelJS.Workbook();
+        await wb.xlsx.load(Buffer.from(a.data, "base64") as unknown as ArrayBuffer);
+        const ws = wb.worksheets[0];
+        const rows: string[] = [];
+        const cell = (v: unknown): string => v instanceof Date ? v.toISOString().slice(0, 7) : v && typeof v === "object" ? String((v as { result?: unknown; text?: unknown }).result ?? (v as { text?: unknown }).text ?? "") : String(v ?? "");
+        ws?.eachRow((r) => { rows.push([1, 2, 3, 4].map((i) => cell(r.getCell(i).value).replace(/[,;\t]/g, " ").trim()).join("\t")); });
+        text = rows.slice(0, 5000).join("\n");
+      } catch { return NextResponse.json({ error: "Could not read that Excel file. Save it as .xlsx or CSV and try again." }, { status: 400 }); }
+    }
     const byCode = new Map<string, string>();
     for (const p of idx.all) { if (p.barcode) byCode.set(p.barcode.replace(/\D/g, ""), p.id); byCode.set(p.sku.toLowerCase(), p.id); byCode.set(p.id, p.id); }
     let done = 0;
     const missed: string[] = [];
-    for (const line of a.text.split(/\r?\n/)) {
+    for (const line of text.split(/\r?\n/)) {
       const cells = line.split(/[,;\t]/).map((c) => c.trim());
       if (cells.length < 3 || !cells[0] || /barcode|sku/i.test(cells[0])) continue;
       const pid = byCode.get(cells[0]) ?? (cells[0].replace(/\D/g, "").length >= 6 ? byCode.get(cells[0].replace(/\D/g, "")) : undefined) ?? byCode.get(cells[0].toLowerCase());

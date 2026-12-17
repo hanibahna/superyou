@@ -1,5 +1,7 @@
 "use client";
 
+import { deliveryBy } from "@/lib/growth";
+
 import Link from "next/link";
 import { ShipBadge } from "./ShipBadge";
 import { shortName, cleanName, discountPct, type AnyProduct } from "@/lib/data/catalog";
@@ -13,7 +15,7 @@ import { bfConfetti } from "./BlackFriday";
 import { BfLogo } from "./BfLogo";
 import { ProductLabels, useLabelCorner } from "./ProductLabels";
 
-type Card = (AnyProduct | ProductSnap) & { variantCount?: number; priceMax?: number; rating?: number; reviewCount?: number; offers?: { n: number; from: number } };
+type Card = (AnyProduct | ProductSnap) & { variantCount?: number; priceMax?: number; rating?: number; reviewCount?: number; seller?: string; mk?: { seller: string; sellerSlug: string; days: number; n: number; from: number } };
 
 export function ProductCard({ product }: { product: Card }) {
   const tx = useT();
@@ -59,8 +61,14 @@ export function ProductCard({ product }: { product: Card }) {
             </span>
             {pct && <span className="text-xs text-muted line-through">{money(product.compareAt!)}</span>}
           </div>
-          {/* Marketplace copy: other sellers' offers, like "More buying choices". */}
-          {product.offers && product.offers.n > 1 && <Link href={href} className="mt-0.5 block text-xs text-brand-600 hover:underline">{product.offers.n} offers from {money(product.offers.from)}</Link>}
+          {/* Marketplace copy: who sells the offer shown, when it arrives, and the other offers. */}
+          {product.mk && (
+            <div className="mt-1 space-y-0.5 text-[11.5px] leading-snug text-muted">
+              <p className="truncate">Sold by <span className="text-ink">{product.mk.seller}</span></p>
+              <p>Arrives by <b className="text-ink">{deliveryBy(String(product.mk.days)).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" })}</b></p>
+              {product.mk.n > 1 && <Link href={href} className="block text-[#007185] hover:underline">{product.mk.n - 1} more offer{product.mk.n > 2 ? "s" : ""}</Link>}
+            </div>
+          )}
           {!product.inStock ? (
             <button disabled className="tap mt-2 w-full cursor-not-allowed rounded-lg bg-line py-2 text-sm font-semibold text-muted">{t("Sold out")}</button>
           ) : multi ? (

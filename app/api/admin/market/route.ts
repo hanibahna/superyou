@@ -3,7 +3,7 @@ import { z } from "zod";
 import { adminGuard, currentAdmin } from "@/lib/admin-auth";
 import { db } from "@/lib/db";
 import { MARKET } from "@/lib/market-mode";
-import { getApplication, getCfg, getSeller, getSub, recordPayout, saveApplication, saveCfg, saveSeller, saveSub, sellers, sellerToken, slugifySeller, type Seller } from "@/lib/market";
+import { getApplication, getCfg, getSeller, getSub, recordPayout, saveApplication, saveCfg, saveSeller, saveSub, sellers, sellerToken, setOffer, slugifySeller, type Seller } from "@/lib/market";
 
 const origin = (req: NextRequest) => process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/$/, "") || new URL(req.url).origin;
 
@@ -17,6 +17,12 @@ const act = z.discriminatedUnion("action", [
   z.object({ action: z.literal("payout"), sellerId: z.string().max(60), subIds: z.array(z.string().max(60)).max(500), adjIds: z.array(z.string().max(60)).max(500).default([]), ref: z.string().max(80) }),
   z.object({ action: z.literal("cfg"), rates: z.record(z.string(), z.number().min(0).max(50)), defaultRate: z.number().min(0).max(50), orderFee: z.number().min(0).max(20), holdDays: z.number().int().min(0).max(60), returnFee: z.number().min(0).max(20).optional(), pilotRate: z.number().min(0).max(50), pilotUntil: z.string().max(10) }),
   z.object({ action: z.literal("demo"), add: z.boolean() }),
+  z.object({ action: z.literal("request"), id: z.string().max(20), approve: z.boolean(), category: z.string().max(60).optional(), reply: z.string().max(300).optional() }),
+  z.object({ action: z.literal("answer"), productId: z.string().max(80), qid: z.string().max(20), a: z.string().trim().min(2).max(800) }),
+  z.object({ action: z.literal("hideq"), productId: z.string().max(80), qid: z.string().max(20) }),
+  z.object({ action: z.literal("message"), sellerId: z.string().max(60), text: z.string().trim().min(1).max(2000) }),
+  z.object({ action: z.literal("readmsg"), sellerId: z.string().max(60) }),
+  z.object({ action: z.literal("banner"), banner: z.object({ title: z.string().trim().max(120), text: z.string().max(200).optional(), href: z.string().max(200).regex(/^(\/[^\s]*)?$/, "Use a link on this site, starting with /").optional().or(z.literal("")), button: z.string().max(30).optional(), until: z.string().regex(/^(\d{4}-\d{2}-\d{2})?$/).optional() }).nullable() }),
   z.object({ action: z.literal("rules"), rules: z.record(z.string().max(40), z.object({ returns: z.enum(["unopened", "sealed", "none"]), note: z.string().max(300), warranty: z.boolean().optional() })) }),
 ]);
 
@@ -85,6 +91,33 @@ export async function POST(req: NextRequest) {
   if (a.action === "payout") {
     const p = await recordPayout(a.sellerId, a.subIds, a.ref, me?.name ?? "admin", a.adjIds);
     return NextResponse.json({ ok: true, payout: p });
+  }
+  if (a.action === "answer" || a.action === "hideq" || a.action === "message" || a.action === "readmsg") {
+    const x = await import("@/lib/market-extra");
+    if (a.action === "answer") await x.answerQuestion(a.productId, a.qid, (await import("@/lib/market")).SELF, a.a);
+    if (a.action === "hideq") await x.hideQuestion(a.productId, a.qid);
+    if (a.action === "message") await x.postMessage(a.sellerId, "superyou", a.text);
+    if (a.action === "readmsg") await x.markRead(a.sellerId, "superyou");
+    return NextResponse.json({ ok: true });
+  }
+  if (a.action === "request") {
+    // Approve: add the product to the catalogue (SuperYou does not stock it) and put the seller's offer on it.
+    const x = await import("@/lib/market-extra");
+    const r = await x.getRequest(a.id);
+    if (!r || r.status !== "new") return NextResponse.json({ error: "Request not found" }, { status: 404 });
+    if (!a.approve) { await x.saveRequest({ ...r, status: "declined", ...(a.reply ? { reply: a.reply } : {}) }); return NextResponse.json({ ok: true }); }
+    const { upsertProducts } = await import("@/lib/catalog-admin");
+    const rep = await upsertProducts([{ sku: `MK-${r.barcode}`, name: r.name, brand: r.brand, category: a.category || r.category, size: r.size, barcode: r.barcode, price: r.price, stock: 0, inStock: false, status: "active", images: r.image ? [r.image] : [], description: r.description ?? "", source: "marketplace-request" }]);
+    const p = rep.products[0];
+    if (!p) return NextResponse.json({ error: rep.errors[0]?.errors.join(", ") ?? "Could not add the product" }, { status: 400 });
+    await setOffer(p.id, { sellerId: r.sellerId, price: r.price, stock: r.stock, updatedAt: new Date().toISOString() });
+    await x.saveRequest({ ...r, status: "approved", productId: p.id, ...(a.reply ? { reply: a.reply } : {}) });
+    return NextResponse.json({ ok: true, productId: p.id });
+  }
+  if (a.action === "banner") {
+    const cfg = await getCfg();
+    await saveCfg({ ...cfg, banner: a.banner ? { title: a.banner.title, ...(a.banner.text ? { text: a.banner.text } : {}), ...(a.banner.href ? { href: a.banner.href } : {}), ...(a.banner.button ? { button: a.banner.button } : {}), ...(a.banner.until ? { until: a.banner.until } : {}) } : undefined });
+    return NextResponse.json({ ok: true });
   }
   if (a.action === "cfg") {
     const { action: _, ...rest } = a;

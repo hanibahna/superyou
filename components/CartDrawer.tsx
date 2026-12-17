@@ -1,4 +1,7 @@
 "use client";
+
+import { Fragment } from "react";
+import { MARKET } from "@/lib/market-mode";
 import { BfCartBar } from "./BlackFriday";
 
 import { cleanName } from "@/lib/data/catalog";
@@ -76,14 +79,16 @@ export function CartDrawer() {
             <p className="py-16 text-center text-muted">{tx("Your bag is empty.")}</p>
           ) : (
             <ul className="space-y-4">
-              {detailed.map(({ product, qty, lineTotal, every, start, forMonths }) => (
-                <li key={product.id} className="flex gap-3">
+              {MARKET && new Set(detailed.map((l) => l.product.seller ?? "")).size > 1 && <li className="rounded-lg bg-[#f0f9fa] p-2 text-xs">{tx("Items from")} {new Set(detailed.map((l) => l.product.seller ?? "")).size} {tx("sellers, delivered together by SuperYou in one parcel.")}</li>}
+              {(MARKET ? [...detailed].sort((a, b) => (a.product.seller ?? "").localeCompare(b.product.seller ?? "")) : detailed).map(({ product, qty, lineTotal, every, start, forMonths }, i, arr) => (
+                <Fragment key={product.id}>
+                {MARKET && (i === 0 || (arr[i - 1].product.seller ?? "") !== (product.seller ?? "")) && <li className="border-b border-line pb-1 text-xs font-bold uppercase tracking-wide text-muted">{tx("Sold by")} {product.seller ?? "SuperYou"}</li>}
+                <li className="flex gap-3">
                   <ProductImage product={product} className="h-20 w-20 shrink-0 rounded-lg" />
                   <div className="flex flex-1 flex-col">
                     <p className="text-xs font-semibold uppercase text-muted">{product.brand}</p>
                     <p className="text-sm font-medium leading-snug">{cleanName(product.name)}</p>
                     {product.variant && <p className="text-xs text-muted">{product.variant}</p>}
-                    {product.seller && <p className="text-xs text-muted">Sold by {product.seller}</p>}
                     <ShipBadge quiet p={product} className="mt-1 self-start" />
                     <PriceMatchBadge p={product} className="mt-1 self-start" />
                     <LinePlan name={product.name} productId={product.id} every={every} start={start} forMonths={forMonths} />
@@ -100,6 +105,7 @@ export function CartDrawer() {
                     <CloseIcon width={16} height={16} />
                   </button>
                 </li>
+                </Fragment>
               ))}
             </ul>
           )}
