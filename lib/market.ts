@@ -22,8 +22,19 @@ export const VSEP = "~"; // cart id of a seller's offer: <productId>~<sellerId>
 export type Seller = {
   id: string; slug: string; name: string; kind: "pharmacy" | "beauty" | "brand" | "sports";
   city: string; area: string; about: string; phone: string; email: string; pickup: string;
-  rating: number; ratings: number; joined: string; status: "active" | "paused";
+  rating: number; ratings: number; joined: string;
+  /** draft = signed up, setting up · pending = sent for review · active = live · paused = hidden by SuperYou */
+  status: "draft" | "pending" | "active" | "paused";
   prepHours: number; demo?: boolean; commission?: Record<string, number>;
+  /** Filled in by the seller during set-up (Seller Central → Set up your account). */
+  profile?: SellerProfile;
+};
+export type SellerProfile = {
+  legalName?: string; licence?: string; vat?: string; contact?: string; address?: string;
+  categories?: string[]; catalogueSize?: string;
+  payout?: { method: "bank" | "whish"; bank?: string; holder?: string; account?: string; whish?: string };
+  docs?: { name: string; type: string; size: number }[];
+  submittedAt?: string;
 };
 export type Offer = { sellerId: string; price: number; stock: number; expiry?: string; updatedAt: string };
 export type Application = {
@@ -31,6 +42,8 @@ export type Application = {
   business: string; legalName: string; kind: Seller["kind"]; licence: string; vat: string;
   contact: string; phone: string; email: string; city: string; address: string; categories: string[];
   catalogueSize: string; message: string; docs: { name: string; type: string; size: number }[]; sellerId?: string;
+  /** Where the documents are kept (mkt:doc:<docKey>:<n>): the application id, or the seller id for Seller Central sign-ups. */
+  docKey?: string;
 };
 export type SubLine = { productId: string; name: string; brand: string; qty: number; unitPrice: number; lineTotal: number; category: string; ratePct: number; commission: number };
 export type SubOrder = {
@@ -298,4 +311,76 @@ export async function marketFor(variants: ProductLite[]): Promise<Record<string,
     out[v.id] = list.map((o) => ({ sellerId: o.sellerId, sellerName: o.seller.name, sellerSlug: o.seller.slug, self: o.sellerId === SELF, rating: o.seller.rating, ratings: o.seller.ratings, area: o.seller.area, price: o.price, stock: o.stock, inStock: o.inStock, cartId: o.cartId, best: o.best, expiry: o.expiry, prepHours: o.seller.prepHours }));
   }
   return any ? out : undefined;
+}
+
+
+// ── Seller accounts (email + password), for sellers who sign up themselves ──
+import { randomBytes as rb, scryptSync, timingSafeEqual as tse } from "node:crypto";
+type Account = { sellerId: string; email: string; salt: string; hash: string; createdAt: string };
+const normEmail = (e: string) => e.trim().toLowerCase();
+const hashPw = (pw: string, salt: string) => scryptSync(pw, salt, 32).toString("hex");
+export async function getAccount(email: string) { return j<Account>(await db.cmd<string | null>(["HGET", "mkt:acct", normEmail(email)])); }
+export async function createAccount(email: string, password: string, sellerId: string) {
+  const salt = rb(16).toString("hex");
+  const a: Account = { sellerId, email: normEmail(email), salt, hash: hashPw(password, salt), createdAt: new Date().toISOString() };
+  const ok = await db.cmd<number>(["HSETNX", "mkt:acct", a.email, JSON.stringify(a)]);
+  return ok === 1;
+}
+export async function checkAccount(email: string, password: string): Promise<string | null> {
+  const a = await getAccount(email);
+  if (!a) return null;
+  const want = Buffer.from(a.hash, "hex"), got = Buffer.from(hashPw(password, a.salt), "hex");
+  return want.length === got.length && tse(want, got) ? a.sellerId : null;
+}
+
+/** Seller Central numbers for one seller: sales, orders, prices, payments and account health. */
+export async function sellerStats(sellerId: string) {
+  const [subs, offers, bal, cfg] = await Promise.all([listSubs(sellerId, 1000), allOffers(), balances(), getCfg()]);
+  const seller = await getSeller(sellerId);
+  const real = subs.filter((x) => !x.test);
+  const counted = real.filter((x) => !["cancelled"].includes(x.status));
+  const now = Date.now(), day = 864e5;
+  const since = (d: number) => counted.filter((x) => now - Date.parse(x.createdAt) < d * day);
+  const sum = (l: SubOrder[]) => r2(l.reduce((a, x) => a + x.gross, 0));
+  const units = (l: SubOrder[]) => l.reduce((a, x) => a + x.lines.reduce((b, y) => b + y.qty, 0), 0);
+  const startToday = new Date(new Date(now + 2 * 3600e3).toISOString().slice(0, 10) + "T00:00:00+02:00").getTime();
+  const today = counted.filter((x) => Date.parse(x.createdAt) >= startToday);
+  const chart = Array.from({ length: 14 }, (_, i) => {
+    const d0 = startToday - (13 - i) * day;
+    const l = counted.filter((x) => { const t = Date.parse(x.createdAt); return t >= d0 && t < d0 + day; });
+    return { day: new Date(d0 + 3600e3).toISOString().slice(5, 10), sales: sum(l), orders: l.length };
+  });
+  // Price: in how many of my in-stock listings I'm the lowest price (the offer shoppers get by default).
+  const idx = await getIndex();
+  let listed = 0, soldOut = 0, best = 0;
+  const notBest: { productId: string; name: string; brand: string; mine: number; lowest: number; by: string }[] = [];
+  const map = await sellers();
+  for (const [pid, list] of offers) {
+    const mine = list.find((o) => o.sellerId === sellerId);
+    if (!mine) continue;
+    listed++;
+    if (mine.stock <= 0) { soldOut++; continue; }
+    const p = idx.byId.get(pid);
+    const others = [...list.filter((o) => o.sellerId !== sellerId && o.stock > 0 && map.get(o.sellerId)?.status === "active").map((o) => ({ price: o.price, by: map.get(o.sellerId)?.name ?? "" })), ...(p?.inStock ? [{ price: p.price, by: "SuperYou" }] : [])];
+    const low = others.length ? others.reduce((a, b) => (b.price < a.price ? b : a)) : null;
+    if (!low || mine.price <= low.price) best++;
+    else if (p) notBest.push({ productId: pid, name: p.name, brand: p.brand, mine: mine.price, lowest: low.price, by: low.by });
+  }
+  // Account health: parcels ready on time, cancellations, returns.
+  const done = real.filter((x) => x.readyAt);
+  const onTime = done.filter((x) => Date.parse(x.readyAt!) - Date.parse(x.createdAt) <= Math.max(1, seller?.prepHours ?? 24) * 3600e3).length;
+  const cancelled = real.filter((x) => x.status === "cancelled").length, returned = real.filter((x) => x.status === "returned").length;
+  const late = real.filter((x) => x.status === "new" && now - Date.parse(x.createdAt) > Math.max(1, seller?.prepHours ?? 24) * 3600e3).length;
+  const pct = (a: number, b: number) => (b ? Math.round((a / b) * 1000) / 10 : 0);
+  const health = { onTimePct: done.length ? pct(onTime, done.length) : 100, cancelPct: pct(cancelled, real.length), returnPct: pct(returned, real.length), late, orders: real.length };
+  const status = health.onTimePct < 90 || health.cancelPct > 2.5 || late > 0 ? (health.onTimePct < 80 || health.cancelPct > 5 ? "At risk" : "Fair") : "Good";
+  const b = bal.get(sellerId) ?? { due: 0, pending: 0, dueIds: [], paid: 0 };
+  // Payouts go out every Monday for what's due.
+  const nextMonday = new Date(startToday + ((8 - new Date(startToday + 3 * 3600e3).getUTCDay()) % 7 || 7) * day).toISOString().slice(0, 10);
+  return {
+    sales: { today: sum(today), d7: sum(since(7)), d30: sum(since(30)), units30: units(since(30)), orders30: since(30).length },
+    open: real.filter((x) => x.status === "new").length, ready: real.filter((x) => x.status === "ready").length,
+    chart, listings: { listed, soldOut, best, active: listed - soldOut, bestPct: pct(best, listed - soldOut) }, notBest: notBest.sort((a, b2) => (a.mine - a.lowest) - (b2.mine - b2.lowest)).slice(0, 50),
+    health: { ...health, status }, balance: { ...b, nextPayout: nextMonday }, holdDays: cfg.holdDays,
+  };
 }

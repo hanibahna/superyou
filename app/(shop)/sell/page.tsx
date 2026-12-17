@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { MARKET } from "@/lib/market-mode";
 import { getCfg } from "@/lib/market";
-import { SellForm } from "@/components/market/SellForm";
+import { SellerSignup } from "@/components/market/SellerSignup";
+import Link from "next/link";
 
 export const metadata: Metadata = { title: "Sell on SuperYou", robots: { index: false, follow: false } };
 
@@ -29,9 +30,24 @@ export default async function SellPage() {
         <p className="mt-1">No monthly fee. A commission of {rates.length > 1 ? `${rates[0]}–${rates[rates.length - 1]}%` : `${rates[0]}%`} on the item price only when you sell (by category), plus ${cfg.orderFee.toFixed(2)} per parcel for pick-up and packing. Delivery is paid by the customer.</p>
         <p className="mt-2 text-muted">Only sealed, genuine products from authorised distributors, with batch and expiry dates. Medicines that need a prescription are not sold.</p>
       </div>
-      <h2 className="mt-10 text-xl font-semibold">Apply</h2>
-      <p className="text-sm text-muted">We review every application and reply within 2 working days.</p>
-      <SellForm />
+      <div className="mt-10 grid gap-8 md:grid-cols-[1fr_420px] md:items-start">
+        <div>
+          <h2 className="text-xl font-semibold">How it works</h2>
+          <ol className="mt-3 space-y-3 text-sm">
+            {[
+              ["Create your account", "Business name, email and a password. Free, no monthly fee."],
+              ["Set up in Seller Central", "Company details, pick-up address, how we pay you, and your licence or register."],
+              ["Add your products", "Find them in our catalogue by barcode or name, or upload your price list. You can do this while we review."],
+              ["We review and you go live", "Usually within 2 working days. Your offers then show on the product pages."],
+              ["Sell, pack, get paid", "Orders appear in Seller Central. Pack, print the label, tap Ready. We pay every Monday."],
+            ].map(([t, b], i) => (
+              <li key={t} className="flex gap-3"><span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-[#232f3e] text-xs font-bold text-white">{i + 1}</span><span><b>{t}</b><br /><span className="text-muted">{b}</span></span></li>
+            ))}
+          </ol>
+          <p className="mt-6 text-sm">Already have an account? <Link href="/seller/login/" className="font-semibold text-[#007185] hover:underline">Sign in to Seller Central</Link></p>
+        </div>
+        <SellerSignup />
+      </div>
     </div>
   );
 }

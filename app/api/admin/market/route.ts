@@ -11,7 +11,7 @@ const origin = (req: NextRequest) => process.env.NEXT_PUBLIC_SITE_URL?.replace(/
 const act = z.discriminatedUnion("action", [
   z.object({ action: z.literal("approve"), id: z.string().max(60) }),
   z.object({ action: z.literal("decline"), id: z.string().max(60) }),
-  z.object({ action: z.literal("status"), sellerId: z.string().max(60), status: z.enum(["active", "paused"]) }),
+  z.object({ action: z.literal("status"), sellerId: z.string().max(60), status: z.enum(["active", "paused", "draft", "pending"]) }),
   z.object({ action: z.literal("link"), sellerId: z.string().max(60) }),
   z.object({ action: z.literal("picked"), subId: z.string().max(60) }),
   z.object({ action: z.literal("payout"), sellerId: z.string().max(60), subIds: z.array(z.string().max(60)).max(500), ref: z.string().max(80) }),
@@ -25,7 +25,8 @@ export async function GET(req: NextRequest) {
   if (no) return no;
   // An applicant's document (admin only).
   const app = req.nextUrl.searchParams.get("doc"), n = Number(req.nextUrl.searchParams.get("n") ?? 0);
-  const data = app ? await db.cmd<string | null>(["GET", `mkt:doc:${app}:${n}`]) : null;
+  const key = app ? (await getApplication(app))?.docKey ?? app : null;
+  const data = key ? await db.cmd<string | null>(["GET", `mkt:doc:${key}:${n}`]) : null;
   const m = data?.match(/^data:([^;]+);base64,(.*)$/);
   if (!m) return NextResponse.json({ error: "Not found" }, { status: 404 });
   return new NextResponse(Buffer.from(m[2], "base64"), { headers: { "Content-Type": m[1], "Cache-Control": "private, no-store", "Content-Disposition": "inline" } });
@@ -42,7 +43,18 @@ export async function POST(req: NextRequest) {
   if (a.action === "approve" || a.action === "decline") {
     const app = await getApplication(a.id);
     if (!app) return NextResponse.json({ error: "Application not found" }, { status: 404 });
-    if (a.action === "decline") { app.status = "declined"; await saveApplication(app); return NextResponse.json({ ok: true }); }
+    const existing = app.sellerId ? await getSeller(app.sellerId) : null;
+    if (a.action === "decline") {
+      app.status = "declined"; await saveApplication(app);
+      if (existing && existing.status === "pending") await saveSeller({ ...existing, status: "draft" }); // back to set-up, to fix and resend
+      return NextResponse.json({ ok: true });
+    }
+    if (existing) {
+      // Signed up in Seller Central: the account already exists, it goes live.
+      await saveSeller({ ...existing, status: "active", joined: new Date().toISOString().slice(0, 10) });
+      app.status = "approved"; await saveApplication(app);
+      return NextResponse.json({ ok: true, link: `${origin(req)}/seller/` });
+    }
     const taken = new Set([...(await sellers()).values()].map((s) => s.slug));
     let slug = slugifySeller(app.business), i = 2;
     while (taken.has(slug)) slug = `${slugifySeller(app.business)}-${i++}`;

@@ -119,6 +119,7 @@ function local(cmd: Cmd): unknown {
       del.forEach((m) => zs.delete(m)); return del.length;
     }
     case "HGETALL": return [...(mem.hashes.get(key)?.entries() ?? [])].flat();
+    case "HSETNX": if (h().has(a[0])) return 0; h().set(a[0], a[1]); return 1;
     case "HMGET": return a.map((f) => mem.hashes.get(key)?.get(f) ?? null);
     case "SADD": { const st = (mem.sets ??= new Map()).get(key) ?? new Set<string>(); mem.sets.set(key, st); const n = a.filter((m) => !st.has(m)).length; a.forEach((m) => st.add(m)); return n; }
     case "SMEMBERS": return [...(mem.sets?.get(key) ?? [])];

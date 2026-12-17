@@ -9,5 +9,5 @@ export async function currentSeller(): Promise<Seller | null> {
   const id = readSellerToken((await cookies()).get(SELLER_COOKIE)?.value);
   if (!id || id === SELF) return null;
   const s = await getSeller(id);
-  return s && s.status === "active" ? s : null;
+  return s; // any status: a seller still setting up (or paused) can still sign in to Seller Central
 }

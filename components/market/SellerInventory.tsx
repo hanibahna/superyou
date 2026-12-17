@@ -1,0 +1,95 @@
+"use client";
+
+import Link from "next/link";
+import { useState } from "react";
+import { imgUrl } from "@/lib/img";
+
+export type Off = { productId: string; slug: string; name: string; brand: string; size: string; barcode: string; image: string; ourPrice: number; price: number; stock: number; expiry: string; best: boolean; sellers: number };
+type Hit = { id: string; name: string; brand: string; size: string; barcode: string; image: string; ourPrice: number; mine: { price: number; stock: number; expiry?: string } | null };
+export async function call(body: unknown) {
+  const r = await fetch("/api/seller/", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error ?? "Something went wrong");
+  return j;
+}
+
+export function Inventory({ offers, run, setErr }: { offers: Off[]; run: (b: unknown) => Promise<void>; setErr: (s: string) => void }) {
+  const [q, setQ] = useState("");
+  const [hits, setHits] = useState<Hit[] | null>(null);
+  const [edit, setEdit] = useState<Record<string, { price: string; stock: string; expiry: string }>>({});
+  const [csv, setCsv] = useState("");
+  const [csvMsg, setCsvMsg] = useState("");
+  const search = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const r = await fetch(`/api/seller/?q=${encodeURIComponent(q)}`);
+    const j = await r.json().catch(() => ({ items: [] }));
+    setHits(j.items ?? []);
+  };
+  const val = (id: string, base: { price: number; stock: number; expiry?: string }) => edit[id] ?? { price: String(base.price), stock: String(base.stock), expiry: base.expiry ?? "" };
+  const save = (id: string, base: { price: number; stock: number; expiry?: string }) => {
+    const v = val(id, base);
+    const price = Number(v.price), stock = Math.floor(Number(v.stock));
+    if (!(price > 0) || !(stock >= 0)) return setErr("Please enter a price and a stock number.");
+    return run({ action: "offer", productId: id, price, stock, expiry: v.expiry });
+  };
+  const row = (id: string, base: { price: number; stock: number; expiry?: string }) => {
+    const v = val(id, base);
+    const up = (k: "price" | "stock" | "expiry") => (e: React.ChangeEvent<HTMLInputElement>) => setEdit({ ...edit, [id]: { ...v, [k]: e.target.value } });
+    return (
+      <div className="flex flex-wrap items-center gap-2">
+        <label className="text-xs">$<input value={v.price} onChange={up("price")} inputMode="decimal" className="ml-1 w-20 rounded border border-line px-2 py-1 text-sm" /></label>
+        <label className="text-xs">Stock<input value={v.stock} onChange={up("stock")} inputMode="numeric" className="ml-1 w-16 rounded border border-line px-2 py-1 text-sm" /></label>
+        <label className="text-xs">Expiry<input value={v.expiry} onChange={up("expiry")} placeholder="2027-06" className="ml-1 w-20 rounded border border-line px-2 py-1 text-sm" /></label>
+        <button onClick={() => save(id, base)} className="rounded-lg bg-ink px-3 py-1 text-xs font-semibold text-white">Save</button>
+      </div>
+    );
+  };
+  return (
+    <div className="space-y-5">
+      <form onSubmit={search} className="rounded-2xl border border-line p-4">
+        <p className="font-semibold">Add a product</p>
+        <p className="text-xs text-muted">Search our catalogue by barcode, brand or name, then set your price and stock. Photos and descriptions are already there.</p>
+        <div className="mt-2 flex gap-2"><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Scan or type a barcode, or e.g. La Roche-Posay Effaclar" className="flex-1 rounded-lg border border-line px-3 py-2 text-sm" /><button className="rounded-lg bg-ink px-4 text-sm font-semibold text-white">Search</button></div>
+        {hits && (
+          <ul className="mt-3 divide-y divide-line">
+            {!hits.length && <li className="py-3 text-sm text-muted">Not in the catalogue yet. Send us the barcode and we&apos;ll add it.</li>}
+            {hits.map((h) => (
+              <li key={h.id} className="flex flex-wrap items-center gap-3 py-2 text-sm">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                {h.image ? <img src={imgUrl(h.image, 96)} alt="" className="h-12 w-12 rounded border border-line object-contain" /> : <span className="h-12 w-12" />}
+                <div className="min-w-0 flex-1"><p className="truncate font-semibold">{h.brand} {h.name}</p><p className="text-xs text-muted">{h.size}{h.barcode ? ` · ${h.barcode}` : ""} · SuperYou sells at ${h.ourPrice.toFixed(2)}{h.mine ? " · already listed" : ""}</p></div>
+                {row(h.id, h.mine ?? { price: h.ourPrice, stock: 5 })}
+              </li>
+            ))}
+          </ul>
+        )}
+      </form>
+
+      <div className="overflow-x-auto rounded-2xl border border-line p-4">
+        <p className="font-semibold">Your products ({offers.length})</p>
+        <ul className="mt-2 divide-y divide-line">
+          {offers.map((o) => (
+            <li key={o.productId} className="flex flex-wrap items-center gap-3 py-2 text-sm">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              {o.image ? <img src={imgUrl(o.image, 96)} alt="" className="h-12 w-12 rounded border border-line object-contain" /> : <span className="h-12 w-12" />}
+              <div className="min-w-0 flex-1">
+                <Link href={`/products/${o.slug}/`} className="truncate font-semibold hover:underline">{o.brand} {o.name}</Link>
+                <p className="text-xs text-muted">{o.size} · {o.sellers} sellers · SuperYou ${o.ourPrice.toFixed(2)} · {o.best ? <b className="text-[#046c4e]">you have the best price</b> : "another seller is cheaper"}{o.stock === 0 ? " · sold out" : ""}</p>
+              </div>
+              {row(o.productId, { price: o.price, stock: o.stock, expiry: o.expiry })}
+              <button onClick={() => confirm("Stop selling this product?") && run({ action: "remove", productId: o.productId })} className="text-xs text-muted underline">Remove</button>
+            </li>
+          ))}
+        </ul>
+      </div>
+
+      <div className="rounded-2xl border border-line p-4">
+        <p className="font-semibold">Upload a price list</p>
+        <p className="text-xs text-muted">One product per line: barcode (or SKU), price, stock, expiry (optional, YYYY-MM). Paste from Excel.</p>
+        <textarea value={csv} onChange={(e) => setCsv(e.target.value)} rows={5} placeholder={"3337875545822, 18.50, 12, 2027-08\n3337875597197, 22.00, 4"} className="mt-2 w-full rounded-lg border border-line px-3 py-2 font-mono text-xs" />
+        <button onClick={async () => { setCsvMsg(""); try { const j = await call({ action: "csv", text: csv }); setCsvMsg(`Updated ${j.done} product${j.done === 1 ? "" : "s"}.${j.missedCount ? ` Not found or not valid: ${j.missed.join(", ")}${j.missedCount > j.missed.length ? "…" : ""}` : ""}`); } catch (e) { setCsvMsg((e as Error).message); } }} className="mt-2 rounded-lg bg-ink px-4 py-2 text-sm font-semibold text-white">Upload</button>
+        {csvMsg && <p className="mt-2 text-sm">{csvMsg} <button onClick={() => location.reload()} className="underline">Refresh list</button></p>}
+      </div>
+    </div>
+  );
+}
