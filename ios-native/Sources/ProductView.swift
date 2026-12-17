@@ -255,7 +255,7 @@ struct YouTubeSheet: View {
     var body: some View {
         NavigationStack {
             VStack(spacing: 0) {
-            WebView(url: URL(string: "https://www.youtube-nocookie.com/embed/\(video.id)?autoplay=1&playsinline=1&rel=0" + (cc.isEmpty ? "" : "&cc_load_policy=1&cc_lang_pref=\(cc)&hl=\(cc)"))!).id(cc)
+            YouTubePlayer(id: video.id, cc: cc).id(cc)
                 .background(Color.black)
             VStack(alignment: .leading, spacing: 8) {
                 HStack { Text("Voice-over language").font(.caption.bold()); Spacer(); Text(video.langName.isEmpty ? "Original" : video.langName).font(.caption).foregroundStyle(.secondary) }
