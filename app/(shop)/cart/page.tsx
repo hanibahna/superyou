@@ -63,7 +63,7 @@ export default function CartPage() {
               <div className="flex min-w-0 flex-1 flex-col">
                 <p className="text-xs font-semibold uppercase text-muted">{product.brand}</p>
                 <Link href={`/products/${product.slug}/`} className="font-medium hover:text-brand-600">{cleanName(product.name)}</Link>
-                <p className="text-sm text-muted">{money(product.price)}{product.variant ? ` · ${product.variant}` : product.size ? ` · ${product.size}` : ""}</p>
+                <p className="text-sm text-muted">{money(product.price)}{product.variant ? ` · ${product.variant}` : product.size ? ` · ${product.size}` : ""}{product.seller ? ` · sold by ${product.seller}` : ""}</p>
                 <ShipBadge quiet p={product} className="mt-1 self-start" />
                     <PriceMatchBadge p={product} className="mt-1 self-start" />
                 <LinePlan name={product.name} productId={product.id} every={every} start={start} forMonths={forMonths} />

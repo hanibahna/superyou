@@ -12,6 +12,7 @@ import { refundProvider } from "@/lib/payments";
 import { normPhone } from "@/lib/wa";
 import { buildSheet, getSheet, ORDERS_INBOX } from "@/lib/order-internal";
 import { FulfilAdmin } from "@/components/admin/FulfilAdmin";
+import { MARKET } from "@/lib/market-mode";
 
 const when = (iso: string) => new Date(iso).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Beirut" });
 
@@ -22,6 +23,9 @@ export default async function OrderDetail({ params }: { params: Promise<{ id: st
   if (!o) notFound();
   // Orders placed before the sheet existed: worked out now (not emailed).
   if (!internal.sheet) internal.sheet = await buildSheet(o).catch(() => null);
+  const mk = MARKET ? await import("@/lib/market") : null;
+  const subs = mk ? await mk.subsOfOrder(o.id) : [];
+  const sellerNames = new Map(mk ? [...(await mk.sellers()).values()].map((x) => [x.id, x.name] as const) : []);
   const c = o.customer;
   const back = refunded(o);
   const max = +(orderValue(o) - back).toFixed(2);
@@ -39,6 +43,20 @@ export default async function OrderDetail({ params }: { params: Promise<{ id: st
 
       <div className="mt-6 grid gap-6 lg:grid-cols-[1fr_340px]">
         <div className="space-y-6">
+          {subs.length > 0 && (
+            <section className="rounded-xl bg-white p-5 shadow-sm">
+              <div className="flex items-baseline justify-between"><h2 className="font-semibold">Seller parcels</h2><Link href="/admin/market/" className="text-xs underline">Marketplace</Link></div>
+              <ul className="mt-2 divide-y divide-line text-sm">
+                {subs.map((s) => (
+                  <li key={s.id} className="py-2">
+                    <p><b>{s.id}</b> · {sellerNames.get(s.sellerId) ?? s.sellerId} · <span className="text-muted">{s.status}</span></p>
+                    <p className="text-xs text-muted">{s.lines.map((l) => `${l.qty}× ${l.brand} ${l.name}`).join(" · ")}</p>
+                    <p className="text-xs">Sale {money(s.gross)} · commission {money(s.commission)} · fee {money(s.fee)} · seller gets {money(s.net)}</p>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
           {internal.sheet && (
             <section className="rounded-xl border-2 border-ink bg-white p-5 shadow-sm">
               <div className="flex flex-wrap items-baseline justify-between gap-2">

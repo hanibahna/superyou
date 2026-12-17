@@ -9,6 +9,8 @@ const disallow = [...PRIVATE, ...PRIVATE.filter((p) => !p.startsWith("/api") && 
 const AI = ["GPTBot", "OAI-SearchBot", "ChatGPT-User", "ClaudeBot", "Claude-User", "Claude-SearchBot", "PerplexityBot", "Perplexity-User", "Google-Extended", "Applebot-Extended", "Bingbot", "CCBot", "meta-externalagent", "Amazonbot", "DuckAssistBot", "MistralAI-User"];
 
 export default function robots(): MetadataRoute.Robots {
+  // Marketplace test copy: nothing is indexed.
+  if (process.env.NEXT_PUBLIC_MARKET_MODE === "1") return { rules: [{ userAgent: "*", disallow: "/" }] };
   return {
     rules: [{ userAgent: "*", allow: "/", disallow }, { userAgent: AI, allow: ["/", "/llms.txt", "/llms-full.txt"], disallow }],
     sitemap: `${siteUrl()}/sitemap.xml`,

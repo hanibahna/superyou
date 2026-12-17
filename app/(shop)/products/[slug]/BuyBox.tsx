@@ -29,6 +29,7 @@ import { snap, useShop } from "@/lib/store";
 import { ShipBadge } from "@/components/ShipBadge";
 import { PriceMatchBadge, SuperPriceButton, SuperPriceCard, SuperPriceTag } from "@/components/PriceMatch";
 import { BulkOffer } from "@/components/Bulk";
+import { SellerPanel, type MarketOffer } from "@/components/market/SellerPanel";
 
 export function BuyBox({
   variants,
@@ -41,7 +42,10 @@ export function BuyBox({
   subOk = true,
   life = null,
   underImage,
+  market,
 }: {
+  /** Marketplace copy: every seller's offer per variant id, best first. */
+  market?: Record<string, MarketOffer[]>;
   subOk?: boolean;
   life?: { days: number; every: Every; basis: string } | null;
   underImage?: React.ReactNode;
@@ -84,16 +88,23 @@ export function BuyBox({
   const [plan, setPlan] = useState<0 | Every>(0);
   const [start, setStart] = useState<string | undefined>();
   const [forMonths, setFor] = useState<number | undefined>();
-  const v = variants.find((x) => x.id === id) ?? variants[0];
+  const v0 = variants.find((x) => x.id === id) ?? variants[0];
+  // Marketplace: the shopper buys from the best offer unless they pick another seller.
+  const offers = market?.[v0.id] ?? [];
+  const [sellerPick, setSellerPick] = useState<string | null>(null);
+  useEffect(() => setSellerPick(null), [v0.id]);
+  const offer = offers.find((o) => o.sellerId === sellerPick) ?? offers.find((o) => o.best) ?? offers[0];
+  const other = !!offer && !offer.self;
+  const v: ProductLite & { seller?: string } = other ? { ...v0, id: offer.cartId, price: offer.price, compareAt: undefined, match: undefined, matchWas: undefined, matchVs: undefined, inStock: offer.inStock, stock: offer.stock, bf: undefined, origin: undefined, seller: offer.sellerName } as ProductLite & { seller?: string } : v0;
   const [shown, setShown] = useState<string | undefined>(v.image ?? gallery[0]);
   const pct = discountPct(v);
-  const wished = isWished(v.id);
+  const wished = isWished(v0.id);
   useEffect(() => track({ type: "view_item", item: { id: v.id, name: v.name, brand: v.brand, price: v.price } }), [v.id, v.name, v.brand, v.price]);
   const t = useT();
   const lang = useLang();
   const growth = useGrowth();
   const settings = useSettings();
-  const sp = !!useGrowth().superPrice;
+  const sp = !!useGrowth().superPrice && !other;
   // Products that run out open with "Deliver every…" chosen (Admin → Subscribe & bulk); one tap switches to one-time.
   const preset = useRef(false);
   useEffect(() => {
@@ -177,6 +188,8 @@ export function BuyBox({
           <p className="mt-3 text-xs text-muted">✦ Earn <b className="text-ink">{Math.floor(v.price * growth.club.pointsPerDollar)} {growth.club.name || "Club"} points</b>{growth.game.badges.enabled && growth.game.badges.points.review ? <> · review it after delivery for +{growth.club.bonus.review || growth.game.badges.points.review}</> : null}</p>
         )}
 
+        {offers.length > 0 && offer && <SellerPanel offers={offers} offer={offer} onPick={setSellerPick} />}
+
         {variants.length > 1 && (
           <div ref={chooser} data-variant-chooser className={`mt-5 scroll-mt-28 rounded-xl ${nudge ? "-m-2 p-2 ring-2 ring-sale" : ""}`}>
             <p className="mb-2 text-sm font-semibold">{variants.length > 1 ? <>{t(W.choose)} <span className="text-sale">*</span>{chosen && (v.variant || v.size) ? <span className="font-normal text-muted"> · {v.variant ?? v.size}</span> : null}</> : t("Choose an option")}</p>
@@ -186,7 +199,7 @@ export function BuyBox({
                 <button
                   key={x.id}
                   onClick={() => pick(x)}
-                  className={`pdp-opt rounded-lg border px-3 py-2 text-sm ${chosen && x.id === v.id ? "border-brand-500 bg-brand-50 font-semibold text-brand-700" : "border-line hover:border-ink"} ${x.inStock ? "" : "text-muted line-through decoration-1"}`}
+                  className={`pdp-opt rounded-lg border px-3 py-2 text-sm ${chosen && x.id === v0.id ? "border-brand-500 bg-brand-50 font-semibold text-brand-700" : "border-line hover:border-ink"} ${x.inStock ? "" : "text-muted line-through decoration-1"}`}
                 >
                   {x.variant ?? x.size ?? x.sku}
                   <span className="ml-1.5 text-xs text-muted no-underline">{x.price > 0 ? money(x.price) : t("Sold out")}</span>
@@ -206,9 +219,9 @@ export function BuyBox({
               </span>
             </>
           ) : (
-            <StockAlert productId={v.id} />
+            <StockAlert productId={v0.id} />
           )}
-          <button onClick={() => toggleWish(v)} aria-label={tx("Wishlist")} className={`grid h-12 w-12 shrink-0 place-items-center rounded-full border border-line ${wished ? "text-sale" : "text-muted hover:text-ink"}`}>
+          <button onClick={() => toggleWish(v0)} aria-label={tx("Wishlist")} className={`grid h-12 w-12 shrink-0 place-items-center rounded-full border border-line ${wished ? "text-sale" : "text-muted hover:text-ink"}`}>
             <HeartIcon filled={wished} />
           </button>
           <ShareButton compact title={`${fullName(v.brand, v.name)}`} text={`${fullName(v.brand, v.name)} at SuperYou`} />
@@ -217,7 +230,7 @@ export function BuyBox({
         {/* Under the button: how to save more (closed), one delivery line and three reasons to trust the order. */}
         {/* Subscribe & save and Bulk buy sit behind one "Save more" choice, so price → delivery → Add to bag stays clear.
             It opens by itself once the shopper has picked a plan or more than one. */}
-        {v.inStock && (subOk || !v.matchWas) && (
+        {v.inStock && !other && (subOk || !v.matchWas) && (
           <details className="save-more group mt-3 rounded-2xl border border-line" open={!!plan || qty > 1}>
             <summary className="flex min-h-[48px] cursor-pointer list-none items-center justify-between gap-3 px-4 text-sm font-semibold">
               <span>{tx("Save more")} <span className="font-normal text-muted">· {[subOk && tx("subscribe"), !v.matchWas && tx("buy 2 or more")].filter(Boolean).join(` ${tx("or")} `)}</span></span>
@@ -258,8 +271,8 @@ export function BuyBox({
         <div className="order-4">{children}</div>
         {/* Price promises, after the description: the SuperPrice comparison and the WhatsApp price-drop alert. */}
         <div className="order-5">
-          <SuperPriceCard key={v.id} p={v} item={v as never} name={fullName(v.brand, v.name)} className="mt-5" mustChoose={!chosen} />
-          {v.inStock && v.price > 0 && <PriceAlert productId={v.id} />}
+          {!other && <SuperPriceCard key={v.id} p={v} item={v as never} name={fullName(v.brand, v.name)} className="mt-5" mustChoose={!chosen} />}
+          {v.inStock && v.price > 0 && !other && <PriceAlert productId={v0.id} />}
         </div>
       </div>
 

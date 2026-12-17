@@ -1,0 +1,225 @@
+"use client";
+
+import Link from "next/link";
+import { useState } from "react";
+import type { Application, MarketCfg, Payout, Seller, SubOrder } from "@/lib/market";
+
+type Row = Seller & { offers: number; bal: { due: number; pending: number; dueIds: string[]; paid: number } };
+const m = (n: number) => `$${n.toFixed(2)}`;
+const d = (s?: string) => (s ? new Date(s).toLocaleString("en-GB", { timeZone: "Asia/Beirut", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "");
+const TABS = ["Overview", "Applications", "Sellers", "Pick-up round", "Payouts", "Commission"] as const;
+
+async function post(body: unknown) {
+  const r = await fetch("/api/admin/market/", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error ?? "Something went wrong");
+  return j;
+}
+
+export function MarketAdmin({ cfg, categories, stats, sellers, apps, subs, payouts }: { cfg: MarketCfg; categories: string[]; stats: Record<string, number>; sellers: Row[]; apps: Application[]; subs: SubOrder[]; payouts: Payout[] }) {
+  const [tab, setTab] = useState<(typeof TABS)[number]>("Overview");
+  const [msg, setMsg] = useState("");
+  const [link, setLink] = useState<{ name: string; url: string } | null>(null);
+  const name = (id: string) => sellers.find((s) => s.id === id)?.name ?? id;
+  const run = async (body: unknown, reload = true) => {
+    setMsg("");
+    try { const j = await post(body); if (reload) location.reload(); return j; } catch (e) { setMsg((e as Error).message); }
+  };
+  const newApps = apps.filter((a) => a.status === "new").length;
+  const toPick = subs.filter((s) => s.status === "ready" || s.status === "new");
+
+  return (
+    <div className="space-y-6">
+      <div>
+        <h1 className="text-2xl font-semibold">Marketplace</h1>
+        <p className="text-sm text-muted">Test copy of the shop with other sellers. Sellers set their own prices; SuperYou collects the payment, picks up from the seller, delivers, and pays the seller weekly after the {cfg.holdDays}-day returns window.</p>
+      </div>
+      <div className="flex flex-wrap gap-2">
+        {TABS.map((t) => (
+          <button key={t} onClick={() => setTab(t)} className={`rounded-full px-4 py-1.5 text-sm ${tab === t ? "bg-ink text-white" : "bg-white shadow-sm"}`}>
+            {t}{t === "Applications" && newApps ? ` (${newApps})` : ""}{t === "Pick-up round" && toPick.length ? ` (${toPick.length})` : ""}
+          </button>
+        ))}
+      </div>
+      {msg && <p className="rounded-lg bg-sale/10 p-3 text-sm text-sale">{msg}</p>}
+      {link && (
+        <div className="rounded-xl bg-[#ecfdf3] p-4 text-sm">
+          <p className="font-semibold">Sign-in link for {link.name} (valid 30 days). Send it to the seller only.</p>
+          <input readOnly value={link.url} onFocus={(e) => e.target.select()} className="mt-2 w-full rounded-lg border border-line bg-white px-3 py-2 font-mono text-xs" />
+          <div className="mt-2 flex gap-3">
+            <button onClick={() => navigator.clipboard.writeText(link.url)} className="rounded-lg bg-ink px-3 py-1.5 text-xs font-semibold text-white">Copy</button>
+            <a href={link.url} target="_blank" rel="noreferrer" className="rounded-lg border border-ink px-3 py-1.5 text-xs font-semibold">Open the seller portal</a>
+          </div>
+        </div>
+      )}
+
+      {tab === "Overview" && (
+        <section className="grid grid-cols-2 gap-3 md:grid-cols-3">
+          {[["Active sellers", stats.sellers], ["Products with other sellers", stats.products], ["Seller offers", stats.offers], ["Seller orders to pick up", stats.open], ["Seller sales (GMV)", m(stats.gmv)], ["Commission + fees earned", m(stats.take)]].map(([k, v]) => (
+            <div key={k} className="rounded-xl bg-white p-4 shadow-sm"><p className="text-xs text-muted">{k}</p><p className="mt-1 text-2xl font-semibold">{v}</p></div>
+          ))}
+          <div className="col-span-2 rounded-xl bg-white p-4 text-sm shadow-sm md:col-span-3">
+            <p className="font-semibold">How an order flows</p>
+            <ol className="mt-2 list-decimal space-y-1 pl-5 text-muted">
+              <li>The customer buys from one or more sellers in one basket and pays SuperYou (cash on delivery or card).</li>
+              <li>Each seller sees their part in the seller portal, packs it and taps <b>Ready for pick-up</b> (with a printed label).</li>
+              <li>The driver collects on the <b>Pick-up round</b>, the team checks and consolidates, then delivers one parcel.</li>
+              <li>When the order is delivered, the seller&apos;s net (sale − commission − ${cfg.orderFee.toFixed(2)} fee) becomes payable after {cfg.holdDays} days.</li>
+            </ol>
+            <div className="mt-3 flex flex-wrap gap-3">
+              <Link href="/sell/" className="underline">Seller sign-up page</Link>
+              <button onClick={() => confirm("Remove the 3 demo sellers and all their offers?") && run({ action: "demo", add: false })} className="underline">Remove demo sellers</button>
+              <button onClick={() => run({ action: "demo", add: true })} className="underline">Add demo sellers again</button>
+            </div>
+          </div>
+        </section>
+      )}
+
+      {tab === "Applications" && (
+        <section className="space-y-3">
+          {!apps.length && <p className="rounded-xl bg-white p-6 text-center text-sm text-muted shadow-sm">No applications yet. Sellers apply on <Link href="/sell/" className="underline">/sell</Link>.</p>}
+          {apps.map((a) => (
+            <div key={a.id} className="rounded-xl bg-white p-4 text-sm shadow-sm">
+              <div className="flex flex-wrap items-start justify-between gap-2">
+                <div>
+                  <p className="font-semibold">{a.business} <span className="font-normal text-muted">· {a.kind} · {a.city}</span></p>
+                  <p className="text-xs text-muted">{a.id} · {d(a.at)} · {a.legalName}{a.licence ? ` · licence ${a.licence}` : ""}{a.vat ? ` · VAT ${a.vat}` : ""}</p>
+                </div>
+                <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${a.status === "new" ? "bg-[#fff7e6] text-[#92400e]" : a.status === "approved" ? "bg-[#ecfdf3] text-[#046c4e]" : "bg-[#f2f2f2] text-muted"}`}>{a.status}</span>
+              </div>
+              <p className="mt-2">{a.contact} · {a.phone} · {a.email}</p>
+              <p className="text-muted">{a.address}</p>
+              {a.categories.length > 0 && <p className="mt-1 text-xs">Sells: {a.categories.join(", ")}{a.catalogueSize ? ` · about ${a.catalogueSize} products` : ""}</p>}
+              {a.message && <p className="mt-2 whitespace-pre-line rounded-lg bg-[#f7f7f7] p-2 text-xs">{a.message}</p>}
+              {a.docs.length > 0 && <p className="mt-2 flex flex-wrap gap-3 text-xs">{a.docs.map((x, i) => <a key={i} href={`/api/admin/market/?doc=${a.id}&n=${i}`} target="_blank" rel="noreferrer" className="underline">📎 {x.name}</a>)}</p>}
+              {a.status === "new" && (
+                <div className="mt-3 flex gap-2">
+                  <button onClick={async () => { const j = await run({ action: "approve", id: a.id }, false); if (j?.link) { setLink({ name: a.business, url: j.link }); } }} className="rounded-lg bg-ink px-3 py-1.5 text-xs font-semibold text-white">Approve and create seller</button>
+                  <button onClick={() => run({ action: "decline", id: a.id })} className="rounded-lg border border-line px-3 py-1.5 text-xs">Decline</button>
+                </div>
+              )}
+            </div>
+          ))}
+        </section>
+      )}
+
+      {tab === "Sellers" && (
+        <section className="overflow-x-auto rounded-xl bg-white p-4 shadow-sm">
+          <table className="w-full text-sm">
+            <thead className="text-left text-xs text-muted"><tr><th className="py-1">Seller</th><th>Area</th><th className="text-right">Offers</th><th className="text-right">Due</th><th className="text-right">Pending</th><th>Status</th><th /></tr></thead>
+            <tbody className="divide-y divide-line">
+              {sellers.map((s) => (
+                <tr key={s.id}>
+                  <td className="py-2"><Link href={`/sellers/${s.slug}/`} className="font-semibold underline">{s.name}</Link>{s.demo && <span className="ml-1 rounded bg-[#f2f2f2] px-1 text-[10px]">DEMO</span>}<p className="text-xs text-muted">{s.kind} · ★ {s.rating.toFixed(1)} ({s.ratings})</p></td>
+                  <td>{s.area}</td>
+                  <td className="text-right">{s.offers}</td>
+                  <td className="text-right font-semibold">{m(s.bal.due)}</td>
+                  <td className="text-right text-muted">{m(s.bal.pending)}</td>
+                  <td><button onClick={() => run({ action: "status", sellerId: s.id, status: s.status === "active" ? "paused" : "active" })} className={`rounded-full px-2 py-0.5 text-xs font-semibold ${s.status === "active" ? "bg-[#ecfdf3] text-[#046c4e]" : "bg-[#f2f2f2] text-muted"}`}>{s.status}</button></td>
+                  <td className="text-right"><button onClick={async () => { const j = await run({ action: "link", sellerId: s.id }, false); if (j?.link) setLink({ name: s.name, url: j.link }); }} className="text-xs underline">Sign-in link</button></td>
+                </tr>
+              ))}
+              {!sellers.length && <tr><td colSpan={7} className="py-6 text-center text-muted">No sellers yet.</td></tr>}
+            </tbody>
+          </table>
+        </section>
+      )}
+
+      {tab === "Pick-up round" && (
+        <section className="space-y-3">
+          <div className="flex items-center justify-between"><p className="text-sm text-muted">Seller parcels to collect today, grouped by seller. Print this page for the driver.</p><button onClick={() => print()} className="rounded-lg border border-ink px-3 py-1.5 text-xs font-semibold">Print</button></div>
+          {[...new Set(toPick.map((s) => s.sellerId))].map((sid) => {
+            const seller = sellers.find((x) => x.id === sid);
+            const list = toPick.filter((s) => s.sellerId === sid);
+            return (
+              <div key={sid} className="rounded-xl bg-white p-4 text-sm shadow-sm">
+                <p className="font-semibold">{name(sid)} <span className="font-normal text-muted">· {seller?.pickup || seller?.area}{seller?.phone ? ` · ${seller.phone}` : ""}</span></p>
+                <ul className="mt-2 divide-y divide-line">
+                  {list.map((s) => (
+                    <li key={s.id} className="flex flex-wrap items-center gap-3 py-2">
+                      <span className="font-mono text-xs">{s.id}</span>
+                      <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${s.status === "ready" ? "bg-[#ecfdf3] text-[#046c4e]" : "bg-[#fff7e6] text-[#92400e]"}`}>{s.status === "ready" ? "Ready" : "Being prepared"}</span>
+                      <span className="flex-1 text-xs text-muted">{s.lines.map((l) => `${l.qty}× ${l.brand} ${l.name}`).join(" · ")}</span>
+                      {s.test && <span className="text-xs text-muted">test</span>}
+                      <Link href={`/admin/orders/${s.orderId}/`} className="text-xs underline">Order</Link>
+                      <button onClick={() => run({ action: "picked", subId: s.id })} className="rounded-lg bg-ink px-3 py-1 text-xs font-semibold text-white">Picked up</button>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            );
+          })}
+          {!toPick.length && <p className="rounded-xl bg-white p-6 text-center text-sm text-muted shadow-sm">Nothing to collect.</p>}
+          <details className="rounded-xl bg-white p-4 text-sm shadow-sm">
+            <summary className="cursor-pointer font-semibold">All seller orders ({subs.length})</summary>
+            <table className="mt-2 w-full text-xs">
+              <thead className="text-left text-muted"><tr><th>Sub-order</th><th>Seller</th><th>Status</th><th className="text-right">Sale</th><th className="text-right">Commission</th><th className="text-right">Fee</th><th className="text-right">Seller gets</th></tr></thead>
+              <tbody className="divide-y divide-line">
+                {subs.map((s) => <tr key={s.id}><td className="py-1 font-mono">{s.id}{s.test ? " (test)" : ""}</td><td>{name(s.sellerId)}</td><td>{s.status}</td><td className="text-right">{m(s.gross)}</td><td className="text-right">{m(s.commission)}</td><td className="text-right">{m(s.fee)}</td><td className="text-right font-semibold">{m(s.net)}</td></tr>)}
+              </tbody>
+            </table>
+          </details>
+        </section>
+      )}
+
+      {tab === "Payouts" && <Payouts sellers={sellers} payouts={payouts} run={run} />}
+      {tab === "Commission" && <Commission cfg={cfg} categories={categories} run={run} />}
+    </div>
+  );
+}
+
+function Payouts({ sellers, payouts, run }: { sellers: Row[]; payouts: Payout[]; run: (b: unknown, reload?: boolean) => Promise<unknown> }) {
+  const [ref, setRef] = useState<Record<string, string>>({});
+  return (
+    <section className="space-y-4">
+      <div className="rounded-xl bg-white p-4 shadow-sm">
+        <p className="text-sm text-muted">Due = delivered more than the hold period ago and not paid. Pay by bank transfer or Whish, then record it here with the reference.</p>
+        <table className="mt-3 w-full text-sm">
+          <thead className="text-left text-xs text-muted"><tr><th className="py-1">Seller</th><th className="text-right">Due now</th><th className="text-right">In hold period</th><th className="text-right">Paid so far</th><th>Reference</th><th /></tr></thead>
+          <tbody className="divide-y divide-line">
+            {sellers.map((s) => (
+              <tr key={s.id}>
+                <td className="py-2">{s.name}</td>
+                <td className="text-right font-semibold">{m(s.bal.due)}</td>
+                <td className="text-right text-muted">{m(s.bal.pending)}</td>
+                <td className="text-right text-muted">{m(s.bal.paid)}</td>
+                <td><input value={ref[s.id] ?? ""} onChange={(e) => setRef({ ...ref, [s.id]: e.target.value })} placeholder="Transfer ref." className="w-32 rounded border border-line px-2 py-1 text-xs" /></td>
+                <td className="text-right">{s.bal.due > 0 && <button onClick={() => run({ action: "payout", sellerId: s.id, subIds: s.bal.dueIds, ref: ref[s.id] ?? "" })} className="rounded-lg bg-ink px-3 py-1 text-xs font-semibold text-white">Record payout</button>}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <div className="rounded-xl bg-white p-4 shadow-sm">
+        <p className="font-semibold">Payouts made</p>
+        {!payouts.length && <p className="mt-2 text-sm text-muted">None yet.</p>}
+        <ul className="mt-2 divide-y divide-line text-sm">{payouts.map((p) => <li key={p.id} className="flex justify-between py-1.5"><span>{p.id} · {sellers.find((s) => s.id === p.sellerId)?.name} · {d(p.at)}{p.ref ? ` · ${p.ref}` : ""}</span><b>{m(p.amount)}</b></li>)}</ul>
+      </div>
+    </section>
+  );
+}
+
+function Commission({ cfg, categories, run }: { cfg: MarketCfg; categories: string[]; run: (b: unknown, reload?: boolean) => Promise<unknown> }) {
+  const [c, setC] = useState(cfg);
+  const cats = [...new Set([...Object.keys(c.rates), ...categories])].sort();
+  return (
+    <section className="space-y-4 rounded-xl bg-white p-4 text-sm shadow-sm">
+      <p className="text-muted">Commission is taken on the item price (not delivery). A fixed fee per seller parcel covers pick-up and packing.</p>
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+        {cats.map((k) => (
+          <label key={k} className="block"><span className="text-xs text-muted">{k}</span>
+            <div className="flex items-center gap-1"><input type="number" step="0.5" value={c.rates[k] ?? c.defaultRate} onChange={(e) => setC({ ...c, rates: { ...c.rates, [k]: Number(e.target.value) } })} className="w-20 rounded border border-line px-2 py-1" />%</div>
+          </label>
+        ))}
+      </div>
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-5">
+        <label><span className="text-xs text-muted">Other categories %</span><input type="number" value={c.defaultRate} onChange={(e) => setC({ ...c, defaultRate: Number(e.target.value) })} className="block w-24 rounded border border-line px-2 py-1" /></label>
+        <label><span className="text-xs text-muted">Fee per parcel $</span><input type="number" step="0.25" value={c.orderFee} onChange={(e) => setC({ ...c, orderFee: Number(e.target.value) })} className="block w-24 rounded border border-line px-2 py-1" /></label>
+        <label><span className="text-xs text-muted">Hold days</span><input type="number" value={c.holdDays} onChange={(e) => setC({ ...c, holdDays: Number(e.target.value) })} className="block w-24 rounded border border-line px-2 py-1" /></label>
+        <label><span className="text-xs text-muted">Pilot rate %</span><input type="number" value={c.pilotRate} onChange={(e) => setC({ ...c, pilotRate: Number(e.target.value) })} className="block w-24 rounded border border-line px-2 py-1" /></label>
+        <label><span className="text-xs text-muted">Pilot until</span><input type="date" value={c.pilotUntil} onChange={(e) => setC({ ...c, pilotUntil: e.target.value })} className="block rounded border border-line px-2 py-1" /></label>
+      </div>
+      <button onClick={() => run({ action: "cfg", rates: c.rates, defaultRate: c.defaultRate, orderFee: c.orderFee, holdDays: c.holdDays, pilotRate: c.pilotRate, pilotUntil: c.pilotUntil })} className="rounded-lg bg-ink px-4 py-2 font-semibold text-white">Save</button>
+    </section>
+  );
+}

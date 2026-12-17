@@ -11,6 +11,7 @@ import { everySchema, forSchema, startSchema, type Every } from "@/lib/every";
 import { randomBytes } from "node:crypto";
 import { z } from "zod";
 import { db } from "@/lib/db";
+import { MARKET } from "@/lib/market-mode";
 import { allowedGifts, serverQuote } from "@/lib/pricing";
 import { countCouponUse } from "@/lib/site-store";
 import { attributionSchema, type Attribution } from "@/lib/marketing";
@@ -268,6 +269,14 @@ export async function priceOrder(input: CheckoutInput) {
 
 export async function createOrder(input: CheckoutInput, opts: { test?: boolean } = {}): Promise<Order> {
   const test = !!opts.test;
+  if (MARKET) {
+    // Marketplace copy: a seller's offer can't sell more than the seller has.
+    const mk = await import("@/lib/market");
+    for (const i of input.items.filter((x) => x.productId.includes(mk.VSEP))) {
+      const o = await mk.resolveOffer(i.productId);
+      if (o && i.qty > o.stock) throw new Error(o.stock > 0 ? `${o.seller.name} has only ${o.stock} left of this item. Please lower the quantity.` : `${o.seller.name} just sold out of an item in your bag.`);
+    }
+  }
   const { _prefix, _superPrice, _prime, _bulk, ...priced } = await priceOrder(input);
   // Bulk buy: count today's discounted units for this customer (daily limit per product).
   if (!test && _bulk.length) for (const [pid, units] of _bulk) await (await import("@/lib/bulk")).addBulkUsed(input.customer.phone, pid, units).catch(() => {});
@@ -298,6 +307,12 @@ export async function createOrder(input: CheckoutInput, opts: { test?: boolean }
   // Test orders don't touch stock, coupons, gift cards, club points, subscriptions or referral credit.
   const moves = test ? [] : await (await import("@/lib/inventory")).adjustStock(order.lines.map((l) => ({ productId: l.productId, delta: -l.qty })), `Order ${order.id}`).catch((e) => (console.error("[stock]", e), []));
   order.stockTaken = moves.length > 0;
+  if (MARKET) {
+    // Marketplace copy: take the sellers' stock and split the order into one sub-order per seller.
+    const mk = await import("@/lib/market");
+    if (!test) for (const l of order.lines) if (l.productId.includes(mk.VSEP)) await mk.takeOfferStock(l.productId, l.qty).catch(() => {});
+    await mk.splitOrder(order).catch((e) => console.error("[market split]", e));
+  }
   await saveOrder(order);
   // App welcome discount: one per phone, so mark this phone as having ordered in the app.
   if (!test && order.channel === "app" && normPhone(c0(order))) await (await import("@/lib/db")).db.cmd(["SADD", "app:ordered", normPhone(c0(order))]).catch(() => {});
@@ -440,6 +455,7 @@ export async function updateOrder(id: string, patch: Partial<Order>, by = "syste
     if (order.giftCard && gcBack > 0) await (await import("@/lib/giftcards")).creditGiftCard(order.giftCard.code, +gcBack.toFixed(2), `Order ${order.id} ${patch.status}`, order.id).catch(() => {});
   }
   await saveOrder(next);
+  if (changed && MARKET) await (await import("@/lib/market")).onOrderStatus(next.id, next.status).catch((e) => console.error("[market status]", e));
   if (changed) await notifyOrderStatus(next);
   if (changed && patch.status === "paid" && order.status === "awaiting_payment" && !next.fulfil) await (await import("@/lib/fulfil")).sendToSupplier(next).catch((e) => console.error("[fulfil]", e));
   if (changed && ["delivered", "returned", "cancelled", "payment_failed"].includes(patch.status!)) await (await import("@/lib/subscriptions")).onSubscriptionOrder(next).catch((e) => console.error("[subscriptions]", e));

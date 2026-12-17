@@ -83,6 +83,7 @@ export function CartDrawer() {
                     <p className="text-xs font-semibold uppercase text-muted">{product.brand}</p>
                     <p className="text-sm font-medium leading-snug">{cleanName(product.name)}</p>
                     {product.variant && <p className="text-xs text-muted">{product.variant}</p>}
+                    {product.seller && <p className="text-xs text-muted">Sold by {product.seller}</p>}
                     <ShipBadge quiet p={product} className="mt-1 self-start" />
                     <PriceMatchBadge p={product} className="mt-1 self-start" />
                     <LinePlan name={product.name} productId={product.id} every={every} start={start} forMonths={forMonths} />

@@ -15,3 +15,11 @@ Every customer-facing change to the website is made in the iPhone app too, in th
 - Admin-only changes and the Google/Meta feeds don't need app work.
 
 The owner uploads to App Store Connect himself (Apple account h.bahna@apostrophe.agency).
+
+## Marketplace copy (branch `marketplace`, Vercel project `superyou-market`)
+
+- Test copy of the shop with other sellers. Never merge this branch into `main` as is.
+- `NEXT_PUBLIC_MARKET_MODE=1` (set only on superyou-market) puts every database key under `mk:` (lib/db-core), blocks all outgoing POSTs except the database (instrumentation.ts), and turns off crons and webhooks.
+- The first request copies today's catalogue from the live keys (read-only, lib/market-seed) and adds 3 demo sellers.
+- Marketplace code: lib/market*.ts, components/market, app/(shop)/sell|seller|sellers, app/admin/(panel)/market, app/api/seller, app/api/admin/market.
+- iPhone app: not part of the marketplace copy (website only for now, owner's choice 17 Dec 2026).

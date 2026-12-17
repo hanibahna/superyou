@@ -22,6 +22,7 @@ export type ProductSnap = {
   matchWas?: number; // our price before the SuperPrice
   matchVs?: number; // the competitor's price
   spLimit?: number; // SuperPrice is limited to this many per order (line is over it)
+  seller?: string; // marketplace copy: the seller's name when another seller sells this line
 };
 
 export const snap = (p: AnyProduct | ProductSnap): ProductSnap => ({
@@ -30,6 +31,7 @@ export const snap = (p: AnyProduct | ProductSnap): ProductSnap => ({
   ...("origin" in p && p.origin ? { origin: p.origin, shipFrom: p.shipFrom, daysMin: p.daysMin, daysMax: p.daysMax } : {}),
   ...("match" in p && p.match !== undefined ? { match: p.match } : {}),
   ...("matchWas" in p && p.matchWas ? { matchWas: p.matchWas, matchVs: p.matchVs } : {}),
+  ...("seller" in p && p.seller ? { seller: p.seller } : {}),
 });
 
 /** every: subscription interval in months (1, 2, 3, 4 or 6, per product); none = one-time purchase. */

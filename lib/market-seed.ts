@@ -1,0 +1,85 @@
+import "server-only";
+import { db, liveRead } from "@/lib/db";
+import type { ProductLite } from "@/lib/data/catalog";
+import { saveSeller, setOffer, type Seller } from "@/lib/market";
+
+// First run of the marketplace copy: copy today's catalogue and store setup from the live shop
+// (read-only), then add three clearly fake demo sellers with offers. Customer data (orders, carts,
+// contacts, reviews, subscribers) is never copied.
+
+const DOCS = ["settings", "collections", "taxonomy", "landing", "layout", "theme", "search", "videos", "labels", "services", "routine", "visibility", "extras:config", "pages", "menu", "faq"];
+
+async function copyHash(key: string) {
+  let cursor = "0", n = 0;
+  do {
+    const [next, flat] = await liveRead<[string, string[]]>(["HSCAN", key, cursor, "COUNT", 150]);
+    if (flat?.length) { await db.cmd(["HSET", key, ...flat]); n += flat.length / 2; }
+    cursor = next ?? "0";
+  } while (cursor !== "0");
+  return n;
+}
+
+export async function cloneLive(): Promise<{ products: number; docs: string[] }> {
+  const products = await copyHash("p:lite");
+  await copyHash("p:detail");
+  await db.cmd(["INCR", "p:ver"]);
+  const vals = await liveRead<(string | null)[]>(["MGET", ...DOCS]);
+  const docs: string[] = [];
+  for (let i = 0; i < DOCS.length; i++) if (typeof vals?.[i] === "string") { await db.cmd(["SET", DOCS[i], vals[i]!, "NX"]); docs.push(DOCS[i]); }
+  return { products, docs };
+}
+
+export const DEMO_SELLERS: (Seller & { cats: string[]; n: number })[] = [
+  { id: "demo-pharma", slug: "demo-pharmacy-hamra", name: "Demo Pharmacy Hamra (test)", kind: "pharmacy", city: "Beirut", area: "Hamra", about: "Test seller for the marketplace demo. Not a real pharmacy.", phone: "", email: "", pickup: "Hamra (demo address)", rating: 4.7, ratings: 128, joined: "2026-12-17", status: "active", prepHours: 4, demo: true, cats: ["skincare", "suncare", "health", "baby", "oral-care"], n: 32 },
+  { id: "demo-beauty", slug: "demo-beauty-jounieh", name: "Demo Beauty Store Jounieh (test)", kind: "beauty", city: "Keserwan", area: "Jounieh", about: "Test seller for the marketplace demo. Not a real store.", phone: "", email: "", pickup: "Jounieh (demo address)", rating: 4.5, ratings: 74, joined: "2026-12-17", status: "active", prepHours: 6, demo: true, cats: ["makeup", "fragrance", "hair", "body", "skincare", "nails"], n: 30 },
+  { id: "demo-sport", slug: "demo-sports-nutrition-dbayeh", name: "Demo Sports Nutrition Dbayeh (test)", kind: "sports", city: "Metn", area: "Dbayeh", about: "Test seller for the marketplace demo. Not a real store.", phone: "", email: "", pickup: "Dbayeh (demo address)", rating: 4.8, ratings: 51, joined: "2026-12-17", status: "active", prepHours: 4, demo: true, cats: ["supplements", "health"], n: 30 },
+];
+
+const hash = (s: string) => { let h = 2166136261; for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0; return h; };
+
+/** Adds the demo sellers and their offers (prices within −6% … +8% of SuperYou's). */
+export async function seedDemoSellers(all: ProductLite[]) {
+  // Well-known pharmacy brands first, then by reviews and price, so demo offers land on popular items
+  // (and several sellers meet on the same products).
+  const TOP = /la roche|cerave|vichy|av[eè]ne|bioderma|eucerin|uriage|nuxe|svr|isdin|filorga|caudalie|ducray|klorane|mustela|optimum|myprotein|biotech|maybelline|l.or[eé]al|essence|nyx|dior|chanel|lanc[oô]me|olaplex|moroccanoil/i;
+  const score = (p: ProductLite) => (TOP.test(p.brand) ? 1000 : 0) + (p.reviewCount ?? 0) * 10 + Math.min(p.price, 60);
+  const pool = all.filter((p) => p.status === "active" && p.inStock && p.price >= 5 && p.image).sort((a, b) => score(b) - score(a));
+  let offers = 0;
+  for (const { cats, n, ...s } of DEMO_SELLERS) {
+    await saveSeller(s);
+    const picks: ProductLite[] = [];
+    const brands = new Map<string, number>();
+    const byCat = cats.map((c) => pool.filter((p) => p.category === c));
+    const at = cats.map(() => 0);
+    // Round robin over the seller's categories.
+    for (let guard = 0; picks.length < n && guard < 5000; guard++) {
+      const ci = guard % cats.length;
+      const list = byCat[ci];
+      while (at[ci] < list.length) {
+        const p = list[at[ci]++];
+        if ((brands.get(p.brand) ?? 0) >= 4 || picks.includes(p)) continue;
+        brands.set(p.brand, (brands.get(p.brand) ?? 0) + 1);
+        picks.push(p);
+        break;
+      }
+      if (byCat.every((l, i) => at[i] >= l.length)) break;
+    }
+    for (const p of picks) {
+      const h = hash(`${s.id}:${p.id}`);
+      const f = 0.94 + (h % 15) / 100; // 0.94 … 1.08
+      const price = Math.max(1, Math.round(p.price * f * 2) / 2 - 0.01);
+      await setOffer(p.id, { sellerId: s.id, price: +price.toFixed(2), stock: 2 + (h % 14), ...(s.kind === "pharmacy" ? { expiry: `2027-${String(3 + (h % 9)).padStart(2, "0")}` } : {}), updatedAt: new Date().toISOString() });
+      offers++;
+    }
+  }
+  return offers;
+}
+
+/** Removes the demo sellers and every offer they have (admin button). */
+export async function removeDemoSellers() {
+  const { allOffers } = await import("@/lib/market");
+  const map = await allOffers();
+  const ids = new Set(DEMO_SELLERS.map((s) => s.id));
+  for (const [pid, list] of map) for (const o of list) if (ids.has(o.sellerId)) await setOffer(pid, { sellerId: o.sellerId, remove: true });
+  for (const id of ids) await db.cmd(["HDEL", "mkt:sellers", id]);
+}

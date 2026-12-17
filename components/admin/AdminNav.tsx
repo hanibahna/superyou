@@ -4,8 +4,10 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { areaOf, can, roleInfo, type Role } from "@/lib/roles";
+import { MARKET } from "@/lib/market-mode";
 
 const groups: { title: string; links: { href: string; label: string }[] }[] = [
+  ...(MARKET ? [{ title: "Marketplace", links: [{ href: "/admin/market/", label: "Sellers, pick-ups & payouts" }] }] : []),
   { title: "", links: [{ href: "/admin/", label: "Dashboard" }, { href: "/admin/orders/", label: "Orders" }, { href: "/admin/sales/", label: "Sales" }, { href: "/admin/visitors/", label: "Visitors (live)" }, { href: "/admin/bookings/", label: "Bookings & sign-ups" }, { href: "/admin/subscriptions/", label: "Subscriptions" }, { href: "/admin/lifespans/", label: "How long products last" }, { href: "/admin/influencers/", label: "Referrals & influencers" }, { href: "/admin/calls/", label: "Calls & appointments" }, { href: "/admin/sections/", label: "Sections & AI" }] },
   {
     title: "Orders & stock",

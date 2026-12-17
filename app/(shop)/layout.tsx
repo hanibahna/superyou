@@ -31,6 +31,7 @@ import { XmasDanceLazy, XmasFxLazy } from "@/components/XmasLazy";
 import { Suspense } from "react";
 import { XmasStyle } from "@/components/XmasStyle";
 import { xmasPublic } from "@/lib/xmas-store";
+import { MARKET } from "@/lib/market-mode";
 
 // Catalog lives in the database, so pages render on request and always show current data.
 export const dynamic = "force-dynamic";
@@ -62,6 +63,11 @@ export default async function ShopLayout({ children }: { children: React.ReactNo
       <a href="#main" className="sr-only z-[100] rounded-full bg-ink px-4 py-2 text-sm font-bold text-white focus:not-sr-only focus:fixed focus:start-3 focus:top-3">{lang === "ar" ? "انتقل إلى المحتوى" : lang === "fr" ? "Aller au contenu" : "Skip to content"}</a>
       <WebOnly>
         {bfOn ? <div className="min-h-[44px] bg-black sm:min-h-[48px]"><BfStrip /></div> : xmas?.strip ? <XmasStrip x={xmas} /> : <><BfStrip /><AnnouncementBar /></>}
+        {MARKET && (
+          <div className="bg-ink px-3 py-1.5 text-center text-xs text-white">
+            Marketplace test copy · orders placed here are not delivered · <a href="/sell/" className="font-semibold underline">Sell on SuperYou</a> · <a href="/seller/" className="underline">Seller portal</a>
+          </div>
+        )}
         <Header taxonomy={taxonomy} xmasOn={!!xmas?.on} />
         <QuickHelpStrip />
       </WebOnly>

@@ -2,6 +2,7 @@ import { brandHref } from "@/lib/brand-pages";
 import { NextResponse, type NextRequest } from "next/server";
 import { ADMIN_COOKIE, audit, lockToken, sitePassword, userFromCookie } from "@/lib/admin-session";
 import { areaOf, can } from "@/lib/roles";
+import { MARKET } from "@/lib/market-mode";
 
 const OPEN = /^\/(api\/)?admin\/(login|logout)(\/|$)/;
 
@@ -11,6 +12,8 @@ const LOCK_FREE = /^\/(admin|api\/admin|api\/webhooks|api\/cron|api\/payments|ap
 
 export async function proxy(req: NextRequest) {
   const path = req.nextUrl.pathname;
+  // Marketplace test copy: no scheduled jobs and no incoming webhooks (WhatsApp, Meta, payments) here.
+  if (MARKET && /^\/api\/(cron|webhooks)(\/|$)/.test(path)) return new NextResponse("Not available on the marketplace copy", { status: 404 });
   // The shop moved from shopsuperyou.com to superyoulb.com: every page, feed, sitemap and file on the old
   // address forwards (301, same path; Google's change-of-address tool wants a 301) to the new one. A few things still answer on the old address:
   // calls that send data (payment, WhatsApp and other webhooks that may not follow a redirect), the daily jobs and the

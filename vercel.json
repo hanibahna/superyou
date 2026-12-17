@@ -2,68 +2,6 @@
   "regions": [
     "fra1"
   ],
-  "crons": [
-    {
-      "path": "/api/cron/whatsapp/",
-      "schedule": "0 8 * * *"
-    },
-    {
-      "path": "/api/cron/price-match/",
-      "schedule": "0 1 * * *"
-    },
-    {
-      "path": "/api/cron/price-match/",
-      "schedule": "0 12 * * *"
-    },
-    {
-      "path": "/api/cron/neo-sync/",
-      "schedule": "0 3 */3 * *"
-    },
-    {
-      "path": "/api/cron/neo-sync/?hop=1",
-      "schedule": "0 4 */3 * *"
-    },
-    {
-      "path": "/api/cron/neo-sync/?hop=1",
-      "schedule": "0 5 */3 * *"
-    },
-    {
-      "path": "/api/cron/pricing-email/",
-      "schedule": "37 5 * * 1"
-    },
-    {
-      "path": "/api/cron/scan-map/",
-      "schedule": "30 2 * * *"
-    },
-    {
-      "path": "/api/cron/price-match/?resume=1",
-      "schedule": "30 2 * * *"
-    },
-    {
-      "path": "/api/cron/price-match/?resume=1",
-      "schedule": "30 3 * * *"
-    },
-    {
-      "path": "/api/cron/price-match/?resume=1",
-      "schedule": "30 13 * * *"
-    },
-    {
-      "path": "/api/cron/price-match/?resume=1",
-      "schedule": "30 14 * * *"
-    },
-    {
-      "path": "/api/cron/price-match/?top=1",
-      "schedule": "15 */3 * * *"
-    },
-    {
-      "path": "/api/cron/descriptions/",
-      "schedule": "*/10 * * * *"
-    },
-    {
-      "path": "/api/cron/warm/",
-      "schedule": "*/5 * * * *"
-    }
-  ],
   "redirects": [
     {
       "source": "/((?!api/|tiktok[^/]*\\.txt$|google[0-9a-f]+\\.html$|BingSiteAuth\\.xml$|robots\\.txt$|\\.well-known/).*)",
@@ -87,5 +25,6 @@
       "destination": "https://www.superyoulb.com/$1",
       "statusCode": 301
     }
-  ]
+  ],
+  "ignoreCommand": "if [ \"$VERCEL_PROJECT_NAME\" = \"superyou-market\" ]; then exit 1; else exit 0; fi"
 }

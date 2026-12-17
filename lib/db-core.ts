@@ -10,7 +10,35 @@ export const dbConfigured = Boolean(url && token);
 
 type Cmd = (string | number)[];
 
+// Marketplace copy (NEXT_PUBLIC_MARKET_MODE=1): every key lives under its own prefix in the shared database,
+// so the copy never reads or changes the live shop's data. Only liveRead (read-only, used once to copy the
+// catalogue) sees the live keys.
+export const KEY_PREFIX = process.env.NEXT_PUBLIC_MARKET_MODE === "1" ? "mk:" : "";
+const ALL_KEYS = new Set(["MGET", "DEL", "EXISTS", "UNLINK", "TOUCH", "RENAME", "SUNION", "SINTER", "PFCOUNT"]);
+const NO_KEY = new Set(["PING", "INFO", "DBSIZE", "TIME", "ECHO"]);
+const BLOCKED = new Set(["FLUSHDB", "FLUSHALL", "KEYS", "SCAN", "EVAL", "EVALSHA", "SCRIPT", "CONFIG", "SWAPDB", "MOVE", "MIGRATE"]);
+function scoped(cmd: Cmd): Cmd {
+  if (!KEY_PREFIX) return cmd;
+  const op = String(cmd[0]).toUpperCase();
+  if (BLOCKED.has(op)) throw new Error(`${op} is not allowed in the marketplace copy`);
+  if (NO_KEY.has(op) || cmd.length < 2) return cmd;
+  if (ALL_KEYS.has(op)) return [cmd[0], ...cmd.slice(1).map((k) => KEY_PREFIX + String(k))];
+  if (op === "MSET") return [cmd[0], ...cmd.slice(1).map((v, i) => (i % 2 === 0 ? KEY_PREFIX + String(v) : v))];
+  return [cmd[0], KEY_PREFIX + String(cmd[1]), ...cmd.slice(2)];
+}
+
+/** Marketplace copy only: read a key of the live shop (read commands only). */
+export async function liveRead<T>(cmd: Cmd): Promise<T> {
+  if (!["GET", "HSCAN", "HLEN", "HGET", "MGET", "HGETALL"].includes(String(cmd[0]).toUpperCase())) throw new Error("liveRead is read-only");
+  if (!dbConfigured) return (cmd[0] === "HLEN" ? 0 : null) as T;
+  return send<T>(cmd);
+}
+
 async function remote<T>(cmd: Cmd): Promise<T> {
+  return send<T>(scoped(cmd));
+}
+
+async function send<T>(cmd: Cmd): Promise<T> {
   const res = await fetch(url!, {
     method: "POST",
     headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
@@ -27,7 +55,7 @@ async function remotePipeline(cmds: Cmd[]): Promise<unknown[]> {
   const res = await fetch(`${url!.replace(/\/$/, "")}/pipeline`, {
     method: "POST",
     headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
-    body: JSON.stringify(cmds),
+    body: JSON.stringify(cmds.map(scoped)),
     cache: "no-store",
   });
   const data = (await res.json()) as { result?: unknown; error?: string }[];
@@ -38,7 +66,7 @@ async function remotePipeline(cmds: Cmd[]): Promise<unknown[]> {
 }
 
 // ── In-memory fallback (same semantics, subset of commands) ──
-type Mem = { strings: Map<string, string>; hashes: Map<string, Map<string, string>>; zsets: Map<string, Map<string, number>> };
+type Mem = { strings: Map<string, string>; hashes: Map<string, Map<string, string>>; zsets: Map<string, Map<string, number>>; sets?: Map<string, Set<string>> };
 const g = globalThis as unknown as { __mem?: Mem };
 const mem: Mem = (g.__mem ??= { strings: new Map(), hashes: new Map(), zsets: new Map() });
 
@@ -91,6 +119,9 @@ function local(cmd: Cmd): unknown {
       del.forEach((m) => zs.delete(m)); return del.length;
     }
     case "HGETALL": return [...(mem.hashes.get(key)?.entries() ?? [])].flat();
+    case "HMGET": return a.map((f) => mem.hashes.get(key)?.get(f) ?? null);
+    case "SADD": { const st = (mem.sets ??= new Map()).get(key) ?? new Set<string>(); mem.sets.set(key, st); const n = a.filter((m) => !st.has(m)).length; a.forEach((m) => st.add(m)); return n; }
+    case "SMEMBERS": return [...(mem.sets?.get(key) ?? [])];
     case "HINCRBY": { const n = Number(h().get(a[0]) ?? 0) + Number(a[1]); h().set(a[0], String(n)); return n; }
     default: throw new Error(`Unsupported in memory store: ${op}`);
   }

@@ -14,6 +14,7 @@ import { cosmeticShelf, isSupplement } from "@/lib/supplements";
 import { randomUUID } from "node:crypto";
 import { gunzipSync, gzipSync } from "node:zlib";
 import { db, dbConfigured } from "@/lib/db";
+import { MARKET } from "@/lib/market-mode";
 import { fullName,
   defaultCategories,
   defaultConcerns,
@@ -161,9 +162,18 @@ async function seedIfEmpty() {
   if ((await db.cmd<number>(["HLEN", LITE])) > 0) return;
   // Only one server instance does the loading.
   if ((await db.cmd<string | null>(["SET", "seed:done", new Date().toISOString(), "NX"])) !== "OK") return;
-  const seed = await readSeed();
-  await saveProducts(seed ?? (dbConfigured ? [] : sampleProducts));
-  await loadSiteSeed(false);
+  // Marketplace copy: today's catalogue from the live shop (read-only copy), then the demo sellers.
+  if (MARKET && dbConfigured) await (await import("@/lib/market-seed")).cloneLive();
+  if ((await db.cmd<number>(["HLEN", LITE])) === 0) {
+    const seed = await readSeed();
+    await saveProducts(seed ?? (dbConfigured ? [] : sampleProducts));
+    await loadSiteSeed(false);
+  }
+  if (MARKET) {
+    g.__idx = undefined; g.__idxChecked = 0;
+    const raw = await db.cmd<string[]>(["HVALS", LITE]);
+    await (await import("@/lib/market-seed")).seedDemoSellers(raw.map((x) => JSON.parse(x)));
+  }
 }
 
 /**

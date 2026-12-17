@@ -12,12 +12,12 @@ const nextConfig: NextConfig = {
     return [...short("/superscan", "/skin-scan/"), ...short("/scan", "/skin-scan/?utm_campaign=superscan")];
   },
   async headers() {
-    return [{
+    return [...(process.env.NEXT_PUBLIC_MARKET_MODE === "1" ? [{ source: "/:path*", headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }] }] : []), {
       // Shop pages are the same for every visitor (cart, account and per-person prices load in the browser), so
       // Vercel's CDN keeps each page for 2 minutes, then serves that copy (up to an hour old) while it refreshes in
       // the background: pages open in milliseconds. The bag and checkout always recheck live prices. Personal, checkout and live pages are never cached; nor are
       // in-app navigation requests (RSC) or anything that sets a cookie (Vercel never caches those).
-      source: "/:path((?![^?]*\\.[a-zA-Z0-9]{2,5}$)(?!(?:fr/|ar/)?(?:api|_next|admin|img|brand|fb|feeds|opengraph-image|icon|apple-icon|sitemap|robots|llms|studio|f|cart|checkout|order|pay|account|review|wishlist|subscription|call|site-lock|skin-scan/r|card|gift-cards|christmas|advent|ig|login|unsubscribe)(?:/|$)).*)",
+      source: "/:path((?![^?]*\\.[a-zA-Z0-9]{2,5}$)(?!(?:fr/|ar/)?(?:api|_next|admin|img|brand|fb|feeds|opengraph-image|icon|apple-icon|sitemap|robots|llms|studio|f|cart|checkout|order|pay|account|review|wishlist|subscription|call|site-lock|skin-scan/r|card|gift-cards|christmas|advent|ig|login|unsubscribe|sell|seller|sellers)(?:/|$)).*)",
       missing: [{ type: "header", key: "rsc" }, { type: "header", key: "next-router-prefetch" }, { type: "query", key: "_rsc" }, { type: "query", key: "preview" }],
       headers: [{ key: "Vercel-CDN-Cache-Control", value: "max-age=120, stale-while-revalidate=3600" }],
     }, {

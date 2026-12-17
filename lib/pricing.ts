@@ -5,6 +5,7 @@ import "server-only";
 
 import { shopImg } from "@/lib/img-server";
 import { db } from "@/lib/db";
+import { MARKET } from "@/lib/market-mode";
 import { normPhone } from "@/lib/wa";
 import type { Every } from "@/lib/every";
 import { getIndex } from "@/lib/catalog";
@@ -239,8 +240,14 @@ export async function serverQuote(input: QuoteInput): Promise<ServerQuote & { _l
   // A subscription's earned % (looked up once): a subscriber keeps the SuperPrice when it is lower than
   // the subscription price, and gets the subscription % otherwise (never both, never more than either).
   const subPricing = growth.subscribe.enabled && input.subscriptionId ? await (await import("@/lib/subscriptions")).subscriptionPricing(input.subscriptionId).catch(() => null) : null;
+  // Marketplace copy: a cart id "<productId>~<sellerId>" is that seller's offer (its own price and stock,
+  // no SuperPrice, no margin floor: the seller sets the price).
+  const mk = MARKET ? await import("@/lib/market") : null;
+  const mkOffers = new Map(mk ? await Promise.all(input.items.filter((i) => i.productId.includes(mk.VSEP)).map(async (i) => [i.productId, await mk.resolveOffer(i.productId)] as const)) : []);
   const lines = input.items.map(({ productId, qty }) => {
-    const live0 = live.byId.get(productId);
+    const off = mkOffers.get(productId);
+    const offBase = off ? live.byId.get(off.productId) : undefined;
+    const live0 = off ? (offBase ? { ...offBase, price: off.price, inStock: offBase.status === "active" && off.stock > 0 && off.price > 0, compareAt: undefined, match: undefined, matchWas: undefined, matchVs: undefined } : undefined) : live.byId.get(productId);
     // SuperPrice is off when the customer already used it today, or (subscriptions) when the
     // subscription price is lower anyway.
     const linePct = subPricing?.pct ? live0?.subPct ?? subPricing.pct : 0; // earned: the brand's own % if set
@@ -249,9 +256,9 @@ export async function serverQuote(input: QuoteInput): Promise<ServerQuote & { _l
     let p = live0 && spOff ? { ...live0, price: live0.matchWas!, match: undefined, matchWas: undefined, matchVs: undefined } : live0;
     // Over the unit limit: only the units above it go back to the regular price (blended per unit, rounded down for the customer).
     if (p?.matchWas && qty > pmCfg.maxUnits) p = { ...p, price: Math.floor(((p.price * pmCfg.maxUnits + p.matchWas * (qty - pmCfg.maxUnits)) / qty) * 100) / 100 };
-    const base = idx.byId.get(productId);
+    const base = idx.byId.get(off ? off.productId : productId);
     return p && base
-      ? { productId, superPrice: !!p.matchWas, spLimit: !!p.matchWas && qty > pmCfg.maxUnits ? pmCfg.maxUnits : undefined, match: p.match, matchWas: p.matchWas, matchVs: p.matchVs, name: p.name, variant: base.variant ?? base.size, price: p.price, basePrice: base.price, qty, category: p.category, feedCategory: p.feedCategory, brand: p.brand, concerns: p.concerns, tags: p.tags, sku: p.sku, available: p.inStock, compareAt: p.compareAt, floor: floorPrice(base, margins) }
+      ? { productId, superPrice: !!p.matchWas, spLimit: !!p.matchWas && qty > pmCfg.maxUnits ? pmCfg.maxUnits : undefined, match: p.match, matchWas: p.matchWas, matchVs: p.matchVs, name: p.name, variant: base.variant ?? base.size, price: p.price, basePrice: off ? off.price : base.price, qty, category: p.category, feedCategory: p.feedCategory, brand: p.brand, concerns: p.concerns, tags: p.tags, sku: p.sku, available: p.inStock, compareAt: p.compareAt, floor: off ? undefined : floorPrice(base, margins) }
       : null;
   });
   const ok = lines.filter((l): l is NonNullable<typeof l> => !!l && l.available);

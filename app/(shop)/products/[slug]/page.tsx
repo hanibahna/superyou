@@ -25,6 +25,7 @@ import { getRoutine, getSettings, getVideoLibrary } from "@/lib/site-store";
 import { getLang } from "@/lib/i18n-server";
 import { translateMany } from "@/lib/translate";
 import { BuyBox } from "./BuyBox";
+import { MARKET } from "@/lib/market-mode";
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
   const slug = ((s) => { try { return decodeURIComponent(s); } catch { return s; } })((await params).slug);
@@ -160,7 +161,7 @@ export default async function ProductPage({ params, searchParams }: { params: Pr
         {/* Tips for this product: at the top of the page on phones and computers. */}
         <div><TipLine tips={sec.tips} slug={slug} name={fullName(initial.brand, initial.name)} banner={{ ...sec.banner, href: "" }} /></div>
 
-        <BuyBox underImage={<HowToUse slug={slug} name={initial.name} brand={initial.brand} how={L(detail.howToUse) ?? ""} tips={ptips} initialGuide={await (await import("@/lib/product-guide")).getGuide(slug)} ours={videos.map((v) => ({ id: v.id, url: v.url, title: v.title, thumbnail: v.thumbnail }))} />} subOk={subOk} life={life && life.every ? { days: life.days, every: life.every, basis: life.basis } : null} variants={variants} initialId={initial.id} preselected={!!wanted && variants.some((x) => x.id === wanted)} gallery={gallery} concernNames={Object.fromEntries(concerns.map((c) => [c.slug, L(c.name)]))} freeOver={settings.delivery.freeThreshold > 0 ? money(settings.delivery.freeThreshold) : ""}>
+        <BuyBox market={MARKET ? await (await import("@/lib/market")).marketFor(variants) : undefined} underImage={<HowToUse slug={slug} name={initial.name} brand={initial.brand} how={L(detail.howToUse) ?? ""} tips={ptips} initialGuide={await (await import("@/lib/product-guide")).getGuide(slug)} ours={videos.map((v) => ({ id: v.id, url: v.url, title: v.title, thumbnail: v.thumbnail }))} />} subOk={subOk} life={life && life.every ? { days: life.days, every: life.every, basis: life.basis } : null} variants={variants} initialId={initial.id} preselected={!!wanted && variants.some((x) => x.id === wanted)} gallery={gallery} concernNames={Object.fromEntries(concerns.map((c) => [c.slug, L(c.name)]))} freeOver={settings.delivery.freeThreshold > 0 ? money(settings.delivery.freeThreshold) : ""}>
           <div className="mt-8 divide-y divide-line border-y border-line">
             {detail.description && <Section title={tx("Description")} open>{L(detail.description)}</Section>}
             {(detail.howToUse || how) && (
