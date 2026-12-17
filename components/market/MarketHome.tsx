@@ -20,9 +20,11 @@ function distinct(items: CardItem[], n: number) {
   for (const p of items) { if (out.length >= n) break; if (!slugs.has(p.slug)) { slugs.add(p.slug); out.push(p); } }
   return out;
 }
-const score = (p: CardItem) => (p.reviewCount ?? 0) * 3 + (p.rating ?? 0) + (discountPct(p) ?? 0) / 10;
+// Well-known brands first (what shoppers recognise in a category box), then reviews and savings.
+const TOP = /la roche|cerave|vichy|av[eè]ne|bioderma|eucerin|uriage|nuxe|svr|isdin|filorga|caudalie|ducray|klorane|mustela|the ordinary|cosrx|maybelline|l.or[eé]al|essence|nyx|dior|chanel|lanc[oô]me|olaplex|moroccanoil|optimum|myprotein|biotech|chicco|philips|oral-b|colgate|sensodyne|garnier|nivea|neutrogena|kerastase|k[eé]rastase|sebamed|bepanthen/i;
+const score = (p: CardItem) => (TOP.test(p.brand) ? 1000 : 0) + (p.reviewCount ?? 0) * 3 + (p.rating ?? 0) + (discountPct(p) ?? 0) / 10;
 
-function Thumb({ p, size = "h-28" }: { p: CardItem; size?: string }) {
+function Thumb({ p, size = "h-20 md:h-28" }: { p: CardItem; size?: string }) {
   return (
     <Link href={href(p)} className="group block min-w-0">
       <div className={`${size} flex items-center justify-center overflow-hidden rounded-lg bg-[#f6f6f6]`}>
@@ -36,10 +38,10 @@ function Thumb({ p, size = "h-28" }: { p: CardItem; size?: string }) {
 
 function Box({ title, items, more, moreHref }: { title: string; items: CardItem[]; more: string; moreHref: string }) {
   return (
-    <section className="flex flex-col rounded-2xl bg-white p-4 shadow-sm">
-      <h2 className="text-lg font-bold leading-tight">{title}</h2>
-      <div className="mt-3 grid flex-1 grid-cols-2 gap-3">{distinct(items, 4).map((p) => <Thumb key={p.id} p={p} />)}</div>
-      <Link href={moreHref} className="mt-3 text-sm font-semibold text-brand-600 hover:underline">{more}</Link>
+    <section className="flex min-w-0 flex-col rounded-2xl bg-white p-3 shadow-sm md:p-4">
+      <h2 className="line-clamp-2 text-base font-bold leading-tight md:text-lg">{title}</h2>
+      <div className="mt-3 grid flex-1 grid-cols-2 gap-2 md:gap-3">{distinct(items, 4).map((p) => <Thumb key={p.id} p={p} />)}</div>
+      <Link href={moreHref} className="mt-3 text-xs font-semibold text-brand-600 hover:underline md:text-sm">{more}</Link>
     </section>
   );
 }
@@ -93,14 +95,10 @@ export async function MarketHome() {
     <div className="bg-[#eef0f2] pb-10">
       {/* Search first: most shoppers on a marketplace come to find one thing. */}
       <section className="bg-gradient-to-b from-[#1f1630] to-[#3b2a55] text-white">
-        <div className="container-x py-8 md:py-12">
+        <div className="container-x pb-10 pt-6 md:pb-14 md:pt-10">
           <p className="text-xs font-bold uppercase tracking-[0.2em] text-white/70">SuperYou Marketplace</p>
-          <h1 className="mt-2 max-w-3xl text-3xl font-bold leading-tight md:text-5xl">Lebanon&apos;s beauty &amp; pharmacy marketplace</h1>
+          <h1 className="mt-2 max-w-3xl text-2xl font-bold leading-tight md:text-5xl">Lebanon&apos;s beauty &amp; pharmacy marketplace</h1>
           <p className="mt-2 max-w-2xl text-sm text-white/80 md:text-base">{live.length.toLocaleString("en")} original products from {shops.length} pharmacies and stores. Compare sellers, pay on delivery, one delivery for your whole basket.</p>
-          <form action="/shop/" method="get" className="mt-5 flex max-w-3xl overflow-hidden rounded-xl bg-white shadow-lg">
-            <input name="q" placeholder="Search products, brands or a barcode" aria-label="Search" className="min-w-0 flex-1 px-4 py-3.5 text-base text-ink outline-none" />
-            <button className="bg-[#f5a524] px-5 font-bold text-ink hover:bg-[#f0b84a]">Search</button>
-          </form>
           <div className="no-scrollbar mt-4 flex gap-2 overflow-x-auto">
             {quick.map((k) => <Link key={k} href={`/shop/${k}/`} className="shrink-0 rounded-full border border-white/30 px-3 py-1 text-sm hover:bg-white/10">{catName(k)}</Link>)}
           </div>
@@ -109,7 +107,7 @@ export async function MarketHome() {
 
       <div className="container-x -mt-4 space-y-5 md:-mt-6">
         {/* Category boxes, four products each */}
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid grid-cols-2 gap-3 md:gap-4 lg:grid-cols-4">
           {boxes.slice(0, 4).map((k) => <Box key={k} title={catName(k)} items={byCat.get(k)!} more={`Shop all ${catName(k).toLowerCase()}`} moreHref={`/shop/${k}/`} />)}
         </div>
 
@@ -146,7 +144,7 @@ export async function MarketHome() {
         )}
 
         {boxes.length > 4 && (
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="grid grid-cols-2 gap-3 md:gap-4 lg:grid-cols-4">
             {boxes.slice(4, 8).map((k) => <Box key={k} title={`Top picks in ${catName(k)}`} items={byCat.get(k)!} more="See more" moreHref={`/shop/${k}/`} />)}
           </div>
         )}
