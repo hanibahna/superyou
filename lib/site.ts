@@ -458,7 +458,7 @@ export const searchSettingsSchema = z.object({
 
 // ── Promotions: discounts, coupon codes and free gifts ──
 
-export type Scope = { kind: "all" | "category" | "brand" | "concern" | "tag" | "skus"; values: string[] };
+export type Scope = { kind: "all" | "category" | "brand" | "concern" | "tag" | "skus" | "collection"; values: string[] };
 
 export type Discount = {
   id: string;
@@ -497,7 +497,7 @@ export type Promotions = { discounts: Discount[]; gifts: GiftTier[]; paused?: bo
 export const storeDiscounts = (p: Promotions) => (p.paused ? [] : p.discounts);
 export const defaultPromotions: Promotions = { discounts: [], gifts: [] };
 
-const scopeSchema = z.object({ kind: z.enum(["all", "category", "brand", "concern", "tag", "skus"]), values: z.array(z.string().max(200)).max(2000) });
+const scopeSchema = z.object({ kind: z.enum(["all", "category", "brand", "concern", "tag", "skus", "collection"]), values: z.array(z.string().max(200)).max(2000) });
 export const promotionsSchema = z.object({
   paused: z.boolean().optional(),
   discounts: z.array(z.object({
@@ -517,7 +517,7 @@ export const promotionsSchema = z.object({
 export const isLive = (r: { enabled: boolean; startsAt: string; endsAt: string }, now = Date.now()) =>
   r.enabled && (!r.startsAt || Date.parse(r.startsAt) <= now) && (!r.endsAt || Date.parse(r.endsAt) > now);
 
-type ScopedItem = { category: string; feedCategory?: string; brand: string; concerns: string[]; tags: string[]; sku: string };
+type ScopedItem = { category: string; feedCategory?: string; brand: string; concerns: string[]; tags: string[]; sku: string; collections?: string[] };
 export function inScope(p: ScopedItem, s: Scope) {
   const v = s.values;
   switch (s.kind) {
@@ -528,6 +528,8 @@ export function inScope(p: ScopedItem, s: Scope) {
     case "concern": return p.concerns.some((c) => v.includes(c));
     case "tag": return p.tags.some((t) => v.includes(t));
     case "skus": return v.some((x) => x.toLowerCase() === p.sku.toLowerCase());
+    // A collection includes its sub-collections ("sports-nutrition" covers "sports-nutrition-protein").
+    case "collection": return !!p.collections?.some((c) => v.some((x) => c.toLowerCase() === x.toLowerCase() || c.toLowerCase().startsWith(`${x.toLowerCase()}-`)));
   }
 }
 const excluded = (p: ScopedItem, s: Scope) => s.values.length > 0 && s.kind !== "all" && inScope(p, s);

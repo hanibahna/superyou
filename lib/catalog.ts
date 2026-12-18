@@ -130,6 +130,8 @@ function buildIndex(ver: string, raw: string[]): Index {
   // Supplements first: a prenatal or kids' vitamin is shelved with the supplements.
   for (const p of parsed) if (p.category !== "supplements" && isSupplement(p)) (p.feedCategory = p.category), (p.category = "supplements");
   for (const p of parsed) if (p.category !== "baby" && p.category !== "supplements" && isBabyMom(p)) (p.feedCategory = p.category), (p.category = "baby");
+  // Sports nutrition imported under a beauty shelf (protein bars and electrolytes filed as skincare) belongs with supplements.
+  for (const p of parsed) if (SPORTS_FROM.has(p.category) && p.collections?.some((c) => c.toLowerCase().startsWith("sports-nutrition"))) (p.feedCategory = p.feedCategory ?? p.category), (p.category = "supplements");
   const all = parsed.sort((a, b) => a.name.localeCompare(b.name) || (a.price - b.price));
   const byId = new Map(all.map((p) => [p.id, p]));
   const bySlug = new Map<string, ProductLite[]>();
@@ -210,6 +212,8 @@ export async function loadBuiltInCatalog(): Promise<number> {
 }
 
 /** The whole catalog index (cached per server instance). */
+const SPORTS_FROM = new Set(["skincare", "body", "hair", "makeup", "suncare", "fragrance", "nails", "men", "tools"]);
+
 export async function getIndex(): Promise<Index> {
   await ensureSeeded();
   const now = Date.now();

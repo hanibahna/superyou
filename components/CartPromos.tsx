@@ -131,9 +131,13 @@ export function useSavingsPopup(always = false) {
 export function CouponBox({ checkout = false }: { checkout?: boolean }) {
   const tx = useT();
   const { code, setCode, quote, giftCard, setGiftCard } = useShop();
+  // A saved code that needs a bigger bag (gift hunt, Christmas card, referral) waits quietly: it is not shown in the
+  // box with an error, and applies by itself once the bag reaches the amount (owner, 18 Dec 2026).
+  const minSpend = code && quote?.couponError ? /(?:Spend at least|orders over) \$(\d+(?:\.\d+)?)/i.exec(quote.couponError) : null;
+  const waiting = minSpend ? Number(minSpend[1]) : 0;
   const [v, setV] = useState(code);
   const pop = useSavingsPopup(checkout);
-  useEffect(() => setV(code), [code]); // a code applied elsewhere (gift hunt, Christmas card) shows here too
+  useEffect(() => setV(waiting ? "" : code), [code, waiting]); // a code applied elsewhere (gift hunt, Christmas card) shows here too
   const applied = code && quote && !quote.couponError && quote.discounts.some((d) => d.code?.toLowerCase() === code.toLowerCase());
   // Free-samples codes (Christmas card / gift hunt freebies): nothing off the prices.
   const freebies = !!applied && quote!.discounts.some((d) => d.code?.toLowerCase() === code.toLowerCase() && d.amount === 0 && /sample/i.test(d.name));
@@ -143,17 +147,18 @@ export function CouponBox({ checkout = false }: { checkout?: boolean }) {
     <div>
       <form onSubmit={(e) => (e.preventDefault(), v.trim() && apply(v.trim()))} className="flex gap-2">
         <input value={v} onChange={(e) => setV(e.target.value.toUpperCase())} placeholder={tx("Discount or gift code")} aria-label={tx("Discount code or gift card")} className="w-full rounded-lg border border-line px-3 py-2 text-sm uppercase outline-none focus:border-brand-500" />
-        {code ? (
+        {code && !waiting ? (
           <button type="button" onClick={() => (setCode(""), setV(""))} className="rounded-lg border border-line px-3 text-sm">{tx("Remove")}</button>
         ) : (
           <button className="rounded-lg border border-line px-4 text-sm font-semibold hover:bg-brand-50">{tx("Apply")}</button>
         )}
       </form>
-      {code && quote?.couponError && <p className="mt-1 text-xs text-sale">{tx(quote.couponError)}</p>}
+      {code && quote?.couponError && !waiting && <p className="mt-1 text-xs text-sale">{tx(quote.couponError)}</p>}
+      {waiting > 0 && quote && <p className="mt-1 text-xs text-muted">🎁 {tx("Your code is saved. It applies by itself when your bag reaches")} {money(waiting)}{quote.subtotal < waiting ? ` (${tx("add")} ${money(waiting - quote.subtotal)})` : ""}. <button type="button" onClick={() => (setCode(""), setV(""))} className="underline">{tx("Remove")}</button></p>}
       {pop.open && <SavingsPopup onClose={pop.close} />}
       {applied && <p className="mt-1 text-xs font-semibold text-brand-700">{tx("Code")} {code} {tx("applied")}</p>}
       {applied && <p className="mt-0.5 text-xs text-muted">{freebies ? tx("One free Christmas sample with every product you buy. Our team picks them.") : <>{/^(XMAS-|MERRYXMAS$)/i.test(code) ? tx("Up to 10% extra off, on top of our sale prices.") : ""} {tx("Each item stops at its minimum price.")}</>} {quote?.couponNote ? tx(quote.couponNote) : ""} <button type="button" onClick={pop.reopen} className="underline">{tx("See your savings")}</button></p>}
-      {code && /^(XMAS-|MERRYXMAS$)/i.test(code) && <p className="mt-0.5 text-xs text-muted"><a href="/christmas/terms/" target="_blank" className="underline underline-offset-2 hover:text-ink">{tx("Terms and conditions apply")}</a></p>}
+      {code && !waiting && /^(XMAS-|MERRYXMAS$)/i.test(code) && <p className="mt-0.5 text-xs text-muted"><a href="/christmas/terms/" target="_blank" className="underline underline-offset-2 hover:text-ink">{tx("Terms and conditions apply")}</a></p>}
       {giftCard && (
         <p className={`mt-1 flex items-center justify-between gap-2 text-xs ${quote?.giftCardError ? "text-sale" : "font-semibold text-brand-700"}`}>
           <span>{quote?.giftCardError ?? (quote?.giftCard ? `Gift card ${giftCard} · ${money(quote.giftCard.balance)} balance` : `Gift card ${giftCard}`)}</span>

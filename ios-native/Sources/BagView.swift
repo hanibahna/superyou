@@ -57,7 +57,17 @@ struct BagView: View {
                                 TextField("Discount code", text: $code).textInputAutocapitalization(.characters)
                                 Button("Apply") { refresh() }
                             }
-                            if let e = bag.quote?.couponError { Text(e).font(.footnote).foregroundStyle(Color.rose) }
+                            if let e = bag.quote?.couponError {
+                                // A code that needs a bigger bag waits and applies by itself (same as the website).
+                                if let r = e.range(of: #"(?:Spend at least|orders over) \$([0-9]+(?:\.[0-9]+)?)"#, options: [.regularExpression, .caseInsensitive]),
+                                   let amt = Double(e[r].split(separator: "$").last ?? "") {
+                                    let sub = bag.quote?.subtotal ?? bag.subtotal
+                                    Text("🎁 Your code is saved. It applies by itself when your bag reaches \(money(amt))" + (sub < amt ? " (add \(money(amt - sub)))." : "."))
+                                        .font(.footnote).foregroundStyle(.secondary)
+                                } else {
+                                    Text(e).font(.footnote).foregroundStyle(Color.rose)
+                                }
+                            }
                         }
                         Section {
                             let q = bag.quote

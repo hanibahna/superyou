@@ -196,8 +196,7 @@ function badges(p: SourceProduct, tags: Set<string>, discount: number): string[]
   if (has(tags, "best sellers", "best seller", "bestseller")) out.add("favorite");
   const ageDays = (Date.now() - Date.parse(p.created_at)) / 86400000;
   if (has(tags, "new arrivals", "new arrival", "new") || ageDays < 45) out.add("new");
-  if (has(tags, "happy hour")) out.add("deal");
-  if (has(tags, "up to 50%") || discount >= 0.35) out.add("mega");
+  if (discount >= 0.35) out.add("mega");
   if (discount >= 0.45) out.add("half");
   if (has(tags, "gift sets", "bundle", "kit", "buy 1 get 1", "buy 1 get gift", "buy 2 get 1") || re(p.title.toLowerCase(), /\b(with (free )?gift|gift set|kit|duo|trio|bundle|coffret|set)\b/)) out.add("bundle");
   return [...out];
@@ -241,9 +240,12 @@ export function mapSourceProduct(p: SourceProduct, opts: ImportOptions): (Produc
       const srcPrice = regularOnly && rawCompare > rawPrice ? rawCompare : rawPrice;
       const srcCompare = regularOnly ? 0 : rawCompare;
       const price = opts.landed ? roundPrice(landed(srcPrice, opts.landed).price, opts.round) : roundPrice(srcPrice * (1 + opts.adjustPct / 100), opts.round);
-      // Abroad the supplier's "was" price is a US price, not a SuperYou one: no strike-through for imports.
-      const compareAt = !opts.landed && srcCompare > price ? srcCompare : undefined;
-      const discount = compareAt ? 1 - price / compareAt : 0;
+      // A supplier's crossed-out "was" price is their price, not one SuperYou charged (owner, 18 Dec 2026): never
+      // copied. Strike-through prices on the shop come only from our own sales (Admin → Promotions), which the
+      // owner controls. Their sale tags ("up to 50%", "happy hour") are not copied either.
+      void srcCompare;
+      const compareAt = undefined;
+      const discount = 0;
       // Gender options ("100ml / UNISEX", "WOMEN / Ruby Woo") are not a size or shade: dropped from the label.
       const label = v.title && v.title !== "Default Title" ? v.title.split("/").map((x) => x.trim()).filter((x) => x && !/^(unisex|women|men|woman|man|kids?)$/i.test(x)).join(" / ").replace(/\s+/g, " ").slice(0, 80) : "";
       const barcode = (v.barcode || (v.sku && /^\d{8,14}$/.test(v.sku) ? v.sku : "")) ?? "";

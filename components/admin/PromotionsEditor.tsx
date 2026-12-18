@@ -16,7 +16,7 @@ const newGift = (): GiftTier => ({
 const status = (r: { enabled: boolean; startsAt: string; endsAt: string }) =>
   !r.enabled ? ["Off", "bg-line text-muted"] : isLive(r) ? ["Live", "bg-green-100 text-green-800"] : r.endsAt && Date.parse(r.endsAt) < Date.now() ? ["Ended", "bg-line text-muted"] : ["Scheduled", "bg-amber-100 text-amber-800"];
 
-export function PromotionsEditor({ initial, taxonomy, brands, room = {} }: { initial: Promotions; taxonomy: Taxonomy; brands: string[]; room?: Record<string, number | null> }) {
+export function PromotionsEditor({ initial, taxonomy, brands, collections = [], room = {} }: { initial: Promotions; taxonomy: Taxonomy; brands: string[]; collections?: { slug: string; n: number }[]; room?: Record<string, number | null> }) {
   const [p, setP] = useState<Promotions>(initial);
   const [open, setOpen] = useState<string | null>(null);
   const saver = useSaver("/api/admin/promotions/");
@@ -61,8 +61,8 @@ export function PromotionsEditor({ initial, taxonomy, brands, room = {} }: { ini
                         <Select label="Type" value={d.type} onChange={(type) => upD(d.id, { type })} options={[["percent", "Percentage off"], ["fixed", "Amount off each item ($)"]]} />
                         <Num label={d.type === "percent" ? "Percent" : "Amount ($)"} step={d.type === "percent" ? 1 : 0.5} value={d.value} onChange={(value) => upD(d.id, { value })} />
                       </div>
-                      <ScopeEditor label="Applies to" scope={d.scope} onChange={(scope) => upD(d.id, { scope })} taxonomy={taxonomy} brands={brands} allowAll />
-                      <ScopeEditor label="Except (optional)" scope={d.exclude} onChange={(exclude) => upD(d.id, { exclude })} taxonomy={taxonomy} brands={brands} />
+                      <ScopeEditor label="Applies to" scope={d.scope} onChange={(scope) => upD(d.id, { scope })} taxonomy={taxonomy} brands={brands} collections={collections} allowAll />
+                      <ScopeEditor label="Except (optional)" scope={d.exclude} onChange={(exclude) => upD(d.id, { exclude })} taxonomy={taxonomy} brands={brands} collections={collections} />
                       <div className="grid gap-4 md:grid-cols-3">
                         <Text label="Coupon code (empty = automatic)" value={d.code} onChange={(code) => upD(d.id, { code: code.toUpperCase().replace(/[^A-Z0-9_-]/g, "") })} placeholder="e.g. WELCOME10" />
                         <Num label="Minimum spend ($)" hint="0 = none" value={d.minSubtotal} onChange={(minSubtotal) => upD(d.id, { minSubtotal })} />
@@ -106,7 +106,7 @@ export function PromotionsEditor({ initial, taxonomy, brands, room = {} }: { ini
                         <Num label="Spend at least ($)" value={g.minSubtotal} onChange={(minSubtotal) => upG(g.id, { minSubtotal })} />
                         <Num label="Gifts the customer may choose" min={1} value={g.pick} onChange={(pick) => upG(g.id, { pick: Math.max(1, Math.min(10, pick)) })} />
                       </div>
-                      <ScopeEditor label="Spend counted on" scope={g.scope} onChange={(scope) => upG(g.id, { scope })} taxonomy={taxonomy} brands={brands} allowAll />
+                      <ScopeEditor label="Spend counted on" scope={g.scope} onChange={(scope) => upG(g.id, { scope })} taxonomy={taxonomy} brands={brands} collections={collections} allowAll />
                       <ProductPicker label="Gift options" hint="Add the products customers can choose from. Sold-out gifts are greyed out automatically." value={g.choices} onChange={(choices) => upG(g.id, { choices })} max={30} />
                       <div className="grid gap-4 md:grid-cols-3">
                         <Text type="datetime-local" label="Starts" hint="Empty = now" value={g.startsAt ? local(g.startsAt) : ""} onChange={(v) => upG(g.id, { startsAt: v ? new Date(v).toISOString() : "" })} />
@@ -132,15 +132,17 @@ const local = (iso: string) => {
 
 function scopeText(s: Scope, tax: Taxonomy) {
   if (s.kind === "all") return "everything";
-  const names = s.values.map((v) => (s.kind === "category" ? tax.categories.find((c) => c.slug === v)?.name : s.kind === "concern" ? tax.concerns.find((c) => c.slug === v)?.name : s.kind === "tag" ? tagLabels[v as keyof typeof tagLabels] : v) ?? v);
+  const names = s.values.map((v) => (s.kind === "collection" ? collectionName(v) : s.kind === "category" ? tax.categories.find((c) => c.slug === v)?.name : s.kind === "concern" ? tax.concerns.find((c) => c.slug === v)?.name : s.kind === "tag" ? tagLabels[v as keyof typeof tagLabels] : v) ?? v);
   return names.length ? (names.length > 3 ? `${names.slice(0, 3).join(", ")} +${names.length - 3}` : names.join(", ")) : `(no ${s.kind} chosen)`;
 }
 
-function ScopeEditor({ label, scope, onChange, taxonomy, brands, allowAll = false }: { label: string; scope: Scope; onChange: (s: Scope) => void; taxonomy: Taxonomy; brands: string[]; allowAll?: boolean }) {
+const collectionName = (slug: string) => slug.split("-").map((w) => (w ? w[0].toUpperCase() + w.slice(1) : w)).join(" ");
+
+function ScopeEditor({ label, scope, onChange, taxonomy, brands, collections = [], allowAll = false }: { label: string; scope: Scope; onChange: (s: Scope) => void; taxonomy: Taxonomy; brands: string[]; collections?: { slug: string; n: number }[]; allowAll?: boolean }) {
   const [q, setQ] = useState("");
   const opts: [Scope["kind"], string][] = [
     ...(allowAll ? ([["all", "Everything"]] as [Scope["kind"], string][]) : []),
-    ["brand", "Brands"], ["category", "Categories"], ["concern", "Concerns"], ["tag", "Badges"], ["skus", "Specific products"],
+    ["brand", "Brands"], ["category", "Categories"], ["collection", "Collections (e.g. Sports nutrition)"], ["concern", "Concerns"], ["tag", "Badges"], ["skus", "Specific products"],
   ];
   return (
     <div className="rounded-lg bg-[#fafafa] p-3">
@@ -150,6 +152,21 @@ function ScopeEditor({ label, scope, onChange, taxonomy, brands, allowAll = fals
         {scope.kind === "concern" && <Chips label="" options={taxonomy.concerns.map((c) => ({ value: c.slug, label: c.name }))} value={scope.values} onChange={(values) => onChange({ ...scope, values })} />}
         {scope.kind === "tag" && <Chips label="" options={TAGS.map((t) => ({ value: t, label: tagLabels[t] }))} value={scope.values} onChange={(values) => onChange({ ...scope, values })} />}
         {scope.kind === "skus" && <ProductPicker label="" value={scope.values} onChange={(values) => onChange({ ...scope, values })} max={500} />}
+        {scope.kind === "collection" && (
+          <div className="text-sm">
+            <div className="mb-2 flex flex-wrap gap-1.5">{scope.values.map((b) => <button key={b} onClick={() => onChange({ ...scope, values: scope.values.filter((x) => x !== b) })} className="rounded-full bg-brand-500 px-2.5 py-1 text-xs text-white">{collectionName(b)} ✕</button>)}</div>
+            {!scope.values.includes("sports-nutrition") && collections.some((c) => c.slug.startsWith("sports-nutrition")) && <button onClick={() => onChange({ ...scope, values: [...scope.values, "sports-nutrition"] })} className="mb-2 rounded-full border border-line bg-white px-2.5 py-1 text-xs hover:border-brand-500">+ Sports nutrition (all of it)</button>}
+            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Type to find a collection…" className="w-full rounded-lg border border-line px-3 py-2" />
+            {q && (
+              <div className="mt-1 flex flex-wrap gap-1.5">
+                {collections.filter((c) => `${c.slug} ${collectionName(c.slug)}`.toLowerCase().includes(q.toLowerCase())).slice(0, 30).map((c) => (
+                  <button key={c.slug} onClick={() => { if (!scope.values.includes(c.slug)) onChange({ ...scope, values: [...scope.values, c.slug] }); setQ(""); }} className="rounded-full border border-line bg-white px-2.5 py-1 text-xs hover:border-brand-500">{collectionName(c.slug)} · {c.n}</button>
+                ))}
+              </div>
+            )}
+            <p className="mt-1 text-xs text-muted">A collection includes its sub-collections.</p>
+          </div>
+        )}
         {scope.kind === "brand" && (
           <div className="text-sm">
             <div className="mb-2 flex flex-wrap gap-1.5">{scope.values.map((b) => <button key={b} onClick={() => onChange({ ...scope, values: scope.values.filter((x) => x !== b) })} className="rounded-full bg-brand-500 px-2.5 py-1 text-xs text-white">{b} ✕</button>)}</div>
