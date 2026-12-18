@@ -15,12 +15,15 @@ const g = globalThis as unknown as { __dss?: Promise<number> | number };
 const imported = (source?: string) => !!source && source.toLowerCase() !== "manual";
 
 export async function dropSourceSalesOnce(): Promise<number> {
+  // Not while pages are pre-rendered at build time: it runs on the live site.
+  if (process.env.NEXT_PHASE === "phase-production-build") return 0;
   if (typeof g.__dss === "number") return g.__dss;
   if (g.__dss) return g.__dss;
   g.__dss = (async () => {
     // Only one server runs it; the flag is set after the work so a crash mid-way runs it again.
     if (await db.cmd<string | null>(["GET", FLAG])) return 0;
-    if ((await db.cmd<string | null>(["SET", `${FLAG}:lock`, "1", "NX", "EX", "300"])) !== "OK") return 0;
+    // Another server is on it: check again on a later request (this one is not marked done).
+    if ((await db.cmd<string | null>(["SET", `${FLAG}:lock`, "1", "NX", "EX", "120"])) !== "OK") return -1;
     const idx = await getIndex();
     const ids = idx.all.filter((p) => imported(p.source) && ((p.compareAt ?? 0) > 0 || p.tags?.some((t) => SALE_TAGS.has(t)))).map((p) => p.id);
     let done = 0;
@@ -32,6 +35,6 @@ export async function dropSourceSalesOnce(): Promise<number> {
     await db.cmd(["SET", FLAG, JSON.stringify({ at: new Date().toISOString(), products: done })]);
     console.log(`[drop-source-sales] cleared supplier "was" prices on ${done} products`);
     return done;
-  })().then((n) => (g.__dss = n), (e) => { g.__dss = undefined; console.error("[drop-source-sales]", e); return 0; });
+  })().then((n) => (n < 0 ? ((g.__dss = undefined), 0) : (g.__dss = n)), async (e) => { g.__dss = undefined; console.error("[drop-source-sales]", e); await db.cmd(["DEL", `${FLAG}:lock`]).catch(() => 0); return 0; });
   return g.__dss;
 }
